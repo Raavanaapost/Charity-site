@@ -3258,6 +3258,15 @@ window.RAAV_FEATURES = (function () {
   // no sign-in. The team posts each update in the portal (Followers & updates) and sends it with one tap per person.
   const FOLLOW_KEY = "raav-follows";
   const followsHere = () => { try { return JSON.parse(localStorage.getItem(FOLLOW_KEY) || "[]"); } catch (e) { return []; } };
+  // WhatsApp or Email as two clear choices (SURESH 28 Nov 2026: someone typed an Instagram name and it would not
+  // follow). The box below changes to a phone number or an email, with an example of what to type.
+  const PF_WAY = { wa: { label: "WhatsApp", type: "tel", mode: "tel", auto: "tel", ph: "WhatsApp number, e.g. +94 77 123 4567" }, em: { label: "Email", type: "email", mode: "email", auto: "email", ph: "you@example.com" } };
+  const pfWayHTML = id => `<div class="pf-way" role="radiogroup" aria-label="Send me the updates on">
+          <span class="pf-way-k">Send me the updates on</span>
+          ${Object.entries(PF_WAY).map(([k, w], i) => `<label class="pf-way-o"><input type="radio" name="pfway" value="${k}"${i ? "" : " checked"}><span>${w.label}</span></label>`).join("")}
+        </div>
+        <label class="sr" for="${id}-contact">WhatsApp number</label>
+        <input id="${id}-contact" name="contact" required type="tel" inputmode="tel" autocomplete="tel" placeholder="${PF_WAY.wa.ph}">`;
   function followBoxHTML(p) {
     const slug = slugOf(p), on = followsHere().includes(slug), n = +p.followers || 0, last = (p.updates || [])[0];
     return `<section class="panel follow pfollow" data-pfollow>
@@ -3270,8 +3279,7 @@ window.RAAV_FEATURES = (function () {
         <p hidden><label>Leave empty <input name="bot-field"></label></p>
         <label class="sr" for="pf-name">Your name</label>
         <input id="pf-name" name="name" autocomplete="name" placeholder="Your name">
-        <label class="sr" for="pf-contact">WhatsApp number or email</label>
-        <input id="pf-contact" name="contact" required autocomplete="tel" inputmode="email" placeholder="WhatsApp number or email">
+        ${pfWayHTML("pf")}
         <button class="btn" type="submit">Follow</button>
         <p class="note" data-msg hidden></p>
         <p class="note pfollow-small">Only the team sees your number or email. Every message has a link to stop.</p>
@@ -3283,12 +3291,21 @@ window.RAAV_FEATURES = (function () {
   function wireFollowBox(root, p) { root.querySelectorAll("[data-pf-form]").forEach(f => wireFollowForm(root, p, f)); }
   function wireFollowForm(root, p, f) {
     const msg = f.querySelector("[data-msg]");
+    f.querySelectorAll("[name=pfway]").forEach(r => r.addEventListener("change", () => {
+      const w = PF_WAY[r.value] || PF_WAY.wa, c = f.contact, l = f.querySelector(`label[for="${c.id}"]`);
+      c.type = w.type; c.inputMode = w.mode; c.autocomplete = w.auto; c.placeholder = w.ph; if (l) l.textContent = w.label === "Email" ? "Email" : "WhatsApp number"; msg.hidden = true; c.focus();
+    }));
     try { const me = account && account(); if (me && me.name && !f.name.value) f.name.value = me.name; } catch (e) { /* no account */ }
     f.addEventListener("submit", async e => {
       e.preventDefault();
-      const btn = f.querySelector("button"), contact = f.contact.value.trim();
-      const bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && contact.replace(/\D/g, "").length < 7;
-      if (bad) { msg.hidden = false; msg.textContent = "Please add a WhatsApp number (with the country code if you are abroad) or an email address."; return; }
+      const btn = f.querySelector("button[type=submit]"), contact = f.contact.value.trim(), way = (f.querySelector("[name=pfway]:checked") || {}).value || "wa";
+      const isMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact), isPhone = !/[a-z@]/i.test(contact) && contact.replace(/\D/g, "").length >= 7;
+      if (!(way === "em" ? isMail : isPhone || isMail)) {
+        msg.hidden = false;
+        msg.textContent = /^@|^[a-z0-9_.]+$/i.test(contact) && !isMail ? "That looks like an Instagram or other app name. We send the updates on WhatsApp or by email: please add your WhatsApp number or your email."
+          : way === "em" ? "Please add your email address, like you@example.com." : "Please add your WhatsApp number, with the country code if you are outside Sri Lanka (e.g. +44 7700 900123).";
+        f.contact.focus(); return;
+      }
       btn.disabled = true; msg.hidden = true;
       try {
         const r = await fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slugOf(p), name: f.name.value.trim(), contact, "bot-field": f["bot-field"].value }) });
@@ -3355,8 +3372,7 @@ window.RAAV_FEATURES = (function () {
         <p hidden><label>Leave empty <input name="bot-field"></label></p>
         <label class="sr" for="pact-name">Your name</label>
         <input id="pact-name" name="name" autocomplete="name" placeholder="Your name">
-        <label class="sr" for="pact-contact">WhatsApp number or email</label>
-        <input id="pact-contact" name="contact" required autocomplete="tel" inputmode="email" placeholder="WhatsApp number or email">
+        ${pfWayHTML("pact")}
         <button class="btn pact-follow" type="submit">Follow the day</button>
         <p class="note" data-msg hidden></p>
         <p class="pact-small">Only the team sees your number or email. Every message has a link to stop.</p>

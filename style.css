@@ -3649,3 +3649,12 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .imp-tile-go{position:absolute;right:8px;bottom:5px;font-style:normal;font-size:17px;line-height:1;color:#c8381e;opacity:.75}
 .imp-tile.done .imp-tile-go{color:#f3c26b}
 @media (prefers-reduced-motion:reduce){a.imp-tile{transition:none}a.imp-tile:hover{transform:none}}
+
+/* Follow: WhatsApp or Email as two clear choices (28 Nov 2026) */
+.pf-way { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 2px 0; }
+.pf-way-k { width: 100%; font-size: .85rem; opacity: .8; }
+.pf-way-o { position: relative; cursor: pointer; }
+.pf-way-o input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pf-way-o span { display: inline-block; padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--line, #ccc); font-weight: 600; font-size: .92rem; }
+.pf-way-o input:checked + span { background: var(--brand, #0f5132); border-color: var(--brand, #0f5132); color: var(--brand-ink, #fff); }
+.pf-way-o input:focus-visible + span { outline: 2px solid var(--brand, #0f5132); outline-offset: 2px; }
