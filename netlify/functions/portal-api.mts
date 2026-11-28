@@ -429,6 +429,40 @@ export default async (req: Request, context: Context) => {
     return json({ error: "Not allowed" }, 405);
   }
 
+  // Add a need by hand (SURESH 28 Nov 2026): a need that came by WhatsApp, email, a photo of a paper sheet or a phone
+  // call becomes a request in the same list, with its own S-number. Files (voice notes, photos) go up afterwards through
+  // /api/suggest/evidence with the upload code returned here. Anything not known yet says "To ask on the call".
+  if (parts[0] === "suggestions" && parts.length === 1 && req.method === "POST") {
+    let b: Record<string, any> = {};
+    try { b = await req.json(); } catch { /* empty */ }
+    const SOURCES = ["WhatsApp", "Email", "Paper sheet", "Phone call", "In person", "Other"];
+    const source = SOURCES.includes(b.source) ? b.source : "Other";
+    const ASK = "To ask on the call";
+    const contact = clip(b.contact, 120), reach = clip(b.reach, 120);
+    const description = lines(b.description, 1000);
+    const files = Math.max(0, Math.min(4, Number(b.files) || 0));
+    if (!contact) return json({ error: "Add their name." }, 400);
+    if (!reach) return json({ error: "Add their phone, WhatsApp or email, so someone can call them back." }, 400);
+    if (!description && !files) return json({ error: "Write what they asked for, or add their voice note or photo." }, 400);
+    const city = clip(b.city, 60) || ASK, village = clip(b.village, 80) || ASK, children = clip(b.children, 30) || ASK;
+    const place = [village, city].filter((x) => x !== ASK).join(", ");
+    const first = description.split(/[.!?\n]/)[0];
+    const title = clip(b.title, 120) || (first ? clip(first, 70) + (first.length > 70 ? "…" : "") : `Need sent by ${contact}${place ? ` from ${place}` : ""}`);
+    const inName = clip(b.incharge_name, 120), inPhone = clip(b.incharge_phone, 40);
+    const requestType = inName && inPhone ? "referred" : "open";
+    const additional = `Came in by: ${source} (added by hand by ${me.name})`;
+    const nonce = files ? crypto.randomUUID() : "";
+    const ALPHA = "abcdefghjkmnpqrstuvwxyz23456789";
+    const endorse = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => ALPHA[x % ALPHA.length]).join("");
+    const [row] = await db.sql<{ id: number; ref: string }>`
+      INSERT INTO suggestions (ref, title, category, focus, description, city, village, location, children, contact, reach, trusted, additional, upload_nonce, no_evidence, endorse_token, member_email, request_type, incharge_name, incharge_phone, incharge_email)
+      VALUES ('S-' || nextval('suggestion_ref_seq'), ${title}, ${"Other"}, ${[] as string[]}, ${description || `Sent as a ${source} voice note or photo. Listen to or look at the files, then call them back.`},
+              ${city}, ${village}, ${place}, ${children}, ${contact}, ${reach}, ${""}, ${additional}, ${nonce}, ${!files}, ${endorse}, ${null}, ${requestType}, ${requestType === "referred" ? inName : ""}, ${requestType === "referred" ? inPhone : ""}, ${""})
+      RETURNING id, ref`;
+    await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'suggestion.added_by_hand', ${row.ref}, ${JSON.stringify({ source })}::jsonb)`;
+    return json({ ok: true, ref: row.ref, upload: nonce });
+  }
+
   if (parts[0] === "suggestions" && parts.length === 1 && req.method === "GET") {
     return json({ suggestions: await allSuggestions(db) });
   }

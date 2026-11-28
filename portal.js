@@ -162,19 +162,66 @@
 
   // ---------- Suggestions ----------
   const howMany = v => /^\d+$/.test(String(v || "")) ? `${v} children` : String(v || "");
+  // Needs from /send or added by hand say how they came ("Came in by: WhatsApp ...") and what is still to ask.
+  const ASK = "To ask on the call";
+  const cameBy = s => ((String(s.additional || "").match(/^Came in by: ([^(\n]+)/) || [])[1] || "").trim();
+  const placeOf = s => [s.village, s.city].filter(x => x && x !== ASK).join(", ");
   const rowHTML = s => { const d = callDue(s), m = s.status === "new" && s.called ? callMissing(s) : [];
     return `<li><a class="pt-row" href="#/suggestions/${s.id}">
-      <span class="pt-row-main"><b>${esc(det(s).title || s.title)}</b><small>${esc(s.category || s.kind || "")} · ${esc(s.village || s.location.split(",")[0])} · ${esc(howMany(s.children))}</small>
+      <span class="pt-row-main"><b>${esc(det(s).title || s.title)}</b><small>${esc(s.category || s.kind || "")} · ${esc(placeOf(s) ? (s.village !== ASK ? s.village : s.city) : s.location.split(",")[0] || "Place to ask")}${s.children && s.children !== ASK ? ` · ${esc(howMany(s.children))}` : ""}</small>
+        ${cameBy(s) ? `<em class="pt-came">${esc(cameBy(s))}</em>` : ""}
         ${d ? `<em class="pt-due ${d.late ? "late" : ""}">${d.text}</em>` : ""}${m.length ? `<em class="pt-miss">Missing ${m.length}</em>` : ""}${(s.endorsements || []).length ? `<em class="pt-due">${vouch(s).backed ? "Community-backed" : `Vouched ${s.endorsements.length} of ${s.vouchesNeeded || 3}`}</em>` : ""}</span>
       <span class="pt-row-side"><span class="pt-pill ${STATUS[s.status].c}">${STATUS[s.status].label}</span><time>${ago(s.received)}</time></span></a></li>`; };
-  let filter = "new", query = "";
+  let filter = "new", query = "", handOpen = false, alertNote = "";
+  // Add a need by hand (SURESH 28 Nov 2026): for needs that came by WhatsApp, email, a photo of the paper sheet or a
+  // phone call. It gets an S-number like any other request; what is not known yet says "To ask on the call".
+  const HAND_SOURCES = ["WhatsApp", "Email", "Paper sheet", "Phone call", "In person", "Other"];
+  const handFormHTML = () => `<form class="pt-card pt-hand-form" data-hand>
+      <h2>Add a need by hand</h2>
+      <p class="pt-sub">Copy in what they sent. Leave a box empty if you don't know yet: you'll ask on the call.</p>
+      <fieldset class="pt-src"><legend>How did it come?</legend>${HAND_SOURCES.map((x, i) => `<label><input type="radio" name="source" value="${x}" ${i === 0 ? "checked" : ""}> ${x}</label>`).join("")}</fieldset>
+      <div class="pt-pfs">
+        <label class="pt-pf"><span>Their name *</span><input name="contact" maxlength="120" required></label>
+        <label class="pt-pf"><span>Phone, WhatsApp or email *</span><input name="reach" maxlength="120" required placeholder="+94 77 123 4567"></label>
+        <label class="pt-pf"><span>Village or area</span><input name="village" maxlength="80"></label>
+        <label class="pt-pf"><span>Town or district</span><input name="city" maxlength="60"></label>
+        <label class="pt-pf"><span>How many people</span><input name="children" maxlength="30"></label>
+        <label class="pt-pf"><span>Short title (optional)</span><input name="title" maxlength="120" placeholder="e.g. School shoes for 40 children"></label>
+        <label class="pt-pf pt-wide"><span>What they asked for (paste their message, or what they said)</span><textarea name="description" rows="5" maxlength="1000"></textarea></label>
+        <label class="pt-pf"><span>Person in charge there (optional)</span><input name="incharge_name" maxlength="120" placeholder="e.g. the principal"></label>
+        <label class="pt-pf"><span>Their phone</span><input name="incharge_phone" maxlength="40"></label>
+      </div>
+      <p class="pt-sub"><b>Voice notes and photos</b> (up to 4): save them from WhatsApp or email to your phone or computer first, then add them here. Please no photos that show children's faces.</p>
+      <p><input type="file" name="files" multiple accept="image/*,application/pdf,audio/*,video/*"></p>
+      <p class="pt-hand-msg" role="status"></p>
+      <p><button type="submit" class="pt-btn">Add it to the list</button> <button type="button" class="pt-btn ghost" data-hand-open>Cancel</button></p>
+    </form>`;
+  // Same upload as the website form: each file in parts of up to 4 MB, to /api/suggest/evidence with the upload code.
+  async function uploadHand(code, files, say) {
+    const PART = 4 * 1024 * 1024; let failed = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], type = (f.type || "").split(";")[0] || ({ ogg: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", mp3: "audio/mpeg", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf", mp4: "video/mp4" }[(f.name.split(".").pop() || "").toLowerCase()] || "");
+      const parts = Math.max(1, Math.ceil(f.size / PART)), id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + i).replace(/[^0-9a-z-]/gi, "");
+      try {
+        for (let p = 0; p < parts; p++) {
+          say.textContent = `Uploading ${i + 1} of ${files.length}${parts > 1 ? ` (${Math.round(p / parts * 100)}%)` : ""}...`;
+          const r = await fetch("/api/suggest/evidence", { method: "POST", body: f.slice(p * PART, (p + 1) * PART),
+            headers: { "x-upload": code, "x-file": id, "x-part": String(p), "x-parts": String(parts), "x-name": f.name.replace(/[^\w.\- ()]/g, "_"), "x-type": type, "x-size": String(f.size) } });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || String(r.status));
+        }
+      } catch (e) { failed++; say.dataset.err = (say.dataset.err || "") + ` ${f.name}: ${e.message}.`; }
+    }
+    return failed;
+  }
   function suggestions() {
     const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, D.suggestions.filter(s => s.status === k).length]));
     const tabs = [["new", "New"], ["visit", "Visit planned"], ["verified", "Waiting for approval"], ["approved", "Approved"], ["declined", "Not suitable"], ["all", "All"]];
     const list = D.suggestions.filter(s => (filter === "all" || s.status === filter) && (!query || (s.title + " " + s.location + " " + s.category).toLowerCase().includes(query)));
     return `
       <header class="pt-head"><div><p class="pt-kicker">Suggestions</p><h1>Suggestions inbox</h1>
-        <p class="pt-sub">Everything sent through the Create a Moment form. Six steps take each one to an Initiated project.</p></div></header>
+        <p class="pt-sub">Everything sent through the website, and needs added by hand from WhatsApp, email, paper or a call.</p></div>
+        <div class="pt-actions-row"><button type="button" class="pt-btn" data-hand-open aria-expanded="${handOpen}">+ Add a need by hand</button></div></header>
+      ${handOpen ? handFormHTML() : ""}
       <div class="pt-tools">
         <div class="pt-chips" role="group" aria-label="Show suggestions">${tabs.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${l}${k !== "all" ? ` <b>${counts[k]}</b>` : ""}</button>`).join("")}</div>
         <input class="pt-search" type="search" placeholder="Search title, place or category" value="${esc(query)}" aria-label="Search suggestions">
@@ -183,6 +230,24 @@
   }
   function wireSuggestions() {
     app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+    app.querySelectorAll("[data-hand-open]").forEach(b => b.onclick = () => { handOpen = !handOpen; render(); if (handOpen) app.querySelector("[data-hand] input[name=contact]")?.focus(); });
+    const hf = app.querySelector("[data-hand]");
+    if (hf) hf.onsubmit = async e => {
+      e.preventDefault();
+      const say = hf.querySelector(".pt-hand-msg"), btn = hf.querySelector("button[type=submit]"), fd = new FormData(hf);
+      const files = [...(hf.querySelector("input[type=file]").files || [])].slice(0, 4);
+      const body = Object.fromEntries([...fd.entries()].filter(([k]) => k !== "files")); body.files = files.length;
+      if (!LIVE) { say.textContent = "This is the demo. Sign in with a team account to add needs."; return; }
+      btn.disabled = true; say.textContent = "Adding..."; say.dataset.err = "";
+      try {
+        const r = await api("/api/portal/suggestions", { method: "POST", body: JSON.stringify(body) });
+        const failed = files.length && r.upload ? await uploadHand(r.upload, files, say) : 0;
+        D.suggestions = (await api("/api/portal/suggestions")).suggestions;
+        handOpen = false; filter = "new";
+        if (failed) alertNote = `Added as ${r.ref}, but ${failed} file${failed > 1 ? "s" : ""} did not upload:${say.dataset.err}`;
+        location.hash = `#/suggestions/${r.ref}`;
+      } catch (err) { btn.disabled = false; say.textContent = err.message; }
+    };
     const q = app.querySelector(".pt-search");
     q.oninput = () => { query = q.value.trim().toLowerCase(); const pos = q.selectionStart; render(); const n = app.querySelector(".pt-search"); n.focus(); n.setSelectionRange(pos, pos); };
   }
@@ -386,8 +451,31 @@
     </section>`;
   };
 
+  // "Call them back" (SURESH 28 Nov 2026): for a need sent by voice, photo, email or WhatsApp, the questions still to
+  // ask, with a tap to call or WhatsApp them. After the call, write the answers in "The page people will see" below.
+  function callBackHTML(s) {
+    const came = cameBy(s), q = [];
+    if (s.village === ASK || s.city === ASK) q.push("Where exactly? The village and the district.");
+    if (!s.kind) q.push("What exactly is needed, and roughly what it costs.");
+    if (s.children === ASK) q.push("Who is it for, and how many people? (children, mothers, elders, a school)");
+    if (!s.incharge || !s.incharge.name) q.push("Who is in charge there? Their name and phone (for a school, the principal).");
+    q.push("When would it happen, and is there a date that matters?");
+    q.push("Can they send a photo of the place or a document (no children's faces)?");
+    if (!came && s.village !== ASK && s.city !== ASK && s.children !== ASK) return ""; // a full website request
+    const num = digits(s.reach), mail = /@/.test(s.reach || "");
+    const first = String(s.contact || "").split(" ")[0];
+    const msg = `Hello ${first}, this is ${(ME && ME.name) || "the team"} from Raavanaa. Thank you for telling us about this need (request ${s.id}). Can we talk for a few minutes today?\n\nவணக்கம், நான் Raavanaa-விலிருந்து பேசுகிறேன். இந்தத் தேவை பற்றி சொன்னதற்கு நன்றி (கோரிக்கை எண் ${s.id}). இன்று சில நிமிடங்கள் பேசலாமா?`;
+    return `<section class="pt-card pt-callback">
+      <h2>Call them back${came ? ` <span class="pt-pill blue">Came by ${esc(came.replace(/ page$/, ""))}</span>` : ""}</h2>
+      <p class="pt-sub">Listen to the voice note or look at the photos first. Then ask:</p>
+      <ol class="pt-ask">${q.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+      <p class="pt-golive-btns">${num.length >= 9 ? `<a class="pt-btn" href="tel:+${esc(num)}">Call ${esc(first || "them")}</a> <a class="pt-btn ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(num)}?text=${encodeURIComponent(msg)}">WhatsApp ${esc(first || "them")}</a>` : ""}${mail ? ` <a class="pt-btn ghost" href="mailto:${esc(s.reach)}?subject=${encodeURIComponent(`Your request ${s.id} to Raavanaa`)}&body=${encodeURIComponent(msg)}">Email ${esc(first || "them")}</a>` : ""}</p>
+      <p class="pt-sub">After the call, write the answers in <b>The page people will see</b> below, and add a team note with anything else they said. The WhatsApp message is in English and Tamil (Tamil not yet checked by a Tamil speaker).</p>
+    </section>`;
+  }
   function detail(id) {
     const s = D.suggestions.find(x => x.id === id);
+    const note = alertNote; alertNote = "";
     if (!s) return `<p>Not found. <a href="#/suggestions">Back to suggestions</a></p>`;
     const field = (l, v) => v ? `<div><dt>${l}</dt><dd>${v}</dd></div>` : "";
     // Evidence: private files, only the team sees them (served by /api/portal/files/:id).
@@ -429,6 +517,8 @@
           ${evidenceHTML(s)}
         </section>
         <div class="pt-col">
+          ${note ? `<p class="pt-flag amber">${esc(note)}</p>` : ""}
+          ${callBackHTML(s)}
           ${reviewHTML(s)}
           ${s.openVouch ? openVouchHTML(s) : simpleFlow(s) && s.requestType !== "referred" ? "" : vouchHTML(s)}
           ${simpleFlow(s) ? "" : flowHTML(s, F, cur)}
