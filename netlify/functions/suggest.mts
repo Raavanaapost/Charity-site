@@ -70,6 +70,24 @@ export default async (req: Request) => {
   if (!s.title) s.title = first ? clip(first, 70) + (first.length > 70 ? "…" : "") : s.kind ? `${s.kind} in ${s.village || s.city}` : "";
   if (!s.description) s.description = s.kind;
   if (!s.reach) return Response.json({ ok: false, error: "Please add a phone, WhatsApp or email so we can reach you." }, { status: 400 });
+  // "Send us your need" (/send, SURESH 28 Nov 2026): no form to fill. A voice note, a photo of a paper page, or a few
+  // words, plus a name and a way to call back. The team asks the rest on the call, so the missing answers say so.
+  const quick = f.quick === "1" || f.quick === 1 || f.quick === true;
+  const files0 = Math.max(0, Math.min(4, Number(f.evidence_files) || 0));
+  if (quick) {
+    if (!s.contact) return Response.json({ ok: false, error: "Please add your name." }, { status: 400 });
+    if (!files0 && !s.description) return Response.json({ ok: false, error: "Please record your voice, take a photo, or write a few words." }, { status: 400 });
+    const ASK = "To ask on the call";
+    if (!s.city) s.city = ASK;
+    if (!s.village) s.village = ASK;
+    if (!s.children) s.children = ASK;
+    if (!s.category) s.category = "Other";
+    const by = files0 && !s.description ? "voice note or photo" : files0 ? "voice note or photo, and words" : "a few words";
+    if (!s.description) s.description = `Sent by ${by} on the Send us your need page. Listen to or look at the files, then call them back.`;
+    if (!clip(f.title, 120)) s.title = clip(`Need sent by ${s.contact}` + (s.city !== ASK ? ` from ${s.city}` : ""), 120);
+    s.additional = clipText(`Came in by: Send us your need page (${by})` + (s.additional ? `\n${s.additional}` : ""), 1000);
+    s.location = [s.village, s.city].filter((x) => x && x !== ASK).join(", ");
+  }
   if (!s.title || !s.description || !s.city || !s.village || !s.children || !s.contact || !s.reach) {
     return Response.json({ ok: false, error: "Please fill in every required field." }, { status: 400 });
   }
