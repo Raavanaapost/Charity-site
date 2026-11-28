@@ -785,7 +785,8 @@
      },
      {
       "value": "70",
-      "label": "children, parents and teachers on the trip"
+      "label": "children, parents and teachers on the trip",
+      "go": "letter"
      },
      {
       "value": "Rs 61,000",
