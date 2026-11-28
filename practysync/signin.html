@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PractySync sign in (preview)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6665}a:hover{color:#084A49}
+</style>
+<style>[hidden]{display:none!important}html{background:#F6F8FB}</style>
+</head>
+<body>
+<div style="background:#0F1F3D;color:#fff;font:600 13px Inter,system-ui,sans-serif;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center">
+<span>PractySync design preview · not the working site</span>
+<a href="./" style="color:#7FE0DB">Front page</a><a href="signin.html" style="color:#7FE0DB">Sign in</a><a href="teacher.html" style="color:#7FE0DB">Teacher</a><a href="student.html" style="color:#7FE0DB">Student</a></div>
+<div style="width: 100%; max-width: 430px; min-height: 100vh; margin: 0 auto; box-sizing: border-box; padding: 28px 20px; background: #F6F8FB; font-family: Inter, system-ui, sans-serif; color: #0F1F3D; display: flex; flex-direction: column; gap: 28px">
+
+<a href="./" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0F1F3D; align-self: center">
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#0E7C7B"/><path d="M10 17a7 7 0 0 1 12-4.9M24 17a7 7 0 0 1-12 4.9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><path d="M22.6 8.6v3.8h-3.8M11.4 25.4v-3.8h3.8" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em">PractySync</span>
+</a>
+
+<div style="background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 16px 40px rgba(15,31,61,0.08)">
+
+<div role="tablist" aria-label="Who is signing in" style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #EEF2F7">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--pill); transform: var(--shift); transition: transform 0.4s cubic-bezier(0.65, 0, 0.2, 1.2), background-color 0.4s ease; box-shadow: 0 4px 12px rgba(15,31,61,0.18)"></span>
+<button type="button" role="tab" data-pick="teacher" style="position: relative; min-height: 46px; border: 0; background: none; border-radius: 11px; font: inherit; font-weight: 600; font-size: 16px; color: var(--tink); cursor: pointer; transition: color 0.3s ease">Teacher</button>
+<button type="button" role="tab" data-pick="student" style="position: relative; min-height: 46px; border: 0; background: none; border-radius: 11px; font: inherit; font-weight: 600; font-size: 16px; color: var(--sink); cursor: pointer; transition: color 0.3s ease">Student</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div data-if="teacher" style="display: contents">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 30px; letter-spacing: -0.02em; line-height: 1.1">Teacher sign in</h1>
+</div>
+<div data-if="student" style="display: contents">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 30px; letter-spacing: -0.02em; line-height: 1.1">Student sign in</h1>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ps-email" style="font-weight: 600; font-size: 14px">Email</label>
+<input id="ps-email" type="email" autocomplete="email" style="box-sizing: border-box; width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #C9D2E0; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 16px; color: #0F1F3D">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ps-pass" style="font-weight: 600; font-size: 14px">Password</label>
+<input id="ps-pass" type="password" autocomplete="current-password" style="box-sizing: border-box; width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #C9D2E0; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 16px; color: #0F1F3D">
+</div>
+<button type="button" style="min-height: 52px; border: 0; border-radius: 14px; background: var(--pill); color: #FFFFFF; font: inherit; font-weight: 600; font-size: 17px; cursor: pointer; transition: background-color 0.4s ease">Sign in</button>
+<a href="#forgot" style="align-self: flex-start; font-weight: 500; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center">Forgot password?</a>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; color: #55607A; font-size: 13px">
+<span style="flex: 1; height: 1px; background: #E3E8F0"></span><span>or</span><span style="flex: 1; height: 1px; background: #E3E8F0"></span>
+</div>
+
+<button type="button" style="min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid #C9D2E0; border-radius: 14px; background: #FFFFFF; font: inherit; font-weight: 600; font-size: 16px; color: #0F1F3D; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1F3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h8.5M12 12a4 4 0 1 0 3.5 6"/></svg>
+Continue with Google</button>
+
+<div data-if="teacher" style="display: contents">
+<button type="button" style="min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px dashed #0F1F3D; border-radius: 14px; background: #FFFFFF; font: inherit; font-weight: 600; font-size: 16px; color: #0F1F3D; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1F3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/></svg>
+Create an account</button>
+</div>
+<div data-if="student" style="display: contents">
+<p style="margin: 0; text-align: center; font-size: 14px; color: #55607A">New student? Use the link your teacher sent you.</p>
+</div>
+</div>
+
+<p style="margin: 0; text-align: center; font-size: 13px; color: #55607A">Learn · Practise daily · Progress</p>
+</div>
+<script>
+(function(){var r=document.documentElement;function set(k){var s=k==="student";
+r.style.setProperty("--pill",s?"#C2410C":"#0E7C7B");r.style.setProperty("--shift",s?"translateX(100%)":"translateX(0)");
+r.style.setProperty("--tink",s?"#33415C":"#FFFFFF");r.style.setProperty("--sink",s?"#FFFFFF":"#33415C");
+document.querySelectorAll("[data-if]").forEach(function(e){e.hidden=e.getAttribute("data-if")!==k});
+document.querySelectorAll("[data-pick]").forEach(function(b){b.setAttribute("aria-selected",b.getAttribute("data-pick")===k?"true":"false")});}
+document.querySelectorAll("[data-pick]").forEach(function(b){b.addEventListener("click",function(){set(b.getAttribute("data-pick"))})});set("teacher");})();
+</script>
+</body>
+</html>
