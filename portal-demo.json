@@ -12,6 +12,48 @@
  ],
  "suggestions": [
   {
+   "id": "S-1013",
+   "received": "2026-11-28T09:10:00Z",
+   "status": "new",
+   "assigned": "",
+   "takenAt": "",
+   "called": "",
+   "title": "Need sent by Malar",
+   "category": "Other",
+   "kind": "",
+   "focus": [],
+   "description": "Sent as a WhatsApp voice note or photo. Listen to or look at the files, then call them back.",
+   "location": "",
+   "village": "To ask on the call",
+   "city": "To ask on the call",
+   "children": "To ask on the call",
+   "contact": "Malar (demo)",
+   "reach": "077 000 0000",
+   "additional": "Came in by: WhatsApp (added by hand by Demo)",
+   "notes": [],
+   "onboard": {
+    "contact": "trusted",
+    "explained": true,
+    "showed": true,
+    "safety": true,
+    "test": true,
+    "trusted": {
+     "name": "Ravi (demo)",
+     "relation": "Son",
+     "phone": "+94 77 333 4444"
+    }
+   },
+   "details": {},
+   "verifiedBy": "",
+   "verifiedAt": "",
+   "approvedBy": "",
+   "approvedAt": "",
+   "plan": {
+    "lines": [],
+    "expect": []
+   }
+  },
+  {
    "id": "s-100",
    "received": "2026-09-28T09:00",
    "status": "approved",

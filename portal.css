@@ -605,3 +605,14 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .fa-pin{display:inline-block;font:700 1.25rem/1.2 ui-monospace,Menlo,monospace;letter-spacing:.2em;background:#fff3df;border:1px solid #edd3a5;border-radius:10px;padding:2px 10px;margin:4px 0}
 .fa-log{list-style:none;margin:0;padding:0;font-size:.92rem}.fa-log li{padding:6px 0;border-top:1px solid var(--line,#e7dccb)}.fa-log time{color:#6d6157;margin-right:6px}
 [data-faproj]{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+/* Add a need by hand + Call them back (SURESH 28 Nov 2026) */
+.pt-hand-form{margin-bottom:16px}
+.pt-hand-form .pt-wide{grid-column:1/-1}
+.pt-src{border:0;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pt-src legend{font-weight:700;margin-bottom:6px}
+.pt-src label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1.5px solid #d9d2bf;border-radius:999px;cursor:pointer;font-size:14px}
+.pt-src label:has(input:checked){border-color:#1f5a2e;background:#e6efd9;font-weight:700}
+.pt-hand-msg{min-height:1.2em;margin:0;color:#9a3d12;font-weight:600}
+.pt-came{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:#e6efd9;color:#1f5a2e;font-style:normal;font-size:12px;font-weight:700}
+.pt-callback{border:2px solid #d4a23c}
+.pt-ask{margin:6px 0 12px;padding-left:22px;display:grid;gap:6px}
