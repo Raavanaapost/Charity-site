@@ -24,3 +24,4 @@
 .sd-next small.ta{display:block}
 .sd-long{margin:12px 0 0;font-size:14.5px}
 .sd-long a{font-weight:700;color:var(--brand,#1f5a2e)}
+.sd-title-ta{margin:.15em 0 0;font-family:"Noto Sans Tamil",var(--display,inherit);font-weight:700;color:var(--brand,#1f5a2e);font-size:clamp(19px,4vw,26px);line-height:1.3}

@@ -4855,10 +4855,14 @@ window.RAAV_FEATURES = (function () {
           form._check = () => true; // a photo or document is optional (inside "Add more details")
           // On /send there is no form to fill, so something must come with it: a voice note, a photo, or a few words.
           if (form.dataset.quick !== undefined || document.body.dataset.quick === "1") form._check = () => {
+            // SURESH 28 Nov 2026: just name, email and phone; the voice note or photo tells us the rest.
+            const v = n => ((form.querySelector(`[name=${n}]`) || {}).value || "").trim(), msg = form.querySelector("[data-msg]");
             const d = form.querySelector("[name=description]");
-            if (items.length || (d && d.value.trim())) return true;
-            say.textContent = "Please record your voice, take a photo, or write a few words. / குரல் பதிவு, படம், அல்லது சில வார்த்தைகள் சேர்க்கவும்.";
-            ev.scrollIntoView({ behavior: "smooth", block: "center" }); return false;
+            if (!items.length && !(d && d.value.trim())) { say.textContent = "Please record your voice or take a photo first."; ev.scrollIntoView({ behavior: "smooth", block: "center" }); return false; }
+            const reach = [v("sd_phone"), v("sd_email")].filter(Boolean).join(" · ");
+            if (!reach) { if (msg) { msg.hidden = false; msg.className = "note error"; msg.textContent = "Please add your phone number or email, so we can call you back."; } form.querySelector("#s-phone")?.focus(); return false; }
+            const r = form.querySelector("[data-sd-reach]"); if (r) r.value = reach;
+            return true;
           };
           form._after = async (res, msg) => {
             if (!items.length || !res.upload) return;
