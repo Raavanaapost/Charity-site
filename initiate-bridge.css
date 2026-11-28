@@ -55,3 +55,11 @@ body[data-look="bridge"] .i-tip{background:var(--sun-soft);border-color:var(--li
 .i-spark{margin:0 0 10px;padding:8px 14px;border-radius:12px;background:#eef6e6;border:1px solid #cfe3bf;color:#1f4d3a;font-size:14.5px}
 .i-spark[hidden]{display:none}
 .i-spark a{margin-left:6px;font-weight:600;color:#1f7a47}
+/* "No time for a form?" link to /send (SURESH 28 Nov 2026) */
+.i-easy{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 16px;border-radius:16px;background:#fbe7c4;border:1.5px solid #e9c98a;color:#2a3423;text-decoration:none}
+.i-easy svg{flex:none;width:44px;height:44px;padding:9px;border-radius:50%;background:#d26a14;color:#fff}
+.i-easy span{display:grid;gap:2px;flex:1;min-width:0}
+.i-easy b{font-size:16px;color:#7a3c0a}
+.i-easy small{font-size:13px;color:#6c6a52}
+.i-easy i{font-style:normal;font-size:22px;font-weight:700;color:#d26a14}
+.i-easy:hover{border-color:#d26a14}
