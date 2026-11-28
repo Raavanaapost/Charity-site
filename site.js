@@ -4617,7 +4617,14 @@ window.RAAV_FEATURES = (function () {
         wireForms(document);
       } else if (page === "initiate") {
         // "Create a Moment" (the Initiate form): live letter count and the pick-several "Project Focus" box.
-        document.title = `Create a Moment · ${site.name}`;
+        const quickSend = document.body.dataset.quick === "1";
+        document.title = quickSend ? `Send us your need · ${site.name}` : `Create a Moment · ${site.name}`;
+        // "Send us your need" (/send, SURESH 28 Nov 2026): the WhatsApp door shows once site.json has Raavanaa's own
+        // WhatsApp number ("whatsapp"). SURESH: wait for the Raavanaa number, so it stays hidden until then.
+        if (quickSend) {
+          const door = document.querySelector("[data-wa-door]"), wa = String(site.whatsapp || "").replace(/\D/g, "");
+          if (door && wa.length >= 9) { door.querySelector("a").href = `https://wa.me/${wa}?text=${encodeURIComponent("Hello Raavanaa, I would like to tell you about a need. / வணக்கம், ஒரு தேவை பற்றி சொல்ல விரும்புகிறேன்.")}`; door.hidden = false; }
+        }
         // The banner title rotates through the "create" slogans (Site settings); a first visit starts on the first one.
         const mt = document.querySelector("[data-moment-title]"), SL = ((site.slogans || {})[(mt && mt.dataset.momentTitle) || "create"] || (site.slogans || {}).create || []).filter(x => x && x.key);
         if (mt && SL.length) {
@@ -4846,6 +4853,13 @@ window.RAAV_FEATURES = (function () {
           if (skip) skip.addEventListener("change", () => { if (skip.checked) say.textContent = ""; });
           form._evCount = () => items.length;
           form._check = () => true; // a photo or document is optional (inside "Add more details")
+          // On /send there is no form to fill, so something must come with it: a voice note, a photo, or a few words.
+          if (form.dataset.quick !== undefined || document.body.dataset.quick === "1") form._check = () => {
+            const d = form.querySelector("[name=description]");
+            if (items.length || (d && d.value.trim())) return true;
+            say.textContent = "Please record your voice, take a photo, or write a few words. / குரல் பதிவு, படம், அல்லது சில வார்த்தைகள் சேர்க்கவும்.";
+            ev.scrollIntoView({ behavior: "smooth", block: "center" }); return false;
+          };
           form._after = async (res, msg) => {
             if (!items.length || !res.upload) return;
             let failed = 0;

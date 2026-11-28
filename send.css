@@ -1,0 +1,26 @@
+/* "Send us your need" (/send, SURESH 28 Nov 2026): big doors first, then a short send box. Cream bridge look. */
+.send .moment-sub.ta{margin-top:-.2em;font-size:clamp(14px,1.8vw,16px)}
+.send .ta{display:block;font-weight:500;color:var(--muted);font-size:.86em;line-height:1.35}
+.send .i-title .ta,.send .sd-next h2 .ta{display:block;font-family:inherit;font-size:.55em;font-weight:600;margin-top:2px}
+.send .i-submit .ta{display:inline;color:inherit;font-size:.75em;margin-left:6px;opacity:.9}
+.sd-doors{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.sd-doors li[hidden]{display:none}
+.sd-door{display:flex;align-items:center;gap:14px;min-height:84px;padding:14px 16px;border-radius:18px;background:var(--surface,#fffbf1);border:2px solid var(--line,#ead7a4);color:var(--ink,#2a3423);text-decoration:none;box-shadow:0 10px 22px -20px rgba(90,60,10,.6)}
+.sd-door:hover{border-color:var(--gold,#d4a23c)}
+.sd-door:focus-visible{outline:3px solid var(--gold,#d4a23c);outline-offset:2px}
+.sd-door svg{flex:none;width:52px;height:52px;padding:11px;border-radius:50%;background:var(--brand,#1f5a2e);color:#fffbf1}
+.sd-door span{display:grid;gap:2px;min-width:0}
+.sd-door b{font-family:var(--display,inherit);font-size:18px;color:var(--brand,#1f5a2e)}
+.sd-door small{font-size:14px;color:var(--muted,#6c6a52);overflow-wrap:anywhere}
+.sd-door small.ta{font-size:13px}
+.sd-wa svg{background:#1c8b4e}
+.sd-mail svg{background:var(--sun,#d26a14)}
+.sd-paper svg{background:var(--gold-deep,#b07f1f)}
+.sd-form{scroll-margin-top:84px;display:grid;gap:14px}
+.sd-form .i-title{margin:0}
+.sd-next{margin:22px 0 8px;padding:18px 20px;border-radius:20px;background:var(--brand-soft,#e6efd9);border:1px solid #cfe0bf}
+.sd-next h2{margin:0 0 8px;font-family:var(--serif);font-size:22px;color:var(--brand,#1f5a2e)}
+.sd-next ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.sd-next small.ta{display:block}
+.sd-long{margin:12px 0 0;font-size:14.5px}
+.sd-long a{font-weight:700;color:var(--brand,#1f5a2e)}
