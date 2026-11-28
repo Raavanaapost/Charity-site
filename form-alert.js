@@ -24,7 +24,7 @@
   var withAbout = function (body) {
     var p = new URLSearchParams(String(body)), name = p.get("form-name");
     if (!name || p.get("about")) return body;
-    var out = new URLSearchParams(); out.append("form-name", name); out.append("about", window.raavAbout(name));
+    var out = new URLSearchParams(); out.append("form-name", name); out.append("about", name === "opportunity" && p.get("quick") === "1" ? "RAAVANAA REQUEST: a need sent by voice note, photo or a few words (Send us your need page). Call them back. Open raavanaa.org/portal#/suggestions" : window.raavAbout(name));
     p.forEach(function (v, k) { if (k !== "form-name" && k !== "about") out.append(k, v); });
     return out.toString();
   };
