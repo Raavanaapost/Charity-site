@@ -3422,7 +3422,7 @@ window.RAAV_FEATURES = (function () {
   function impactTopHTML(p, site, i) {
     const ip = p.impact_page || {}, b = budgetOf(p), money = n => moneyOf(site, n, p), ex = !!ip.example;
     const exTag = ex ? `<span class="imp-ex">Example words</span>` : "";
-    let secN = 0; const sec = (h, tag = "") => `<p class="imp-k"><span>${++secN} · ${h}</span>${tag}</p>`;
+    let secN = 0; const sec = (h, tag = "", id = "") => `<p class="imp-k"${id ? ` id="imp-${id}"` : ""}><span>${++secN} · ${h}</span>${tag}</p>`;
     const dayISO = ip.date || (p.money && p.money.day) || "";
     const dayTxt = dayISO ? new Date(dayISO + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
     // 2 Highlights: the team's own tiles, else the people counts and the money, then the books.
@@ -3444,6 +3444,21 @@ window.RAAV_FEATURES = (function () {
     const th = ip.thanks || {};
     const thanksTo = (th.to || []).length ? th.to : realFunders.filter(f => f.list !== false).map(f => ({ name: f.name }));
     const pic = ip.picture || {};
+    // SURESH 28 Nov 2026: each highlight opens the part of the page it sums up; the cost goes straight to the detailed
+    // budget (the money page when the project has one, else the Budget tab). A tile can name its place with "go" in
+    // projects.json: story, letter, thanks, words, day, money or budget. Without "go": money figures go to the budget,
+    // everything else to the full story.
+    const isMoneyTile = t => /\b(rs|lkr|cad|usd|gbp|eur|aud)\b|[$£€]/i.test(String(t.value || "")) || /\b(bills?|cost|budget|rupees?|spent|given)\b/i.test(String(t.label || ""));
+    const goOf = t => { const g = t.go || (isMoneyTile(t) ? "budget" : "story");
+      if (g === "letter" && !ip.letter) return "story";
+      if (g === "thanks" && !(thanksTo.length || ip.letter)) return "story";
+      if (g === "words" && !(ip.quotes || []).length) return "story";
+      if (g === "day" && !tl.length) return "story";
+      return g; };
+    const tileA = (t, inner, cls = "") => { const g = goOf(t), toMoney = g === "budget" && p.money;
+      const href = toMoney ? `/projects/${slugOf(p)}/money` : g === "budget" ? "#budget" : `#imp-${g}`;
+      const say = { story: "Read the full story", letter: "Read the organisers' letter", thanks: "See the thank-you", words: "Read their words", day: "See the day hour by hour", money: "See where every rupee went", budget: "See the full budget" }[g] || "See more";
+      return `<a class="imp-tile${cls}" href="${href}"${toMoney ? "" : ` data-imp-go="${esc(g)}"`} title="${say}">${inner}<i class="imp-tile-go" aria-hidden="true">›</i><span class="sr">. ${say}</span></a>`; };
     return `<section class="imp" aria-label="What this day made happen">
       ${ex ? `<p class="imp-banner"><b>Preview.</b> This is how the page will look after the day. The words marked <em>Example words</em> are made up; the real ones come from the children, teachers and organisers.</p>` : ""}
       ${sec("The impact", ip.line ? exTag : "")}
@@ -3454,22 +3469,22 @@ window.RAAV_FEATURES = (function () {
         <figcaption>${esc(pic.caption || "Best picture of the day")}</figcaption>
       </figure>`}
       ${tiles.length || closed ? `${sec("Highlights at a glance", (ip.highlights || []).length ? exTag : "")}
-      <div class="imp-tiles">${tiles.map(t => `<div class="imp-tile"><b>${esc(t.value)}</b><span>${esc(t.label)}</span></div>`).join("")}${closed ? `<div class="imp-tile done"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><b>Books closed</b><span>every rupee shown</span></div>` : ""}</div>` : ""}
+      <div class="imp-tiles">${tiles.map(t => tileA(t, `<b>${esc(t.value)}</b><span>${esc(t.label)}</span>`)).join("")}${closed ? tileA({ go: "budget" }, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><b>Books closed</b><span>every rupee shown</span>`, " done") : ""}</div>` : ""}
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
-      ${(ip.quotes || []).length ? `${sec("In their words", exTag)}
+      ${(ip.quotes || []).length ? `${sec("In their words", exTag, "words")}
       <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>` : ""}
-      ${thanksTo.length || ip.letter ? `${sec("Thank you", th.to || ip.letter ? exTag : "")}
+      ${thanksTo.length || ip.letter ? `${sec("Thank you", th.to || ip.letter ? exTag : "", "thanks")}
       <div class="imp-thanks">
         ${thanksTo.length ? `<h3>${esc(th.title || ((th.to || []).length ? "From the children, to the people who gave" : "Thank you to the people who gave"))}</h3>
         <ul>${thanksTo.map(t => `<li><b>Dear ${esc(t.name)},</b>${t.words ? `<span>${esc(t.words)}</span>` : `<span>thank you.</span>`}</li>`).join("")}</ul>
         ${th.from ? `<p class="imp-from">${esc(th.from)}</p>` : ""}` : ""}
-        ${ip.letter ? `<div class="imp-letter"><h4>From the organisers</h4><p>“${esc(ip.letter.words)}”</p>${ip.letter.who ? `<p class="imp-from">${esc(ip.letter.who)}</p>` : ""}${ip.letter.link ? `<a href="${esc(ip.letter.link)}">Read the full letter</a>` : ""}</div>` : ""}
+        ${ip.letter ? `<div class="imp-letter" id="imp-letter"><h4>From the organisers</h4><p>“${esc(ip.letter.words)}”</p>${ip.letter.who ? `<p class="imp-from">${esc(ip.letter.who)}</p>` : ""}${ip.letter.link ? `<a href="${esc(ip.letter.link)}">Read the full letter</a>` : ""}</div>` : ""}
       </div>` : ""}
-      ${tl.length ? `${sec("The day, hour by hour", (ip.timeline || []).length ? exTag : "")}
+      ${tl.length ? `${sec("The day, hour by hour", (ip.timeline || []).length ? exTag : "", "day")}
       ${hasLive || ex ? `<p class="imp-sub">From the Live from the day posts · Sri Lanka time</p>` : ""}
       <ol class="imp-tl">${tl.map(t => `<li><time>${esc(t.time)}</time><span>${esc(t.what)}</span></li>`).join("")}</ol>
       ${hasLive ? `<p><a class="imp-a" href="#live" data-imp-live>See every photo and post from the day</a></p>` : ""}` : ""}
-      ${spent || (given && p.money) ? `${sec("Where every rupee went", ex && ip.money ? exTag : "")}
+      ${spent || (given && p.money) ? `${sec("Where every rupee went", ex && ip.money ? exTag : "", "money")}
       <div class="imp-money">
         ${closed ? `<span class="imp-stamp">Books closed</span>` : ""}
         <dl>
@@ -3621,7 +3636,7 @@ window.RAAV_FEATURES = (function () {
             </header>
             ${st === 3 ? "" : stageJourneyHTML(p)}
             ${st === 3 ? `${impactTopHTML(p, site, i)}
-            <h2 class="imp-more">The full story, from the start</h2>
+            <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
             ${liveHTML(p)}` : `
             ${st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
@@ -3659,6 +3674,14 @@ window.RAAV_FEATURES = (function () {
       if (FEAT.voices) wireVoices(app, p);
       foldPanels(app);
       wireFollowBox(app, p);
+      // Impact highlights (SURESH 28 Nov 2026): a tap moves to the part of the page the tile sums up.
+      const impGo = (sel) => { const el = app.querySelector(sel); if (!el) return; el.style.scrollMarginTop = "86px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
+      app.querySelectorAll("[data-imp-go]").forEach(a => a.onclick = e => {
+        e.preventDefault(); const g = a.dataset.impGo;
+        if (g === "budget") { draw("budget"); history.replaceState(null, "", "#budget"); return impGo(".tabs"); }
+        if (g === "story" && tab !== "story") { draw("story"); history.replaceState(null, "", "#story"); }
+        impGo("#imp-" + g);
+      });
       // Activated top: "Follow the day" opens the Follow form right there in the box (SURESH 27 Nov 2026), with the
       // cursor in the name. Links with ?follow=1 or #follow (the WhatsApp share, raavanaa.org/kandy) arrive with it open.
       const openPact = (scroll) => { const pact = app.querySelector("[data-pact]"), f = pact && pact.querySelector("[data-pact-form]"), bt = pact && pact.querySelector("[data-pact-follow]");

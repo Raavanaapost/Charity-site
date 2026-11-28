@@ -3641,3 +3641,11 @@ html[lang="ta"] .all-chip b{font-family:"Noto Sans Tamil",var(--display),sans-se
 .imp-a-btn > span:nth-child(2){display:flex;flex-direction:column;line-height:1.25;flex:1}
 .imp-a-btn b{font-size:17px}.imp-a-btn small{font-family:var(--body,inherit);font-weight:500;font-size:13px;color:var(--muted,#5b6660)}
 .imp-a-btn .imp-a-go{flex:none;font-size:22px;font-weight:700;color:var(--sun)}
+
+/* Impact highlights open their part of the page (SURESH 28 Nov 2026): the tiles are links, with a small arrow. */
+a.imp-tile{position:relative;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+a.imp-tile:hover,a.imp-tile:focus-visible{transform:translateY(-2px);box-shadow:0 6px 16px rgba(31,77,58,.14)}
+a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
+.imp-tile-go{position:absolute;right:8px;bottom:5px;font-style:normal;font-size:17px;line-height:1;color:#c8381e;opacity:.75}
+.imp-tile.done .imp-tile-go{color:#f3c26b}
+@media (prefers-reduced-motion:reduce){a.imp-tile{transition:none}a.imp-tile:hover{transform:none}}
