@@ -784,6 +784,10 @@
       "label": "school trip for these children"
      },
      {
+      "value": "70",
+      "label": "children, parents and teachers on the trip"
+     },
+     {
       "value": "Rs 61,000",
       "label": "bus and food, every bill shown"
      }
@@ -815,7 +819,12 @@
       "caption": "By the fountain and the flower beds",
       "position": "50% 55%"
      }
-    ]
+    ],
+    "letter": {
+     "words": "The excursion we went on today brought joy to everyone. Including students, parents, and teachers, all of us, a group of 70 members, visited the Peradeniya Children's Park and then the Dalada Maligawa (Temple of the Tooth), creating wonderful experiences and lasting memories. On behalf of all students, teachers, and parents, I express my heartfelt thanks.",
+     "who": "The Principal, Choughleigh Tamil Vidyalayam, Pussellawa, 27 November 2026",
+     "link": "/img/projects/pussellawa-kandy/principal-letter-27-nov.jpg"
+    }
    },
    "photos_consent": "Parents agreed (SURESH, 27 Nov 2026)"
   }
