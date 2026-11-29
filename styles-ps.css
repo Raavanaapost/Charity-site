@@ -792,6 +792,12 @@ table.fam td{overflow-wrap:anywhere}
   .ps-slogan span:nth-child(3)::before{display:none}
 }
 
+/* Sign-in pages are static: no moving text, no colour wash, no sliding or flipping. Tabs switch at once. */
+.si-h.swap .si-l,.si-h.swap .si-ico,.signin.swap #si>*,.signin.swap .si-alt,.si-wash.go,.si-wash{animation:none!important}
+.si-wash{display:none!important}
+.si-card,.si-pill,.si-tab,.si-tab svg,.si-ico,.si-create,.si-create svg{transition:none!important}
+.si-tab[aria-selected="true"] svg,.si-create:hover svg{transform:none!important}
+
 /* ---------- PractySync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
