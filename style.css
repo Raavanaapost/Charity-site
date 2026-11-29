@@ -14,6 +14,10 @@
 :root[data-theme="dark"]{
   --bg:#121815; --surface:#19211d; --ink:#e7ece9; --muted:#9aa8a1; --line:#2b3530;
   --brand:#6cc58f; --brand-ink:#0f1512; --sun:#f3a03a; --flame:#ec6a4c; --gold:#f5c04a; --sun-soft:#2e2414; --brand-soft:#1b2d22; color-scheme:dark}
+/* Laptop fit (SURESH 29 Nov): on computer screens 1024-1919px wide every page shows the way it looks at 75% browser zoom.
+   --vz undoes the zoom for vw/vh sizes (written as calc(Nvw*var(--vz,1)) everywhere), so widths and full-screen heights stay as before.
+   New CSS: write vw/vh sizes the same way. Phones and tablets (touch) are not changed. */
+@supports (zoom:1){@media (min-width:1024px) and (max-width:1919px) and (hover:hover) and (pointer:fine){html{zoom:.75;--vz:1.3333}}}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
 a{color:var(--brand)}
