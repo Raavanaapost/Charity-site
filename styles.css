@@ -796,3 +796,18 @@ table.fam td{overflow-wrap:anywhere}
 .si-wash{display:none!important}
 .si-card,.si-pill,.si-tab,.si-tab svg,.si-ico,.si-create,.si-create svg{transition:none!important}
 .si-tab[aria-selected="true"] svg,.si-create:hover svg{transform:none!important}
+
+/* ---------- Privacy and agreement pages ---------- */
+.legal{display:flex;flex-direction:column;gap:12px;line-height:1.6}
+.legal h2{font-size:1.2rem;margin:14px 0 0}
+.legal p{margin:0;max-width:68ch}
+.legal ul,.legal ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:68ch}
+.lg-scroll{overflow-x:auto;min-width:0}
+.lg-table{width:100%;border-collapse:collapse;font-size:.93rem}
+.lg-table th,.lg-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #ead2a0}
+.lg-table th{font-weight:700;white-space:nowrap}
+.lg-more{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:10px;padding-top:14px;border-top:1px solid #ead2a0;font-size:.95rem}
+.lg-more span{color:var(--muted)}
+.foot-priv{color:var(--ink);font-weight:600;text-underline-offset:3px}
+label.check a{font-weight:700;text-underline-offset:3px}
+#si-agree-wrap{margin:2px 0 4px;font-size:.95rem}

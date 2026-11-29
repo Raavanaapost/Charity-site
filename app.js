@@ -151,7 +151,7 @@ document.addEventListener("click", e => {
 function setTheme(home){
   document.body.classList.toggle("home", home);
 }
-const isHome = () => onRoot() && !/^\/(g|join|consent|register|signin|me|teacher|practice|admin|account)(\/|$)/.test(location.pathname);
+const isHome = () => onRoot() && !/^\/(g|join|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
 
 function route(){
   if (!sb) return;
@@ -164,6 +164,8 @@ function route(){
   if ((m = p.match(/^\/g\/([a-z0-9-]+)\/?$/))) return viewGroup(m[1]);
   if ((m = p.match(/^\/(?:register|join|consent)\/([a-f0-9]{24,64})\/?$/))) return viewRegister(m[1]);
   if ((m = p.match(/^\/buddy\/([a-f0-9]{24,64})\/?$/))) return viewBuddy(m[1]);
+  if (p === "/privacy" || p === "/privacy/") return viewLegal("privacy");
+  if ((m = p.match(/^\/terms\/(teacher|parent|student)\/?$/))) return viewLegal(m[1]);
   if (p === "/signin") return viewSignIn();
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
@@ -417,6 +419,18 @@ function loadGis(){
 async function sha256hex(t){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
 let linkError = "";
+/* Privacy Policy and the agreements. They open in a new tab from the forms, so a half-filled form is never lost. */
+const LG = window.LEGAL;
+const legalLink = (k, text) => `<a href="${siteUrl(k === "privacy" ? "/privacy" : "/terms/" + k)}" target="_blank" rel="noopener">${text}</a>`;
+function viewLegal(k){
+  const pg = LG && LG.pages[k]; if (!pg) return viewHomeSimple();
+  document.title = pg.title + " \u00b7 " + BN;
+  const others = Object.keys(LG.pages).filter(x => x !== k).map(x => `<a href="${x === "privacy" ? "/privacy" : "/terms/" + x}" data-link>${LG.pages[x].title}</a>`).join("");
+  $app.innerHTML = `<article class="card narrow wide legal"><span class="eyebrow">${BN}</span><h1 class="page-h">${pg.title}</h1>
+    <p class="muted m0">Last updated: ${LG.updated}</p>${pg.body(BN)}
+    <nav class="lg-more" aria-label="Other pages"><span>Also read:</span>${others}</nav></article>`;
+}
+
 function signInBlock(nextArg, startMode = "password", extra = null){
   const nx = () => typeof nextArg === "function" ? nextArg() : nextArg;
   const gHtml = C.googleClientId ? `<div class="g-wrap"><div id="si-google" class="g-btn"></div></div>` : "";
@@ -428,6 +442,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
       <label for="si-email">Email<input id="si-email" type="email" required autocomplete="email" maxlength="120"></label>
       <label for="si-pass" id="si-pass-wrap">Password<input id="si-pass" type="password" autocomplete="current-password" minlength="8" maxlength="72"></label>
       <label for="si-pass2" id="si-pass2-wrap" hidden>Confirm password<input id="si-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
+      <label class="check" for="si-agree" id="si-agree-wrap" hidden><input id="si-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <button class="btn" type="submit" id="si-go">Sign in</button>
     </form>
     <div class="si-alt" id="si-alt"></div>
@@ -439,6 +454,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
     const pw = document.getElementById("si-pass"), wrap = document.getElementById("si-pass-wrap"), go_ = document.getElementById("si-go");
     wrap.hidden = m === "link" || m === "forgot";
     const w2 = document.getElementById("si-pass2-wrap"); w2.hidden = m !== "signup"; document.getElementById("si-pass2").value = "";
+    const ag = document.getElementById("si-agree-wrap"); ag.hidden = !(m === "signup" && location.pathname === "/signin"); document.getElementById("si-agree").checked = false;
     if (api.onMode) api.onMode(m);
     pw.autocomplete = m === "signup" ? "new-password" : "current-password";
     wrap.firstChild.textContent = m === "signup" ? "Choose a password (8 or more characters)" : "Password";
@@ -464,10 +480,12 @@ function signInBlock(nextArg, startMode = "password", extra = null){
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.");
       if ((mode === "password" || mode === "signup") && pass.length < 8) return fail(mode === "signup" ? "Please choose a password with at least 8 characters." : "Please type your password.");
       if (mode === "signup" && document.getElementById("si-pass2").value !== pass) { document.getElementById("si-pass2").focus(); return fail("The two passwords don't match. Please type them again."); }
+      const mustAgree = mode === "signup" && !document.getElementById("si-agree-wrap").hidden;
+      if (mustAgree && !document.getElementById("si-agree").checked) { document.getElementById("si-agree").focus(); return fail("Please tick the box to agree to the Teacher Agreement and the Privacy Policy."); }
       const b = document.getElementById("si-go"); b.disabled = true;
       let r;
       if (mode === "password") r = await sb.auth.signInWithPassword({ email, password: pass });
-      else if (mode === "signup") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl(nx()), data: { has_password: true, ...(extra || {}) } } });
+      else if (mode === "signup") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl(nx()), data: { has_password: true, ...(mustAgree ? { agreed_teacher: new Date().toISOString() } : {}), ...(extra || {}) } } });
       else if (mode === "forgot") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl("/account") });
       else r = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl(nx()), ...(extra ? { data: extra } : {}) } });
       b.disabled = false;
@@ -727,8 +745,8 @@ async function viewRegister(token){
           <div><strong>Who can see it</strong><span>Only ${adult ? "you" : "your family"} and ${esc(k.teacher_name)}. Other students can't.</span></div>
         </div>
         <label class="check" for="rf-ok"><input id="rf-ok" type="checkbox" ${v.ok ? "checked" : ""}><span>${adult
-          ? `I agree to ${BN} keeping my first name, practice and messages as described above.`
-          : `I am the student's parent or guardian. I give consent for them to join ${esc(k.class_name)} and for ${BN} to keep their first name, practice and messages as described above.`}</span></label>
+          ? `I am 18 or older. I agree to the ${legalLink("student", "Adult Student Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.`
+          : `I am this child's parent or guardian. I agree to the ${legalLink("parent", "Parent Consent")} and the ${legalLink("privacy", "Privacy Policy")}, and to ${BN} keeping my child's first name, practice and messages with the teacher.`}</span></label>
         <div class="row"><button class="btn" type="submit">Register and start</button>
           ${!adult && k.step === "consent" ? `<button class="btn ghost" type="button" id="rf-no">No, thank you</button>` : ""}</div>
         <div id="rf-out" role="status">${err ? `<div class="notice">${esc(err)}</div>` : ""}</div>
@@ -741,7 +759,7 @@ async function viewRegister(token){
       if (!adult && nv.name.includes(" ")) return bad("Please type the first name only.", "rf-name");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv.email)) return bad("Please check the email address.", "rf-email");
       if (nv.phone && !/^\+?[0-9 ().-]{7,20}$/.test(nv.phone)) return bad("Please check the mobile number, or leave it empty.", "rf-phone");
-      if (!nv.ok) return bad("Please tick the box to give consent.", "rf-ok");
+      if (!nv.ok) return bad(adult ? "Please tick the box to agree." : "Please tick the box to give consent.", "rf-ok");
       const go2 = e.target.querySelector("button[type=submit]");
       if (user) { go2.disabled = true; return finish(nv); }
       // Not signed in yet: the same form creates the account, so there is one step, not two.
@@ -751,7 +769,7 @@ async function viewRegister(token){
       go2.disabled = true; out.innerHTML = "";
       store.set(KEY, JSON.stringify(nv));
       const r = await sb.auth.signUp({ email: nv.email, password: pass, options: { emailRedirectTo: siteUrl("/register/" + token),
-        data: { has_password: true, reg: { token, name: nv.name, email: nv.email, phone: nv.phone } } } });
+        data: { has_password: true, reg: { token, name: nv.name, email: nv.email, phone: nv.phone, agreed_at: new Date().toISOString() } } } });
       if (r.error) { go2.disabled = false; return bad(friendly(r.error)); }
       if (r.data?.session) return;   // signed in: the page finishes the registration by itself
       if (r.data?.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0) {
@@ -1928,7 +1946,8 @@ function viewNewGroup(more = false){
     <form id="ng">${groupForm()}
       <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
       <span class="hint" id="slug-prev"></span></label>
-      <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I will keep my students' details private, use ${BN} only for my own classes, and only add children with a parent's consent.</span></label>
+      <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
+      <label class="check" for="gf-agree2"><input id="gf-agree2" type="checkbox" required><span>I will send registration links for children only to their parent or guardian, and I will enter first names only.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
       <div id="ng-out" role="status"></div></form></section>`;
   const name = document.getElementById("gf-name"), slug = document.getElementById("gf-slug"), prev = document.getElementById("slug-prev");
