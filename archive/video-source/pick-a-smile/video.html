@@ -1,0 +1,103 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Caveat:wght@600&family=Inter:wght@700;800&display=swap" rel="stylesheet">
+<script src="timeline.js"></script><script src="timeline_old.js"></script>
+<style>
+.chips{display:flex;gap:18px;justify-content:center;margin-top:24px}
+.chip{padding:16px 26px;border-radius:999px;border:3px solid #1f4d3a;font-family:Inter,sans-serif;font-weight:800;font-size:30px;color:#1f4d3a;background:#fff}
+.bigbar{position:relative;height:40px;border-radius:20px;background:#efe3c8;margin:56px 10px 6px;overflow:visible}
+.seg{position:absolute;top:0;height:40px}
+.seg .who{position:absolute;left:50%;top:-58px;margin-left:-18px}
+</style></head>
+<body><div id="stage">
+<svg class="full" width="1080" height="1920" viewBox="0 0 1080 1920"><defs>
+ <radialGradient id="glow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".8"/><stop offset=".5" stop-color="#f7c63a" stop-opacity=".25"/><stop offset="1" stop-color="#f7c63a" stop-opacity="0"/></radialGradient></defs>
+ <g id="digW" opacity="0"></g>
+ <g id="tap" opacity="0"><circle r="46" fill="#1f4d3a" fill-opacity=".25"/><circle id="rip" r="46" fill="none" stroke="#1f4d3a" stroke-width="5"/><circle r="22" fill="#1f4d3a" fill-opacity=".7"/></g>
+ <g id="hearts"></g>
+</svg>
+<div id="phoneW"></div>
+<div class="card" id="detail" style="top:260px">
+ <div style="border-radius:28px;overflow:hidden;height:420px"><svg width="720" height="420" viewBox="0 40 300 175" preserveAspectRatio="xMidYMid slice" style="display:block" id="dsvg"></svg></div>
+ <div class="tx" style="text-align:center;margin-top:22px;font-size:46px">A good meal</div>
+ <div class="bigbar" id="bar"></div>
+ <div class="chips"><div class="chip" id="ch0">The whole moment</div><div class="chip" id="ch1">A part of it</div></div>
+</div>
+<div class="card ledger" id="ledger" style="top:330px">
+ <div class="lh">What it costs</div>
+ <div class="lr lrow"><div class="dot" style="background:#e5851a"></div><div class="lb"></div><div class="lam"></div></div>
+ <div class="lr lrow"><div class="dot" style="background:#3f9a5f"></div><div class="lb" style="flex:.7"></div><div class="lam"></div></div>
+ <div class="lr lrow"><div class="dot" style="background:#b97a06"></div><div class="lb" style="flex:.85"></div><div class="lam"></div></div>
+ <div class="lh" style="margin-top:34px">Made possible by</div>
+ <div id="givers" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"></div>
+</div>
+<div id="polW"></div>
+<div class="big" id="k0" style="top:470px;font-size:120px;color:#1f4d3a">Pick<br>a smile.</div>
+<div class="big" id="k1" style="top:830px;font-size:104px;color:#c8381e">Make it<br>happen.</div>
+<img id="logo" src="assets/logo.png" style="position:absolute;left:80px;top:540px;width:920px;opacity:0">
+<div class="ser" id="tag" style="top:930px;font-size:84px;color:#1f4d3a">Create a moment.</div>
+<div class="pill" id="pill" style="top:1560px">raavanaa.org</div>
+<div id="cap"></div>
+</div>
+<script src="../v8common.js"></script>
+<script>
+const ITEMS=[['bus','A school trip',45,'Waiting for a smile'],['party','A birthday party',20,'Waiting for a smile'],['meal','A good meal',60,'Waiting for a smile'],['books','New books',10,'Waiting for a smile'],['sea','A day at the sea',75,'Almost there'],['swing','Playtime',30,'Waiting for a smile']];
+$('phoneW').innerHTML=phoneHTML(ITEMS);
+$('digW').innerHTML=DIGNITY;
+$('dsvg').innerHTML=DR.meal;
+$('polW').innerHTML=pol('pk','meal','Because of you');$('pk').style.left='540px';$('pk').style.top='760px';
+// bar segments (many givers)
+const SEG=[[0,18,'#1f7a47'],[18,30,'#e5851a'],[30,52,'#c8381e'],[52,66,'#b97a06'],[66,84,'#3f9a5f'],[84,100,'#e0a422']];
+$('bar').innerHTML=`<div class="seg" id="whole" style="left:0;width:0;background:#1f7a47;border-radius:20px"></div>`+SEG.map((s,i)=>`<div class="seg" id="sg${i}" style="left:${s[0]}%;width:${s[1]-s[0]}%;background:${s[2]};${i===0?'border-radius:20px 0 0 20px;':''}${i===5?'border-radius:0 20px 20px 0;':''}opacity:0"><svg class="who" width="36" height="52" viewBox="-18 -42 36 52">${P(0,0,1,s[2]).replace(/translate\(0 0\) scale\(1\)/,'')}</svg></div>`).join('');
+$('givers').innerHTML=COLS.concat(COLS).slice(0,9).map(c=>`<svg width="70" height="90" viewBox="-20 -42 40 52" class="gv">${P(0,0,1,c)}</svg>`).join('');
+const HE=$('hearts');for(let i=0;i<20;i++){const g=el('g',{},HE);g.innerHTML=HRT(0,0,1,COLS[i%6])}
+window.render=function(t){
+  // phone
+  const phV=win(t,0.4,1.1,W(4,0)-0.4,W(4,0)+0.1);const ph=$('phone');ph.style.opacity=phV;ph.style.transform=`translateY(${(1-phV)*80}px)`;
+  const scroll=-60*ez((t-4)/6)+(-170*ez((t-W(3,0))/1.4));
+  $('phList').style.transform=`translateY(${scroll}px)`;
+  const hl=[[0,W(1,1)],[1,W(1,3)],[2,W(1,5)]];
+  ITEMS.forEach((it,i)=>{const c=$('pc'+i);const a=0.9+i*0.25;const v=ez((t-a)/0.4);
+    let glow=0;hl.forEach(([k,ts])=>{if(k===i)glow=win(t,ts-0.1,ts+0.2,ts+1.2,ts+1.6)});
+    const pick=i===2?ez((t-W(3,7))/0.3):0;
+    c.style.opacity=v*(t>W(3,7)&&i!==2?1-0.5*ez((t-W(3,7))/0.3):1);
+    c.style.transform=`translateX(${(1-v)*60}px) scale(${1+0.05*glow+0.05*pick})`;
+    c.style.boxShadow=`0 6px 18px rgba(60,40,10,.08), 0 0 0 ${6*Math.max(glow,pick)}px #e0a422`;
+    c.querySelector('.hh').style.opacity=ez((t-W(2,8)-i*0.12)/0.3)*(0.7+0.3*Math.sin(t*4+i));});
+  // tap finger
+  const tp=win(t,W(3,3)-0.3,W(3,3),W(3,9)+0.2,W(3,9)+0.6);$('tap').setAttribute('opacity',tp);
+  const r=$('pc2').getBoundingClientRect();const tx=lerp(820,r.left+r.width*0.6,ez((t-W(3,3))/1.0)),ty=lerp(1300,r.top+r.height/2,ez((t-W(3,3))/1.0));
+  $('tap').setAttribute('transform',`translate(${tx} ${ty})`);const rp=cl((t-W(3,7))/0.6);$('rip').setAttribute('r',46+rp*60);$('rip').setAttribute('opacity',t>W(3,7)?1-rp:0);
+  // detail card
+  const dv=win(t,W(4,0)-0.3,W(4,0)+0.3,25.4,25.9);show($('detail'),dv);
+  const wh=ez((t-W(4,2))/0.9)*(1-ez((t-W(4,5)+0.15)/0.3));$('whole').style.width=(100*wh)+'%';
+  $('ch0').style.background=win(t,W(4,1),W(4,1)+0.2,W(4,5)-0.2,W(4,5))>0.5?'#1f4d3a':'#fff';$('ch0').style.color=$('ch0').style.background==='rgb(31, 77, 58)'?'#fff':'#1f4d3a';
+  const pOn=t>W(4,5);$('ch1').style.background=pOn?'#c8381e':'#fff';$('ch1').style.color=pOn?'#fff':'#1f4d3a';$('ch1').style.borderColor=pOn?'#c8381e':'#1f4d3a';
+  SEG.forEach((s,i)=>{const a=W(4,6)+i*0.42;$('sg'+i).style.opacity=ez((t-a)/0.25);$('sg'+i).querySelector('svg').style.transform=`scale(${ob((t-a)/0.4)})`});
+  // ledger
+  const lv=win(t,W(5,0)-0.3,W(5,0)+0.3,32.6,33.1);show($('ledger'),lv);
+  [...document.querySelectorAll('.lrow')].forEach((r,i)=>{const v=ez((t-W(5,3)-i*0.3)/0.35);r.style.opacity=v;r.style.transform=`translateX(${(1-v)*-40}px)`});
+  [...document.querySelectorAll('.gv')].forEach((g,i)=>{const v=ob((t-W(5,7)-i*0.12)/0.4);g.style.transform=`scale(${Math.max(0,v)})`;g.style.opacity=ez((t-W(5,7)-i*0.12)/0.2)});
+  $('ledger').style.boxShadow=`0 30px 80px rgba(60,40,10,.2), 0 0 0 ${8*ez((t-W(5,14))/0.4)}px #e0a422`;
+  // polaroid
+  const pk=win(t,W(6,0)-0.2,W(6,0)+0.2,36.8,37.3);const drop=ob((t-W(6,0))/0.9);
+  polT($('pk'),pk,0,(1-drop)*-120,-3+3*drop,1.35*Math.max(0.01,0.8+0.2*drop));
+  [...HE.children].forEach((h,i)=>{const a=W(6,6)+rnd(i)*1.2,tt=t-a;const x=540+(rnd(i+4)-.5)*800+30*Math.sin(tt*3+i),y=1180-tt*320;
+    h.setAttribute('transform',`translate(${x} ${y}) scale(${2.4+rnd(i+6)*2})`);h.setAttribute('opacity',tt>0&&t<37?1-ez((tt-1.3)/0.5):0)});
+  // dignity
+  const dg=win(t,W(7,0)-0.3,W(7,0)+0.3,42.9,43.3);$('digW').setAttribute('opacity',dg);
+  const a1=ob((t-W(7,7))/0.6),a2=ob((t-W(7,13))/0.6);
+  $('dgA').setAttribute('transform',`translate(330 1000) scale(${Math.max(0.01,a1)}) translate(-330 -1000)`);
+  $('dgB').setAttribute('transform',`translate(750 1000) scale(${Math.max(0.01,a2)}) translate(-750 -1000)`);
+  const hb=ob((t-W(7,4))/0.6)*(1+0.05*Math.sin(t*4));$('dgH').setAttribute('transform',`translate(540 800) scale(${Math.max(0.01,hb)}) translate(-540 -800)`);
+  // kinetic
+  const out=1-ez((t-45.9)/0.4);bigIn($('k0'),ez((t-W(8,0)+0.05)/0.4),out);bigIn($('k1'),ez((t-W(8,3)+0.05)/0.4),out);
+  // end
+  const lv2=ez((t-46.2)/1.0);$('logo').style.opacity=lv2;$('logo').style.transform=`scale(${0.9+0.1*lv2})`;$('logo').style.filter=`blur(${(1-lv2)*10}px)`;
+  show($('tag'),ez((t-W(9,1)+0.1)/0.8),30,0);
+  const qv=ez((t-48.8)/0.7);$('pill').style.opacity=qv;$('pill').style.transform=`translateX(-50%) translateY(${(1-qv)*30}px)`;
+  caption(t,[8,9]);
+};
+{const r0=window.render;window.render=t=>{window.REAL_T=t;r0(warp(t))};}
+window.render(0);
+</script></body></html>
