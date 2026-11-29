@@ -229,16 +229,18 @@ function viewHomePS(){
 }
 function viewHomeSimple(){
   if (PS3) return viewHomePS();
-  document.title = "" + BN + " · Learn, practise and improve";
+  document.title = PS ? "PractySync · Practice makes perfect" : "" + BN + " · Learn, practise and improve";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
         <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps4/logo.png" alt="PractySync. Practice makes perfect." width="760" height="709">` : `<img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520">`}</h1>
-        <p class="gs2-tag">A simple way to learn, practise and improve</p>
+        ${PS ? `<p class="gs2-tag ps-slogan"><span>One platform</span><span>Practice tracked</span><span>Routine built</span><span>Discipline grown</span></p>
+        <div class="gs2-orn">${LOTUS}</div>`
+        : `<p class="gs2-tag">A simple way to learn, practise and improve</p>
         <div class="gs2-orn">${LOTUS}</div>
-        <p class="gs2-lead">One simple platform for teachers and students.</p>
+        <p class="gs2-lead">One simple platform for teachers and students.</p>`}
         <div class="gs2-ctas">${link("/teacher", `${IC.teacher}<span>I'm a Teacher</span>${IC.chev}`, "gs2-btn maroon")}${link(studentHref, `${IC.student}<span>I'm a Student</span>${IC.chev}`, "gs2-btn ivory")}</div>
       </div>
     </div>

@@ -781,6 +781,17 @@ table.fam td{overflow-wrap:anywhere}
 /* Admin delete buttons are parked until the database part (supabase/stage9.sql) is applied. Remove this line then. */
 .ad-del{display:none!important}
 
+/* PractySync front page slogan: four short beats with a small gold dot between them */
+.ps-slogan{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0}
+.ps-slogan span{white-space:nowrap}
+.ps-slogan span+span::before{content:"\00b7";margin:0 .5em;color:var(--gold)}
+@media (max-width:700px){
+  .ps-slogan{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 0;font-size:clamp(1.2rem,6.2vw,1.6rem)}
+  .ps-slogan span:nth-child(odd){text-align:right}
+  .ps-slogan span:nth-child(even){text-align:left}
+  .ps-slogan span:nth-child(3)::before{display:none}
+}
+
 /* ---------- PractySync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
