@@ -10,8 +10,8 @@ body[data-page="volunteers"] .bar{background:var(--surface)}
 
 .vh{display:grid;justify-items:center;text-align:center;gap:10px}
 .vh-ribbon{margin:0;background:var(--green);color:#fffbf1;font-family:"Cinzel",Georgia,serif;font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:6px 20px;border-radius:999px;box-shadow:inset 0 0 0 2px var(--gold)}
-.vh-title{margin:0;font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(32px,8vw,52px);line-height:1.05;color:var(--green)}
-.vh-turn{position:relative;margin:0;min-height:1.4em;width:100%;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(21px,5vw,28px);font-weight:600;color:var(--ink)}
+.vh-title{margin:0;font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(32px,calc(8vw*var(--vz,1)),52px);line-height:1.05;color:var(--green)}
+.vh-turn{position:relative;margin:0;min-height:1.4em;width:100%;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(21px,calc(5vw*var(--vz,1)),28px);font-weight:600;color:var(--ink)}
 .vh-turn span{position:absolute;left:0;right:0;opacity:0;transition:opacity .6s}
 .vh-turn span.on{position:relative;opacity:1}
 .vh-turn em{color:var(--gold-deep)}
@@ -28,7 +28,7 @@ body[data-page="volunteers"] .bar{background:var(--surface)}
 .vf-chips button{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
 .vf-chips button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fffbf1}
 .vf-skill{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
-.vf-skill select{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--surface);color:var(--ink);max-width:min(62vw,320px)}
+.vf-skill select{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--surface);color:var(--ink);max-width:min(calc(62vw*var(--vz,1)),320px)}
 
 .vg{display:grid;gap:12px;margin-top:18px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .vc{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 10px 22px -20px rgba(90,60,10,.5)}
