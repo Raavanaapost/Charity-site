@@ -1,0 +1,19 @@
+# PractySync. Builds only on the "practysync" Netlify site and is skipped everywhere else,
+# so this branch can never create a build on raavanaa.org or any other site.
+[build]
+  publish = "."
+  ignore = "if [ \"$SITE_NAME\" = \"practysync\" ]; then exit 1; else exit 0; fi"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Cache-Control = "no-cache"
+
+# Pictures rarely change, so phones may keep them for a day.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

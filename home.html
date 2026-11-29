@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FDFBF8">
+<title>PractySync</title>
+<link rel="icon" href="assets/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="home.html" aria-label="PractySync home"><img class="l1" src="assets/ps-word.png" width="400" height="76" alt="PractySync" style="height:34px"><img class="l2" src="assets/ps2-word.png" width="400" height="77" alt="PractySync" style="height:34px"></a>
+  <button class="btn plain" type="button" id="signout" hidden>Sign out</button>
+</header>
+<main class="shell topped" id="main">
+  <p class="hint">Loading…</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="ps.js"></script>
+<script>
+(function () {
+  var sb = PS.sb, esc = PS.esc, main = document.getElementById("main"), so = document.getElementById("signout");
+  var recovering = /type=recovery/.test(location.hash);
+  so.onclick = function () { so.disabled = true; sb.auth.signOut().then(function () { PS.go("./"); }); };
+  sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") { recovering = true; setTimeout(newPassword, 0); } });
+
+  function newPassword() {
+    document.title = "New password \u00b7 PractySync";
+    main.innerHTML = '<section class="card swap"><h1>New password</h1>' +
+      '<form id="np" class="stack" style="max-width:none" novalidate>' +
+      '<label class="field" for="p1">New password<input id="p1" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>' +
+      '<label class="field" for="p2">Confirm password<input id="p2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>' +
+      '<button class="btn primary" type="submit">Save password</button></form><div id="out" role="status"></div></section>';
+    var out = document.getElementById("out");
+    document.getElementById("np").onsubmit = function (e) {
+      e.preventDefault();
+      var a = document.getElementById("p1").value, b = document.getElementById("p2").value;
+      if (a.length < 8) return PS.note(out, "Please choose a password with at least 8 characters.", true);
+      if (a !== b) return PS.note(out, "The two passwords don't match. Please type them again.", true);
+      sb.auth.updateUser({ password: a }).then(function (r) {
+        if (r.error) return PS.note(out, PS.friendly(r.error), true);
+        recovering = false; history.replaceState(null, "", location.pathname); start();
+      });
+    };
+  }
+
+  function teacherHome(t) {
+    main.innerHTML = '<section class="card swap">' +
+      '<div class="row"><h1>Hello, ' + esc(t.name) + '</h1>' +
+      (t.approved ? '<span class="pill ok">Approved</span>' : '<span class="pill wait">Waiting for approval</span>') + '</div>' +
+      '<p>Your teacher account is ready.</p>' +
+      '<p class="hint">Next step, coming soon: name your class and add your students.</p></section>';
+  }
+  function noRole(user) {
+    main.innerHTML = '<section class="card swap"><h1>Welcome</h1>' +
+      '<p>This account has no class yet.</p>' +
+      '<button class="btn primary" type="button" id="be-teacher">Set up as a teacher</button>' +
+      '<p class="hint">Student or parent? Open the link your teacher sent you.</p><div id="out" role="status"></div></section>';
+    document.getElementById("be-teacher").onclick = function (e) {
+      e.currentTarget.disabled = true; become(user).catch(function (err) { e.currentTarget.disabled = false; PS.note(document.getElementById("out"), PS.friendly(err), true); });
+    };
+  }
+  function nameOf(user) {
+    var m = user.user_metadata || {};
+    return String(m.name || m.full_name || (user.email || "Teacher").split("@")[0]).trim().slice(0, 60) || "Teacher";
+  }
+  function become(user) { return PS.makeTeacher(user.id, nameOf(user)).then(function (t) { try { localStorage.removeItem("ps.want"); } catch (e) {} teacherHome(t); }); }
+
+  function start() {
+    sb.auth.getSession().then(function (r) {
+      var s = r.data && r.data.session;
+      if (!s) { if (/error/.test(location.hash)) { try { sessionStorage.setItem("ps.linkerr", "1"); } catch (e) {} } return PS.go("signin.html"); }
+      if (recovering) return newPassword();
+      so.hidden = false;
+      var user = s.user, want = false;
+      try { want = localStorage.getItem("ps.want") === "teacher"; } catch (e) {}
+      want = want || !!(user.user_metadata && user.user_metadata.wants_teacher);
+      return PS.myTeacher(user.id).then(function (t) {
+        if (t) return teacherHome(t);
+        if (want) return become(user);
+        noRole(user);
+      });
+    }).catch(function (err) {
+      main.innerHTML = '<section class="card"><h1>Something went wrong</h1><div class="note warn">' + esc(PS.friendly(err)) + '</div><a class="btn plain" href="home.html">Try again</a></section>';
+    });
+  }
+  // Give the login library a moment to read a link from an email before deciding nobody is signed in.
+  setTimeout(start, /access_token|code=/.test(location.hash + location.search) ? 600 : 0);
+})();
+</script>
+</body>
+</html>
