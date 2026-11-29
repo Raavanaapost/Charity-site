@@ -761,6 +761,12 @@ table.fam td{overflow-wrap:anywhere}
 /* Two brands share the pages (see brand.js). On Gurushishya, hide the PractySync pieces. */
 
 
+/* admin: delete buttons (two taps) */
+.ad-del{color:#a3201a;border-color:#e3b9b3}
+.ad-del.sure{background:#a3201a;color:#ffffff;border-color:#a3201a}
+.ad-list li .ad-del{justify-self:start;margin-top:4px}
+.si-admin .si-create{display:none}
+
 /* ---------- PractySync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

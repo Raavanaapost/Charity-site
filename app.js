@@ -508,15 +508,17 @@ function viewSignIn(){
   const T_ICO = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h6M7 11h4"/></svg>`;
   const S_ICO = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v5"/></svg>`;
   // Only Teacher and Student have a tab. Other places (Account, a registration link) keep a plain "Sign in".
-  const other = q.has("next") && !/^\/(practice|teacher|admin)/.test(next);
+  const admin = /^\/admin/.test(next);
+  const other = admin || (q.has("next") && !/^\/(practice|teacher|admin)/.test(next));
   let kind = /^\/practice/.test(next) ? "student" : "teacher";
   const anon = q.has("anon") ? "&anon" : "";
   const b = signInBlock(() => safeNext());
   document.title = "Sign in · " + BN + "";
   if (other) {
-    $app.innerHTML = `<section class="card narrow si-card"><h1 class="page-h si-h" id="si-h">Sign in</h1>${b.html}</section>`;
-    b.onMode = m => { document.getElementById("si-h").textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : "Sign in"; };
-    b.wire(); return;
+    $app.innerHTML = `<section class="card narrow si-card${admin ? " si-admin" : ""}"><h1 class="page-h si-h" id="si-h">Sign in</h1>${b.html}</section>`;
+    b.onMode = m => { document.getElementById("si-h").textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : admin ? "Admin sign in" : "Sign in"; };
+    b.wire();
+    return;
   }
   $app.innerHTML = `<section class="card narrow si-card ${kind}" id="si-card"><span class="si-wash" id="si-wash" aria-hidden="true"></span>
     <div class="si-tabs" role="tablist" aria-label="Who is signing in"><span class="si-pill" aria-hidden="true"></span>
@@ -1437,7 +1439,8 @@ function tApprove(pane, list, again){
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}</div>
       <div class="ap-act">${x.approved
         ? `<span class="pill ok">Approved</span><button class="btn tiny ghost" type="button" data-un="${x.id}">Undo</button>`
-        : `<button class="btn" type="button" data-ok="${x.id}">${ICO.check}<span>Approve</span></button>`}</div>
+        : `<button class="btn" type="button" data-ok="${x.id}">${ICO.check}<span>Approve</span></button>`}
+        <button class="btn tiny ghost ad-del" type="button" data-del-grp="${x.id}">Delete school</button></div>
     </li>`;
   const wait = list.filter(x => !x.approved), done = list.filter(x => x.approved);
   pane.innerHTML = `
@@ -1455,6 +1458,13 @@ function tApprove(pane, list, again){
     again();
   };
   pane.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => set(b.dataset.ok, true, b));
+  pane.querySelectorAll("[data-del-grp]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: deletes its classes and students"; b.classList.add("sure"); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Delete school"; b.classList.remove("sure"); } }, 5000); return; }
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_delete_group", { target: b.dataset.delGrp });
+    if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    again();
+  });
   pane.querySelectorAll("[data-un]").forEach(b => b.onclick = () => {
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to undo"; return; }
     set(b.dataset.un, false, b);
@@ -1501,13 +1511,23 @@ async function viewAdmin(){
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-acc">Copy as a list</button></div>
       <ul class="ad-list">${acc.map(a => `<li><strong>${esc(a.email)}</strong>
         <span>${kind(a)}${a.groups ? ` · ${groups.filter(x => x.owner_email === a.email).map(x => esc(x.name)).join(", ")}` : ""}${a.confirmed ? "" : ` <span class="pill wait">Email not confirmed</span>`}</span>
-        <span class="hint">Signed up ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at) || "never"}</span></li>`).join("")}</ul></div></details>
+        <span class="hint">Signed up ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at) || "never"}</span>
+        ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : `<button class="btn tiny ghost ad-del" type="button" data-del-acc="${esc(a.email)}">Delete account</button>`}</li>`).join("")}</ul>
+      <div id="ad-out" role="status"></div></div></details>
     <details class="sub node ov-node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">Students</span><span class="ov-n has">${stu.length}</span></summary>
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-stu">Copy as a list</button></div>
       <ul class="ad-list">${stu.map(x => `<li><strong>${esc(x.first_name)} <span class="pill ${STATUS[x.status]?.cls || "grey"}">${STATUS[x.status]?.label || esc(x.status)}</span></strong>
         <span>${esc(x.class_name)} · ${esc(x.group_name)} · ${esc(x.teacher_name)}</span>
         <span class="hint">${x.is_adult ? "Adult" : "Child"}${x.email ? " · " + esc(x.email) : ""} · added ${day(x.created_at)}</span></li>`).join("") || `<li>No students yet.</li>`}</ul></div></details>`;
   pane.after(sec);
+  // Delete an account: first tap asks, second tap deletes. Their school, classes, students and practice go with it.
+  sec.querySelectorAll("[data-del-acc]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete for good"; b.classList.add("sure"); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Delete account"; b.classList.remove("sure"); } }, 5000); return; }
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_delete_account", { target_email: b.dataset.delAcc });
+    if (error) { b.disabled = false; document.getElementById("ad-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    viewAdmin();
+  });
   document.getElementById("ad-copy-acc").onclick = e => copy(csv([["Email", "Who", "Signed up", "Last sign-in"], ...acc.map(a => [a.email, kind(a), day(a.created_at), day(a.last_sign_in_at)])]), e.currentTarget);
   document.getElementById("ad-copy-stu").onclick = e => copy(csv([["Student", "Adult or child", "Class", "Group", "Teacher", "Status", "Email", "Added"], ...stu.map(x => [x.first_name, x.is_adult ? "Adult" : "Child", x.class_name, x.group_name, x.teacher_name, STATUS[x.status]?.label || x.status, x.email, day(x.created_at)])]), e.currentTarget);
 }

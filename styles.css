@@ -759,3 +759,9 @@ table.fam td{overflow-wrap:anywhere}
 
 /* Two brands share the pages (see brand.js). On Gurushishya, hide the PractySync pieces. */
 .b-ps{display:none!important}
+
+/* admin: delete buttons (two taps) */
+.ad-del{color:#a3201a;border-color:#e3b9b3}
+.ad-del.sure{background:#a3201a;color:#fff;border-color:#a3201a}
+.ad-list li .ad-del{justify-self:start;margin-top:4px}
+.si-admin .si-create{display:none}
