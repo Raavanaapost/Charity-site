@@ -1,0 +1,172 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#fbf6ea}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(ellipse 900px 900px at 540px 900px,#fffaf0 0%,#fbf6ea 55%,#f4ead3 100%)}
+.abs{position:absolute;left:0;top:0}
+.h{position:absolute;left:60px;right:60px;text-align:center;font-family:Cinzel,serif;font-weight:700;color:#1f4d3a;letter-spacing:.5px;line-height:1.12}
+.s{position:absolute;left:70px;right:70px;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;color:#5a4a2a;line-height:1.2}
+.lab{position:absolute;width:300px;margin-left:-150px;text-align:center;font-family:Inter,sans-serif;font-weight:600;font-size:34px;color:#1f4d3a}
+.bar{position:absolute;left:50%;width:140px;height:6px;margin-left:-70px;border-radius:3px;background:linear-gradient(90deg,#f7c63a,#e0a422)}
+.pill{position:absolute;left:50%;transform:translateX(-50%);padding:22px 56px;border-radius:999px;background:#1f4d3a;color:#fbf6ea;font-family:Inter,sans-serif;font-weight:600;font-size:46px;letter-spacing:.5px;white-space:nowrap}
+.stw{position:absolute;width:300px;margin-left:-150px;text-align:center;font-family:Cinzel,serif;font-weight:700;font-size:40px}
+</style></head>
+<body><div id="stage">
+<svg class="abs" id="bg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <path d="M0 1700C200 1640 380 1650 540 1690 720 1735 900 1660 1080 1680V1920H0Z" fill="#3f9a5f" opacity=".16"/>
+  <path d="M0 1770C220 1720 400 1735 560 1765 740 1800 900 1745 1080 1760V1920H0Z" fill="#1f7a47" opacity=".18"/>
+</svg>
+<svg class="abs" id="art" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".95"/><stop offset=".45" stop-color="#f7c63a" stop-opacity=".35"/><stop offset="1" stop-color="#f7c63a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="star" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e5851a"/><stop offset=".6" stop-color="#f29a1f"/><stop offset="1" stop-color="#f7c63a"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7c63a"/><stop offset=".5" stop-color="#3f9a5f"/><stop offset="1" stop-color="#1f7a47"/></linearGradient>
+    <radialGradient id="hglow" cx=".5" cy=".46" r=".6"><stop offset="0" stop-color="#fffdf2"/><stop offset=".55" stop-color="#f3f6dc"/><stop offset="1" stop-color="#d8ebb8"/></radialGradient>
+    <symbol id="p" viewBox="-20 -42 40 52" overflow="visible"><circle cx="0" cy="-31" r="6.6"/><path d="M-4.5-19-13-31M4.5-19 13-31" stroke-width="5.4" stroke-linecap="round" fill="none" stroke="currentColor"/><rect x="-6.5" y="-23" width="13" height="30" rx="5.5"/></symbol>
+    <symbol id="sp" viewBox="-20 -20 40 40" overflow="visible"><path d="M0-18l3.6 11.4L15 0 3.6 3.6 0 18-3.6 3.6-15 0-3.6-7.2z" fill="url(#star)"/><path d="M0-7l1.6 5 5 2-5 2L0 7-1.6 2-6.6 0-1.6-2z" fill="#fff6c8"/></symbol>
+  </defs>
+  <!-- scene 1 spark -->
+  <g id="spark1" transform="translate(540 900)"><circle r="190" fill="url(#glow)"/><use href="#sp" x="-60" y="-60" width="120" height="120"/></g>
+  <!-- connecting ring -->
+  <circle id="ring" cx="540" cy="900" r="178" fill="none" stroke="#e0a422" stroke-width="5" stroke-linecap="round" stroke-dasharray="1118" stroke-dashoffset="1118" opacity="0"/>
+  <!-- crowd -->
+  <g id="crowd"></g>
+  <!-- four starters -->
+  <g id="f0" transform="translate(307 667)"><g class="in" fill="#1f7a47" color="#1f7a47"><use href="#p" x="-60" y="-104" width="120" height="156"/></g></g>
+  <g id="f1" transform="translate(773 667)"><g class="in" fill="#b97a06" color="#b97a06"><use href="#p" x="-88" y="-104" width="120" height="156"/><g fill="#e5851a" color="#e5851a"><use href="#p" x="8" y="-58" width="84" height="110"/></g></g></g>
+  <g id="f2" transform="translate(773 1133)"><g class="in"><g fill="#c8381e" color="#c8381e"><use href="#p" x="-110" y="-80" width="96" height="125"/></g><g fill="#1f7a47" color="#1f7a47"><use href="#p" x="-60" y="-110" width="120" height="156"/></g><g fill="#e5851a" color="#e5851a"><use href="#p" x="14" y="-80" width="96" height="125"/></g></g></g>
+  <g id="f3" transform="translate(307 1133)"><g class="in">
+    <path d="M-92-36 0-96 92-36Z" fill="#1f4d3a"/><rect x="-84" y="-36" width="168" height="12" fill="#1f4d3a"/>
+    <g fill="#b97a06"><rect x="-70" y="-18" width="18" height="66" rx="4"/><rect x="-32" y="-18" width="18" height="66" rx="4"/><rect x="14" y="-18" width="18" height="66" rx="4"/><rect x="52" y="-18" width="18" height="66" rx="4"/></g>
+    <rect x="-92" y="48" width="184" height="12" fill="#1f4d3a"/><path d="M0-74c-6-7-15 0 0 12 15-12 6-19 0-12z" fill="#f7c63a"/></g></g>
+  <!-- sparks that travel -->
+  <g id="sparks"></g>
+  <!-- heart -->
+  <g id="heart" transform="translate(540 900)"><circle r="260" fill="url(#glow)" id="hglowc"/>
+    <g transform="scale(2.6) translate(-48 -48)">
+      <path d="M48 86C22 67 7 49 7 31 7 17 17.5 7 30 7c7.6 0 14 3.6 18 9.8C52 10.6 58.4 7 66 7c12.5 0 23 10 23 24 0 18-15 36-41 55z" fill="url(#hglow)" stroke="url(#rim)" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M48 19l4.6 14.2L67 38l-14.4 4.8L48 57l-4.6-14.2L29 38l14.4-4.8z" fill="url(#star)"/>
+      <path d="M48 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff6c8"/>
+      <path d="M38 63c3 3 6.4 4.4 10 4.4s7-1.4 10-4.4" fill="none" stroke="#1f7a47" stroke-width="3.4" stroke-linecap="round"/>
+    </g></g>
+  <!-- stages -->
+  <g id="stages">
+    <path id="sline" d="M220 900H860" stroke="#e0a422" stroke-width="6" stroke-linecap="round" stroke-dasharray="640" stroke-dashoffset="640"/>
+    <g id="st0" transform="translate(220 900)"><circle r="122" fill="#fff" stroke="#1f7a47" stroke-width="8"/><image href="assets/stage-initiated.svg" x="-110" y="-110" width="220" height="220"/></g>
+    <g id="st1" transform="translate(540 900)"><circle r="122" fill="#fff" stroke="#b97a06" stroke-width="8"/><image href="assets/stage-activated.svg" x="-110" y="-110" width="220" height="220"/></g>
+    <g id="st2" transform="translate(860 900)"><circle r="122" fill="#fff" stroke="#c8381e" stroke-width="8"/><image href="assets/stage-impact.svg" x="-110" y="-110" width="220" height="220"/></g>
+  </g>
+</svg>
+
+<div class="s" id="t1" style="top:1260px;font-size:74px">Every smile begins<br>with someone who cares.</div>
+
+<div class="h" id="h2" style="top:250px;font-size:72px">Anyone can<br>start a project</div>
+<div class="lab" id="l0" style="left:307px;top:770px">One person</div>
+<div class="lab" id="l1" style="left:773px;top:770px">A family</div>
+<div class="lab" id="l2" style="left:773px;top:1235px">A group</div>
+<div class="lab" id="l3" style="left:307px;top:1235px">An organisation</div>
+
+<div class="h" id="h3" style="top:250px;font-size:72px">One common<br>platform</div>
+<div class="s" id="s3" style="top:1440px;font-size:66px">Open to every heart,<br>in every place.</div>
+
+<div class="h" id="h4" style="top:250px;font-size:72px">It belongs to<br>all of us</div>
+<div class="s" id="s4" style="top:1440px;font-size:66px">Every need shared.<br>Every gift in the open.</div>
+
+<div class="h" id="h5" style="top:420px;font-size:70px">Together, we make<br>it happen</div>
+<div class="stw" id="w0" style="left:220px;top:1060px;color:#1f7a47;font-size:40px">Initiated</div>
+<div class="stw" id="w1" style="left:540px;top:1060px;color:#b97a06;font-size:40px">Activated</div>
+<div class="stw" id="w2" style="left:860px;top:1060px;color:#c8381e;font-size:40px">Impact</div>
+<div class="s" id="s5" style="top:1250px;font-size:62px">A spark. A moment.<br>A life changed.</div>
+
+<img id="logo" src="assets/logo.png" style="position:absolute;left:90px;top:560px;width:900px">
+<div class="bar" id="bar6" style="top:940px"></div>
+<div class="s" id="t6" style="top:990px;font-size:76px;color:#1f4d3a">Start a project.<br>Make a moment happen.</div>
+<div class="pill" id="pill" style="top:1290px">raavanaa.org</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=x=>Math.max(0,Math.min(1,x));
+const ez=x=>{x=cl(x);return x*x*(3-2*x)};
+const outBack=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const win=(t,a,b,c,d)=>ez((t-a)/(b-a))*(1-ez((t-c)/(d-c)));
+const C={x:540,y:900};
+const F=[[307,667],[773,667],[773,1133],[307,1133]];
+// crowd ring
+const crowd=$('crowd'),cols=['#1f7a47','#b97a06','#c8381e','#e5851a','#3f9a5f','#1f4d3a'];
+const N=30,R=470;
+for(let i=0;i<N;i++){const a=-Math.PI/2+i*2*Math.PI/N;const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ const x=C.x+R*Math.cos(a),y=C.y+R*Math.sin(a)+30;g.dataset.x=x;g.dataset.y=y;g.dataset.k=(i*7)%N;
+ g.innerHTML=`<g fill="${cols[i%6]}" color="${cols[i%6]}"><use href="#p" x="-26" y="-46" width="52" height="68"/></g>`;crowd.appendChild(g);}
+const sparks=$('sparks');
+for(let i=0;i<4;i++){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML='<circle r="46" fill="url(#glow)"/><use href="#sp" x="-26" y="-26" width="52" height="52"/>';sparks.appendChild(g);}
+function op(el,v){el.style.opacity=v;el.setAttribute&&el.setAttribute('opacity',v)}
+function rise(el,v,dy=40){el.style.opacity=v;el.style.transform=`translateY(${(1-v)*dy}px)`}
+
+window.render=function(t){
+ // scene 1: a single spark
+ const s1=win(t,0.2,1.4,3.6,4.4);
+ const tw=1+0.08*Math.sin(t*4);
+ $('spark1').setAttribute('transform',`translate(540 900) scale(${(0.4+0.6*ez((t-0.2)/1.4))*tw}) rotate(${t*12})`);
+ op($('spark1'),s1);
+ rise($('t1'),win(t,0.9,2.2,3.6,4.3));
+
+ // scene 2: anyone can start (4 - 10)
+ rise($('h2'),win(t,4.3,5.2,9.6,10.3));
+ const out24=1-ez((t-20.6)/0.8);
+ for(let i=0;i<4;i++){
+   const a=4.6+i*0.8, v=outBack((t-a)/0.7);
+   const g=$('f'+i).firstElementChild;
+   g.setAttribute('transform',`scale(${Math.max(0,v)*1.35})`);
+   op($('f'+i),ez((t-a)/0.3)*out24*(t>15&&t<20.6?1:1));
+   rise($('l'+i),win(t,a+0.3,a+0.9,14.6,15.3),24);
+ }
+ // scene 3: sparks travel in, ring draws, heart forms (10 - 15)
+ const ringV=ez((t-10.2)/1.8);
+ $('ring').setAttribute('stroke-dashoffset',1118*(1-ringV));
+ op($('ring'),(t>10.2?1:0)*out24*0.9);
+ [...sparks.children].forEach((g,i)=>{
+   const a=10.6+i*0.25,p=ez((t-a)/1.3);
+   const [fx,fy]=F[i];const mx=(fx+C.x)/2+(i%2?-120:120),my=(fy+C.y)/2-120;
+   const x=(1-p)*(1-p)*fx+2*(1-p)*p*mx+p*p*C.x, y=(1-p)*(1-p)*(fy-60)+2*(1-p)*p*my+p*p*C.y;
+   g.setAttribute('transform',`translate(${x} ${y}) rotate(${t*90}) scale(${1-0.4*p})`);
+   op(g,(t>a?1:0)*(1-ez((t-a-1.2)/0.3)));
+ });
+ const hv=outBack((t-12.0)/0.9);
+ const beat=1+0.035*Math.sin((t-12)*3.2);
+ const hOut=1-ez((t-20.6)/0.8);
+ $('heart').setAttribute('transform',`translate(540 900) scale(${Math.max(0,hv)*beat})`);
+ op($('heart'),ez((t-12)/0.3)*hOut);
+ rise($('h3'),win(t,10.5,11.4,15.0,15.6));
+ rise($('s3'),win(t,12.4,13.3,15.0,15.6));
+
+ // scene 4: everyone joins (15 - 21)
+ [...crowd.children].forEach(g=>{
+   const k=+g.dataset.k,a=15.4+k*0.12,v=outBack((t-a)/0.5);
+   g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${Math.max(0,v)})`);
+   op(g,ez((t-a)/0.25)*out24);
+ });
+ rise($('h4'),win(t,15.7,16.6,20.4,21.0));
+ rise($('s4'),win(t,17.0,17.9,20.4,21.0));
+
+ // scene 5: stages (21.2 - 26)
+ const st=win(t,21.2,21.8,25.6,26.3);
+ op($('stages'),st);
+ $('sline').setAttribute('stroke-dashoffset',640*(1-ez((t-21.6)/1.6)));
+ for(let i=0;i<3;i++){const a=21.5+i*0.6,v=outBack((t-a)/0.6);
+   $('st'+i).setAttribute('transform',`translate(${220+i*320} 900) scale(${Math.max(0,v)})`);
+   rise($('w'+i),win(t,a+0.3,a+0.8,25.6,26.3),20);}
+ rise($('h5'),win(t,21.3,22.2,25.6,26.3));
+ rise($('s5'),win(t,23.4,24.3,25.6,26.3));
+
+ // scene 6: logo (26.4 -)
+ const lv=ez((t-26.4)/1.0);
+ $('logo').style.opacity=lv;$('logo').style.transform=`scale(${0.92+0.08*lv})`;
+ $('bar6').style.opacity=ez((t-27.2)/0.6);$('bar6').style.width=(140*ez((t-27.2)/0.8))+'px';$('bar6').style.marginLeft=(-70*ez((t-27.2)/0.8))+'px';
+ rise($('t6'),ez((t-27.6)/0.9));
+ const pv=ez((t-28.6)/0.7);$('pill').style.opacity=pv;$('pill').style.transform=`translateX(-50%) translateY(${(1-pv)*30}px) scale(${1+0.025*Math.sin(Math.max(0,t-29.4)*3)})`;
+};
+window.render(0);
+</script>
+</body></html>
