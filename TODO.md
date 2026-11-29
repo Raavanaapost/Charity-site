@@ -43,3 +43,6 @@
 ## Look and colours (to decide)
 - New colour blend the owner likes: navy (titles, Teacher), gold (Student, outlines), teal (buttons, links), cream fading to pale blue-grey background, pale blue input boxes. Taken from the Mentor.ai sale page. Previewed on the sign-in page only; not live.
 - If adopted: needs a navy version of the logo, and the front page and Dashboard in the same colours.
+
+## Admin page (parked)
+- Delete account / Delete school buttons are built but hidden. To switch on: apply `supabase/stage9.sql`, then remove the `.ad-del{display:none!important}` line at the end of `styles.css` and run `python3 tools/make_ps.py`.

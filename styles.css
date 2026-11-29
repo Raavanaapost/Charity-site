@@ -765,3 +765,5 @@ table.fam td{overflow-wrap:anywhere}
 .ad-del.sure{background:#a3201a;color:#fff;border-color:#a3201a}
 .ad-list li .ad-del{justify-self:start;margin-top:4px}
 .si-admin .si-create{display:none}
+/* Admin delete buttons are parked until the database part (supabase/stage9.sql) is applied. Remove this line then. */
+.ad-del{display:none!important}
