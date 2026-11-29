@@ -812,6 +812,11 @@ table.fam td{overflow-wrap:anywhere}
 .foot-priv{color:var(--ink);font-weight:600;text-underline-offset:3px}
 label.check a{font-weight:700;text-underline-offset:3px}
 #si-agree-wrap{margin:2px 0 4px;font-size:.95rem}
+/* PractySync logo, November 29 2026 (arch emblem). The earlier logo files stay in /assets/ps4/. */
+:root[data-look="classic"] .gs2-logo img{width:min(100%,470px)}
+:root[data-look="classic"] .brand .brand-mark{height:50px}
+@media (max-width:640px){:root[data-look="classic"] .gs2-logo img{width:min(100%,330px)}}
+@media (max-width:420px){:root[data-look="classic"] .brand .brand-mark{height:40px}}
 
 /* ---------- PractySync only (added by tools/make_ps.py) ---------- */
 :root{

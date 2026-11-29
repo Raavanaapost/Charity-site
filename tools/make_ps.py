@@ -140,13 +140,13 @@ def build_index():
         '<meta name="description" content="Gurushishya: a simple way to learn, practise and improve. One platform for teachers and students.">':
             '<meta name="description" content="PractySync: practice makes perfect. A simple way to learn, practise and improve.">',
         '<link rel="manifest" href="/manifest.webmanifest">': '<link rel="manifest" href="/manifest-ps.webmanifest">',
-        'href="/icon-32.png"': 'href="/assets/ps4/icon-32.png"',
-        'href="/icon-48.png"': 'href="/assets/ps4/icon-48.png"',
-        'href="/icon-180.png"': 'href="/assets/ps4/icon-180.png"',
+        'href="/icon-32.png"': 'href="/assets/ps5/icon-32.png"',
+        'href="/icon-48.png"': 'href="/assets/ps5/icon-48.png"',
+        'href="/icon-180.png"': 'href="/assets/ps5/icon-180.png"',
         '<meta property="og:title" content="Gurushishya">': '<meta property="og:title" content="PractySync">',
         '<meta property="og:description" content="A simple way to learn, practise and improve.">':
             '<meta property="og:description" content="Practice makes perfect. A simple way to learn, practise and improve.">',
-        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.raavanaa.org/assets/ps4/og.jpg">',
+        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.raavanaa.org/assets/ps5/og.jpg">',
         '<script src="/brand.js"></script>': '<script>window.BRAND = { id: "ps", name: "PractySync" };</script>\n<script src="/brand.js"></script>',
     }
     for a, b in swaps.items():
@@ -159,9 +159,9 @@ def build_manifest():
     m = json.loads((ROOT / "manifest.webmanifest").read_text())
     m.update(name="PractySync", short_name="PractySync", description="Practice makes perfect.",
              background_color="#fffaf2", theme_color="#6e0f0c",
-             icons=[{"src": "/assets/ps4/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                    {"src": "/assets/ps4/icon-512.png", "sizes": "512x512", "type": "image/png"},
-                    {"src": "/assets/ps4/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}])
+             icons=[{"src": "/assets/ps5/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                    {"src": "/assets/ps5/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                    {"src": "/assets/ps5/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}])
     (ROOT / "manifest-ps.webmanifest").write_text(json.dumps(m, separators=(",", ":")))
 
 

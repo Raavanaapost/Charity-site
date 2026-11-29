@@ -5,7 +5,7 @@ const C = window.ABHYASA_CONFIG || {};
 /* Two brands share this app: Gurushishya and PractySync (see brand.js). */
 const BRAND = window.BRAND || { id: "gs", name: "Gurushishya" };
 const BN = BRAND.name, PS = BRAND.id === "ps", PS3 = PS && BRAND.look === "blue";   // PS3 = the saved blue look
-const PS_MARK = PS3 ? `src="/assets/ps/mark.png" alt="" width="360" height="245"` : `src="/assets/ps4/mark.png" alt="" width="360" height="306"`;
+const PS_MARK = PS3 ? `src="/assets/ps/mark.png" alt="" width="360" height="245"` : `src="/assets/ps5/mark.png" alt="" width="360" height="239"`;
 const MARK = PS ? `<img class="dash-mark ps-mark" ${PS_MARK}>` : `<img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`;
 const ARTS = {
   dance:{label:"Dance",dot:"#e0607a"}, flute:{label:"Flute",dot:"#0f7c86"}, violin:{label:"Violin",dot:"#b5651d"},
@@ -237,7 +237,7 @@ function viewHomeSimple(){
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
-        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps4/logo.png" alt="PractySync. Practice makes perfect." width="760" height="709">` : `<img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520">`}</h1>
+        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps5/logo.png" alt="PractySync. Practice makes perfect." width="760" height="640">` : `<img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520">`}</h1>
         ${PS ? `<p class="gs2-tag ps-slogan"><span>One platform</span><span>Practice tracked</span><span>Routine built</span><span>Discipline grown</span></p>
         <div class="gs2-orn">${LOTUS}</div>`
         : `<p class="gs2-tag">A simple way to learn, practise and improve</p>

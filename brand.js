@@ -17,7 +17,7 @@
   if (!ps) return;
   d.title = "PractySync";
   var set = function (sel, attr, val) { var e = d.querySelector(sel); if (e) e.setAttribute(attr, val); };
-  var dir = blue ? "/assets/ps/" : "/assets/ps4/";
+  var dir = blue ? "/assets/ps/" : "/assets/ps5/";
   if (blue) set('meta[name="theme-color"]', "content", "#F7FAFD");
   set('meta[name="description"]', "content", "PractySync: practice makes perfect. A simple way to learn, practise and improve.");
   set('link[rel="manifest"]', "href", "/manifest-ps.webmanifest");
