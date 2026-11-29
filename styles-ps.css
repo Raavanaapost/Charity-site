@@ -776,7 +776,14 @@ body::before{display:none!important}
 h1,h2,h3{font-weight:800;letter-spacing:-.01em}
 .top{position:relative}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--sweep)}
+/* header: logo mark and name, lined up with the page content on wide screens */
+.top{padding-left:max(16px,env(safe-area-inset-left,0px),calc((100% - 960px)/2 + 16px));padding-right:max(16px,env(safe-area-inset-right,0px),calc((100% - 960px)/2 + 16px))}
+.brand{gap:10px}
+.brand .brand-mark{height:46px}
 .brand .brand-word{height:34px}
+#topnav{align-items:center}
+@media (min-width:700px){#topnav{flex-wrap:nowrap}}
+@media (max-width:520px){.brand .brand-mark{display:none}.brand .brand-word{height:30px}}
 .foot-brand img{height:26px}
 .btn:not(.ghost):not(.wa):not(.small){background-image:linear-gradient(100deg,#012658 0%,#02629B 60%,#008598 100%);color:#fff}
 .hint{color:var(--muted)}
