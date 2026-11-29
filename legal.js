@@ -3,7 +3,7 @@
    The wording comes from the "Privacy and Agreements" draft. It is not legal advice; have a lawyer read it before a public launch.
    Change LEGAL_UPDATED whenever the wording changes. */
 window.LEGAL = (function () {
-  var UPDATED = "November 29, 2026", RUN_BY = "PractySync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
+  var UPDATED = "November 29, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
   var mail = '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>";
   var ul = function (a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; };
   var ol = function (a, start) { return '<ol start="' + (start || 1) + '">' + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; };

@@ -1,4 +1,4 @@
-/* PractySync styles. Made by tools/make_ps.py from styles.css. Do not edit by hand. */
+/* Practysync styles. Made by tools/make_ps.py from styles.css. Do not edit by hand. */
 :root{
   /* Colours taken from the Gurushishya logo: ivory, maroon and gold */
   --bg:#eef2f7; --card:#fffdf8; --ink:#051020; --muted:#1c293c; --line:#b9d0db; --line-2:#81a8bc;
@@ -822,7 +822,7 @@ label.check a{font-weight:700;text-underline-offset:3px}
 .si-tab[data-k="student"] svg{width:18px;height:18px}
 .si-card.student .si-t{font-size:clamp(1.1rem,5.9vw,2.6rem)}
 
-/* ---------- PractySync only (added by tools/make_ps.py) ---------- */
+/* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
   --maroon:#012658; --maroon-d:#001A40; --gold:#00889A; --gold-d:#006878; --gold-l:#7FD3DB;

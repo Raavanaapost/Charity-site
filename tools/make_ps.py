@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Builds the PractySync face of the app from the Gurushishya files.
+"""Builds the Practysync face of the app from the Gurushishya files.
 
 Run from the project folder after changing styles.css, index.html or the manifest:
     python3 tools/make_ps.py
 It writes styles-ps.css, index-ps.html and manifest-ps.webmanifest. Do not edit those by hand.
 
-The PractySync addresses now use the maroon and gold pages (styles.css) with the PractySync logo.
+The Practysync addresses now use the maroon and gold pages (styles.css) with the Practysync logo.
 styles-ps.css is the saved blue look (add ?look=blue to see it): styles.css with every warm colour (maroon, gold, cream, brown) moved to the
-PractySync logo's navy, teal and cool whites, followed by a few PractySync-only rules.
+Practysync logo's navy, teal and cool whites, followed by a few Practysync-only rules.
 """
 import colorsys, json, re, pathlib
 
@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def shift(r, g, b):
-    """One Gurushishya colour in, the matching PractySync colour out (0-255 each)."""
+    """One Gurushishya colour in, the matching Practysync colour out (0-255 each)."""
     h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
     hue = h * 360
     if s < 0.12 or l > 0.985 or l < 0.02:          # greys, white, black
@@ -64,7 +64,7 @@ def rgb_sub(m):
 
 
 EXTRA = """
-/* ---------- PractySync only (added by tools/make_ps.py) ---------- */
+/* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
   --maroon:#012658; --maroon-d:#001A40; --gold:#00889A; --gold-d:#006878; --gold-l:#7FD3DB;
@@ -129,25 +129,25 @@ def build_css():
         css = css.replace(serif, '"Nunito",system-ui,sans-serif')
     css = re.sub(r'font-family:[^;}]*(?:Lora|Playfair Display|Cormorant Garamond)[^;}]*', 'font-family:"Nunito",system-ui,sans-serif', css)
     css = re.sub(r'font:([^;}]*?)(?:"Lora"|"Playfair Display"|"Cormorant Garamond")[^;}]*', r'font:\1"Nunito",system-ui,sans-serif', css)
-    head = "/* PractySync styles. Made by tools/make_ps.py from styles.css. Do not edit by hand. */\n"
+    head = "/* Practysync styles. Made by tools/make_ps.py from styles.css. Do not edit by hand. */\n"
     (ROOT / "styles-ps.css").write_text(head + css + EXTRA)
 
 
 def build_index():
     s = (ROOT / "index.html").read_text()
     swaps = {
-        "<title>Gurushishya</title>": "<title>PractySync</title>",
+        "<title>Gurushishya</title>": "<title>Practysync</title>",
         '<meta name="description" content="Gurushishya: a simple way to learn, practise and improve. One platform for teachers and students.">':
-            '<meta name="description" content="PractySync: practice makes perfect. A simple way to learn, practise and improve.">',
+            '<meta name="description" content="Practysync: practice makes perfect. A simple way to learn, practise and improve.">',
         '<link rel="manifest" href="/manifest.webmanifest">': '<link rel="manifest" href="/manifest-ps.webmanifest">',
         'href="/icon-32.png"': 'href="/assets/ps5/icon-32.png"',
         'href="/icon-48.png"': 'href="/assets/ps5/icon-48.png"',
         'href="/icon-180.png"': 'href="/assets/ps5/icon-180.png"',
-        '<meta property="og:title" content="Gurushishya">': '<meta property="og:title" content="PractySync">',
+        '<meta property="og:title" content="Gurushishya">': '<meta property="og:title" content="Practysync">',
         '<meta property="og:description" content="A simple way to learn, practise and improve.">':
             '<meta property="og:description" content="Practice makes perfect. A simple way to learn, practise and improve.">',
         '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.raavanaa.org/assets/ps5/og.jpg">',
-        '<script src="/brand.js"></script>': '<script>window.BRAND = { id: "ps", name: "PractySync" };</script>\n<script src="/brand.js"></script>',
+        '<script src="/brand.js"></script>': '<script>window.BRAND = { id: "ps", name: "Practysync" };</script>\n<script src="/brand.js"></script>',
     }
     for a, b in swaps.items():
         assert s.count(a) == 1, a
@@ -157,7 +157,7 @@ def build_index():
 
 def build_manifest():
     m = json.loads((ROOT / "manifest.webmanifest").read_text())
-    m.update(name="PractySync", short_name="PractySync", description="Practice makes perfect.",
+    m.update(name="Practysync", short_name="Practysync", description="Practice makes perfect.",
              background_color="#fffaf2", theme_color="#6e0f0c",
              icons=[{"src": "/assets/ps5/icon-192.png", "sizes": "192x192", "type": "image/png"},
                     {"src": "/assets/ps5/icon-512.png", "sizes": "512x512", "type": "image/png"},
