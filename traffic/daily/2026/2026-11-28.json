@@ -1,0 +1,168 @@
+{
+  "day": "2026-11-28",
+  "from": "2026-11-28T00:00:00.000Z",
+  "to": "2026-11-29T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 38,
+    "visits": 25,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-11-28",
+      "views": 38,
+      "visits": 25,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 23,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.5
+    },
+    {
+      "key": "raavanaapost",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 2
+    },
+    {
+      "key": "facebook",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 21,
+      "visits": 18
+    },
+    {
+      "key": "/overview",
+      "views": 4,
+      "visits": 4
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip/money",
+      "views": 4,
+      "visits": 2
+    },
+    {
+      "key": "/contact",
+      "views": 3,
+      "visits": 2
+    },
+    {
+      "key": "/spark",
+      "views": 2,
+      "visits": 1
+    },
+    {
+      "key": "/projects",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/initiated",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/initiate",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/about",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 20
+    },
+    {
+      "key": "US",
+      "visits": 5
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 25
+    }
+  ],
+  "hours": [
+    {
+      "key": 0,
+      "views": 4
+    },
+    {
+      "key": 1,
+      "views": 10
+    },
+    {
+      "key": 2,
+      "views": 9
+    },
+    {
+      "key": 4,
+      "views": 3
+    },
+    {
+      "key": 13,
+      "views": 4
+    },
+    {
+      "key": 14,
+      "views": 2
+    },
+    {
+      "key": 15,
+      "views": 4
+    },
+    {
+      "key": 19,
+      "views": 1
+    },
+    {
+      "key": 23,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 6,
+      "views": 38
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "lm.facebook.com",
+      "visits": 1
+    },
+    {
+      "key": "raavanaapost.raavanaa.org",
+      "visits": 1
+    }
+  ]
+}
