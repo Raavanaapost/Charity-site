@@ -11,23 +11,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <main class="shell">
   <div class="stack center">
-    <img class="logo" src="assets/ps-logo.png" width="640" height="500" alt="PractySync. Practice makes perfect.">
+    <img class="logo l1" src="assets/ps-logo.png" width="640" height="500" alt="PractySync. Practice makes perfect.">
+    <img class="logo l2" src="assets/ps2-logo.png" width="640" height="485" alt="PractySync. Practice makes perfect.">
     <h1 class="lead" style="font-weight:600;letter-spacing:0;color:#3C4B41;line-height:1.4">Teachers set the practice. Students tap Start.</h1>
   </div>
   <div class="stack">
-    <a class="btn primary" href="signin.html?new=1">I'm a teacher</a>
+    <a class="btn primary arrow" href="signin.html?new=1">I'm a teacher</a>
     <a class="btn plain" href="signin.html">Sign in</a>
     <p class="hint" style="text-align:center">Student or parent? Open the link your teacher sent you.</p>
   </div>
+  <nav class="looks" aria-label="Compare the two looks"><span>Compare:</span><a href="?look=1" id="lk1">Look 1</a><a href="?look=2" id="lk2">Look 2</a></nav>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="ps.js"></script>
 <script>
+document.getElementById("lk"+document.documentElement.getAttribute("data-look")).setAttribute("aria-current","true");
 // Already signed in? Go straight to your page.
 PS.sb.auth.getSession().then(function (r) { if (r.data && r.data.session) PS.go("home.html"); });
 </script>
