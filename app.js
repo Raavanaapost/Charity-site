@@ -95,12 +95,14 @@ function safeNext(){ const n = new URLSearchParams(location.search).get("next") 
 async function loadRoles(){
   roles = { teacher:false, family:false, admin:false };
   if (!user) return;
-  const [g, s, a] = await Promise.all([
+  const [g, s, a, kd] = await Promise.all([
     sb.from("groups").select("id", { count:"exact", head:true }).eq("owner_id", user.id),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active"),
-    sb.rpc("am_i_admin")
+    sb.rpc("am_i_admin"),
+    sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false)
   ]);
-  roles = { teacher: (g.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true };
+  // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
+  roles = { teacher: (g.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, kids: (kd.count || 0) > 0 };
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -186,7 +188,7 @@ function renderNav(){
     if (roles.family && roles.teacher) {   // both: one clear switch that shows which side you are on
       const side = /^\/practice/.test(location.pathname) ? "s" : /^\/teacher/.test(location.pathname) ? "t" : "";
       const seg = (href, text, on) => `<a href="${href}" data-link class="seg-b${on ? " on" : ""}"${on ? ' aria-current="true"' : ""}>${text}</a>`;
-      items.push(`<span class="seg" role="group" aria-label="You are in">${seg("/teacher", "Teacher", side === "t")}${seg("/practice", "Student", side === "s")}</span>`);
+      items.push(`<span class="seg" role="group" aria-label="You are in">${seg("/teacher", "Teacher", side === "t")}${seg("/practice", roles.kids ? "Family" : "Student", side === "s")}</span>`);
     } else {
       if (roles.family) items.push(link("/practice", "Practice", "btn small ghost"));
       if (roles.teacher || (!roles.family && !roles.admin)) items.push(link("/teacher", "Dashboard", "btn small ghost"));
@@ -544,12 +546,12 @@ function viewSignIn(){
   $app.innerHTML = `<section class="card narrow si-card ${kind}" id="si-card"><span class="si-wash" id="si-wash" aria-hidden="true"></span>
     <div class="si-tabs" role="tablist" aria-label="Who is signing in"><span class="si-pill" aria-hidden="true"></span>
       <button type="button" role="tab" class="si-tab" data-k="teacher">${T_ICO}<span>Teacher</span></button>
-      <button type="button" role="tab" class="si-tab" data-k="student">${S_ICO}<span>Student</span></button></div>
+      <button type="button" role="tab" class="si-tab" data-k="student">${S_ICO}<span>Student / Parent</span></button></div>
     <h1 class="page-h si-h" id="si-h"></h1>${b.html}</section>`;
   const card = document.getElementById("si-card"), h = document.getElementById("si-h");
   let mode = "password";
   const title = () => mode === "signup" ? (kind === "student" ? "Create Student" : "Create Teacher")
-    : mode === "forgot" ? "Reset password" : kind === "student" ? "Student sign in" : "Teacher sign in";
+    : mode === "forgot" ? "Reset password" : kind === "student" ? "Student / Parent sign in" : "Teacher sign in";
   const letters = t => t.split(" ").map((w, wi, all) => { const off = all.slice(0, wi).join(" ").length;
     return `<span class="si-w">${[...w].map((c, i) => `<span class="si-l" style="--i:${off + i}">${esc(c)}</span>`).join("")}</span>`; }).join(" ");
   const paint = animate => {
