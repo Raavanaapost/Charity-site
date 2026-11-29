@@ -80,7 +80,7 @@ The same code and the same database serve both:
 - **Gurushishya** on kalaikoodam.raavanaa.org (Netlify site `abhyasa-portal`).
 - **PractySync** on practysync.com (Netlify site `practysync`). Both sites deploy the `abhyasa` branch.
 
-`brand.js` picks the brand from the address (anything with "practysync" in it is PractySync). To test either
+`brand.js` picks the brand from the address (anything with "practysync" in it is PractySync). PractySync now uses the same maroon and gold pages as Gurushishya, with its own logo (files in `assets/ps4/`). The earlier blue PractySync look is kept: add `?look=blue` to see it, `?look=classic` to go back. To test either
 brand anywhere, add `?brand=ps` or `?brand=gs` to the address.
 
 PractySync's files are generated: after changing `styles.css`, `index.html` or the manifest, run

@@ -757,8 +757,20 @@ table.fam td{overflow-wrap:anywhere}
 .bd-x.sure{font-size:.85rem;font-weight:800;color:#a11;padding:0 8px;background:#fde8e4}
 @media (max-width:420px){.bd-row .pill{display:none}.bd-row .bd-main .hint{font-size:.8rem}}
 
-/* Two brands share the pages (see brand.js). On Gurushishya, hide the PractySync pieces. */
-.b-ps{display:none!important}
+/* Brands share the pages (see brand.js): Gurushishya, PractySync (maroon and gold, "classic"),
+   and the saved blue PractySync look. Each shows only its own logo pieces. */
+.b-ps,.b-ps3{display:none!important}
+:root[data-brand="ps"] .b-gs{display:none!important}
+:root[data-brand="ps"][data-look="classic"] a.brand.b-ps,:root[data-brand="ps"][data-look="classic"] .foot-in.b-ps{display:flex!important}
+:root[data-brand="ps"][data-look="blue"] a.brand.b-ps3,:root[data-brand="ps"][data-look="blue"] .foot-in.b-ps3{display:flex!important}
+/* PractySync classic: same maroon and gold pages, its own logo */
+:root[data-look="classic"] .brand .brand-mark{height:46px}
+:root[data-look="classic"] .brand .brand-word{height:34px}
+:root[data-look="classic"] .foot-brand img{height:28px}
+:root[data-look="classic"] .gs2-logo img{width:min(100%,430px)}
+:root[data-look="classic"] .ps-mark{width:84px;height:auto}
+@media (max-width:640px){:root[data-look="classic"] .gs2-logo img{width:min(100%,290px)}:root[data-look="classic"] .ps-mark{width:60px}}
+@media (max-width:400px){:root[data-look="classic"] .brand .brand-word{height:28px}}
 
 /* admin: delete buttons (two taps) */
 .ad-del{color:#a3201a;border-color:#e3b9b3}

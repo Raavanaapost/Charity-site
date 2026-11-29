@@ -5,7 +5,8 @@ Run from the project folder after changing styles.css, index.html or the manifes
     python3 tools/make_ps.py
 It writes styles-ps.css, index-ps.html and manifest-ps.webmanifest. Do not edit those by hand.
 
-styles-ps.css is styles.css with every warm colour (maroon, gold, cream, brown) moved to the
+The PractySync addresses now use the maroon and gold pages (styles.css) with the PractySync logo.
+styles-ps.css is the saved blue look (add ?look=blue to see it): styles.css with every warm colour (maroon, gold, cream, brown) moved to the
 PractySync logo's navy, teal and cool whites, followed by a few PractySync-only rules.
 """
 import colorsys, json, re, pathlib
@@ -72,7 +73,6 @@ EXTRA = """
   --body:"Nunito", system-ui, -apple-system, sans-serif;
   --amber:#FEB814; --sweep:linear-gradient(90deg,#02B2BC,#0284BF 30%,#7A4DE8 55%,#D431EA 72%,#FE8A1E 88%,#FEB814);
 }
-.b-gs{display:none!important}
 body{background:var(--bg) radial-gradient(60vw 40vh at 0% 0%,rgba(2,178,188,.09),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,rgba(212,49,234,.06),transparent 70%);background-attachment:fixed}
 body::before{display:none!important}
 h1,h2,h3{font-weight:800;letter-spacing:-.01em}
@@ -129,7 +129,6 @@ def build_css():
         css = css.replace(serif, '"Nunito",system-ui,sans-serif')
     css = re.sub(r'font-family:[^;}]*(?:Lora|Playfair Display|Cormorant Garamond)[^;}]*', 'font-family:"Nunito",system-ui,sans-serif', css)
     css = re.sub(r'font:([^;}]*?)(?:"Lora"|"Playfair Display"|"Cormorant Garamond")[^;}]*', r'font:\1"Nunito",system-ui,sans-serif', css)
-    css = css.replace(".b-ps{display:none!important}", "")
     head = "/* PractySync styles. Made by tools/make_ps.py from styles.css. Do not edit by hand. */\n"
     (ROOT / "styles-ps.css").write_text(head + css + EXTRA)
 
@@ -139,18 +138,16 @@ def build_index():
     swaps = {
         "<title>Gurushishya</title>": "<title>PractySync</title>",
         '<meta name="description" content="Gurushishya: a simple way to learn, practise and improve. One platform for teachers and students.">':
-            '<meta name="description" content="PractySync: practice makes perfect. Teachers set the practice, students tap Start.">',
-        '<meta name="theme-color" content="#fffaf2">': '<meta name="theme-color" content="#F7FAFD">',
+            '<meta name="description" content="PractySync: practice makes perfect. A simple way to learn, practise and improve.">',
         '<link rel="manifest" href="/manifest.webmanifest">': '<link rel="manifest" href="/manifest-ps.webmanifest">',
-        'href="/icon-32.png"': 'href="/assets/ps/icon-32.png"',
-        'href="/icon-48.png"': 'href="/assets/ps/icon-48.png"',
-        'href="/icon-180.png"': 'href="/assets/ps/icon-180.png"',
+        'href="/icon-32.png"': 'href="/assets/ps4/icon-32.png"',
+        'href="/icon-48.png"': 'href="/assets/ps4/icon-48.png"',
+        'href="/icon-180.png"': 'href="/assets/ps4/icon-180.png"',
         '<meta property="og:title" content="Gurushishya">': '<meta property="og:title" content="PractySync">',
         '<meta property="og:description" content="A simple way to learn, practise and improve.">':
-            '<meta property="og:description" content="Practice makes perfect. Teachers set the practice, students tap Start.">',
-        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.raavanaa.org/assets/ps/og.jpg">',
+            '<meta property="og:description" content="Practice makes perfect. A simple way to learn, practise and improve.">',
+        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.raavanaa.org/assets/ps4/og.jpg">',
         '<script src="/brand.js"></script>': '<script>window.BRAND = { id: "ps", name: "PractySync" };</script>\n<script src="/brand.js"></script>',
-        '<noscript><link rel="stylesheet" href="/styles.css"></noscript>': '<noscript><link rel="stylesheet" href="/styles-ps.css"></noscript>',
     }
     for a, b in swaps.items():
         assert s.count(a) == 1, a
@@ -161,10 +158,10 @@ def build_index():
 def build_manifest():
     m = json.loads((ROOT / "manifest.webmanifest").read_text())
     m.update(name="PractySync", short_name="PractySync", description="Practice makes perfect.",
-             background_color="#F7FAFD", theme_color="#012658",
-             icons=[{"src": "/assets/ps/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                    {"src": "/assets/ps/icon-512.png", "sizes": "512x512", "type": "image/png"},
-                    {"src": "/assets/ps/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}])
+             background_color="#fffaf2", theme_color="#6e0f0c",
+             icons=[{"src": "/assets/ps4/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                    {"src": "/assets/ps4/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                    {"src": "/assets/ps4/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}])
     (ROOT / "manifest-ps.webmanifest").write_text(json.dumps(m, separators=(",", ":")))
 
 

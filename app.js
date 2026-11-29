@@ -4,8 +4,9 @@
 const C = window.ABHYASA_CONFIG || {};
 /* Two brands share this app: Gurushishya and PractySync (see brand.js). */
 const BRAND = window.BRAND || { id: "gs", name: "Gurushishya" };
-const BN = BRAND.name, PS = BRAND.id === "ps";
-const MARK = PS ? `<img class="dash-mark ps-mark" src="/assets/ps/mark.png" alt="" width="360" height="245">` : `<img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`;
+const BN = BRAND.name, PS = BRAND.id === "ps", PS3 = PS && BRAND.look === "blue";   // PS3 = the saved blue look
+const PS_MARK = PS3 ? `src="/assets/ps/mark.png" alt="" width="360" height="245"` : `src="/assets/ps4/mark.png" alt="" width="360" height="306"`;
+const MARK = PS ? `<img class="dash-mark ps-mark" ${PS_MARK}>` : `<img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`;
 const ARTS = {
   dance:{label:"Dance",dot:"#e0607a"}, flute:{label:"Flute",dot:"#0f7c86"}, violin:{label:"Violin",dot:"#b5651d"},
   piano:{label:"Piano",dot:"#1b2350"}, veena:{label:"Veena",dot:"#8a4fb0"}, mridangam:{label:"Mridangam",dot:"#7a5230"},
@@ -227,14 +228,14 @@ function viewHomePS(){
   </section>`;
 }
 function viewHomeSimple(){
-  if (PS) return viewHomePS();
+  if (PS3) return viewHomePS();
   document.title = "" + BN + " · Learn, practise and improve";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
-        <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520"></h1>
+        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps4/logo.png" alt="PractySync. Practice makes perfect." width="760" height="709">` : `<img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520">`}</h1>
         <p class="gs2-tag">A simple way to learn, practise and improve</p>
         <div class="gs2-orn">${LOTUS}</div>
         <p class="gs2-lead">One simple platform for teachers and students.</p>
@@ -684,7 +685,7 @@ async function viewRegister(token){
   if (!k) return notWorking();
   if (k.mine) return redirect("/practice");
   const adult = k.is_adult, KEY = "gs.reg." + token, first = k.first_name;
-  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" src="/assets/ps/mark.png" alt="" width="360" height="245">` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
+  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
     <div><span class="eyebrow">${adult ? "Registration" : "Registration and consent"}</span>
     <h1 class="page-h">${adult ? `Join ${esc(k.class_name)}` : `Register ${esc(first)} for ${esc(k.class_name)}`}</h1>
     <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}</p></div></div>`;
