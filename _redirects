@@ -1,1 +1,9 @@
+# The PractySync addresses get the PractySync page (so link previews, the tab title and the icon are PractySync).
+https://practysync.raavanaa.org/     /index-ps.html   200!
+https://practysync.raavanaa.org/*    /index-ps.html   200
+https://practysync.com/              /index-ps.html   200!
+https://practysync.com/*             /index-ps.html   200
+https://www.practysync.com/          /index-ps.html   200!
+https://www.practysync.com/*         /index-ps.html   200
+# Everything else: the one-page app.
 /*    /index.html   200

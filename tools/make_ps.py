@@ -141,7 +141,7 @@ def build_index():
         '<meta property="og:title" content="Gurushishya">': '<meta property="og:title" content="PractySync">',
         '<meta property="og:description" content="A simple way to learn, practise and improve.">':
             '<meta property="og:description" content="Practice makes perfect. Teachers set the practice, students tap Start.">',
-        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="https://practysync.com/assets/ps/og.jpg">',
+        '<meta property="og:image" content="/assets/og-image.jpg">': '<meta property="og:image" content="/assets/ps/og.jpg">',
         '<script src="/brand.js"></script>': '<script>window.BRAND = { id: "ps", name: "PractySync" };</script>\n<script src="/brand.js"></script>',
         '<noscript><link rel="stylesheet" href="/styles.css"></noscript>': '<noscript><link rel="stylesheet" href="/styles-ps.css"></noscript>',
     }
