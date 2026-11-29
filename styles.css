@@ -756,3 +756,6 @@ table.fam td{overflow-wrap:anywhere}
 .bd-x{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;min-width:32px;min-height:32px;border-radius:999px;font-size:1.2rem;line-height:1}
 .bd-x.sure{font-size:.85rem;font-weight:800;color:#a11;padding:0 8px;background:#fde8e4}
 @media (max-width:420px){.bd-row .pill{display:none}.bd-row .bd-main .hint{font-size:.8rem}}
+
+/* Two brands share the pages (see brand.js). On Gurushishya, hide the PractySync pieces. */
+.b-ps{display:none!important}

@@ -2,6 +2,10 @@
    class join link with consent, student practice screen, weekly practice and the teacher's practice chart. */
 (() => {
 const C = window.ABHYASA_CONFIG || {};
+/* Two brands share this app: Gurushishya and PractySync (see brand.js). */
+const BRAND = window.BRAND || { id: "gs", name: "Gurushishya" };
+const BN = BRAND.name, PS = BRAND.id === "ps";
+const MARK = PS ? `<img class="dash-mark ps-mark" src="/assets/ps/mark.png" alt="" width="360" height="245">` : `<img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`;
 const ARTS = {
   dance:{label:"Dance",dot:"#e0607a"}, flute:{label:"Flute",dot:"#0f7c86"}, violin:{label:"Violin",dot:"#b5651d"},
   piano:{label:"Piano",dot:"#1b2350"}, veena:{label:"Veena",dot:"#8a4fb0"}, mridangam:{label:"Mridangam",dot:"#7a5230"},
@@ -81,7 +85,7 @@ function friendly(err){
   if (/user already registered/i.test(m)) return "There's already an account with this email. Sign in instead, or use \"Forgot password?\".";
   if (/should be different from the old password/i.test(m)) return "That's the same as your current password. Please choose a new one.";
   if (/password should be at least/i.test(m)) return "Please use a longer password (at least 8 characters).";
-  if (/Failed to fetch|NetworkError/i.test(m)) return "Can't reach Gurushishya. Check your internet connection.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Can't reach " + BN + ". Check your internet connection.";
   return m;
 }
 function safeNext(){ const n = new URLSearchParams(location.search).get("next") || ""; return /^\/[a-z0-9/_-]*$/i.test(n) && !n.startsWith("//") ? n : "/me"; }
@@ -109,7 +113,7 @@ async function init(){
   user = data.session?.user || null;
   await loadRoles();
   // Kid mode (kidmode.js): a parent hands the phone to a child; only that child's practice and notes stay open.
-  KM?.init({ appName: "Gurushishya", storageKey: "gs.kid", home: "/practice",
+  KM?.init({ appName: "" + BN + "", storageKey: "gs.kid", home: "/practice",
     allow: p => /^\/practice(\/notes)?\/?$/.test(p) || (!user && /^\/signin\/?$/.test(p)),
     navigate: p => go(p), onChange: () => go("/practice"),
     verifyParent: async pw => !!user?.email && !(await sb.auth.signInWithPassword({ email: user.email, password: pw })).error,
@@ -125,7 +129,7 @@ async function init(){
     clearTimeout(window.__gsLoad);
     if ($app.querySelector(".loading-msg")) window.__gsLoad = setTimeout(() => {
       const m = $app.querySelector(".loading-msg");
-      if (m) m.outerHTML = `<div class="card narrow"><p class="m0"><strong>This is taking longer than usual.</strong> If you have Gurushishya open in another tab, close it, then reload.</p><button class="btn" type="button" onclick="location.reload()">Reload</button></div>`;
+      if (m) m.outerHTML = `<div class="card narrow"><p class="m0"><strong>This is taking longer than usual.</strong> If you have ${BN} open in another tab, close it, then reload.</p><button class="btn" type="button" onclick="location.reload()">Reload</button></div>`;
     }, 15000);
   }).observe($app, { childList: true });
   route();
@@ -151,7 +155,7 @@ const isHome = () => onRoot() && !/^\/(g|join|consent|register|signin|me|teacher
 function route(){
   if (!sb) return;
   if (KM?.active() && !KM.guard()) return;
-  clearInterval(poll); setTheme(isHome()); document.title = "Gurushishya";
+  clearInterval(poll); setTheme(isHome()); document.title = "" + BN + "";
   renderNav(); scrollTo(0,0);
   const p = location.pathname, hs = hostSlug();
   let m;
@@ -197,7 +201,7 @@ function renderNav(){
 
 /* ---------- setup notice (before Supabase is connected) ---------- */
 function viewSetup(){
-  $app.innerHTML = `<section class="hero"><span class="eyebrow">Almost ready</span><h1>Gurushishya needs its database</h1>
+  $app.innerHTML = `<section class="hero"><span class="eyebrow">Almost ready</span><h1>${BN} needs its database</h1>
   <p class="lead">The site is installed. To switch it on, create the free Supabase project and fill in <strong>config.js</strong>. The steps are in SETUP.md.</p></section>`;
 }
 
@@ -212,14 +216,25 @@ const GS_WAYS = [
   ["Progress", "Teachers and families see the improvement, week by week.",
     `<path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M17.5 5H21v3.5"/>`]
 ];
+function viewHomePS(){
+  document.title = "PractySync · Practice makes perfect";
+  if (user) return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher");
+  $app.innerHTML = `<section class="ps-home" aria-labelledby="h-title">
+    <h1 id="h-title" class="ps-logo"><img src="/assets/ps/logo.png" alt="PractySync. Practice makes perfect." width="720" height="556"></h1>
+    <p class="ps-lead">Teachers set the practice. Students tap Start.</p>
+    <div class="ps-ctas">${link("/signin?next=/teacher&new=1", `<span>I'm a teacher</span>`, "ps-btn primary")}${link("/signin", `<span>Sign in</span>`, "ps-btn plain")}</div>
+    <p class="hint ps-hint">Student or parent? Open the link your teacher sent you.</p>
+  </section>`;
+}
 function viewHomeSimple(){
-  document.title = "Gurushishya · Learn, practise and improve";
+  if (PS) return viewHomePS();
+  document.title = "" + BN + " · Learn, practise and improve";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
-        <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="Gurushishya" width="880" height="520"></h1>
+        <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520"></h1>
         <p class="gs2-tag">A simple way to learn, practise and improve</p>
         <div class="gs2-orn">${LOTUS}</div>
         <p class="gs2-lead">One simple platform for teachers and students.</p>
@@ -227,14 +242,14 @@ function viewHomeSimple(){
       </div>
     </div>
   </section>
-  <section class="gs2-ways" aria-label="How Gurushishya works"><div class="wrap gs2-ways-in">
+  <section class="gs2-ways" aria-label="How ${BN} works"><div class="wrap gs2-ways-in">
     ${GS_WAYS.map(([t, d, ic]) => `<div class="gs2-way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><div><h2>${t}</h2><p>${d}</p></div></div>`).join("")}
   </div></section>
   <section id="about" class="gs2-about"><div class="wrap gs2-about-in">
     <img class="gs2-about-glow" src="/assets/gs-glow.jpg" alt="" width="540" height="281">
     <span class="gs2-eyebrow">About us</span>
     <h2 class="gs2-motto">A Digital Kalai Koodam for the Modern Learner</h2>
-    <p>Gurushishya is a simple system for learning and steady improvement. Teachers guide, students practise a little every day, and everyone can see the progress.</p>
+    <p>${BN} is a simple system for learning and steady improvement. Teachers guide, students practise a little every day, and everyone can see the progress.</p>
     <p>Teachers and students sign in to find their classes, practice, notes and messages.</p>
   </div></section>`;
 }
@@ -244,7 +259,7 @@ const catStrip = () => `<div class="h-cats" role="group" aria-label="Find classe
       ${FAMILIES.map(f => `<button type="button" class="h-cat" data-fam="${f.k}">${f.icon}<span>${f.label}</span></button>`).join("")}
     </div>`;
 const heroText = () => `
-      <div class="h-lockup"><img src="/assets/mark-maroon-320.png" alt="" width="132" height="132"><h1 id="h-title">Gurushishya</h1></div>
+      <div class="h-lockup"><img src="/assets/mark-maroon-320.png" alt="" width="132" height="132"><h1 id="h-title">${BN}</h1></div>
       <p class="h-tag"><span aria-hidden="true"></span>The Practice Platform for Every Passion<span aria-hidden="true"></span></p>
       <p class="h-band">Learn<i aria-hidden="true">◆</i>Practise Daily<i aria-hidden="true">◆</i>Progress</p>
       <p class="h-lead">A simple and powerful platform for teachers and students across music, dance, movement, arts and many more classes.</p>`;
@@ -269,7 +284,7 @@ const heroV2 = () => `
   </section>`;
 
 async function viewHome(layout = 1){
-  document.title = "Gurushishya · The Practice Platform for Every Passion";
+  document.title = "" + BN + " · The Practice Platform for Every Passion";
   const studentBtn = roles.family
     ? link("/practice", `${IC.student}<span>I'm a Student</span>${IC.chev}`, "h-btn cream")
     : `<a href="#students" data-scroll="students" class="h-btn cream">${IC.student}<span>I'm a Student</span>${IC.chev}</a>`;
@@ -293,7 +308,7 @@ async function viewHome(layout = 1){
 
   <section id="teachers" class="h-sec alt"><div class="wrap wide h-two">
     <div class="h-col"><span class="h-eyebrow">For teachers</span><h2 class="h-h2">Keep your class going between lessons</h2>
-      <p class="h-p">Gurushishya gives every teacher their own page, a class link for families, and a simple view of who practised this week.</p>
+      <p class="h-p">${BN} gives every teacher their own page, a class link for families, and a simple view of who practised this week.</p>
       <div>${link("/teacher", "Create your group page", "h-btn gold small")}</div></div>
     <ol class="h-steps">
       <li><div><strong>Create your group page</strong><span>Your classes, timetable and a way for new students to ask about joining.</span></div></li>
@@ -304,7 +319,7 @@ async function viewHome(layout = 1){
 
   <section id="students" class="h-sec"><div class="wrap wide h-two">
     <div class="h-col"><span class="h-eyebrow">For students and parents</span><h2 class="h-h2">A little practice, every day</h2>
-      <p class="h-p">Your teacher sets a short practice for the week. Open Gurushishya, start the timer, and tick the day. Your teacher sees it too.</p>
+      <p class="h-p">Your teacher sets a short practice for the week. Open ${BN}, start the timer, and tick the day. Your teacher sees it too.</p>
       <div>${roles.family ? link("/practice", "Go to my practice", "h-btn gold small") : link("/signin?next=/practice", "Sign in to practise", "h-btn gold small")}</div></div>
     <ol class="h-steps">
       <li><div><strong>Get the class link from your teacher</strong><span>It usually comes on WhatsApp.</span></div></li>
@@ -314,8 +329,8 @@ async function viewHome(layout = 1){
   </div></section>
 
   <section id="about" class="h-sec alt"><div class="wrap h-col h-about">
-    <span class="h-eyebrow">About Gurushishya</span><h2 class="h-h2">A digital Kalai Koodam</h2>
-    <p class="h-p">In Tamil, a kalai koodam is a hall where the arts are taught and practised. Gurushishya brings that hall online. Teachers of dance, music, Karlakattai, yoga, art and more run their classes in one place, and students keep up the daily practice that turns lessons into skill.</p>
+    <span class="h-eyebrow">About ${BN}</span><h2 class="h-h2">A digital Kalai Koodam</h2>
+    <p class="h-p">In Tamil, a kalai koodam is a hall where the arts are taught and practised. ${BN} brings that hall online. Teachers of dance, music, Karlakattai, yoga, art and more run their classes in one place, and students keep up the daily practice that turns lessons into skill.</p>
     <p class="h-p"><em>Guru</em> and <em>shishya</em>: the teacher and the student, learning together.</p>
   </div></section>`;
 
@@ -351,11 +366,11 @@ async function viewGroup(slug){
   $app.innerHTML = LOADING;
   const { data: g } = await sb.from("groups").select("*").eq("slug", slug).maybeSingle();
   if (!g) { $app.innerHTML = `<section class="hero"><h1>Page not found</h1><p class="lead">This class page isn't available. It may not be approved yet.</p>${link("/","See all classes","btn ghost")}</section>`; return; }
-  document.title = g.name + " · Gurushishya";
+  document.title = g.name + " · " + BN + "";
   const { data: classes } = await sb.from("classes").select("name,day_of_week,start_time,duration_min").eq("group_id", g.id).order("day_of_week").order("start_time");
   const mine = user && user.id === g.owner_id;
   $app.innerHTML = `
-    ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once Gurushishya approves it.</p>` : ""}
+    ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once ${BN} approves it.</p>` : ""}
     <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(ARTS[g.art_type]?.label)}</span></span>
       <h1>${esc(g.name)}</h1>
       <p class="lead">With ${esc(g.teacher_name)}${g.location ? " · " + esc(g.location) : ""}${g.is_online ? " · Online classes" : ""}</p></section>
@@ -463,7 +478,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
           const again = await sb.auth.signInWithPassword({ email, password: pass });
           if (!again.error) return;
           setMode("password"); document.getElementById("si-pass").value = "";
-          return fail("You already have a Gurushishya account with this email. Sign in with your password below. No password yet, or forgotten it? Tap \"Forgot password?\".");
+          return fail("You already have a " + BN + " account with this email. Sign in with your password below. No password yet, or forgotten it? Tap \"Forgot password?\".");
         }
         return ok("Account created. Check your email and tap the link to confirm it. After that you can sign in with your password.");
       }
@@ -497,7 +512,7 @@ function viewSignIn(){
   let kind = /^\/practice/.test(next) ? "student" : "teacher";
   const anon = q.has("anon") ? "&anon" : "";
   const b = signInBlock(() => safeNext());
-  document.title = "Sign in · Gurushishya";
+  document.title = "Sign in · " + BN + "";
   if (other) {
     $app.innerHTML = `<section class="card narrow si-card"><h1 class="page-h si-h" id="si-h">Sign in</h1>${b.html}</section>`;
     b.onMode = m => { document.getElementById("si-h").textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : "Sign in"; };
@@ -520,6 +535,7 @@ function viewSignIn(){
   };
   b.onMode = m => { const changed = m !== mode; mode = m; paint(changed); };
   b.wire();
+  if (q.has("new") && kind === "teacher") b.setMode("signup");   // "I'm a teacher" on the front page opens straight on Create Teacher
   const wash = document.getElementById("si-wash");
   const show = (k, first, tab) => {
     kind = k;
@@ -570,7 +586,7 @@ async function buddyCard(box, cur, g){
   });
 }
 function openBuddyInvite(url, name, school){
-  const text = `Hi! It's ${name}. Let's be practice buddies on Gurushishya${school ? ` (${school})` : ""}. We will each see how many days the other has practised, to keep each other going.\n\nTap to join: ${url}`;
+  const text = `Hi! It's ${name}. Let's be practice buddies on ${BN}${school ? ` (${school})` : ""}. We will each see how many days the other has practised, to keep each other going.\n\nTap to join: ${url}`;
   const dlg = document.createElement("dialog"); dlg.className = "dlg"; dlg.setAttribute("aria-labelledby", "bdlg-h");
   dlg.innerHTML = `<div class="dlg-in"><h2 id="bdlg-h">Invite a practice buddy</h2>
     <div class="msg-preview">${esc(text)}</div>
@@ -589,7 +605,7 @@ function openBuddyInvite(url, name, school){
 }
 async function viewBuddy(token){
   if (!user) return go("/signin?next=/buddy/" + token);
-  document.title = "Practice buddies · Gurushishya";
+  document.title = "Practice buddies · " + BN + "";
   $app.innerHTML = LOADING;
   const [info, mine] = await Promise.all([
     sb.rpc("buddy_info", { token }),
@@ -616,7 +632,7 @@ async function viewBuddy(token){
 /* Account: set or change the password (also where "Forgot password?" links land) */
 function viewAccount(){
   if (!user) return go("/signin?next=/account");
-  document.title = "Account · Gurushishya";
+  document.title = "Account · " + BN + "";
   const reset = /reset=1/.test(location.search), has = !!user.user_metadata?.has_password;
   const open = reset || !has;
   const kinds = [roles.admin && "Admin", roles.teacher && "Teacher", roles.family && "Student / parent"].filter(Boolean).join(" · ");
@@ -653,7 +669,7 @@ function viewAccount(){
   };
 }
 const notWorking = () => { $app.innerHTML = `<section class="card narrow"><h1 class="page-h">This link isn't working</h1>
-  <p class="muted m0">It may be old or already used. Please ask your teacher to send a new one.</p>${link("/", "Go to Gurushishya", "btn ghost")}</section>`; };
+  <p class="muted m0">It may be old or already used. Please ask your teacher to send a new one.</p>${link("/", "Go to " + BN + "", "btn ghost")}</section>`; };
 
 /* ======================= REGISTRATION: one link from the teacher =======================
    The parent (or an adult student) fills in the student's first name, email and mobile,
@@ -666,7 +682,7 @@ async function viewRegister(token){
   if (!k) return notWorking();
   if (k.mine) return redirect("/practice");
   const adult = k.is_adult, KEY = "gs.reg." + token, first = k.first_name;
-  const head = `<div class="reg-head"><img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">
+  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" src="/assets/ps/mark.png" alt="" width="360" height="245">` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
     <div><span class="eyebrow">${adult ? "Registration" : "Registration and consent"}</span>
     <h1 class="page-h">${adult ? `Join ${esc(k.class_name)}` : `Register ${esc(first)} for ${esc(k.class_name)}`}</h1>
     <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}</p></div></div>`;
@@ -702,12 +718,12 @@ async function viewRegister(token){
           <label for="rf-pass2">Confirm password<input id="rf-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
         </div>`}
         <div class="facts">
-          <div><strong>What Gurushishya keeps</strong><span>${adult ? "Your" : "The student's"} first name, the days and minutes of practice, and messages with ${esc(k.teacher_name)}.</span></div>
+          <div><strong>What ${BN} keeps</strong><span>${adult ? "Your" : "The student's"} first name, the days and minutes of practice, and messages with ${esc(k.teacher_name)}.</span></div>
           <div><strong>Who can see it</strong><span>Only ${adult ? "you" : "your family"} and ${esc(k.teacher_name)}. Other students can't.</span></div>
         </div>
         <label class="check" for="rf-ok"><input id="rf-ok" type="checkbox" ${v.ok ? "checked" : ""}><span>${adult
-          ? `I agree to Gurushishya keeping my first name, practice and messages as described above.`
-          : `I am the student's parent or guardian. I give consent for them to join ${esc(k.class_name)} and for Gurushishya to keep their first name, practice and messages as described above.`}</span></label>
+          ? `I agree to ${BN} keeping my first name, practice and messages as described above.`
+          : `I am the student's parent or guardian. I give consent for them to join ${esc(k.class_name)} and for ${BN} to keep their first name, practice and messages as described above.`}</span></label>
         <div class="row"><button class="btn" type="submit">Register and start</button>
           ${!adult && k.step === "consent" ? `<button class="btn ghost" type="button" id="rf-no">No, thank you</button>` : ""}</div>
         <div id="rf-out" role="status">${err ? `<div class="notice">${esc(err)}</div>` : ""}</div>
@@ -738,7 +754,7 @@ async function viewRegister(token){
         const again = await sb.auth.signInWithPassword({ email: nv.email, password: pass });
         if (!again.error) return;
         go2.disabled = false;
-        out.innerHTML = `<div class="notice">This email already has a Gurushishya account. Type that account's password in both boxes, or <button class="link-btn" type="button" id="rf-have">sign in or reset the password</button>.</div>`;
+        out.innerHTML = `<div class="notice">This email already has a ${BN} account. Type that account's password in both boxes, or <button class="link-btn" type="button" id="rf-have">sign in or reset the password</button>.</div>`;
         document.getElementById("rf-have").onclick = () => signInStep(nv, "password");
         return;
       }
@@ -868,7 +884,7 @@ function timerChip(pane, TK){
 
 /* "Who's practising?" — one card per child (or adult) on this account, with each of their classes this week */
 async function whoPicker(people, enrols, ses){
-  document.title = "Who's practising? · Gurushishya";
+  document.title = "Who's practising? · " + BN + "";
   const ids = enrols.map(r => r.id), t0 = today0(), tk = ymd(t0);
   const { data: logs } = await sb.from("practice_logs").select("student_id,day,minutes").in("student_id", ids).gte("day", ymd(addDays(t0, -8)));
   const L = logs || [];
@@ -876,7 +892,7 @@ async function whoPicker(people, enrols, ses){
     const daysSince = Array.from({ length: 6 }, (_, i) => ymd(addDays(ws, i + 1))).filter(d => d <= tk);
     return { n: daysSince.filter(d => mine.some(l => l.day === d)).length, m: mine.filter(l => l.day >= ymd(ws)).reduce((a, l) => a + (l.minutes || 0), 0), today: mine.some(l => l.day === tk), classDay: t0.getDay() === k.day_of_week }; };
   $app.innerHTML = `
-    <section class="who-head"><img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">
+    <section class="who-head">${MARK}
       <div><span class="eyebrow">Practice</span><h1 class="page-h">Who's practising?</h1><p class="muted m0">Tap your name to start. Handing the phone to a child? Tap their name, then <strong>Kid mode</strong>.</p></div></section>
     <div class="who-grid">${people.map(p => `<button type="button" class="who-card" data-who="${esc(p.key)}">${avatar(p.name, 72)}<strong>${esc(p.name)}</strong>
         <span class="who-cls">${p.enrols.map(e => { const w = weekOf(e); return `<span>${esc(e.classes.name)} · ${w.today ? "✓ done today" : w.classDay ? "class today" : "not yet today"}</span>`; }).join("")}</span></button>`).join("")}</div>
@@ -1029,7 +1045,7 @@ async function viewDesk(tab = ""){
     ring.classList.toggle("paused", paused);
     goalTxt.textContent = paused ? "Paused" : `of ${goal} min`;
     if (running && !chimed && secs >= goal * 60) { chimed = true; chime(); out.innerHTML = `<div class="notice ok">Goal reached! Keep going or press Stop to save.</div>`; }
-    if (paused && !out.innerHTML) out.innerHTML = `<div class="notice">Paused. The timer runs while Gurushishya is open on your practice or notes. Tap <strong>Resume</strong> to carry on, or <strong>Save</strong> to keep the time so far.</div>`;
+    if (paused && !out.innerHTML) out.innerHTML = `<div class="notice">Paused. The timer runs while ${BN} is open on your practice or notes. Tap <strong>Resume</strong> to carry on, or <strong>Save</strong> to keep the time so far.</div>`;
     goBtn.textContent = running ? "Stop" : paused ? "Resume" : "Start";
     goBtn.classList.toggle("stop", running);
     cancel.hidden = !T; save.hidden = !paused;
@@ -1100,17 +1116,17 @@ function inviteText(s, which, g, k, bold){
   const B = t => bold ? `*${t}*` : t, when = `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`;
   const sign = `Warm regards,\n${g.teacher_name}\n${g.name}`;
   if (s.is_adult) return [
-    `${B("Gurushishya")} | ${g.name}`, ``,
+    `${B("" + BN + "")} | ${g.name}`, ``,
     `Hello ${s.first_name},`, ``,
-    `You're invited to join ${B(k.name)} (${when}) on Gurushishya, where students keep track of their daily practice between classes.`, ``,
+    `You're invited to join ${B(k.name)} (${when}) on ${BN}, where students keep track of their daily practice between classes.`, ``,
     `Please register here. It takes about a minute:`, url, ``,
     `If you have any questions, just reply to this message.`, ``, sign].join("\n");
   return [
-    `${B("Gurushishya")} | ${g.name}`, ``,
+    `${B("" + BN + "")} | ${g.name}`, ``,
     `Hello${s.contact_name ? " " + s.contact_name : ""},`, ``,
-    `I'd like to add ${B(s.first_name)} to my ${B(k.name)} class (${when}) on Gurushishya, where students keep track of their daily practice between classes.`, ``,
+    `I'd like to add ${B(s.first_name)} to my ${B(k.name)} class (${when}) on ${BN}, where students keep track of their daily practice between classes.`, ``,
     `As ${s.first_name}'s parent or guardian, please register and give your consent here. It takes about a minute:`, url, ``,
-    `Gurushishya keeps only ${s.first_name}'s first name and practice record, and only you and I can see them.`, ``,
+    `${BN} keeps only ${s.first_name}'s first name and practice record, and only you and I can see them.`, ``,
     `If you have any questions, just reply to this message.`, ``, sign].join("\n");
 }
 function openInvite(s, which, g, k, onDone){
@@ -1137,7 +1153,7 @@ function openInvite(s, which, g, k, onDone){
   const note = dlg.querySelector("[data-note]");
   const remind = how => { note.hidden = false; note.innerHTML = how === "copy"
     ? `<strong>Message copied.</strong> Paste it into WhatsApp, a text or an email to ${esc(s.is_adult ? s.first_name : s.contact_name || "the parent")}, and send it.`
-    : `<strong>One more step:</strong> ${how} has opened with the message ready. <strong>Press Send there</strong>, or it won't be delivered. Gurushishya doesn't send it for you.`; };
+    : `<strong>One more step:</strong> ${how} has opened with the message ready. <strong>Press Send there</strong>, or it won't be delivered. ${BN} doesn't send it for you.`; };
   dlg.querySelectorAll("[data-send]").forEach(a => a.addEventListener("click", () => { mark(); remind(a.classList.contains("wa") ? "WhatsApp" : a.href.startsWith("sms:") ? "Your messages app" : "Your email"); }));
   dlg.querySelector("[data-copy]").onclick = e => { mark(); copy(text, e.currentTarget); remind("copy"); };
   const close = () => { dlg.close(); dlg.remove(); if (onDone) onDone(); };
@@ -1230,9 +1246,9 @@ async function viewTeacher(sub = "", id = ""){
   const tabs = roles.admin ? [...TTABS, ["/teacher/approve", "Approvals"]] : TTABS;
   const active = sub ? "/teacher/" + sub : "/teacher";
   const first = String(g.teacher_name || "").trim().split(/\s+/)[0];
-  document.title = "Dashboard · Gurushishya";
+  document.title = "Dashboard · " + BN + "";
   $app.innerHTML = `<section class="dash-head">
-      <img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">
+      ${MARK}
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
@@ -1296,7 +1312,7 @@ function weekDots(s, D){
 }
 const reminderText = (list, g, D) => {
   const cls = new Set(list.map(s => s.class_id)), t = cls.size === 1 ? D.taskFor([...cls][0]) : null;
-  return `Hi${list.length === 1 ? " " + list[0].first_name : ""}, a gentle reminder to practise today${t ? `: ${t.title} (${t.minutes} min)` : ""}. Press Start in Gurushishya when you begin.\n${g.teacher_name}`;
+  return `Hi${list.length === 1 ? " " + list[0].first_name : ""}, a gentle reminder to practise today${t ? `: ${t.title} (${t.minutes} min)` : ""}. Press Start in ${BN} when you begin.\n${g.teacher_name}`;
 };
 const remindedKey = s => "gs.reminded." + s.id;
 const remindedToday = s => store.get(remindedKey(s)) === ymd(today0());
@@ -1310,10 +1326,10 @@ function openMessage(list, mode, g, D, onDone){
   const dlg = document.createElement("dialog"); dlg.className = "dlg"; dlg.setAttribute("aria-labelledby", "dlg-h");
   dlg.innerHTML = `<form class="dlg-in" method="dialog">
     <h2 id="dlg-h">${mode === "remind" ? `Remind ${esc(who)}` : `Send a note to ${esc(who)}`}</h2>
-    <p class="muted m0">${one ? `${esc(one.first_name)} sees it in their Gurushishya chat.` : "Each student gets it in their own Gurushishya chat. Students can't see each other."}</p>
+    <p class="muted m0">${one ? `${esc(one.first_name)} sees it in their ${BN} chat.` : "Each student gets it in their own " + BN + " chat. Students can't see each other."}</p>
     <label for="msg-text" class="sr">Message</label>
     <textarea id="msg-text" rows="5" maxlength="2000" required>${mode === "remind" ? esc(reminderText(list, g, D)) : ""}</textarea>
-    <div class="row"><button class="btn" type="submit">${ICO.note}<span>Send in Gurushishya</span></button>
+    <div class="row"><button class="btn" type="submit">${ICO.note}<span>Send in ${BN}</span></button>
       ${phone ? `<a class="btn ghost" data-wa target="_blank" rel="noopener" href="#">WhatsApp ${esc(to)}</a>` : ""}</div>
     <div class="out" role="status"></div>
     <div class="row between"><span class="hint">${phone ? esc(phone) : ""}</span><button class="btn small ghost" type="button" data-close>Close</button></div>
@@ -1449,9 +1465,9 @@ function tApprove(pane, list, again){
 async function viewAdmin(){
   if (!onRoot()) { location.href = siteUrl("/admin"); return; }
   if (!user) return go("/signin?next=/admin");
-  document.title = "Admin · Gurushishya";
+  document.title = "Admin · " + BN + "";
   if (!roles.admin) {
-    $app.innerHTML = `<section class="card narrow"><span class="eyebrow">Admin</span><h1 class="page-h">This page is for the Gurushishya admin</h1>
+    $app.innerHTML = `<section class="card narrow"><span class="eyebrow">Admin</span><h1 class="page-h">This page is for the ${BN} admin</h1>
       <p class="muted m0">You're signed in as <strong>${esc(user.email || "")}</strong>, which isn't an admin account. Sign out (top right) and sign in with the admin email.</p></section>`;
     return;
   }
@@ -1459,8 +1475,8 @@ async function viewAdmin(){
   const { data, error } = await sb.rpc("admin_groups");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   $app.innerHTML = `<section class="dash-head">
-      <img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">
-      <div class="dash-title"><span class="eyebrow">Admin</span><h1 class="page-h">Gurushishya admin</h1>
+      ${MARK}
+      <div class="dash-title"><span class="eyebrow">Admin</span><h1 class="page-h">${BN} admin</h1>
         <p class="muted m0">Signed in as ${esc(user.email || "")}</p></div>
       <div class="row dash-tools">${link("/account", user.user_metadata?.has_password ? "Change password" : "Set password", "btn ghost small")}</div></section>
     <div id="pane" class="stack"></div>`;
@@ -1679,7 +1695,7 @@ async function tClasses(pane, g, D, again){
     const days = Array.from({ length: 6 }, (_, i) => addDays(cs, i + 1));
     const act = D.studs.filter(s => s.class_id === k.id && s.status === "active"), cur = D.taskFor(k.id), last = D.lastTask(k.id);
     const kp = (posts || []).filter(p => p.class_id === k.id).slice(0, 4);
-    const shareTask = cur ? wa(`This week's practice for ${k.name}: ${cur.title}. ${cur.minutes} min a day.\nTrack it on Gurushishya: ${siteUrl("/practice")}`) : "";
+    const shareTask = cur ? wa(`This week's practice for ${k.name}: ${cur.title}. ${cur.minutes} min a day.\nTrack it on ${BN}: ${siteUrl("/practice")}`) : "";
     const waiting = D.studs.filter(s => s.class_id === k.id && PENDING.includes(s.status)).length;
     const doneToday = act.filter(s => D.done(s.id).has(ymd(t0))).length, url = D.linkOf(k.id), kind = url ? meetingKind(url) : "";
     return `<li class="class-item" data-id="${k.id}">
@@ -1889,7 +1905,7 @@ function viewNewGroup(more = false){
     <form id="ng">${groupForm()}
       <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
       <span class="hint" id="slug-prev"></span></label>
-      <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I will keep my students' details private, use Gurushishya only for my own classes, and only add children with a parent's consent.</span></label>
+      <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I will keep my students' details private, use ${BN} only for my own classes, and only add children with a parent's consent.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
       <div id="ng-out" role="status"></div></form></section>`;
   const name = document.getElementById("gf-name"), slug = document.getElementById("gf-slug"), prev = document.getElementById("slug-prev");

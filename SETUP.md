@@ -72,3 +72,20 @@ put the domain in `config.js` as `rootDomain`, and update Supabase and Google th
 - Teachers see only their own students. Teacher notes are private to the teacher.
 - Zoom/Meet links are visible only to the teacher and families in that class.
 - Teachers cannot approve their own page.
+
+## Two brands, one app (Gurushishya and PractySync)
+
+The same code and the same database serve both:
+
+- **Gurushishya** on kalaikoodam.raavanaa.org (Netlify site `abhyasa-portal`).
+- **PractySync** on practysync.com (Netlify site `practysync`). Both sites deploy the `abhyasa` branch.
+
+`brand.js` picks the brand from the address (anything with "practysync" in it is PractySync). To test either
+brand anywhere, add `?brand=ps` or `?brand=gs` to the address.
+
+PractySync's files are generated: after changing `styles.css`, `index.html` or the manifest, run
+`python3 tools/make_ps.py` and commit `styles-ps.css`, `index-ps.html` and `manifest-ps.webmanifest`.
+On the PractySync site, `tools/brand-build.sh` puts `index-ps.html` in place at publish time.
+
+In Supabase (project riyaz), Authentication > URL Configuration must list `https://practysync.com/**`
+under Redirect URLs.
