@@ -4,6 +4,12 @@
   --green:#154926; --green-2:#0E3A1D; --leaf:#4E8F3A; --orange:#EA4A25; --sun:#FC8E2E; --blue:#065591; --soft:#F3EFE8;
   --head:var(--green); --link:var(--blue); --note-bg:#E6F1E2; --note-ink:#143D1F; --lead:#3C4B41; --shadow:21,73,38;
 }
+/* Look 3: colours from the blue P logo with the activity icons */
+:root[data-look="3"]{
+  --bg:#F7FAFD; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line2:#C3CEDD;
+  --green:#012658; --green-2:#001A40; --leaf:#02B2BC; --sun:#FEB814; --soft:#EAF0F8;
+  --head:#012658; --link:#00707F; --note-bg:#DDF3F4; --note-ink:#053F47; --lead:#2A3B5C; --shadow:1,38,88;
+}
 /* Look 2: colours from the green P logo */
 :root[data-look="2"]{
   --bg:#F6FBF8; --ink:#1A252E; --muted:#4A5866; --line:#DFE8E3; --line2:#C2CFC8;
@@ -63,11 +69,11 @@ a{color:var(--link)}
 .pill.ok{background:var(--note-bg);color:var(--note-ink)}
 .shell.topped{justify-content:flex-start;padding-top:28px}
 
-/* two looks share every page; each shows its own logo */
-.l2{display:none!important}
-:root[data-look="2"] .l1{display:none!important}
-:root[data-look="2"] .l2{display:block!important}
+/* every look shares the same pages; each shows its own logo */
+.l1,.l2,.l3{display:none!important}
+:root[data-look="1"] .l1,:root[data-look="2"] .l2,:root[data-look="3"] .l3{display:block!important}
 :root[data-look="2"] .logo{width:min(70vw,270px)}
+:root[data-look="3"] .logo{width:min(88vw,360px)}
 /* Look 2 picks up the logo's rising green path and amber arrow */
 :root[data-look="2"] body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath d='M0 250 C 320 330 520 120 800 150 C 1060 178 1240 90 1440 20 L1440 320 L0 320Z' fill='%2396D651' fill-opacity='.30'/%3E%3Cpath d='M0 290 C 360 340 620 190 900 210 C 1140 228 1300 170 1440 110 L1440 320 L0 320Z' fill='%23067A4E' fill-opacity='.14'/%3E%3C/svg%3E") no-repeat bottom center/100% 34vh fixed}
 :root[data-look="2"] .btn.primary{border-radius:999px}
@@ -77,3 +83,11 @@ a{color:var(--link)}
 .looks{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
 .looks a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink);text-decoration:none;font-weight:700}
 .looks a[aria-current="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Look 3 picks up the logo's blue-to-purple-to-orange sweep */
+:root[data-look="3"] body{background:var(--bg) radial-gradient(60vw 40vh at 0% 0%,rgba(2,178,188,.10),transparent 70%),radial-gradient(60vw 40vh at 100% 100%,rgba(212,49,234,.07),transparent 70%);background-attachment:fixed}
+:root[data-look="3"] .btn.primary{background:linear-gradient(100deg,#012658 0%,#02629B 60%,#008598 100%);border-radius:14px}
+:root[data-look="3"] .btn.primary:hover{background:linear-gradient(100deg,#001A40 0%,#024E7E 60%,#006F7F 100%)}
+:root[data-look="3"] .btn.primary.arrow::after{content:"";width:22px;height:22px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FEB814' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19 19 5M9 5h10v10'/%3E%3C/svg%3E") center/contain no-repeat}
+:root[data-look="3"] .card{position:relative;overflow:hidden}
+:root[data-look="3"] .card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,#02B2BC,#0284BF 30%,#7A4DE8 55%,#D431EA 72%,#FE8A1E 88%,#FEB814)}
