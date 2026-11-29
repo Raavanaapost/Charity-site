@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schools · Raavanaa</title>
+<meta name="description" content="The schools Raavanaa works with: who they are, what they stand for, and the days we made happen together.">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&family=Literata:ital,wght@0,400;0,500;1,400&display=swap">
+<!-- School websites (SURESH 29 Nov 2026: "create a website for the school, just a basic website ... then we go from there").
+     /schools/<key> = one school's simple site; /schools = all schools. Everything comes from /schools.json
+     (school facts, vision, mission, news) and /projects.json (the school's projects and approved day photos).
+     A new school = one new entry in schools.json, nothing else. Cream bridge look (members / coming-soon pages).
+     Never children's names. Later (not built): school's own sign-in to add news and photos, education tracking. -->
+<style>
+:root{--bg:#fbf6ea;--card:#fffdf7;--ink:#2b2520;--soft:#6d6157;--green:#1f4d3a;--gold:#c99a2e;--gold-deep:#8a5c12;--line:#ead7a4;
+  --init:#1f7a47;--act:#b97a06;--imp:#c8381e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) radial-gradient(1200px 520px at 50% -120px,#fff3cf 0,transparent 70%) no-repeat;color:var(--ink);font:16.5px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--green)}
+img{max-width:100%;height:auto}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+/* top bar: Raavanaa home + school name */
+.top{position:sticky;top:0;z-index:5;background:rgba(251,246,234,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:56px}
+.top .rv img{display:block;height:30px;width:auto}
+.top .sname{margin-left:auto;font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--green);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;max-width:900px;margin:0 auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;text-decoration:none;font-weight:600;font-size:14px;color:var(--green);background:#f3ead2;border-radius:999px;padding:6px 13px}
+nav.tabs a:hover{background:#ecdfbd}
+/* school heading */
+.head{text-align:center;padding:26px 0 8px}
+.crest{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 4px #fffbf1,0 0 0 6px var(--gold),0 14px 30px -14px #0006;display:block;margin:0 auto 14px;object-fit:cover;background:#22306b}
+.crest.letters{display:grid;place-items:center;background:var(--green);color:#fffbf1;font-family:Cinzel,Georgia,serif;font-size:40px;font-weight:700}
+h1{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:clamp(1.55rem,5.4vw,2.3rem);line-height:1.2;margin:0}
+.ta{font-size:1.05rem;color:var(--gold-deep);margin:.3rem 0 0;font-weight:600}
+.place{color:var(--soft);margin:.15rem 0 0;font-size:.95rem}
+.tag{max-width:36rem;margin:14px auto 0;font-family:Literata,Georgia,serif;font-style:italic;color:var(--soft);font-size:1.05rem;border-left:3px solid var(--gold);padding-left:12px;text-align:left}
+.hero{margin:22px 0 0;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px -26px #5a3c0a99;background:#e9dfc9}
+.hero img{display:block;width:100%;aspect-ratio:16/7.2;object-fit:cover}
+.hero figcaption{font-size:.85rem;color:var(--soft);padding:8px 14px;background:var(--card)}
+/* sections */
+section{scroll-margin-top:110px;margin:34px 0 0}
+h2{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:1.3rem;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 22px -20px rgba(90,60,10,.5)}
+.story p{font-family:Literata,Georgia,serif;font-size:1.04rem;margin:0 0 .8rem}
+.story p:last-child{margin:0}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+@media(min-width:700px){.facts{grid-template-columns:repeat(4,1fr)}}
+.fact{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.fact small{display:block;color:var(--soft);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.fact b{color:var(--green);font-size:1.02rem}
+.note{color:var(--soft);font-size:.85rem;margin:8px 2px 0}
+.vm{display:grid;gap:12px}
+@media(min-width:700px){.vm{grid-template-columns:1fr 1fr}}
+.vm .card h3{margin:0 0 6px;font-family:Cinzel,Georgia,serif;color:var(--gold-deep);font-size:1rem;letter-spacing:.04em}
+.vm .en{font-family:Literata,Georgia,serif;font-size:1.06rem;margin:0 0 8px}
+.vm .tamil{color:var(--soft);font-size:.95rem;margin:0}
+.grounds{display:flex;flex-wrap:wrap;gap:8px}
+.grounds span{background:#e2efe6;color:var(--init);font-weight:600;border-radius:999px;padding:6px 13px;font-size:.92rem}
+/* news */
+.news{display:grid;gap:12px}
+.news .card{display:block;text-decoration:none;color:inherit}
+.news time{font-size:.82rem;color:var(--gold-deep);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.news h3{margin:2px 0 4px;color:var(--green);font-size:1.08rem}
+.news p{margin:0;color:var(--soft)}
+.news a.card:hover{border-color:var(--gold)}
+.letter{margin-top:12px;background:#fff;border-left:4px solid var(--gold)}
+.letter blockquote{margin:0;font-family:Literata,Georgia,serif;font-style:italic;font-size:1.04rem}
+.letter .who{margin:10px 0 0;font-weight:600;color:var(--green);font-size:.92rem}
+/* projects */
+.projects{display:grid;gap:12px}
+@media(min-width:700px){.projects{grid-template-columns:1fr 1fr}}
+.proj{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .15s}
+.proj:hover{transform:translateY(-2px)}
+.proj img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#e9dfc9}
+.proj .b{padding:12px 14px 14px}
+.pill{display:inline-block;color:#fff;font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:3px 10px;background:var(--s,var(--init))}
+.proj h3{margin:6px 0 4px;font-family:Cinzel,Georgia,serif;color:var(--green);font-size:1.05rem;line-height:1.3}
+.proj p{margin:0;color:var(--soft);font-size:.93rem}
+/* photos */
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:700px){.gallery{grid-template-columns:repeat(3,1fr)}}
+.gallery figure{margin:0;border-radius:14px;overflow:hidden;background:#e9dfc9}
+.gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gallery figcaption{font-size:.8rem;color:var(--soft);padding:6px 8px;background:var(--card)}
+.album{display:flex;gap:14px;align-items:center;margin-top:12px}
+.album .ic{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fffbf1;font-size:22px}
+.album p{margin:0;color:var(--soft);font-size:.93rem}
+.album strong{color:var(--green);display:block}
+.btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:14px;padding:11px 18px;background:var(--green);color:#fff;border:0}
+.btn.gold{background:var(--gold);color:#2b2520}
+.btn.line{background:transparent;color:var(--green);border:1.5px solid var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+/* list of schools */
+.slist{display:grid;gap:12px;margin-top:22px}
+.scard{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}
+.scard img,.scard .crest{width:64px;height:64px;margin:0;flex:none;font-size:24px;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold)}
+.scard b{font-family:Cinzel,Georgia,serif;color:var(--green);display:block}
+.scard small{color:var(--soft)}
+footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);color:var(--soft);font-size:.88rem;text-align:center}
+footer a{font-weight:600}
+.empty{padding:60px 0;text-align:center;color:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="rv" href="/" aria-label="Raavanaa home"><img src="/img/logo-450.webp?v=6" alt="Raavanaa" width="450" height="149"></a>
+    <span class="sname" id="topName"></span>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <a href="#about">About</a>
+    <a href="#vision">Vision &amp; mission</a>
+    <a href="#news">News</a>
+    <a href="#projects">Projects</a>
+    <a href="#photos">Photos</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main class="wrap" id="main">
+  <p class="empty" id="loading">Loading…</p>
+</main>
+
+<div class="wrap"><footer id="foot">
+  A school working with <a href="/">Raavanaa</a> · <a href="/schools">All schools</a> · <a href="/projects">Projects</a> · <a href="mailto:info@raavanaa.org">info@raavanaa.org</a>
+</footer></div>
+
+<script>
+(function(){
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const day = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? (+m[3]) + " " + MONTHS[+m[2]-1] + " " + m[1] : esc(d); };
+  // Stage from the project's status, in the site's stage colours.
+  const stage = st => /complet/i.test(st) ? ["Impact","var(--imp)"] : /activ/i.test(st) ? ["Activated","var(--act)"] : ["Initiated","var(--init)"];
+  const initials = n => String(n).replace(/[^A-Za-z ]/g,"").split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join("").toUpperCase();
+  const crestHTML = (s, cls) => s.crest
+    ? `<img class="crest ${cls||""}" src="${esc(s.crest)}" alt="${esc(s.name)} crest" width="240" height="240">`
+    : `<span class="crest letters ${cls||""}" aria-hidden="true">${esc(initials(s.name))}</span>`;
+
+  const key = (location.pathname.match(/^\/schools\/([a-z0-9-]+)/) || [])[1] || new URLSearchParams(location.search).get("s") || "";
+  const main = document.getElementById("main");
+
+  Promise.all([
+    fetch("/schools.json", {cache:"no-cache"}).then(r => r.json()),
+    fetch("/projects.json", {cache:"no-cache"}).then(r => r.json()).catch(() => ({projects:[]}))
+  ]).then(([schools, pj]) => {
+    const projects = (pj.projects || pj || []).filter(p => p && !p.hidden);
+    const list = Object.keys(schools).filter(k => k[0] !== "_");
+    if (!key) return renderList(schools, list);
+    const s = schools[key];
+    if (!s) { location.replace("/schools"); return; }
+    renderSchool(s, projects);
+  }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
+
+  function renderList(schools, list){
+    document.title = "Schools · Raavanaa";
+    document.getElementById("topName").textContent = "Schools";
+    main.innerHTML = `
+      <div class="head"><h1>Our schools</h1>
+        <p class="tag">The schools whose children we make days of joy with. Each one has its own simple page: who they are, what they stand for, and what we did together.</p></div>
+      <div class="slist">${list.map(k => { const s = schools[k]; return `
+        <a class="card scard" href="/schools/${esc(k)}">${crestHTML(s)}<span><b>${esc(s.name)}</b><small>${esc(s.place)}${s.district ? ", " + esc(s.district) : ""}</small></span></a>`; }).join("")}
+      </div>`;
+  }
+
+  function renderSchool(s, projects){
+    document.title = s.name + ", " + s.place + " · Raavanaa";
+    const md = document.querySelector('meta[name="description"]'); if (md && s.tagline) md.content = s.tagline;
+    document.getElementById("topName").textContent = s.name;
+    document.getElementById("tabs").hidden = false;
+
+    const mine = (s.projects || []).map(slug => projects.find(p => p.slug === slug)).filter(Boolean);
+    const photoProj = projects.find(p => p.slug === s.photos_from);
+    const photos = photoProj ? (photoProj.photos || []) : [];
+    const parts = [];
+
+    parts.push(`
+      <div class="head">
+        ${crestHTML(s)}
+        <h1>${esc(s.name)}</h1>
+        ${s.name_ta ? `<p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
+        <p class="place">${esc(s.place)}${s.district ? ", " + esc(s.district) : ""}${s.official ? " · " + esc(s.official) : ""}</p>
+        ${s.tagline ? `<p class="tag">${esc(s.tagline)}</p>` : ""}
+      </div>
+      ${s.picture ? `<figure class="hero"><img src="${esc(s.picture)}" alt="${esc(s.picture_caption || s.name)}" width="1200" height="538"><figcaption>${esc(s.picture_caption || "")}</figcaption></figure>` : ""}`);
+
+    parts.push(`
+      <section id="about"><h2>About the school</h2>
+        <div class="card story">${(s.about || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>
+        ${(s.facts || []).length ? `<div class="facts">${s.facts.map(f => `<div class="fact"><small>${esc(f.k)}</small><b>${esc(f.v)}</b></div>`).join("")}</div>` : ""}
+        ${s.facts_note ? `<p class="note">${esc(s.facts_note)}</p>` : ""}
+      </section>`);
+
+    if (s.vision || s.mission) parts.push(`
+      <section id="vision"><h2>Vision &amp; mission</h2>
+        <div class="vm">
+          ${s.vision ? `<div class="card"><h3>Vision</h3><p class="en">${esc(s.vision.en)}</p>${s.vision.ta ? `<p class="tamil" lang="ta">${esc(s.vision.ta)}</p>` : ""}</div>` : ""}
+          ${s.mission ? `<div class="card"><h3>Mission</h3><p class="en">${esc(s.mission.en)}</p>${s.mission.ta ? `<p class="tamil" lang="ta">${esc(s.mission.ta)}</p>` : ""}</div>` : ""}
+        </div>
+        ${(s.grounds || []).length ? `<p class="note" style="margin-top:16px;font-size:.95rem;color:var(--ink);font-weight:600">On our school grounds</p><div class="grounds">${s.grounds.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
+      </section>`);
+
+    parts.push(`
+      <section id="news"><h2>News</h2>
+        <div class="news">${(s.news || []).map(n => {
+          const inner = `<time datetime="${esc(n.date)}">${day(n.date)}</time><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>`;
+          return n.link ? `<a class="card" href="${esc(n.link)}">${inner}</a>` : `<div class="card">${inner}</div>`; }).join("") || '<p class="note">News from the school will appear here.</p>'}
+        </div>
+        ${s.letter ? `<div class="card letter"><blockquote>“${esc(s.letter.words)}”</blockquote><p class="who">${esc(s.letter.from)}${s.letter.link ? ` · <a href="${esc(s.letter.link)}" target="_blank" rel="noopener">See the letter</a>` : ""}</p></div>` : ""}
+      </section>`);
+
+    parts.push(`
+      <section id="projects"><h2>Days with Raavanaa</h2>
+        <div class="projects">${mine.map(p => { const [st, col] = stage(p.status); const pic = (p.impact_page && p.impact_page.picture && p.impact_page.picture.image) || p.cover || "";
+          return `<a class="proj" href="/projects/${esc(p.slug)}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ""}<div class="b"><span class="pill" style="--s:${col}">${st}</span><h3>${esc(p.title)}</h3><p>${esc((p.impact_page && p.impact_page.line) || p.summary || "")}</p></div></a>`; }).join("") || '<p class="note">No projects yet.</p>'}
+        </div>
+      </section>`);
+
+    if (photos.length || s.album) parts.push(`
+      <section id="photos"><h2>Photos</h2>
+        ${photos.length ? `<div class="gallery">${photos.map(ph => `<figure><img src="${esc(ph.image)}" alt="${esc(ph.caption || "")}" loading="lazy"><figcaption>${esc(ph.caption || "")}</figcaption></figure>`).join("")}</div>` : ""}
+        ${s.album ? `<div class="card album"><span class="ic" aria-hidden="true">🔒</span><div><strong>Family album</strong><p>All the photos and videos of the day, kept private for the school's families. Open it with the family code you received on WhatsApp.</p><div class="row"><a class="btn" href="/photos/${esc(s.album)}">Open the family album</a></div></div></div>` : ""}
+      </section>`);
+
+    parts.push(`
+      <section id="contact"><h2>Contact</h2>
+        <div class="card">
+          <p style="margin:0 0 6px">To reach ${esc(s.name)}, or to help its children, write to Raavanaa and a volunteer will put you in touch.</p>
+          <div class="row">
+            <a class="btn" href="mailto:info@raavanaa.org?subject=${encodeURIComponent(s.name)}">Email info@raavanaa.org</a>
+            <a class="btn line" href="/initiate">Submit a need for this school</a>
+          </div>
+        </div>
+      </section>`);
+
+    main.innerHTML = parts.join("");
+    if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  }
+})();
+</script>
+</body>
+</html>
