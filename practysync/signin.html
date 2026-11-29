@@ -4,35 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FDFBF8">
 <title>Sign in · PractySync</title>
+<link rel="icon" href="assets/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="preview-bar">PractySync preview · screen 1 of 5</div>
 <main class="shell">
-  <a class="brand" href="./" aria-label="PractySync home">
-    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#0E7C7B"/><path d="M10 17a7 7 0 0 1 12-4.9M24 17a7 7 0 0 1-12 4.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M22.6 8.6v3.8h-3.8M11.4 25.4v-3.8h3.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>PractySync</span>
-  </a>
+  <a class="brand" href="./" aria-label="PractySync home"><img src="assets/ps-word.png" width="400" height="76" alt="PractySync"></a>
 
   <section class="card" id="card">
     <h1 id="title">Sign in</h1>
 
-    <button class="btn plain social" type="button" disabled>
-      Continue with Google<span class="soon">soon</span>
-    </button>
-    <button class="btn plain social" type="button" disabled>
-      Continue with Facebook<span class="soon">soon</span>
-    </button>
-
-    <div class="or">or</div>
+    <div class="stack" id="social" style="max-width:none" hidden>
+      <button class="btn plain social" type="button" id="google" hidden>Continue with Google</button>
+      <button class="btn plain social" type="button" id="facebook" hidden>Continue with Facebook</button>
+      <div class="or">or</div>
+    </div>
 
     <form id="form" class="stack" style="max-width:none" novalidate>
+      <label class="field" for="name" id="name-wrap" hidden>Your name<input id="name" type="text" autocomplete="name" maxlength="60"></label>
       <label class="field" for="email">Email<input id="email" type="email" autocomplete="email" inputmode="email" required></label>
-      <label class="field" for="pass">Password<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
-      <label class="field" for="pass2" id="pass2-wrap" hidden>Confirm password<input id="pass2" type="password" autocomplete="new-password" minlength="8"></label>
+      <label class="field" for="pass" id="pass-wrap">Password<input id="pass" type="password" autocomplete="current-password" minlength="8" maxlength="72" required></label>
+      <label class="field" for="pass2" id="pass2-wrap" hidden>Confirm password<input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
       <button class="btn primary" type="submit" id="go">Sign in</button>
     </form>
 
@@ -46,34 +43,88 @@
 
   <p class="hint" style="text-align:center">Student or parent? Open the link your teacher sent you.</p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="ps.js"></script>
 <script>
 (function () {
-  var mode = /[?&]new=1/.test(location.search) ? "new" : "in";
+  var sb = PS.sb, C = PS.C;
+  var mode = /[?&]new=1/.test(location.search) ? "new" : "in";   // in | new | forgot
   var $ = function (id) { return document.getElementById(id); };
+  var out = $("out"), goBtn = $("go");
+  var TITLES = { "in": "Sign in", "new": "Create Teacher", "forgot": "Reset password" };
+  var BUTTONS = { "in": "Sign in", "new": "Create account", "forgot": "Email me a reset link" };
+
   function show() {
-    var isNew = mode === "new";
-    $("title").textContent = isNew ? "Create Teacher" : "Sign in";
-    $("go").textContent = isNew ? "Create account" : "Sign in";
-    $("pass2-wrap").hidden = !isNew;
-    $("forgot").hidden = isNew;
-    $("switch").textContent = isNew ? "Have an account? Sign in" : "New teacher? Create account";
-    $("pass").autocomplete = isNew ? "new-password" : "current-password";
-    $("out").innerHTML = "";
-    document.title = (isNew ? "Create Teacher" : "Sign in") + " · PractySync";
+    $("title").textContent = TITLES[mode];
+    goBtn.textContent = BUTTONS[mode];
+    $("name-wrap").hidden = mode !== "new";
+    $("pass-wrap").hidden = mode === "forgot";
+    $("pass2-wrap").hidden = mode !== "new";
+    $("forgot").hidden = mode !== "in";
+    $("switch").textContent = mode === "in" ? "New teacher? Create account" : mode === "new" ? "Have an account? Sign in" : "Back to sign in";
+    $("pass").autocomplete = mode === "new" ? "new-password" : "current-password";
+    $("social").hidden = mode === "forgot" || !(C.google || C.facebook);
+    out.innerHTML = "";
+    document.title = TITLES[mode] + " \u00b7 PractySync";
     var c = $("card"); c.classList.remove("swap"); void c.offsetWidth; c.classList.add("swap");
   }
-  function say(text, warn) { $("out").innerHTML = ""; var d = document.createElement("div"); d.className = "note" + (warn ? " warn" : ""); d.textContent = text; $("out").appendChild(d); }
-  $("switch").onclick = function () { mode = mode === "new" ? "in" : "new"; show(); };
-  $("forgot").onclick = function () { say("Preview only. The reset email is connected in the next step."); };
+  $("switch").onclick = function () { mode = mode === "in" ? "new" : "in"; show(); };
+  $("forgot").onclick = function () { mode = "forgot"; show(); };
+
+  // Google / Facebook: shown only once they are switched on in config.js.
+  [["google", C.google], ["facebook", C.facebook]].forEach(function (p) {
+    var b = $(p[0]); b.hidden = !p[1];
+    b.onclick = function () {
+      try { if (mode === "new") localStorage.setItem("ps.want", "teacher"); } catch (e) {}
+      sb.auth.signInWithOAuth({ provider: p[0], options: { redirectTo: PS.page("home.html") } })
+        .then(function (r) { if (r.error) PS.note(out, PS.friendly(r.error), true); });
+    };
+  });
+
+  function done() { PS.go("home.html"); }
   $("form").onsubmit = function (e) {
     e.preventDefault();
-    var email = $("email").value.trim(), pass = $("pass").value;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("email").focus(); return say("Please check the email address.", true); }
-    if (pass.length < 8) { $("pass").focus(); return say("The password needs at least 8 characters.", true); }
-    if (mode === "new" && $("pass2").value !== pass) { $("pass2").focus(); return say("The two passwords don't match. Please type them again.", true); }
-    say("Preview only. This is the look of screen 1; real sign-in is connected in the next step.");
+    var email = $("email").value.trim().toLowerCase(), pass = $("pass").value, name = $("name").value.trim().replace(/\s+/g, " ");
+    if (mode === "new" && !name) { $("name").focus(); return PS.note(out, "Please type your name.", true); }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("email").focus(); return PS.note(out, "Please check the email address.", true); }
+    if (mode !== "forgot" && pass.length < 8) { $("pass").focus(); return PS.note(out, mode === "new" ? "Please choose a password with at least 8 characters." : "Please type your password.", true); }
+    if (mode === "new" && $("pass2").value !== pass) { $("pass2").focus(); return PS.note(out, "The two passwords don't match. Please type them again.", true); }
+    goBtn.disabled = true; out.innerHTML = "";
+    var fail = function (err) { goBtn.disabled = false; PS.note(out, PS.friendly(err), true); };
+
+    if (mode === "forgot") {
+      return sb.auth.resetPasswordForEmail(email, { redirectTo: PS.page("home.html") }).then(function (r) {
+        if (r.error) return fail(r.error);
+        goBtn.disabled = false; PS.note(out, "Check your email. Tap the link in it to choose a new password.");
+      }, fail);
+    }
+    if (mode === "in") {
+      return sb.auth.signInWithPassword({ email: email, password: pass }).then(function (r) { if (r.error) return fail(r.error); done(); }, fail);
+    }
+    // New teacher
+    try { localStorage.setItem("ps.want", "teacher"); } catch (e2) {}
+    sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: PS.page("home.html"), data: { name: name, wants_teacher: true } } }).then(function (r) {
+      if (r.error) return fail(r.error);
+      if (r.data && r.data.session) return done();
+      var u = r.data && r.data.user;
+      if (u && Array.isArray(u.identities) && u.identities.length === 0) {
+        // This email already has an account: the right password simply signs them in.
+        return sb.auth.signInWithPassword({ email: email, password: pass }).then(function (again) {
+          if (!again.error) return done();
+          goBtn.disabled = false; mode = "in"; show();
+          PS.note(out, "This email already has an account. Sign in with its password, or tap Forgot password.", true);
+        }, fail);
+      }
+      goBtn.disabled = false;
+      PS.note(out, "Almost done. We sent an email to " + email + ". Tap the link in it once and your page opens.");
+    }, fail);
   };
+
+  sb.auth.getSession().then(function (r) { if (r.data && r.data.session) done(); });
   show();
+  try { if (sessionStorage.getItem("ps.linkerr")) { sessionStorage.removeItem("ps.linkerr");
+    PS.note(out, "That email link has already been used, or it is too old. Each link works only once. If you already confirmed your email, just sign in here.", true); } } catch (e) {}
 })();
 </script>
 </body>

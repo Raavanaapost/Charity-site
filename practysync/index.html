@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FDFBF8">
 <title>PractySync</title>
+<link rel="icon" href="assets/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="preview-bar">PractySync preview · screen 1 of 5</div>
 <main class="shell">
-  <div class="stack center hero">
-    <a class="brand big" href="./" aria-label="PractySync home">
-      <svg width="56" height="56" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#0E7C7B"/><path d="M10 17a7 7 0 0 1 12-4.9M24 17a7 7 0 0 1-12 4.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M22.6 8.6v3.8h-3.8M11.4 25.4v-3.8h3.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>PractySync</span>
-    </a>
-    <h1>Practise every day. See the progress.</h1>
-    <p class="lead">Teachers set the practice. Students tap Start.</p>
+  <div class="stack center">
+    <img class="logo" src="assets/ps-logo.png" width="640" height="500" alt="PractySync. Practice makes perfect.">
+    <h1 class="lead" style="font-weight:600;letter-spacing:0;color:#3C4B41;line-height:1.4">Teachers set the practice. Students tap Start.</h1>
   </div>
-
   <div class="stack">
     <a class="btn primary" href="signin.html?new=1">I'm a teacher</a>
     <a class="btn plain" href="signin.html">Sign in</a>
     <p class="hint" style="text-align:center">Student or parent? Open the link your teacher sent you.</p>
   </div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="ps.js"></script>
+<script>
+// Already signed in? Go straight to your page.
+PS.sb.auth.getSession().then(function (r) { if (r.data && r.data.session) PS.go("home.html"); });
+</script>
 </body>
 </html>
