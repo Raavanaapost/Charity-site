@@ -556,6 +556,10 @@
    "theme": "Trips & Events",
    "status": "Completed",
    "location": "Pussellawa, Kandy District",
+   "school": {
+    "key": "choughleigh",
+    "name": "Choughleigh Tamil Vidyalayam"
+   },
    "organization": "Raavanaa",
    "submitted_by": "Balasubramaniam Kandiah",
    "started": "October 2026",

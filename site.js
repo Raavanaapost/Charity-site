@@ -3393,7 +3393,7 @@ window.RAAV_FEATURES = (function () {
   function madeByHTML(p) {
     if (stageNum(p) !== 3 || p.sample) return "";
     const fs = budgetOf(p).funders.filter(f => f.list !== false && !/test/i.test(f.name || ""));
-    if (!fs.length) return "";
+    if (!fs.length && !(p.school && p.school.key)) return "";
     // SURESH 27 Nov 2026: every giver gets the same weight, one per line; an anonymous gift reads "An anonymous individual".
     const isAnon = f => /^anonymous/i.test(String(f.name || "").trim());
     const named = [...new Set(fs.filter(f => !isAnon(f)).map(f => String(f.name).trim()))];
@@ -3407,6 +3407,7 @@ window.RAAV_FEATURES = (function () {
     return `<table class="imp-facts"><tbody>
       ${row("Submitted by", p.submitted_by || p.organization ? esc(p.submitted_by || p.organization) : "")}
       ${row("Where", p.location ? esc(p.location) : "")}
+      ${row("School", p.school && p.school.key ? `<a href="/schools/${encodeURIComponent(p.school.key)}">${esc(p.school.name || "The school's page")}</a>` : "")}
       ${row("Moment created by", names)}
     </tbody></table>`;
   }
