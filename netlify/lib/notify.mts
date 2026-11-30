@@ -69,12 +69,13 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
       intro = [`Hello ${name1},`, `${sender} has sent Raavanaa this request and named you as the person in charge.`];
       outro = ["We will send you the page to check soon. When it is listed on raavanaa.org, we will send you the link so you can follow it.", end];
     } else {
-      // Short on purpose (SURESH 30 Nov 2026): only that it is being reviewed. The full detail goes out once the
+      // Short and neutral on purpose (SURESH 30 Nov 2026): only that it is being reviewed. No "good news": that
+      // sounds like it was approved. The full detail goes out once the
       // project is ready to go live, so it keeps its impact.
       subject = `Your request is being reviewed by Raavanaa (${r.ref})`;
       heading = ta ? "Raavanaa பரிசீலிக்கிறது · Being reviewed" : "Being reviewed by Raavanaa";
-      intro = [`Hello ${name1},`, ...(ta ? [`நல்ல செய்தி: "${sum.title}" என்ற உங்கள் கோரிக்கை இப்போது Raavanaa-வால் பரிசீலிக்கப்படுகிறது.`] : []),
-        `Good news: your request "${sum.title}" is now being reviewed by Raavanaa.`];
+      intro = [`Hello ${name1},`, ...(ta ? [`"${sum.title}" என்ற உங்கள் கோரிக்கைக்கு நன்றி. இது இப்போது Raavanaa-வால் பரிசீலிக்கப்படுகிறது.`] : []),
+        `Thank you for your request "${sum.title}". It is now being reviewed by Raavanaa.`];
       outro = [...(ta ? ["நாங்கள் தயாரானதும் உங்களைத் தொடர்புகொள்வோம். ஏதாவது சொல்ல வேண்டுமானால் இந்தச் செய்திக்குப் பதில் எழுதுங்கள்."] : []),
         "We will be in touch when we are ready to take the next step. If you would like to tell us anything meanwhile, just reply to this message.", end];
       const short = { ...sum, parts: [] };
