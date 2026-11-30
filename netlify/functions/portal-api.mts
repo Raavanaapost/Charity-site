@@ -18,7 +18,7 @@ import { getStore } from "@netlify/blobs";
 import { summary } from "../lib/traffic-core.mts";
 import { teamAccess, ownerEmails, type TeamMember } from "../lib/team-access.mts";
 import { makeProject, VOUCHES_NEEDED, VOUCH_NEEDS_ROLE, OPEN_VOUCH, LIVE_ON_VOUCH } from "../lib/request-project.mts";
-import { peopleFor, message } from "../lib/notify.mts";
+import { peopleFor, message, notify } from "../lib/notify.mts";
 import { mailOn } from "../lib/mail.mts";
 import { follow as addFollower } from "../lib/follow.mts";
 import { savePhoto, photoUrl } from "../lib/day.mts";
@@ -122,8 +122,10 @@ function shape(r: Record<string, any>, notes: unknown[], files: unknown[] = [], 
     messages: {
       emailOn: mailOn(),
       received: peopleFor(r, [], "received").map((p) => message("received", r, p)),
+      reviewing: r.reviewing_at ? peopleFor(r, [], "reviewing").map((p) => message("reviewing", r, p)) : [],
       listed: r.project_slug ? peopleFor(r, endorsements as Record<string, any>[], "listed").map((p) => message("listed", r, p, r.project_slug)) : [],
     },
+    reviewingAt: r.reviewing_at || null, reviewingBy: r.reviewing_by || "",
     vouchOkBy: r.vouch_ok_by || "", vouchOkAt: r.vouch_ok_at || null, shareOk: !!r.share_ok, shareOkBy: r.share_ok_by || "", shareOkAt: r.share_ok_at,
   };
 }
@@ -740,6 +742,19 @@ export default async (req: Request, context: Context) => {
         }
         changes.status = body.status;
         await db.sql`UPDATE suggestions SET status = ${body.status}, updated_at = NOW() WHERE id = ${row.id}`;
+      }
+      // "Being reviewed by Raavanaa" (SURESH 30 Nov 2026): an admin marks a request worth taking forward; the sender
+      // (and the person in charge) are told by email at once, and the portal shows a WhatsApp button for phones.
+      if (body.reviewing !== undefined) {
+        if (!me.admin) return json({ error: "Only an admin can mark a request as being reviewed." }, 403);
+        const [cur] = await db.sql<Record<string, any>>`SELECT reviewing_at FROM suggestions WHERE id = ${row.id}`;
+        if (body.reviewing === true && !cur.reviewing_at) {
+          await db.sql`UPDATE suggestions SET reviewing_at = NOW(), reviewing_by = ${me.name}, updated_at = NOW() WHERE id = ${row.id}`;
+          await notify(db, row.id, "reviewing");
+        } else if (body.reviewing === false) {
+          await db.sql`UPDATE suggestions SET reviewing_at = NULL, reviewing_by = '', updated_at = NOW() WHERE id = ${row.id}`;
+        }
+        changes.reviewing = body.reviewing === true;
       }
       // One vouch is enough: admins only, and only once someone has vouched (SURESH 20 Nov 2026).
       if (body.vouchOk !== undefined) {

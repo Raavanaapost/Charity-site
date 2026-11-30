@@ -16,12 +16,13 @@ export default async () => {
   if (!user || !user.email) return Response.json({ ok: false, error: "Please sign in." }, { status: 401 });
   const db = getDatabase();
   const rows = await db.sql<Record<string, any>>`
-    SELECT s.ref, s.title, s.received_at, s.status, s.share_ok, s.endorse_token, s.profile, s.project_slug,
+    SELECT s.ref, s.title, s.received_at, s.status, s.share_ok, s.endorse_token, s.profile, s.project_slug, s.reviewing_at,
            (SELECT COUNT(*)::int FROM endorsements e WHERE e.suggestion_id = s.id AND NOT e.hidden) AS vouched
     FROM suggestions s WHERE s.member_email = ${user.email.toLowerCase()} ORDER BY s.received_at DESC LIMIT 50`;
   const requests = (rows as Record<string, any>[]).map((r) => ({
     ref: r.ref, title: (r.profile || {}).title || r.title, received: r.received_at,
-    step: r.status === "new" && r.share_ok ? "Approved: share it for people to vouch" : STEP[r.status] || r.status,
+    step: r.status === "new" && r.share_ok ? "Approved: share it for people to vouch"
+      : r.status === "new" && r.reviewing_at ? "Being reviewed by Raavanaa" : STEP[r.status] || r.status,
     shareOk: !!r.share_ok, vouched: r.vouched, link: r.endorse_token ? `/e/${r.endorse_token}` : "",
     project: r.project_slug ? `/projects/${r.project_slug}` : "",
   }));
