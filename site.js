@@ -29,7 +29,7 @@ window.RAAV_FEATURES = (function () {
   const F = { sponsor: false, pledge: true, reserve: false, circle: false, vetting: true, voices: true, left: false, tamil: false, group: false, join: false, volunteers: false, groups: false, moment: false, map: false, money: false, coming: false, reasons: [] };  // join: "Join Raavanaa" cards and links (off, SURESH 20 Nov 2026: "take join raavanaa out")  // all twelve reasons back on /moment (SURESH 17 Nov 2026: "All")
   try {
     const q = new URLSearchParams(location.search).get("features");
-    const test = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) || /--charity-projects-draft\./.test(location.hostname);
+    const test = F.test = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) || /--charity-projects-draft\./.test(location.hostname);
     if (test && q === "all") sessionStorage.setItem("raav-features", "all");
     // Open Books, raavanaa.org/money (SURESH 25 Nov 2026, option B): on the draft and previews only until SURESH says "post";
     // a post of other work keeps it hidden on the live site. To go live: set money: true in F above.
@@ -67,7 +67,10 @@ window.RAAV_FEATURES = (function () {
   if (!F.money && /^\/(ta\/)?money(\.html)?\/?$/.test(location.pathname)) location.replace("/projects");
   if (!F.map && /^\/(ta\/)?smile-map(-v2)?(\.html)?\/?$/.test(location.pathname)) location.replace("/projects");
   if (!F.moment && /^\/(ta\/)?moment(\.html)?\/?$/.test(location.pathname)) location.replace("/projects");
-  if (!F.tamil && /^\/ta(\/|$)/.test(location.pathname)) location.replace((location.pathname.replace(/^\/ta/, "") || "/") + location.search + location.hash);
+  // Tamil project pages (SURESH 30 Nov 2026, Seenui's three requests): /ta/projects/<slug> stays open even while Tamil is
+  // hidden, for projects that carry their own Tamil words ("ta" in projects.json). A project without them goes to English
+  // once the data has loaded (renderProject). The rest of the Tamil site stays hidden.
+  if (!F.tamil && /^\/ta(\/|$)/.test(location.pathname) && !/^\/ta\/projects\/[^/]+\/?$/.test(location.pathname)) location.replace((location.pathname.replace(/^\/ta/, "") || "/") + location.search + location.hash);
   return F;
 })();
 // The site's own visit counter (16 Nov 2026, track.js): free, no cookies, nothing personal.
@@ -3690,6 +3693,9 @@ window.RAAV_FEATURES = (function () {
   function renderProject(app, site, projects, slug) {
     const i = projects.findIndex(p => slugOf(p) === slug);
     const p = projects[i];
+    // Tamil is hidden: a /ta/ project page opens in Tamil only when the project has its own Tamil words.
+    if (TA_PATH && !FEAT.tamil && !(p && p.has_ta)) { location.replace(location.pathname.replace(/^\/ta/, "") + location.search + location.hash); return; }
+    if (p && p.review) { const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex"; document.head.appendChild(m); }
     if (!p) {
       app.innerHTML = `<section class="intro"><h1>Project not found</h1><p>It may have been renamed or removed.</p><p><a href="/initiated">See all projects</a></p></section>`;
       return;
@@ -4831,7 +4837,11 @@ window.RAAV_FEATURES = (function () {
       // show a short note instead. The form itself stays in the HTML and comes back when the switch is true.
       if (!FEAT.vetting && (page === "initiate" || page === "create")) { app.innerHTML = soonHTML(); document.title = `Opening soon · ${site.name}`; return; }
       // Only projects that have been visited and verified are public (Decisions log, 10 Oct 2026).
-      const projects = (data.projects || []).filter(p => p && p.title && !p.hidden && p.verified);
+      // "review": true = a page for SURESH's trusted circle to read before it goes live (SURESH 30 Nov 2026): it shows on the
+      // draft preview only, never on raavanaa.org, until the flag is taken off on "post".
+      const projects = (data.projects || []).filter(p => p && p.title && !p.hidden && p.verified && (!p.review || FEAT.test));
+      // Tamil words of a project ("ta" in projects.json: title, tagline, summary, story, ...) replace the English ones on /ta/ pages.
+      if (TA_PATH) projects.forEach(p => { if (p.ta) { Object.assign(p, p.ta); p.has_ta = true; } });
       // Updates posted in the portal (Followers & updates, 25 Nov 2026) join the project's own updates, newest first.
       const FOL = await followP;
       if (FOL) projects.forEach(p => { const ups = (FOL.updates || {})[slugOf(p)] || []; if (ups.length) p.updates = [...ups, ...(p.updates || [])]; p.followers = (FOL.followers || {})[slugOf(p)] || 0; });
