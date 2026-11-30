@@ -6,9 +6,49 @@ const REPO = "Raavanaapost/Charity-site";
 const FILE = "comments.json";
 const BRANCH = "main";
 
+import { getDatabase } from "@netlify/database";
+
+// Safety net for project requests (SURESH 30 Nov 2026: "make sure we don't miss anything").
+// Every request is sent twice: to Netlify Forms (email alert) and to /api/suggest (portal list). If the portal save
+// failed (server error, dropped phone connection), the Forms copy lands here: wait a little, and if the portal has no
+// request with the same name and phone from the last 15 minutes, add it, marked so the team knows.
+const clip = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const token = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => ALPHABET[b % ALPHABET.length]).join("");
+async function requestNet(payload) {
+  const d = payload.data || {};
+  if (clip(d["bot-field"], 10)) return;
+  const contact = clip(d.contact, 120), reach = clip(d.reach, 120) || clip(d.email, 120).toLowerCase(); // as /api/suggest saves it
+  if (!contact && !reach) return;
+  await new Promise((ok) => setTimeout(ok, 6000)); // let /api/suggest finish first
+  const db = getDatabase();
+  const [hit] = await db.sql`SELECT id FROM suggestions WHERE received_at > NOW() - INTERVAL '15 minutes'
+    AND contact = ${contact} AND reach = ${reach} LIMIT 1`;
+  if (hit) return;
+  const ASK = "To ask on the call";
+  const kind = clip(d.kind, 60);
+  const city = clip(d.city === "Other" ? d.city_other : d.city, 60) || ASK;
+  const village = clip(d.village, 80) || ASK;
+  const description = String(d.description ?? "").trim().slice(0, 1000) || kind || "Sent without words. Call them back.";
+  const title = clip(d.title, 120) || clip(`${kind || "Need"} in ${village !== ASK ? village : city !== ASK ? city : "a place to ask"}`, 120);
+  const additional = `Saved by the safety net from the email copy (the website save failed). Netlify Forms #${payload.number || "?"}`;
+  const [row] = await db.sql`
+    INSERT INTO suggestions (ref, title, category, focus, description, city, village, location, children, contact, reach, trusted, additional, upload_nonce, no_evidence, endorse_token, member_email, request_type, incharge_name, incharge_phone, incharge_email)
+    VALUES ('S-' || nextval('suggestion_ref_seq'), ${title}, ${"Other"}, ${kind ? [kind] : []}, ${description}, ${city}, ${village},
+            ${[village, city].filter((x) => x && x !== ASK).join(", ")}, ${clip(d.children, 30) || ASK}, ${contact || "Name to ask"}, ${reach}, ${""},
+            ${additional}, ${""}, ${true}, ${token()}, ${clip(d.email, 120).toLowerCase()}, ${"open"}, ${""}, ${""}, ${""})
+    RETURNING ref`;
+  await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('safety-net', 'suggestion.from_form_copy', ${row.ref})`;
+  console.log("Request safety net added", row.ref);
+}
+
 export const handler = async (event) => {
   let payload;
   try { ({ payload } = JSON.parse(event.body || "{}")); } catch { return { statusCode: 200 }; }
+  if (payload && payload.form_name === "opportunity") {
+    try { await requestNet(payload); } catch (e) { console.log("Request safety net failed:", e && e.message); }
+    return { statusCode: 200 };
+  }
   if (!payload || payload.form_name !== "comments") return { statusCode: 200 };
 
   const token = process.env.COMMENTS_GITHUB_TOKEN;
