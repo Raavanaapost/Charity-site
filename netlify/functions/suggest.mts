@@ -4,6 +4,7 @@ import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getUser } from "@netlify/identity";
 import { notify, teamAlert } from "../lib/notify.mts";
+import { mailOn } from "../lib/mail.mts";
 
 const clip = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const clipText = (v: unknown, max: number) => String(v ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
@@ -111,7 +112,9 @@ export default async (req: Request) => {
   // "We received your request" to the sender and the person in charge, right away (SURESH 21 Nov 2026).
   // The neat alert to the team and the reply to the sender, both with the same summary (SURESH 30 Nov 2026).
   await Promise.all([teamAlert(db, row.id, files), notify(db, row.id, "received")]);
-  return Response.json({ ok: true, ref: row.ref, upload: nonce, endorse });
+  // copy: the sender gave an email and email sending is on, so the page can say a copy is on its way.
+  const copy = mailOn() && /@/.test(s.reach);
+  return Response.json({ ok: true, ref: row.ref, upload: nonce, endorse, copy });
 };
 
 export const config: Config = {

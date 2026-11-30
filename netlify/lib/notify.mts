@@ -52,7 +52,7 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
   const end = "With thanks,\nThe Raavanaa team\nraavanaa.org";
   // "We received" and "being reviewed" carry the same neat summary of the request (SURESH 30 Nov 2026).
   if (kind === "received" || kind === "reviewing") {
-    const sum = summaryOf(r);
+    const sum = summaryOf(r, { you: p.who === "requester" });
     const ta = sum.tamil;
     const name1 = first(p.name);
     let intro: string[], subject: string, heading: string, outro: string[];

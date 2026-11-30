@@ -35,9 +35,11 @@ const ownWords = (r: Row) => {
   return d;
 };
 
-export function summaryOf(r: Row, opts: { files?: number; tamil?: boolean } = {}): Summary {
+// you: written to the person who sent it ("In your words" instead of "In their words").
+export function summaryOf(r: Row, opts: { files?: number; tamil?: boolean; you?: boolean } = {}): Summary {
   const tamil = opts.tamil ?? /Sent in Tamil/.test(String(r.additional || ""));
-  const t = tamil ? L.ta : L.en;
+  const t = { ...(tamil ? L.ta : L.en) };
+  if (opts.you) t.words = tamil ? "உங்கள் வார்த்தைகளில்" : "In your words";
   const kind = String(r.kind || (Array.isArray(r.focus) ? r.focus[0] : "") || "").trim();
   const real = (v: unknown) => { const s = String(v ?? "").trim(); return s && s !== ASK ? s : ""; };
   const place = [real(r.village), real(r.city)].filter(Boolean).join(", ") || real(r.location);
