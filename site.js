@@ -484,7 +484,10 @@ window.RAAV_FEATURES = (function () {
         if (f.getAttribute("name") === "opportunity") {
           const data = {}; for (const [k, v] of fd.entries()) { if (k === "focus[]") (data.focus = data.focus || []).push(v); else data[k] = v; }
           if (f._evCount) data.evidence_files = f._evCount();
-          toPortal = fetch("/api/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).catch(() => null);
+          // A request must never be lost (SURESH 30 Nov 2026): on a server error or a dropped connection (slow phone
+          // data), try once more after 3 seconds. Netlify Forms keeps its own copy and emails the team either way.
+          const sendIt = () => fetch("/api/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).catch(() => null);
+          toPortal = sendIt().then(res => (res && (res.ok || res.status < 500)) ? res : new Promise(ok => setTimeout(ok, 3000)).then(sendIt).then(again => again || res));
         }
         // People who volunteer also go on the community list (/volunteers), shown only if they ticked "Show me".
         if (f.getAttribute("name") === "volunteer") {
