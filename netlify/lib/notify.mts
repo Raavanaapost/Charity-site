@@ -87,13 +87,14 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
 const asHtml = (t: string) => `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.55;color:#1f2a24">${escHtml(t).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').split("\n\n").map((x) => `<p>${x.replace(/\n/g, "<br>")}</p>`).join("")}</div>`;
 
 // Sends the emails it can and notes on the request what went out and what still needs WhatsApp.
-export async function notify(db: DB, suggestionId: number, kind: Kind, slug = "", data?: Row): Promise<void> {
+// only: send to just this kind of person (e.g. "requester"), used by the portal's "Email it" button.
+export async function notify(db: DB, suggestionId: number, kind: Kind, slug = "", data?: Row, only = ""): Promise<void> {
   try {
     const [r] = await db.sql<Row>`SELECT * FROM suggestions WHERE id = ${suggestionId}`;
     if (!r) return;
     const vouchers = kind === "listed" ? await db.sql<Row>`SELECT name, phone FROM endorsements WHERE suggestion_id = ${suggestionId} AND NOT hidden ORDER BY created_at` : [];
     const lines: string[] = [];
-    for (const p of peopleFor(r, vouchers as Row[], kind)) {
+    for (const p of peopleFor(r, vouchers as Row[], kind).filter((x) => !only || x.who === only)) {
       const m = message(kind, r, p, slug, data);
       const label = `${p.name || p.who} (${p.who})`;
       if (p.email && (await sendMail(p.email, m.subject, m.text, m.html || asHtml(m.text), "request@raavanaa.org", FROM))) lines.push(`Emailed ${label} at ${p.email}`);

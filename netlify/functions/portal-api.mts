@@ -623,6 +623,12 @@ export default async (req: Request, context: Context) => {
         }
         changes.reviewing = body.reviewing === true;
       }
+      // Send the "we received your request" email again (admins), e.g. for requests from before email was on.
+      if (body.resendReceived === true) {
+        if (!me.admin) return json({ error: "Only an admin can send it." }, 403);
+        await notify(db, row.id, "received", "", undefined, "requester");
+        changes.resendReceived = true;
+      }
       // One vouch is enough: admins only, and only once someone has vouched (SURESH 20 Nov 2026).
       if (body.vouchOk !== undefined) {
         if (!me.admin) return json({ error: "Only an admin can say one vouch is enough." }, 403);

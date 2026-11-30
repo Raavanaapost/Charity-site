@@ -414,6 +414,15 @@
         Object.assign(s, r.suggestion); render(); toast(share ? "Saved. The requester can share the page." : "Sharing stopped");
       } catch (e) { b.disabled = false; toast(e.message || "Could not save"); }
     });
+    const rs0 = app.querySelector("[data-resend]");
+    if (rs0) rs0.onclick = async () => {
+      if (!LIVE) { toast("Sent (demo)"); return; }
+      rs0.disabled = true;
+      try {
+        const r = await api(`/api/portal/suggestions/${encodeURIComponent(s.id)}`, { method: "PATCH", body: JSON.stringify({ resendReceived: true }) });
+        Object.assign(s, r.suggestion); render(); toast("Sent. See the team notes.");
+      } catch (e) { rs0.disabled = false; toast(e.message || "Could not send"); }
+    };
     app.querySelectorAll("[data-reviewing]").forEach(b => b.onclick = async () => {
       const on = b.dataset.reviewing === "yes";
       if (!LIVE) { Object.assign(s, { reviewingAt: on ? NOW.toISOString() : null, reviewingBy: on ? D.user.name : "" }); render(); toast((on ? "Marked" : "Undone") + " (demo)"); return; }
@@ -468,10 +477,17 @@
   function reviewingHTML(s) {
     if (s.status === "declined" || s.status === "project" || s.projectSlug) return "";
     const admin = /admin/i.test(D.user.role || "");
+    // "We received your request" again, in the neat template (SURESH 30 Nov 2026: replies for requests that came in
+    // before email was on). Email: sent by the website on a tap. WhatsApp: the same words, ready to send.
+    const got = ((s.messages && s.messages.received) || []).filter(x => x.to.who === "requester")[0];
+    const gotHTML = got ? `<p class="pt-sub" style="margin-top:12px">"We received your request" reply to ${esc(got.to.name || "them")}:</p>
+      <p class="pt-golive-btns">${got.to.email && s.messages.emailOn ? `<button type="button" class="pt-btn ghost sm" data-resend>Email it to ${esc(got.to.email)}</button>` : ""}
+      ${got.to.phone ? ` <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/${digits(got.to.phone)}?text=${encodeURIComponent(got.text)}">Send on WhatsApp</a>` : ""}</p>` : "";
     if (!s.reviewingAt) return `<section class="pt-card pt-reviewing">
       <h2>Take it forward?</h2>
       <p class="pt-sub">When this request looks worth taking forward, mark it. ${esc((s.contact || "The sender").split(/[,(]/)[0].trim())} is told it is <b>being reviewed by Raavanaa</b>, with the same neat summary of what they sent.</p>
       ${admin ? `<p><button type="button" class="pt-btn" data-reviewing="yes">Mark: being reviewed by Raavanaa</button></p>` : `<p class="pt-sub">Only an admin can mark it.</p>`}
+      ${admin ? gotHTML : ""}
     </section>`;
     const list = (s.messages && s.messages.reviewing) || [];
     const row = x => `<li><b>${esc(x.to.name || x.to.who)}</b> <small>${esc(x.to.who)}</small>
