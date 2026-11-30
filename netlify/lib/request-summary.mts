@@ -54,7 +54,8 @@ export function summaryOf(r: Row, opts: { files?: number; tamil?: boolean; you?:
   const someFiles = !files && opts.files === undefined && !!r.upload_nonce;
   const parts: Part[] = [
     { label: t.moment, value: kind || real(r.title) },
-    { label: t.words, value: words || (files || someFiles ? "" : t.nowords) },
+    // To the sender, nothing written means the part is left out; the team sees "No words written".
+    { label: t.words, value: words || (files || someFiles || opts.you ? "" : t.nowords) },
     { label: t.files, value: files ? t.filesN(files) : someFiles ? t.filesSome : "" },
     { label: t.where, value: place },
     { label: t.many, value: real(r.children) },
