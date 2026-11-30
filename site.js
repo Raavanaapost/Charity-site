@@ -503,7 +503,13 @@ window.RAAV_FEATURES = (function () {
         f.querySelectorAll("input:not([type=hidden]),textarea,select").forEach(el => el.disabled = true);
         if (f._done) f._done();
         // A request: a small card with its number and what happens next, in place of the form (SURESH 23 Nov 2026).
-        if (f.getAttribute("name") === "opportunity") { requestDone(f, pj, msg.dataset.warn); return; }
+        // The email copy arrived but the portal save did not: say so honestly, with another way in (SURESH 30 Nov 2026).
+        // The team still gets it: the email alert, and the safety net in submission-created puts it in the portal list.
+        if (f.getAttribute("name") === "opportunity") {
+          const T = document.documentElement.dataset.formLang === "ta";
+          const half = !(p && p.ok) ? (T ? "உங்கள் கோரிக்கை மின்னஞ்சலில் எங்களுக்கு வந்தது. 2 நாட்களில் யாரும் அழைக்கவில்லை என்றால் request@raavanaa.org க்கு எழுதுங்கள்." : "Your request reached us by email. If nobody calls you within 2 days, please write to request@raavanaa.org.") : "";
+          requestDone(f, pj, msg.dataset.warn || half); return;
+        }
         msg.textContent = msg.dataset.warn || f.dataset.done; msg.className = msg.dataset.warn ? "note error" : "toast";
         // A new request gets its own endorse page: the person shares it so people who know the project can vouch.
         if (pj && pj.endorse) {
@@ -522,6 +528,10 @@ window.RAAV_FEATURES = (function () {
       } catch (err) {
         btn.disabled = false;
         msg.textContent = "That didn't go through. Check your connection and try again."; msg.className = "note error";
+        // A request must never be lost: give another way to send it (SURESH 30 Nov 2026).
+        if (f.getAttribute("name") === "opportunity") msg.innerHTML = document.documentElement.dataset.formLang === "ta"
+          ? "அனுப்ப முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள். அல்லது <a href=\"mailto:request@raavanaa.org\">request@raavanaa.org</a> க்கு எழுதுங்கள்."
+          : "That didn't go through. Check your connection and try again, or write to us at <a href=\"mailto:request@raavanaa.org\">request@raavanaa.org</a>.";
       }
       msg.hidden = false;
     }));
