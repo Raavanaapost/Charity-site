@@ -485,7 +485,7 @@
       ${got.to.phone ? ` <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/${digits(got.to.phone)}?text=${encodeURIComponent(got.text)}">Send on WhatsApp</a>` : ""}</p>` : "";
     if (!s.reviewingAt) return `<section class="pt-card pt-reviewing">
       <h2>Take it forward?</h2>
-      <p class="pt-sub">When this request looks worth taking forward, mark it. ${esc((s.contact || "The sender").split(/[,(]/)[0].trim())} is told it is <b>being reviewed by Raavanaa</b>, with the same neat summary of what they sent.</p>
+      <p class="pt-sub">When this request looks worth taking forward, mark it. ${esc((s.contact || "The sender").split(/[,(]/)[0].trim())} is told, in a short note, that it is <b>being reviewed by Raavanaa</b> (no full detail yet).</p>
       ${admin ? `<p><button type="button" class="pt-btn" data-reviewing="yes">Mark: being reviewed by Raavanaa</button></p>` : `<p class="pt-sub">Only an admin can mark it.</p>`}
       ${admin ? gotHTML : ""}
     </section>`;

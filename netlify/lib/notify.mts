@@ -69,12 +69,17 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
       intro = [`Hello ${name1},`, `${sender} has sent Raavanaa this request and named you as the person in charge.`];
       outro = ["We will send you the page to check soon. When it is listed on raavanaa.org, we will send you the link so you can follow it.", end];
     } else {
+      // Short on purpose (SURESH 30 Nov 2026): only that it is being reviewed. The full detail goes out once the
+      // project is ready to go live, so it keeps its impact.
       subject = `Your request is being reviewed by Raavanaa (${r.ref})`;
-      heading = ta ? "Raavanaa பரிசீலிக்கிறது" : "Being reviewed by Raavanaa";
-      intro = [`Hello ${name1},`, ...(ta ? [`நல்ல செய்தி: உங்கள் கோரிக்கை ${r.ref} இப்போது Raavanaa-வால் பரிசீலிக்கப்படுகிறது.`] : []),
-        `Good news: your request ${r.ref} is now being reviewed by Raavanaa.`];
-      outro = [...(ta ? ["ஒரு தன்னார்வலர் உங்களை அழைத்துப் பேசுவார். பின்னர் உங்களுடன் சேர்ந்து திட்டப் பக்கத்தை உருவாக்குவோம்."] : []),
-        "A volunteer will call you to talk it through, and then we make the project page with you. When it is listed on raavanaa.org, we will send you the link.", end];
+      heading = ta ? "Raavanaa பரிசீலிக்கிறது · Being reviewed" : "Being reviewed by Raavanaa";
+      intro = [`Hello ${name1},`, ...(ta ? [`நல்ல செய்தி: "${sum.title}" என்ற உங்கள் கோரிக்கை இப்போது Raavanaa-வால் பரிசீலிக்கப்படுகிறது.`] : []),
+        `Good news: your request "${sum.title}" is now being reviewed by Raavanaa.`];
+      outro = [...(ta ? ["நாங்கள் தயாரானதும் உங்களைத் தொடர்புகொள்வோம். ஏதாவது சொல்ல வேண்டுமானால் இந்தச் செய்திக்குப் பதில் எழுதுங்கள்."] : []),
+        "We will be in touch when we are ready to take the next step. If you would like to tell us anything meanwhile, just reply to this message.", end];
+      const short = { ...sum, parts: [] };
+      const text = [...intro, `${ta ? "*கோரிக்கை எண்*" : "*Request number*"}\n${r.ref} · ${sum.when}`, ...outro].join("\n\n");
+      return { to: p, subject, text, html: emailHtml(intro, short, heading, undefined, outro) };
     }
     const text = [...intro, summaryText(sum, true), ...outro].join("\n\n");
     return { to: p, subject, text, html: emailHtml(intro, sum, heading, undefined, outro) };
