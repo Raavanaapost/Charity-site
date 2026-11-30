@@ -27,7 +27,9 @@ export default async (req: Request) => {
   // Signed in: the request is tied to the account and the email is used to reach them. Not signed in: they give
   // a phone, WhatsApp or email in "reach". SURESH still approves every request before anything goes public.
   const user = await getUser().catch(() => null);
-  const memberEmail = user && user.email ? user.email.toLowerCase() : null;
+  // "" (not null) for guests: the member_email column is NOT NULL DEFAULT ''. A null here made every guest request fail
+  // (502) from 28 Nov to 30 Nov 2026, so nothing reached the portal even though the email alert still came.
+  const memberEmail = user && user.email ? user.email.toLowerCase() : "";
 
   const s = {
     title: clip(f.title, 120),
