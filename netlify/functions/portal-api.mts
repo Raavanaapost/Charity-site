@@ -457,7 +457,7 @@ export default async (req: Request, context: Context) => {
     const [row] = await db.sql<{ id: number; ref: string }>`
       INSERT INTO suggestions (ref, title, category, focus, description, city, village, location, children, contact, reach, trusted, additional, upload_nonce, no_evidence, endorse_token, member_email, request_type, incharge_name, incharge_phone, incharge_email)
       VALUES ('S-' || nextval('suggestion_ref_seq'), ${title}, ${"Other"}, ${[] as string[]}, ${description || `Sent as a ${source} voice note or photo. Listen to or look at the files, then call them back.`},
-              ${city}, ${village}, ${place}, ${children}, ${contact}, ${reach}, ${""}, ${additional}, ${nonce}, ${!files}, ${endorse}, ${null}, ${requestType}, ${requestType === "referred" ? inName : ""}, ${requestType === "referred" ? inPhone : ""}, ${""})
+              ${city}, ${village}, ${place}, ${children}, ${contact}, ${reach}, ${""}, ${additional}, ${nonce}, ${!files}, ${endorse}, ${""}, ${requestType}, ${requestType === "referred" ? inName : ""}, ${requestType === "referred" ? inPhone : ""}, ${""})
       RETURNING id, ref`;
     await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'suggestion.added_by_hand', ${row.ref}, ${JSON.stringify({ source })}::jsonb)`;
     return json({ ok: true, ref: row.ref, upload: nonce });
