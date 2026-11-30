@@ -61,8 +61,8 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
       heading = ta ? "உங்கள் கோரிக்கை" : "Your request";
       intro = [`Hello ${name1},`, ...(ta ? ["நன்றி. உங்கள் கோரிக்கை Raavanaa-வுக்குக் கிடைத்தது. நீங்கள் அனுப்பியது கீழே உள்ளது."] : []),
         "Thank you. Raavanaa has received your request. Here is what you sent us."];
-      outro = [...(ta ? ["அடுத்து: நாங்கள் படித்து, சில கேள்விகளுக்காக உங்களை அழைக்கலாம். ஏதாவது மாற்ற வேண்டுமானால் இந்த மின்னஞ்சலுக்குப் பதில் எழுதுங்கள்."] : []),
-        "What happens next: we read it and may call you with a few questions. When we take it forward, we will tell you it is being reviewed by Raavanaa. If anything needs changing, just reply to this email.", end];
+      outro = [...(ta ? ["அடுத்து: நாங்கள் படித்து, சில கேள்விகளுக்காக உங்களை அழைக்கலாம். ஏதாவது மாற்ற வேண்டுமானால் இந்தச் செய்திக்குப் பதில் எழுதுங்கள்."] : []),
+        "What happens next: we read it and may call you with a few questions. When we take it forward, we will tell you it is being reviewed by Raavanaa. If anything needs changing, just reply to this message.", end];
     } else if (kind === "received") {
       subject = `A request names you as the person in charge (${r.ref})`;
       heading = "The request";
