@@ -7,6 +7,7 @@ const FILE = "comments.json";
 const BRANCH = "main";
 
 import { getDatabase } from "@netlify/database";
+import { notify, teamAlert } from "../lib/notify.mts";
 
 // Safety net for project requests (SURESH 30 Nov 2026: "make sure we don't miss anything").
 // Every request is sent twice: to Netlify Forms (email alert) and to /api/suggest (portal list). If the portal save
@@ -37,8 +38,11 @@ async function requestNet(payload) {
     VALUES ('S-' || nextval('suggestion_ref_seq'), ${title}, ${"Other"}, ${kind ? [kind] : []}, ${description}, ${city}, ${village},
             ${[village, city].filter((x) => x && x !== ASK).join(", ")}, ${clip(d.children, 30) || ASK}, ${contact || "Name to ask"}, ${reach}, ${""},
             ${additional}, ${""}, ${true}, ${token()}, ${clip(d.email, 120).toLowerCase()}, ${"open"}, ${""}, ${""}, ${""})
-    RETURNING ref`;
+    RETURNING id, ref`;
   await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('safety-net', 'suggestion.from_form_copy', ${row.ref})`;
+  // The neat team alert and the "we received your request" reply, as /api/suggest would have sent (30 Nov 2026).
+  await teamAlert(db, row.id, undefined, "saved by the safety net");
+  await notify(db, row.id, "received");
   console.log("Request safety net added", row.ref);
 }
 

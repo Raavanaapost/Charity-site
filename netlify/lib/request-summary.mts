@@ -16,10 +16,10 @@ const ASK = "To ask on the call";
 const L = {
   en: { moment: "The moment", words: "In their words", files: "Voice notes, photos or files", where: "Where", many: "How many will take part",
     charge: "Who is in charge", sender: "Sent by", reach: "Phone, WhatsApp or email", ref: "Request number", when: "Sent on",
-    self: "The person who sent it", nowords: "No words written", filesN: (n: number) => `${n} sent with the request` },
+    self: "The person who sent it", nowords: "No words written", filesN: (n: number) => `${n} sent with the request`, filesSome: "Sent with the request" },
   ta: { moment: "நிகழ்வு", words: "அவர்களின் வார்த்தைகளில்", files: "குரல் பதிவு, படங்கள் அல்லது கோப்புகள்", where: "இடம்", many: "எத்தனை பேர் பங்கேற்பார்கள்",
     charge: "பொறுப்பானவர்", sender: "அனுப்பியவர்", reach: "தொலைபேசி, WhatsApp அல்லது மின்னஞ்சல்", ref: "கோரிக்கை எண்", when: "அனுப்பிய நாள்",
-    self: "அனுப்பியவரே", nowords: "எழுத்தில் எதுவும் இல்லை", filesN: (n: number) => `${n} கோப்புகள் அனுப்பப்பட்டன` },
+    self: "அனுப்பியவரே", nowords: "எழுத்தில் எதுவும் இல்லை", filesN: (n: number) => `${n} கோப்புகள் அனுப்பப்பட்டன`, filesSome: "கோரிக்கையுடன் அனுப்பப்பட்டன" },
 };
 
 // Sri Lanka time, e.g. "30 Nov 2026, 4:58 am".
@@ -47,11 +47,13 @@ export function summaryOf(r: Row, opts: { files?: number; tamil?: boolean } = {}
     ? [r.incharge_name, r.incharge_phone, r.incharge_email].filter(Boolean).join(" · ")
     : t.self;
   const words = ownWords(r);
+  // Files: the count when known (just sent), else "sent with the request" when the request expected uploads.
   const files = Number(opts.files ?? 0);
+  const someFiles = !files && opts.files === undefined && !!r.upload_nonce;
   const parts: Part[] = [
     { label: t.moment, value: kind || real(r.title) },
-    { label: t.words, value: words || (files ? "" : t.nowords) },
-    { label: t.files, value: files ? t.filesN(files) : "" },
+    { label: t.words, value: words || (files || someFiles ? "" : t.nowords) },
+    { label: t.files, value: files ? t.filesN(files) : someFiles ? t.filesSome : "" },
     { label: t.where, value: place },
     { label: t.many, value: real(r.children) },
     { label: t.charge, value: charge },
