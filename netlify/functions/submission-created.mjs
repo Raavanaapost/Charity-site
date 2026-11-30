@@ -42,23 +42,24 @@ async function requestNet(payload) {
   console.log("Request safety net added", row.ref);
 }
 
-export const handler = async (event) => {
+// Modern (v2) function: only these get the Netlify Database connection automatically (the old Lambda style does not).
+export default async (req) => {
   let payload;
-  try { ({ payload } = JSON.parse(event.body || "{}")); } catch { return { statusCode: 200 }; }
+  try { ({ payload } = await req.json()); } catch { return new Response("ok"); }
   if (payload && payload.form_name === "opportunity") {
     try { await requestNet(payload); } catch (e) { console.log("Request safety net failed:", e && e.message); }
-    return { statusCode: 200 };
+    return new Response("ok");
   }
-  if (!payload || payload.form_name !== "comments") return { statusCode: 200 };
+  if (!payload || payload.form_name !== "comments") return new Response("ok");
 
   const token = process.env.COMMENTS_GITHUB_TOKEN;
-  if (!token) { console.log("COMMENTS_GITHUB_TOKEN is not set; comment kept only in Netlify Forms."); return { statusCode: 200 }; }
+  if (!token) { console.log("COMMENTS_GITHUB_TOKEN is not set; comment kept only in Netlify Forms."); return new Response("ok"); }
 
   const d = payload.data || {};
   const comment = String(d.comment || "").trim().slice(0, 2000);
   const project = String(d.project || "").trim().slice(0, 120);
   const name = String(d.name || "").trim().slice(0, 80) || "Anonymous";
-  if (!comment || !project) return { statusCode: 200 };
+  if (!comment || !project) return new Response("ok");
 
   const entry = {
     id: String(payload.id || Date.now()),
@@ -79,9 +80,9 @@ export const handler = async (event) => {
       try { data = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")); } catch { }
       if (!Array.isArray(data.comments)) data.comments = [];
     } else if (r.status !== 404) {
-      console.log("Could not read comments.json:", r.status); return { statusCode: 200 };
+      console.log("Could not read comments.json:", r.status); return new Response("ok");
     }
-    if (data.comments.some(c => c.id === entry.id)) return { statusCode: 200 };
+    if (data.comments.some(c => c.id === entry.id)) return new Response("ok");
     data.comments.push(entry);
 
     const put = await fetch(api, {
@@ -92,8 +93,8 @@ export const handler = async (event) => {
         branch: BRANCH, ...(sha ? { sha } : {})
       })
     });
-    if (put.ok) return { statusCode: 200 };
-    if (put.status !== 409 && put.status !== 422) { console.log("Could not save comment:", put.status, await put.text()); return { statusCode: 200 }; }
+    if (put.ok) return new Response("ok");
+    if (put.status !== 409 && put.status !== 422) { console.log("Could not save comment:", put.status, await put.text()); return new Response("ok"); }
   }
-  return { statusCode: 200 };
+  return new Response("ok");
 };
