@@ -9,6 +9,7 @@
     "@netlify/functions": "latest",
     "@netlify/identity": "latest",
     "@resvg/resvg-js": "^2.6.2",
-    "jpeg-js": "^0.4.4"
+    "jpeg-js": "^0.4.4",
+    "nodemailer": "^6.9.16"
   }
 }
