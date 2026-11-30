@@ -5,13 +5,17 @@
 // WhatsApp has no automatic sender yet (it needs a paid provider), so the portal shows a "Send on WhatsApp" button
 // with the same words for each person; a volunteer taps it. Every message sent is noted on the request.
 import { getDatabase } from "@netlify/database";
-import { sendMail, mailOn, escHtml } from "./mail.mts";
+import { sendMail, mailOn, escHtml, teamEmail } from "./mail.mts";
+import { summaryOf, summaryText, emailHtml, type Summary } from "./request-summary.mts";
 
 type DB = ReturnType<typeof getDatabase>;
 type Row = Record<string, any>;
-export type Kind = "received" | "listed";
+// "reviewing" (SURESH 30 Nov 2026): an admin marks a request worth taking forward, and the sender is told it is
+// "being reviewed by Raavanaa".
+export type Kind = "received" | "reviewing" | "listed";
 export type Person = { who: "requester" | "in charge" | "vouched"; name: string; email: string; phone: string };
-export type Message = { to: Person; subject: string; text: string };
+export type Message = { to: Person; subject: string; text: string; html?: string };
+const FROM = "Raavanaa <request@raavanaa.org>";
 
 const SITE = "https://raavanaa.org";
 // First name, skipping a title such as Mr or Rev.
@@ -46,11 +50,34 @@ export function message(kind: Kind, r: Row, p: Person, slug = "", data?: Row): M
   const title = titleOf(r, data), place = placeOf(r), hi = `Hello ${first(p.name)},`;
   const sender = String(r.contact || "").split(/[,(]/)[0].trim() || "Someone";
   const end = "With thanks,\nThe Raavanaa team\nraavanaa.org";
-  if (kind === "received") {
-    const body = p.who === "requester"
-      ? `Thank you. Raavanaa has received your request: "${title}"${place ? ` in ${place}` : ""}. Your reference is ${r.ref}.\n\nA volunteer will look at it and get in touch with you soon. When it is listed on raavanaa.org, we will send you the link so you can follow it.`
-      : `${sender} has sent Raavanaa a request: "${title}"${place ? ` in ${place}` : ""}, and named you as the person in charge. The reference is ${r.ref}.\n\nWe will send you the page to check soon. When it is listed on raavanaa.org, we will send you the link so you can follow it.`;
-    return { to: p, subject: `We received your request (${r.ref})`, text: `${hi}\n\n${body}\n\n${end}` };
+  // "We received" and "being reviewed" carry the same neat summary of the request (SURESH 30 Nov 2026).
+  if (kind === "received" || kind === "reviewing") {
+    const sum = summaryOf(r);
+    const ta = sum.tamil;
+    const name1 = first(p.name);
+    let intro: string[], subject: string, heading: string, outro: string[];
+    if (kind === "received" && p.who === "requester") {
+      subject = `We received your request (${r.ref})`;
+      heading = ta ? "உங்கள் கோரிக்கை" : "Your request";
+      intro = [`Hello ${name1},`, ...(ta ? ["நன்றி. உங்கள் கோரிக்கை Raavanaa-வுக்குக் கிடைத்தது. நீங்கள் அனுப்பியது கீழே உள்ளது."] : []),
+        "Thank you. Raavanaa has received your request. Here is what you sent us."];
+      outro = [...(ta ? ["அடுத்து: நாங்கள் படித்து, சில கேள்விகளுக்காக உங்களை அழைக்கலாம். ஏதாவது மாற்ற வேண்டுமானால் இந்த மின்னஞ்சலுக்குப் பதில் எழுதுங்கள்."] : []),
+        "What happens next: we read it and may call you with a few questions. When we take it forward, we will tell you it is being reviewed by Raavanaa. If anything needs changing, just reply to this email.", end];
+    } else if (kind === "received") {
+      subject = `A request names you as the person in charge (${r.ref})`;
+      heading = "The request";
+      intro = [`Hello ${name1},`, `${sender} has sent Raavanaa this request and named you as the person in charge.`];
+      outro = ["We will send you the page to check soon. When it is listed on raavanaa.org, we will send you the link so you can follow it.", end];
+    } else {
+      subject = `Your request is being reviewed by Raavanaa (${r.ref})`;
+      heading = ta ? "Raavanaa பரிசீலிக்கிறது" : "Being reviewed by Raavanaa";
+      intro = [`Hello ${name1},`, ...(ta ? [`நல்ல செய்தி: உங்கள் கோரிக்கை ${r.ref} இப்போது Raavanaa-வால் பரிசீலிக்கப்படுகிறது.`] : []),
+        `Good news: your request ${r.ref} is now being reviewed by Raavanaa.`];
+      outro = [...(ta ? ["ஒரு தன்னார்வலர் உங்களை அழைத்துப் பேசுவார். பின்னர் உங்களுடன் சேர்ந்து திட்டப் பக்கத்தை உருவாக்குவோம்."] : []),
+        "A volunteer will call you to talk it through, and then we make the project page with you. When it is listed on raavanaa.org, we will send you the link.", end];
+    }
+    const text = [...intro, summaryText(sum, true), ...outro].join("\n\n");
+    return { to: p, subject, text, html: emailHtml(intro, sum, heading, undefined, outro) };
   }
   const url = `${SITE}/projects/${slug}`;
   const body = `Good news: "${title}" is now listed on raavanaa.org as an Initiated project.\n\nYou can follow it here:\n${url}\n\nPlease share the link with people who may want to help. We will keep you posted as it moves from Initiated to Activated and then Impact.`;
@@ -69,14 +96,36 @@ export async function notify(db: DB, suggestionId: number, kind: Kind, slug = ""
     for (const p of peopleFor(r, vouchers as Row[], kind)) {
       const m = message(kind, r, p, slug, data);
       const label = `${p.name || p.who} (${p.who})`;
-      if (p.email && (await sendMail(p.email, m.subject, m.text, asHtml(m.text)))) lines.push(`Emailed ${label} at ${p.email}`);
+      if (p.email && (await sendMail(p.email, m.subject, m.text, m.html || asHtml(m.text), "request@raavanaa.org", FROM))) lines.push(`Emailed ${label} at ${p.email}`);
       else if (p.email) lines.push(`Email to ${label} not sent${mailOn() ? "" : " (email sending is off)"}: send it from the portal`);
       if (p.phone) lines.push(`WhatsApp to ${label}: tap Send on WhatsApp in the portal`);
     }
     if (!lines.length) return;
-    const head = kind === "received" ? "\"We received your request\" message" : "\"Your project is listed\" message";
+    const head = kind === "received" ? "\"We received your request\" message" : kind === "reviewing" ? "\"Being reviewed by Raavanaa\" message" : "\"Your project is listed\" message";
     await db.sql`INSERT INTO suggestion_notes (suggestion_id, by_email, by_name, body) VALUES (${suggestionId}, 'website', 'Raavanaa website', ${head + ": " + lines.join("; ")})`;
   } catch (e) {
     console.error("notify", kind, (e as Error).message);
+  }
+}
+
+// The alert to the Raavanaa team for a new request, in the same neat layout (SURESH 30 Nov 2026: the Netlify Forms
+// alert printed every question with all its choices run together). Goes to MAIL_TEAM (Netlify setting), else the
+// site email. Reply goes straight to the sender when they gave an email. Never throws.
+export async function teamAlert(db: DB, suggestionId: number, files?: number, how = ""): Promise<boolean> {
+  try {
+    const to = teamEmail();
+    if (!mailOn() || !to) return false;
+    const [r] = await db.sql<Row>`SELECT * FROM suggestions WHERE id = ${suggestionId}`;
+    if (!r) return false;
+    const sum: Summary = summaryOf(r, { files, tamil: false });
+    const lang = /Sent in Tamil/.test(String(r.additional || "")) ? " · sent in Tamil" : "";
+    const intro = [`A new request has come in on raavanaa.org${lang}${how ? ` (${how})` : ""}.`];
+    const open = `${SITE}/portal#/suggestions/${r.ref}`;
+    const text = [intro[0], summaryText(sum), `Open it in the portal: ${open}`].join("\n\n");
+    const reply = emailsIn(r.reach)[0] || String(r.member_email || "");
+    return await sendMail(to, `New request ${r.ref}: ${sum.title}`, text, emailHtml(intro, sum, "New request", { href: open, text: "Open it in the portal" }), reply, FROM);
+  } catch (e) {
+    console.error("teamAlert", (e as Error).message);
+    return false;
   }
 }

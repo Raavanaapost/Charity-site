@@ -3,7 +3,7 @@
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getUser } from "@netlify/identity";
-import { notify } from "../lib/notify.mts";
+import { notify, teamAlert } from "../lib/notify.mts";
 
 const clip = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const clipText = (v: unknown, max: number) => String(v ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
@@ -109,7 +109,8 @@ export default async (req: Request) => {
     RETURNING id, ref`;
   await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('website', 'suggestion.received', ${row.ref})`;
   // "We received your request" to the sender and the person in charge, right away (SURESH 21 Nov 2026).
-  await notify(db, row.id, "received");
+  // The neat alert to the team and the reply to the sender, both with the same summary (SURESH 30 Nov 2026).
+  await Promise.all([teamAlert(db, row.id, files), notify(db, row.id, "received")]);
   return Response.json({ ok: true, ref: row.ref, upload: nonce, endorse });
 };
 
