@@ -95,14 +95,15 @@ function safeNext(){ const n = new URLSearchParams(location.search).get("next") 
 async function loadRoles(){
   roles = { teacher:false, family:false, admin:false };
   if (!user) return;
-  const [g, s, a, kd] = await Promise.all([
+  const [g, s, a, kd, sf] = await Promise.all([
     sb.from("groups").select("id", { count:"exact", head:true }).eq("owner_id", user.id),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active"),
     sb.rpc("am_i_admin"),
-    sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false)
+    sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false),
+    sb.from("staff").select("id", { count:"exact", head:true }).eq("user_id", user.id)
   ]);
   // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
-  roles = { teacher: (g.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, kids: (kd.count || 0) > 0 };
+  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, kids: (kd.count || 0) > 0 };
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -153,7 +154,7 @@ document.addEventListener("click", e => {
 function setTheme(home){
   document.body.classList.toggle("home", home);
 }
-const isHome = () => onRoot() && !/^\/(g|join|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
+const isHome = () => onRoot() && !/^\/(g|join|staff|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
 
 function route(){
   if (!sb) return;
@@ -168,12 +169,13 @@ function route(){
   if ((m = p.match(/^\/buddy\/([a-f0-9]{24,64})\/?$/))) return viewBuddy(m[1]);
   if (p === "/privacy" || p === "/privacy/") return viewLegal("privacy");
   if ((m = p.match(/^\/terms\/(teacher|parent|student)\/?$/))) return viewLegal(m[1]);
+  if ((m = p.match(/^\/staff\/([a-f0-9]{24,64})\/?$/))) return viewJoin(m[1]);
   if (p === "/signin") return viewSignIn();
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
   if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : "/teacher");
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
-  if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
+  if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve|team)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
   if (p === "/v1") return viewHome(1);
   return viewHomeSimple();
@@ -1228,7 +1230,7 @@ function openManage(s, g, D, again, after){
 async function loadGroup(g){
   const none = { data: [] };
   const { data: classes } = await sb.from("classes").select("*").eq("group_id", g.id).order("day_of_week").order("start_time");
-  const cl = classes || [], cids = cl.map(k => k.id);
+  const cl = (classes || []).filter(k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id)), cids = cl.map(k => k.id);
   const [links, studs, tasks, unread] = await Promise.all([
     cids.length ? sb.from("class_links").select("*").in("class_id", cids) : none,
     cids.length ? sb.from("students").select("*").in("class_id", cids).order("first_name") : none,
@@ -1260,24 +1262,38 @@ async function viewTeacher(sub = "", id = ""){
   if (!onRoot()) { location.href = siteUrl("/teacher"); return; }
   if (!user) return go("/signin?next=/teacher");
   $app.innerHTML = LOADING;
-  const { data: groups, error } = await sb.from("groups").select("*").eq("owner_id", user.id).order("created_at");
+  const [own, st] = await Promise.all([
+    sb.from("groups").select("*").eq("owner_id", user.id).order("created_at"),
+    sb.from("staff").select("name,role,class_id,ends_on,groups(*)").eq("user_id", user.id)]);
+  const error = own.error;
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
+  // Schools where I am a teacher, assistant or substitute (not the owner). A substitute's access ends after its last day.
+  const groups = [...own.data], todayKey = ymd(today0());
+  (st.data || []).filter(r => r.groups && (!r.ends_on || r.ends_on >= todayKey)).forEach(r => {
+    if (own.data.some(x => x.id === r.groups.id)) return;
+    let x = groups.find(y => y.id === r.groups.id);
+    if (!x) { x = { ...r.groups, staff: { teacher: false, classIds: [], name: r.name } }; groups.push(x); }
+    if (r.role === "teacher") x.staff.teacher = true; else x.staff.classIds.push(r.class_id);
+  });
   if (!groups.length) return viewNewGroup();
   roles.teacher = true;
   const g = groups.find(x => x.id === store.get("riyaz.group")) || groups[0];
   const [D, adm] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null })]);
   const approvals = adm.data || [];
   D.waitingTeachers = approvals.filter(x => !x.approved).length;
-  const tabs = roles.admin ? [...TTABS, ["/teacher/approve", "Approvals"]] : TTABS;
+  const baseTabs = g.staff ? TTABS.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page")
+    : st.error ? TTABS : [...TTABS.slice(0, 3), ["/teacher/team", "Teachers"], ...TTABS.slice(3)];   // the Teachers tab shows once stage10.sql is applied
+  if (g.staff && (sub === "classes" || sub === "page" || sub === "team")) return go("/teacher");
+  const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
-  const first = String(g.teacher_name || "").trim().split(/\s+/)[0];
+  const first = String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0];
   document.title = "Dashboard · " + BN + "";
   $app.innerHTML = `<section class="dash-head">
       ${MARK}
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-      ${link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn small with-ico")}${link("/account", "Account", "btn ghost small")}</div></section>
+      ${g.staff ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn small with-ico")}${link("/account", "Account", "btn ghost small")}</div></section>
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
@@ -1292,8 +1308,90 @@ async function viewTeacher(sub = "", id = ""){
   if (sub === "classes") return tClasses(pane, g, D, again);
   if (sub === "chat") return tChat(pane, g, D, id);
   if (sub === "page") return tPage(pane, g, again);
+  if (sub === "team") return tTeam(pane, g, D, again);
   if (sub === "approve" && roles.admin) return tApprove(pane, approvals, again);
   return tOverview(pane, g, D, again);
+}
+
+/* Teachers tab (school owner only): invite teachers, pick each class's teacher, add an assistant or a substitute. */
+const ROLE_NAME = { teacher: "Teacher", assistant: "Assistant", substitute: "Substitute" };
+async function tTeam(pane, g, D, again){
+  pane.innerHTML = LOADING;
+  const { data, error } = await sb.from("staff").select("*").eq("group_id", g.id).order("created_at");
+  if (error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
+  const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
+  const joined = teachers.filter(r => r.user_id);
+  const inviteText = r => `${g.teacher_name || g.name} invites you to join ${g.name} on ${BN} as ${r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher"}. Open this link to join: ${siteUrl("/staff/" + r.token)}`;
+  const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
+      <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
+      ${r.user_id ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
+      <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button></li>`;
+  const tomorrow = ymd(addDays(today0(), 1));
+  pane.innerHTML = `
+    <section class="card stack"><h2 class="m0">Teachers</h2>
+      <form id="tm-add" class="tm-form"><label class="sr" for="tm-name">Teacher's name</label><input id="tm-name" maxlength="60" placeholder="Teacher's name" autocomplete="off" required>
+        <button class="btn" type="submit">Add teacher</button></form>
+      ${teachers.length ? `<ul class="tm-list">${teachers.map(row).join("")}</ul>` : `<p class="muted m0">Add a teacher's name, then send them the link.</p>`}
+      <div id="tm-out" role="status"></div></section>
+    ${D.classes.length ? `<section class="card stack"><h2 class="m0">Who teaches each class</h2>
+      <ul class="tm-list">${D.classes.map(k => `<li class="tm-row"><label class="tm-who" for="tc-${k.id}"><strong>${esc(k.name)}</strong></label>
+        <select id="tc-${k.id}" data-class="${k.id}" class="tm-sel"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${joined.map(r => `<option value="${r.user_id}" ${k.teacher_id === r.user_id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></li>`).join("")}</ul>
+      ${joined.length ? "" : `<p class="muted m0">A teacher shows here after they open their link and join.</p>`}</section>
+    <section class="card stack"><h2 class="m0">Assistants and substitutes</h2>
+      <form id="tm-help" class="tm-form wrap"><label class="sr" for="th-name">Name</label><input id="th-name" maxlength="60" placeholder="Name" autocomplete="off" required>
+        <label class="sr" for="th-class">Class</label><select id="th-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select>
+        <label class="sr" for="th-role">Role</label><select id="th-role"><option value="assistant">Assistant</option><option value="substitute">Substitute</option></select>
+        <label class="tm-until" for="th-until" hidden>Until <input id="th-until" type="date" min="${ymd(today0())}" value="${tomorrow}"></label>
+        <button class="btn" type="submit">Add</button></form>
+      ${helpers.length ? `<ul class="tm-list">${helpers.map(row).join("")}</ul>` : `<p class="muted m0">An assistant helps with one class. A substitute covers one class until the date you choose.</p>`}</section>` : ""}`;
+  const out = document.getElementById("tm-out"), fail = e => { out.innerHTML = `<div class="notice">${esc(friendly(e))}</div>`; };
+  const clean = v => String(v || "").trim().replace(/\s+/g, " ");
+  document.getElementById("tm-add").onsubmit = async e => { e.preventDefault();
+    const name = clean(document.getElementById("tm-name").value); if (name.length < 2) return;
+    const { error } = await sb.from("staff").insert({ group_id: g.id, role: "teacher", name }); if (error) return fail(error); again(); };
+  const hf = document.getElementById("tm-help");
+  if (hf) {
+    const role = document.getElementById("th-role"), until = document.querySelector(".tm-until");
+    role.onchange = () => { until.hidden = role.value !== "substitute"; };
+    hf.onsubmit = async e => { e.preventDefault();
+      const name = clean(document.getElementById("th-name").value); if (name.length < 2) return;
+      const sub = role.value === "substitute", ends = document.getElementById("th-until").value;
+      if (sub && !ends) return fail("Please choose the last day for the substitute.");
+      const { error } = await sb.from("staff").insert({ group_id: g.id, role: role.value, class_id: document.getElementById("th-class").value, name, ends_on: sub ? ends : null });
+      if (error) return fail(error); again(); };
+  }
+  pane.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; return; }
+    const { error } = await sb.from("staff").delete().eq("id", b.dataset.rm); if (error) return fail(error); again(); });
+  pane.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const r = staff.find(x => x.id === b.dataset.copy);
+    try { await navigator.clipboard.writeText(siteUrl("/staff/" + r.token)); b.textContent = "Copied"; } catch (e) { out.innerHTML = `<div class="notice">${esc(siteUrl("/staff/" + r.token))}</div>`; } });
+  pane.querySelectorAll("[data-class]").forEach(sel => sel.onchange = async () => {
+    const { error } = await sb.from("classes").update({ teacher_id: sel.value || null }).eq("id", sel.dataset.class); if (error) return fail(error);
+    sel.classList.add("saved"); setTimeout(() => sel.classList.remove("saved"), 1200); });
+}
+
+/* A teacher, assistant or substitute opens the school's invite link. */
+async function viewJoin(token){
+  document.title = "Join a school · " + BN;
+  $app.innerHTML = LOADING;
+  const info = await sb.rpc("staff_info", { token }), inv = (info.data || [])[0];
+  const wrap = body => { $app.innerHTML = `<section class="card narrow stack"><span class="eyebrow">Invitation</span><h1 class="page-h">Join ${inv ? esc(inv.group_name) : "a school"}</h1>${body}</section>`; };
+  if (!inv) return wrap(`<p class="notice m0">This invite is not working any more. Please ask the school for a new one.</p>${link("/", "Home", "btn ghost")}`);
+  const what = inv.role === "teacher" ? "a teacher" : inv.role === "assistant" ? `an assistant for ${esc(inv.class_name)}` : `a substitute teacher for ${esc(inv.class_name)} until ${new Date(inv.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"long" })}`;
+  const lead = `<p class="m0"><strong>${esc(inv.owner_name || inv.group_name)}</strong> invites <strong>${esc(inv.name)}</strong> to join ${esc(inv.group_name)} as ${what}.</p>`;
+  if (!user) return wrap(`${lead}<p class="muted m0">Sign in to accept. If you are new, create an account first.</p>
+    <div class="row">${link("/signin?new=1&next=/staff/" + token, "Create an account", "btn")}${link("/signin?next=/staff/" + token, "I have an account", "btn ghost")}</div>`);
+  wrap(`${lead}
+    <label class="check" for="jn-ok"><input id="jn-ok" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
+    <div class="row"><button class="btn" type="button" id="jn-yes">Join ${esc(inv.group_name)}</button></div><div id="jn-out" role="status"></div>`);
+  document.getElementById("jn-yes").onclick = async e => {
+    const out = document.getElementById("jn-out");
+    if (!document.getElementById("jn-ok").checked) { out.innerHTML = `<div class="notice">Please tick the box to agree.</div>`; return; }
+    e.currentTarget.disabled = true;
+    const { data, error } = await sb.rpc("staff_accept", { token });
+    if (error) { e.currentTarget.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    if (data) store.set("riyaz.group", data); roles.teacher = true; go("/teacher");
+  };
 }
 
 /* Online classes: teachers paste a Zoom / Meet / Teams link, or the whole invitation, and we keep the link */

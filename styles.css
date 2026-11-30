@@ -820,3 +820,18 @@ label.check a{font-weight:700;text-underline-offset:3px}
 .si-tab[data-k="student"]{font-size:.9rem;white-space:nowrap;gap:6px}
 .si-tab[data-k="student"] svg{width:18px;height:18px}
 .si-card.student .si-t{font-size:clamp(1.1rem,5.9vw,2.6rem)}
+/* ---------- Teachers tab (school owner) ---------- */
+.tm-form{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center}
+.tm-form.wrap{flex-wrap:wrap}
+.tm-form input,.tm-form select{flex:1 1 150px;min-width:0;height:46px;min-height:46px}
+.tm-form .btn{flex:none}
+.tm-until{display:flex;align-items:center;gap:6px;font-weight:600}
+.tm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #ead2a0}
+.tm-row:first-child{border-top:0}
+.tm-who{flex:1 1 160px;min-width:0;display:flex;flex-direction:column}
+.tm-who .muted{font-size:.9rem}
+.tm-pill{padding:3px 10px;border-radius:999px;background:#f6e7c4;color:#6a4a06;font-size:.82rem;font-weight:700}
+.tm-pill.ok{background:#dff0dc;color:#1f5a2a}
+.tm-sel{flex:0 1 220px;min-height:44px}
+.tm-sel.saved{outline:2px solid #2e7d32}
