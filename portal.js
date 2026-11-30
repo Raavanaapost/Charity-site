@@ -171,7 +171,7 @@
       <span class="pt-row-main"><b>${esc(det(s).title || s.title)}</b><small>${esc(s.category || s.kind || "")} · ${esc(placeOf(s) ? (s.village !== ASK ? s.village : s.city) : s.location.split(",")[0] || "Place to ask")}${s.children && s.children !== ASK ? ` · ${esc(howMany(s.children))}` : ""}</small>
         ${cameBy(s) ? `<em class="pt-came">${esc(cameBy(s))}</em>` : ""}
         ${d ? `<em class="pt-due ${d.late ? "late" : ""}">${d.text}</em>` : ""}${m.length ? `<em class="pt-miss">Missing ${m.length}</em>` : ""}${(s.endorsements || []).length ? `<em class="pt-due">${vouch(s).backed ? "Community-backed" : `Vouched ${s.endorsements.length} of ${s.vouchesNeeded || 3}`}</em>` : ""}</span>
-      <span class="pt-row-side"><span class="pt-pill ${STATUS[s.status].c}">${STATUS[s.status].label}</span><time>${ago(s.received)}</time></span></a></li>`; };
+      <span class="pt-row-side"><span class="pt-pill ${STATUS[s.status].c}">${s.status === "new" && s.reviewingAt ? "Being reviewed" : STATUS[s.status].label}</span><time>${ago(s.received)}</time></span></a></li>`; };
   let filter = "new", query = "", handOpen = false, alertNote = "";
   // Add a need by hand (SURESH 28 Nov 2026): for needs that came by WhatsApp, email, a photo of the paper sheet or a
   // phone call. It gets an S-number like any other request; what is not known yet says "To ask on the call".
@@ -414,6 +414,15 @@
         Object.assign(s, r.suggestion); render(); toast(share ? "Saved. The requester can share the page." : "Sharing stopped");
       } catch (e) { b.disabled = false; toast(e.message || "Could not save"); }
     });
+    app.querySelectorAll("[data-reviewing]").forEach(b => b.onclick = async () => {
+      const on = b.dataset.reviewing === "yes";
+      if (!LIVE) { Object.assign(s, { reviewingAt: on ? NOW.toISOString() : null, reviewingBy: on ? D.user.name : "" }); render(); toast((on ? "Marked" : "Undone") + " (demo)"); return; }
+      b.disabled = true;
+      try {
+        const r = await api(`/api/portal/suggestions/${encodeURIComponent(s.id)}`, { method: "PATCH", body: JSON.stringify({ reviewing: on, note: on ? "Marked: being reviewed by Raavanaa." : "Being-reviewed mark taken off." }) });
+        Object.assign(s, r.suggestion); render(); toast(on ? "Marked. The sender is being told." : "Undone");
+      } catch (e) { b.disabled = false; toast(e.message || "Could not save"); }
+    });
     app.querySelectorAll("[data-vouch-ok]").forEach(b => b.onclick = async () => {
       const ok = b.dataset.vouchOk === "yes";
       if (!LIVE) { Object.assign(s, { vouchOkBy: ok ? D.user.name : "" }); render(); toast((ok ? "Marked as vouched" : "Undone") + " (demo)"); return; }
@@ -453,6 +462,29 @@
 
   // "Call them back" (SURESH 28 Nov 2026): for a need sent by voice, photo, email or WhatsApp, the questions still to
   // ask, with a tap to call or WhatsApp them. After the call, write the answers in "The page people will see" below.
+  // "Being reviewed by Raavanaa" (SURESH 30 Nov 2026: "once I feel it's a good one to proceed, I will [mark] it's
+  // being reviewed by Raavanaa"). One admin button; the sender is told by email at once (when email sending is on),
+  // and here is the same message to send on WhatsApp for people who gave only a phone.
+  function reviewingHTML(s) {
+    if (s.status === "declined" || s.status === "project" || s.projectSlug) return "";
+    const admin = /admin/i.test(D.user.role || "");
+    if (!s.reviewingAt) return `<section class="pt-card pt-reviewing">
+      <h2>Take it forward?</h2>
+      <p class="pt-sub">When this request looks worth taking forward, mark it. ${esc((s.contact || "The sender").split(/[,(]/)[0].trim())} is told it is <b>being reviewed by Raavanaa</b>, with the same neat summary of what they sent.</p>
+      ${admin ? `<p><button type="button" class="pt-btn" data-reviewing="yes">Mark: being reviewed by Raavanaa</button></p>` : `<p class="pt-sub">Only an admin can mark it.</p>`}
+    </section>`;
+    const list = (s.messages && s.messages.reviewing) || [];
+    const row = x => `<li><b>${esc(x.to.name || x.to.who)}</b> <small>${esc(x.to.who)}</small>
+      <span class="pt-golive-btns">${x.to.phone ? `<a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${digits(x.to.phone)}?text=${encodeURIComponent(x.text)}">Send on WhatsApp</a>` : ""}
+      ${x.to.email ? ` <a class="pt-btn ghost sm" href="mailto:${esc(x.to.email)}?subject=${encodeURIComponent(x.subject)}&body=${encodeURIComponent(x.text)}">Email</a>` : ""}</span>
+      <details class="pt-tr"><summary>Read the message</summary><p style="white-space:pre-line">${esc(x.text)}</p></details></li>`;
+    return `<section class="pt-card pt-reviewing on">
+      <h2><span class="pt-pill s-approved">Being reviewed by Raavanaa</span></h2>
+      <p class="pt-sub">Marked by ${esc(s.reviewingBy || "the team")} ${ago(s.reviewingAt)}. ${s.messages && s.messages.emailOn ? "The email went out by itself (see the team notes). " : ""}For a phone number, tap Send on WhatsApp and press send.</p>
+      ${list.length ? `<ul class="pt-what">${list.map(row).join("")}</ul>` : ""}
+      ${admin ? `<p><button type="button" class="pt-btn ghost sm" data-reviewing="no">Undo the mark</button></p>` : ""}
+    </section>`;
+  }
   function callBackHTML(s) {
     const came = cameBy(s), q = [];
     if (s.village === ASK || s.city === ASK) q.push("Where exactly? The village and the district.");
@@ -518,6 +550,7 @@
         </section>
         <div class="pt-col">
           ${note ? `<p class="pt-flag amber">${esc(note)}</p>` : ""}
+          ${reviewingHTML(s)}
           ${callBackHTML(s)}
           ${reviewHTML(s)}
           ${s.openVouch ? openVouchHTML(s) : simpleFlow(s) && s.requestType !== "referred" ? "" : vouchHTML(s)}
