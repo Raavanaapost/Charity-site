@@ -54,6 +54,7 @@
     reports: '<path d="M12 3l8 3v6c0 4.6-3.3 8-8 9-4.7-1-8-4.4-8-9V6z"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/>',
     members: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c.6-4 3.2-6.3 7-6.3s6.4 2.3 7 6.3"/><path d="M18.5 4.5v4M16.5 6.5h4"/>',
     groups: '<circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><circle cx="12" cy="5.5" r="2.3"/><path d="M3 19c.4-3.2 2.3-5 5-5 1.6 0 2.9.6 3.8 1.8M21 19c-.4-3.2-2.3-5-5-5-1.6 0-2.9.6-3.8 1.8M8.5 20c.4-2.6 1.6-3.8 3.5-3.8s3.1 1.2 3.5 3.8"/>',
+    villages: '<path d="M3 20h18M5 20v-7l4-3 4 3v7M13 20v-9l3-2.5 3 2.5v9M8 20v-3h2v3"/><path d="M9 6.5V4M16 6V3.5"/>',
     traffic: '<path d="M4 19V11M9.3 19V6M14.6 19v-5M20 19V9"/><path d="M3 21h18"/>',
     albums: '<path d="M4 7h5l2 2h9v10H4z"/><circle cx="12" cy="14" r="2.4"/><path d="M10 4h4"/>',
     agreements: '<path d="M9 11l2 2 4-4"/><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>',
@@ -65,12 +66,14 @@
   const MENU = [
     ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
     ["sponsors", "Sponsors & pledges", true], ["books", "Money books", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
+    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
   ];
 
   // Groups screen: on the draft preview (SURESH 26 Nov 2026); on raavanaa.org once released (set GROUPS_ON = true).
   let GROUPS_ON = false; try { GROUPS_ON = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) ; } catch (e) { /* storage blocked */ }
   if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "groups"), 1);
+  // Villages & news for RaavanaaPost (SURESH 30 Nov 2026): same rule, draft preview only until released.
+  if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "villages"), 1);
   let D = null, P = [], C = { list: [], districts: [] }, chDistrict = "All", chEdit = null;
   // People who filled in "I'd like to give" on the website (live only; null in the demo).
   let ASKS = null;
@@ -102,7 +105,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -929,6 +932,110 @@
     app.querySelectorAll("[data-gagr]").forEach(b => b.onclick = () => save({ id: +b.dataset.gagr, agreed: !!b.dataset.on }, b.dataset.on ? "Organiser agreement marked signed" : "Agreement tick removed"));
     app.querySelectorAll("[data-gshow]").forEach(b => b.onclick = () => { const [id, pid, on] = b.dataset.gshow.split(":"); save({ id: +id, show: { id: +pid, on: !!on } }, on ? "Shown in the Raavanaa project list" : "Taken out of the Raavanaa list"); });
     app.querySelectorAll("[data-gunlink]").forEach(b => b.onclick = () => { const [id, pid] = b.dataset.gunlink.split(":"); save({ id: +id, unlink: +pid }, "Unlinked"); });
+  }
+  // Villages & news (SURESH 30 Nov 2026): RaavanaaPost village pages. The team lists a village, adds the links around it
+  // (school, old students, temples, churches, associations), checks links people suggest, adds trusted local reporters,
+  // and approves the news they send. Nothing is public until it is listed, shown or approved here.
+  let VILS = null, vilOpen = "";
+  const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", news: "Local news", government: "Government office", other: "Other" };
+  const vKindOpts = (sel = "") => Object.entries(VKINDS).map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${l}</option>`).join("");
+  function villages() {
+    if (VILS === null) { loadVillages(); return `<header class="pt-head"><div><p class="pt-kicker">RaavanaaPost</p><h1>Villages & news</h1></div></header><p class="pt-sub">Loading…</p>`; }
+    const when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    const vname = id => (VILS.villages.find(v => v.id === id) || {}).name || "?";
+    const waitNews = VILS.news.filter(n => n.status === "received");
+    const waitLinks = VILS.villages.flatMap(v => v.links.filter(l => l.status === "suggested").map(l => ({ ...l, village: v.name })));
+    const SAY = { waiting: "Not public yet", listed: "Live", hidden: "Taken off" };
+    return `
+      <header class="pt-head"><div><p class="pt-kicker">RaavanaaPost</p><h1>Villages & news</h1>
+        <p class="pt-sub">Each village gets a page with its school, old students, temples, churches, associations and local news. People follow a village by signing in. Trusted local reporters send news; it shows only after you press <b>Approve</b>. Nothing here is public until you press <b>List it</b>.</p></div></header>
+      <section class="pt-stats">
+        <div class="pt-stat st1"><b>${VILS.villages.filter(v => v.status === "listed").length} / ${VILS.villages.length}</b><span>Villages live</span></div>
+        <div class="pt-stat st2"><b>${VILS.villages.reduce((a, v) => a + (v.followers || 0), 0)}</b><span>Followers</span></div>
+        <div class="pt-stat st3"><b>${waitNews.length + waitLinks.length}</b><span>Waiting for you</span></div>
+      </section>
+      ${waitNews.length ? `<h2>News waiting</h2><section class="pt-champs">${waitNews.map(n => `
+        <article class="pt-card pt-champ"><div><h3>${esc(n.title)} <small>· ${esc(vname(n.village_id))} · from ${esc(n.by)} · ${when(n.created_at)}</small></h3>
+          <p class="pt-sub" style="white-space:pre-line">${esc(n.body)}</p></div>
+          <div class="pt-actions-row"><button type="button" class="pt-btn" data-vnews="${n.id}:approved">Approve: put it on the page</button><button type="button" class="pt-btn ghost" data-vnews="${n.id}:hidden">Don't use</button></div></article>`).join("")}</section>` : ""}
+      ${waitLinks.length ? `<h2>Links people suggested</h2><section class="pt-champs">${waitLinks.map(l => `
+        <article class="pt-card pt-champ"><div><h3>${esc(l.name)} <small>· ${esc(VKINDS[l.kind] || "Other")} · ${esc(l.village)}</small></h3>
+          <p class="pt-champ-meta">${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a>` : "No link given"}${l.note ? ` · ${esc(l.note)}` : ""} · from ${esc(l.added_by)}</p></div>
+          <div class="pt-actions-row"><button type="button" class="pt-btn" data-vlink="${l.id}:shown">Show on the page</button><button type="button" class="pt-btn ghost" data-vlink="${l.id}:hidden">Don't use</button></div></article>`).join("")}</section>` : ""}
+      <h2>Villages</h2>
+      <section class="pt-champs">${VILS.villages.map(v => `
+        <article class="pt-card pt-champ ${v.status === "hidden" ? "off" : ""}">
+          <div><h3>${esc(v.name)}${v.name_ta ? ` · ${esc(v.name_ta)}` : ""} <small>· ${esc([v.province, v.district, v.division].filter(Boolean).join(" › "))} · ${SAY[v.status] || v.status} · ${v.followers || 0} followers</small></h3>
+            ${v.other_names ? `<p class="pt-champ-meta">Also spelled: ${esc(v.other_names)}</p>` : ""}
+            <p class="pt-sub">${esc(v.about)}</p>
+            <ul class="pt-sub">${v.links.filter(l => l.status === "shown").map(l => `<li><b>${esc(VKINDS[l.kind] || "Other")}:</b> ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>` : esc(l.name)}${l.note ? ` <small>(${esc(l.note)})</small>` : ""} <button type="button" class="pt-btn ghost" data-vlink="${l.id}:hidden">Take off</button></li>`).join("") || "<li>No links yet.</li>"}</ul>
+            <p class="pt-sub">${VILS.news.filter(n => n.village_id === v.id && n.status === "approved").length} news items live · reporters: ${esc(VILS.reporters.filter(r => r.active && r.village_ids.includes(v.id)).map(r => r.name || r.email).join(", ") || "none yet")}</p>
+            ${vilOpen === "link" + v.id ? `<form class="pt-pfs" data-vaddlink="${v.id}">
+              <label class="pt-pf"><span>What kind</span><select name="kind">${vKindOpts()}</select></label>
+              <label class="pt-pf"><span>Name *</span><input name="name" maxlength="120" required placeholder="e.g. Kannaki Vidyalayam Old Students (Toronto)"></label>
+              <label class="pt-pf"><span>Public link (Facebook page, website, news)</span><input name="url" maxlength="300" placeholder="https://"></label>
+              <label class="pt-pf"><span>Short note</span><input name="note" maxlength="300"></label>
+              <p><button class="pt-btn">Add the link</button> <button type="button" class="pt-btn ghost" data-vopen="">Cancel</button></p></form>` : ""}
+            ${vilOpen === "news" + v.id ? `<form class="pt-pfs" data-vwrite="${v.id}">
+              <label class="pt-pf"><span>Title *</span><input name="title" maxlength="140" required></label>
+              <label class="pt-pf"><span>The news</span><textarea name="body" rows="5" maxlength="4000"></textarea></label>
+              <p><button class="pt-btn">Put it on the page</button> <button type="button" class="pt-btn ghost" data-vopen="">Cancel</button></p></form>` : ""}</div>
+          <div class="pt-actions-row">
+            ${v.status !== "listed" ? `<button type="button" class="pt-btn" data-vst="${v.id}:listed">List it</button>` : ""}
+            <button type="button" class="pt-btn ghost" data-vopen="link${v.id}">Add a link</button>
+            <button type="button" class="pt-btn ghost" data-vopen="news${v.id}">Write news</button>
+            ${v.status === "listed" ? `<button type="button" class="pt-btn ghost" data-vst="${v.id}:waiting">Take off for now</button>` : ""}
+            ${v.status !== "hidden" ? "" : `<button type="button" class="pt-btn ghost" data-vst="${v.id}:waiting">Back</button>`}
+          </div>
+        </article>`).join("") || `<p class="pt-sub">No villages yet.</p>`}</section>
+      ${vilOpen === "village" ? `<form class="pt-card pt-pfs" data-vaddvil>
+          <h2>Add a village</h2>
+          <label class="pt-pf"><span>Village name *</span><input name="name" maxlength="80" required></label>
+          <label class="pt-pf"><span>Name in Tamil or Sinhala</span><input name="name_ta" maxlength="80"></label>
+          <label class="pt-pf"><span>Other spellings</span><input name="other_names" maxlength="160"></label>
+          <label class="pt-pf"><span>Division (DS)</span><input name="division" maxlength="80"></label>
+          <label class="pt-pf"><span>District *</span><input name="district" maxlength="40" required></label>
+          <label class="pt-pf"><span>Province</span><input name="province" maxlength="40"></label>
+          <label class="pt-pf"><span>About the village (a few lines, no street or home)</span><textarea name="about" rows="3" maxlength="1200"></textarea></label>
+          <p><button class="pt-btn">Add the village</button> <button type="button" class="pt-btn ghost" data-vopen="">Cancel</button></p></form>`
+        : `<p><button type="button" class="pt-btn" data-vopen="village">Add a village</button></p>`}
+      <h2>Reporters</h2>
+      <p class="pt-sub">Trusted local people you know. They sign in at <a href="/members" target="_blank" rel="noopener">/members</a> with this email and can then send news for their villages. You approve every item.</p>
+      <section class="pt-champs">${VILS.reporters.map(r => `
+        <article class="pt-card pt-champ ${r.active ? "" : "off"}"><div><h3>${esc(r.name || r.email)} <small>· ${esc(r.email)} · ${r.village_ids.map(vname).map(esc).join(", ") || "no village"}</small></h3></div>
+          <div class="pt-actions-row"><button type="button" class="pt-btn ghost" data-vrep="${esc(r.email)}" data-on="${r.active ? "" : "1"}">${r.active ? "Stop" : "Start again"}</button></div></article>`).join("") || `<p class="pt-sub">No reporters yet.</p>`}</section>
+      <form class="pt-card pt-pfs" data-vaddrep>
+        <h3>Add a reporter</h3>
+        <label class="pt-pf"><span>Name *</span><input name="name" maxlength="80" required></label>
+        <label class="pt-pf"><span>Their sign-in email *</span><input name="email" type="email" maxlength="120" required></label>
+        <fieldset class="pt-src"><legend>Villages they report for</legend>${VILS.villages.map(v => `<label><input type="checkbox" name="v" value="${v.id}"> ${esc(v.name)}</label>`).join("")}</fieldset>
+        <p><button class="pt-btn">Add the reporter</button></p></form>`;
+  }
+  async function loadVillages() {
+    await null;
+    if (!LIVE) { VILS = { villages: [{ id: 1, slug: "kannaki-gramam", name: "Kannaki Gramam", name_ta: "கண்ணகி கிராமம்", other_names: "Kannakipuram, Kannagi village", division: "Alayadivembu", district: "Ampara", province: "Eastern", about: "A farming village near Akkaraipattu in the Alayadivembu division of Ampara.", status: "waiting", followers: 0,
+      links: [{ id: 1, kind: "school", name: "Kannaki Vidyalayam", url: "https://dmb.moe.gov.lk/2024/01/01_PDF/Tbl20240106.pdf", note: "Grades 1 to 11", status: "shown" }, { id: 2, kind: "temple", name: "Pillaiyar kovil, Kannaki Gramam 1", url: "", note: "", status: "shown" }, { id: 3, kind: "old-students", name: "Kannaki Vidyalayam old students (London)", url: "https://www.facebook.com/", note: "", status: "suggested", added_by: "someone@example.com" }] }],
+      reporters: [{ email: "reporter@example.com", name: "Seenui", village_ids: [1], active: true }],
+      news: [{ id: 1, village_id: 1, title: "Clean-up day at the main canal", body: "People from both parts of the village cleaned the main canal on Saturday.", by: "Seenui", status: "received", created_at: new Date().toISOString() }] }; render(); return; }
+    try { VILS = await api("/api/villages/team"); } catch (e) { VILS = { villages: [], reporters: [], news: [] }; toast(e.message || "Could not load."); }
+    render();
+  }
+  function wireVillages() {
+    const save = async (body, msg) => {
+      if (!LIVE) { toast(msg + " (demo)"); return; }
+      try { VILS = await api("/api/villages/team", { method: "POST", body: JSON.stringify(body) }); vilOpen = ""; render(); toast(msg); }
+      catch (e) { toast(e.message || "Could not save."); }
+    };
+    const form = f => Object.fromEntries(new FormData(f).entries());
+    app.querySelectorAll("[data-vopen]").forEach(b => b.onclick = () => { vilOpen = b.dataset.vopen; render(); });
+    app.querySelectorAll("[data-vst]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.vst.split(":"); save({ action: "village", id: +id, status }, status === "listed" ? "Listed: the village page is live" : "Taken off for now"); });
+    app.querySelectorAll("[data-vnews]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.vnews.split(":"); save({ action: "news", id: +id, status }, status === "approved" ? "Approved: it is on the village page" : "Set aside"); });
+    app.querySelectorAll("[data-vlink]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.vlink.split(":"); save({ action: "link", id: +id, status }, status === "shown" ? "Link shown on the page" : "Link taken off"); });
+    app.querySelectorAll("[data-vrep]").forEach(b => b.onclick = () => { const r = VILS.reporters.find(x => x.email === b.dataset.vrep); save({ action: "reporter", email: r.email, name: r.name, village_ids: r.village_ids, active: !!b.dataset.on }, b.dataset.on ? "Reporter started again" : "Reporter stopped"); });
+    const al = app.querySelector("[data-vaddlink]"); if (al) al.onsubmit = e => { e.preventDefault(); save({ action: "link", village_id: +al.dataset.vaddlink, status: "shown", ...form(al) }, "Link added"); };
+    const wr = app.querySelector("[data-vwrite]"); if (wr) wr.onsubmit = e => { e.preventDefault(); save({ action: "write", village_id: +wr.dataset.vwrite, ...form(wr) }, "News is on the village page"); };
+    const av = app.querySelector("[data-vaddvil]"); if (av) av.onsubmit = e => { e.preventDefault(); save({ action: "village", ...form(av) }, "Village added (not public yet)"); };
+    const ar = app.querySelector("[data-vaddrep]"); if (ar) ar.onsubmit = e => { e.preventDefault(); const f = form(ar); save({ action: "reporter", name: f.name, email: f.email, village_ids: [...ar.querySelectorAll("[name=v]:checked")].map(x => +x.value) }, "Reporter added. Ask them to sign in with that email."); };
   }
   // Members (SURESH, 23 Nov 2026): "a dashboard with all the sign in users we have in our members sign in. Name, email,
   // phone. We have to make as many people as possible to sign in. That is our success." Admins only. Real accounts
@@ -2680,7 +2787,7 @@
 
   function render() {
     const [page, id] = route();
-    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
+    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
@@ -2689,6 +2796,7 @@
     else if (page === "circles") { app.innerHTML = circles(); wireCircles(); }
     else if (page === "volunteers") { app.innerHTML = volunteers(); wireVolunteers(); }
     else if (page === "groups" && GROUPS_ON) { app.innerHTML = groups(); wireGroups(); }
+    else if (page === "villages" && GROUPS_ON) { app.innerHTML = villages(); wireVillages(); }
     else if (page === "members") { app.innerHTML = members(); wireMembers(); }
     else if (page === "traffic") { app.innerHTML = traffic(); wireTraffic(); }
     else if (page === "voices") { app.innerHTML = voices(); wireVoices(); }
@@ -2707,7 +2815,7 @@
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
     else app.innerHTML = dashboard();
-    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
+    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
   Promise.all([fetch("/portal-demo.json").then(r => r.json()), fetch("/projects.json").then(r => r.json()).catch(() => ({ projects: [] })).then(async d => { try { const m = await fetch("/api/projects").then(r => r.json()); const have = new Set((d.projects || []).map(p => p.slug)); d.projects = [...(d.projects || []), ...(m.projects || []).filter(p => !have.has(p.slug))]; } catch (e) { /* only projects.json */ } return d; })])

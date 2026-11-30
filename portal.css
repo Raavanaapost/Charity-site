@@ -423,7 +423,7 @@ body.pt-signedout .pt-demo{display:none}
 .pt-tr p{margin:8px 0 0;font-size:13.5px;line-height:1.45;white-space:pre-wrap}
 .pt-pfs{display:grid;gap:10px;margin:8px 0 12px}
 .pt-pf{display:grid;gap:4px;font-size:13px;font-weight:700}
-.pt-pf input,.pt-pf textarea{font:inherit;font-weight:400;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
+.pt-pf input,.pt-pf textarea,.pt-pf select{font:inherit;font-weight:400;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
 
 /* Team sign in: the same look as the Members sign-in and Create a Moment pages (SURESH, 10 Nov 2026) */
 body.pt-signedout{--m-bg:#fbf4e2;--m-surface:#fffbf1;--m-line:#ead7a4;--m-brand:#1f5a2e;--m-gold:#d4a23c;--m-gold-deep:#b07f1f;--m-ink:#2a3423;--m-muted:#6c6a52;
