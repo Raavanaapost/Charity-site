@@ -1039,9 +1039,27 @@
 "We are planning a trip to the arcade for children from an orphanage: games, lights, prizes and a day made just for them.": "ஒரு சிறுவர் இல்லத்தின் குழந்தைகளுக்காக ஆர்கேட்டுக்கு ஒரு பயணத்தைத் திட்டமிடுகிறோம்: விளையாட்டுகள், விளக்குகள், பரிசுகள், அவர்களுக்காகவே ஒரு நாள்.",
 "You See It First": "முதலில் நீங்களே காண்பீர்கள்",
 "You don't need a plan or a budget. Bring the idea and we'll build it together.": "உங்களுக்குத் திட்டமோ நிதியோ தேவையில்லை. எண்ணத்தைக் கொண்டு வாருங்கள்; நாம் ஒன்றாக அதை உருவாக்குவோம்.",
-"Your Idea Matters": "உங்கள் எண்ணம் முக்கியமானது"
+"Your Idea Matters": "உங்கள் எண்ணம் முக்கியமானது",
+// Project pages with their own Tamil words (30 Nov 2026, Seenui's three requests). Written by Claude, not yet checked by a Tamil speaker.
+"Submitted by": "சமர்ப்பித்தவர்",
+"Run by": "நடத்துவது",
+"Budget:": "செலவு:",
+"Date:": "திகதி:",
+"We will decide these together and show them here.": "இவற்றை நாம் ஒன்றாகத் தீர்மானித்து இங்கே காட்டுவோம்.",
+"Let's take this to 100%.": "இதை 100% ஆக்குவோம்.",
+"Comment": "கருத்து",
+"Vouch": "உறுதியளி",
+"Vouched for by": "உறுதியளித்தவர்கள்",
+"No comments yet.": "இன்னும் கருத்துகள் இல்லை.",
+"Sign in to comment": "கருத்துத் தெரிவிக்க உள்நுழைக",
+"Sign in to vouch": "உறுதியளிக்க உள்நுழைக",
+"Once the day has happened, the people involved can rate it with stars.": "அந்த நாள் நடந்த பின், அதில் பங்கேற்றவர்கள் நட்சத்திரங்களால் மதிப்பிடலாம்.",
+"Send me the updates on": "செய்திகளை எனக்கு இதில் அனுப்புங்கள்",
+"Get each step of this project on WhatsApp or by email: when it is funded, when the day is set, and how the day went. No sign-in.": "இந்தத் திட்டத்தின் ஒவ்வொரு படியையும் WhatsApp அல்லது மின்னஞ்சலில் பெறுங்கள்: நிதி கிடைத்ததும், நாள் குறிக்கப்பட்டதும், அந்த நாள் எப்படி நடந்தது என்பதும். உள்நுழைவு தேவையில்லை.",
+"Only the team sees your number or email. Every message has a link to stop.": "உங்கள் எண்ணையோ மின்னஞ்சலையோ குழு மட்டுமே பார்க்கும். ஒவ்வொரு செய்தியிலும் நிறுத்துவதற்கான இணைப்பு இருக்கும்."
 };
   var P = [
+    [/^Help (\d+) children laugh\.$/, "$1 குழந்தைகளைச் சிரிக்க வையுங்கள்."],
     [/^Your gift brings this project to (\d+)% of its goal\.$/, "உங்கள் அன்பளிப்பால் இந்தத் திட்டம் அதன் இலக்கின் $1% ஐ எட்டும்."],
     [/^Pay (.+) a month securely$/, "மாதம் $1 பாதுகாப்பாகச் செலுத்துங்கள்"],
     [/^Pay (.+) securely$/, "$1 பாதுகாப்பாகச் செலுத்துங்கள்"],
