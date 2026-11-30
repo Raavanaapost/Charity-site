@@ -72,7 +72,7 @@ export function summaryText(s: Summary, whatsapp = false): string {
   const b = (x: string) => (whatsapp ? `*${x}*` : x.toUpperCase());
   const head = whatsapp ? `*${s.title}*` : s.title;
   const rows = s.parts.map((p) => `${b(p.label)}\n${p.value}`);
-  return [head, ...rows, `${b(t.ref)}\n${s.ref}${s.ref ? " · " : ""}${s.when}`].join("\n\n");
+  return [head, ...rows, s.ref ? `${b(t.ref)}\n${s.ref} · ${s.when}` : `${b(t.when)}\n${s.when}`].join("\n\n");
 }
 
 // A small card for email, in the site's colours (cream, deep green, gold). Tables only, so every mail app shows it.
@@ -84,7 +84,7 @@ export function summaryHtml(s: Summary, heading = ""): string {
   <tr><td style="padding:18px 20px 6px">
     ${heading ? `<div style="font:600 12px/1.4 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1f7a47">${escHtml(heading)}</div>` : ""}
     <div style="font:700 21px/1.3 Georgia,serif;color:#1f4d3a;margin-top:4px">${escHtml(s.title)}</div>
-    <div style="font:13px/1.5 Arial,sans-serif;color:#6b6b5e;margin-top:4px">${escHtml(t.ref)} <b style="color:#1f4d3a">${escHtml(s.ref)}</b> · ${escHtml(s.when)}</div>
+    <div style="font:13px/1.5 Arial,sans-serif;color:#6b6b5e;margin-top:4px">${s.ref ? `${escHtml(t.ref)} <b style="color:#1f4d3a">${escHtml(s.ref)}</b> · ` : `${escHtml(t.when)} `}${escHtml(s.when)}</div>
   </td></tr>
   <tr><td style="padding:0 20px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${s.parts.map((p) => row(p.label, p.value)).join("")}</table></td></tr>
 </table>`;
