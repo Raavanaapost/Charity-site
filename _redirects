@@ -80,6 +80,10 @@
 # Community groups (23 Nov 2026): the list of groups and each group's own page
 /groups  /groups.html  200
 /g/*  /groups.html  200
+
+# Villages for RaavanaaPost (30 Nov 2026): list and one village page; the API answers only on the draft until released
+/village  /village.html  200
+/village/*  /village.html  200
 /thank-you  /thank-you.html  200
 /projects/*  /project.html  200
 /post  /post.html  200

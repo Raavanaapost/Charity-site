@@ -1,0 +1,39 @@
+/* Village pages for RaavanaaPost (/village/<name>), 30 Nov 2026: the members cream look, same as Groups. */
+body[data-page="village"]{
+  --bg:#fbf6ea; --surface:#fffbf1; --ink:#2a3423; --muted:#6c6a52; --line:#ead7a4;
+  --green:#1f4d3a; --gold:#c9a24a; --gold-deep:#8a5c12;
+  background:var(--bg) radial-gradient(1200px 520px at 50% -120px,#fff3cf 0,transparent 70%) no-repeat;
+  color:var(--ink); color-scheme:light; --logo-img:normal;
+}
+body[data-page="village"] .bar{background:var(--surface)}
+.vl{padding:22px 16px 48px}
+.vl-path{margin:0;color:var(--muted);font-size:14px;letter-spacing:.02em}
+.vl h1{font-family:"Cinzel",Georgia,serif;color:var(--green);font-size:clamp(28px,6vw,40px);line-height:1.1;margin:6px 0 2px}
+.vl-ta{font-size:19px;color:var(--gold-deep);margin:0}
+.vl-about{font-size:17px;line-height:1.55;margin:12px 0 0}
+.vl-follow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.vl-btn{font:600 16px/1 system-ui,sans-serif;border:0;border-radius:999px;padding:13px 22px;background:var(--green);color:#fffbf1;cursor:pointer;text-decoration:none;box-shadow:0 0 0 2px var(--gold)}
+.vl-btn.ghost{background:transparent;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
+.vl-count{color:var(--muted);font-size:14px}
+.vl h2{font-family:"Cinzel",Georgia,serif;color:var(--green);font-size:21px;margin:28px 0 10px}
+.vl-links{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+@media (min-width:700px){.vl-links{grid-template-columns:1fr 1fr}}
+.vl-links a,.vl-links span.vl-link{display:flex;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;text-decoration:none;color:inherit}
+.vl-links a:hover{border-color:var(--gold)}
+.vl-kind{flex:none;font:700 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gold-deep);background:#f6e7bf;border-radius:999px;padding:6px 8px}
+.vl-links b{font-weight:600;display:block}
+.vl-links small{display:block;color:var(--muted);font-size:13px}
+.vl-news{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.vl-news li{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px}
+.vl-news h3{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;color:var(--green)}
+.vl-news p{margin:6px 0 0;white-space:pre-line;line-height:1.55}
+.vl-news small{color:var(--muted);font-size:13px}
+.vl-empty{color:var(--muted)}
+.vl-form{display:grid;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.vl-form label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.vl-form input,.vl-form select,.vl-form textarea{font:inherit;font-weight:400;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;box-sizing:border-box}
+.vl-msg{margin:0;color:var(--green);font-weight:600}
+.vl-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.vl-list a{display:block;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:inherit}
+.vl-list b{font-family:"Cormorant Garamond",Georgia,serif;font-size:23px;color:var(--green)}
+.vl-list small{display:block;color:var(--muted)}
