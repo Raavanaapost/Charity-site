@@ -1,0 +1,165 @@
+{
+  "day": "2026-11-29",
+  "from": "2026-11-29T00:00:00.000Z",
+  "to": "2026-11-30T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 48,
+    "visits": 13,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-11-29",
+      "views": 48,
+      "visits": 13,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 13,
+      "acted": 0,
+      "shares": 0,
+      "pages": 3.7
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 17,
+      "visits": 7
+    },
+    {
+      "key": "/projects",
+      "views": 8,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 6,
+      "visits": 5
+    },
+    {
+      "key": "/about",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/initiated",
+      "views": 3,
+      "visits": 1
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip/money",
+      "views": 3,
+      "visits": 1
+    },
+    {
+      "key": "/activated",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/projects/mums-and-kids-day-out",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/impact",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/pussellawa-kids-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/yogapuram-preschool-day",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/members",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/volunteers",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 12
+    },
+    {
+      "key": "LK",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 12
+    },
+    {
+      "key": "computer",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 3,
+      "views": 2
+    },
+    {
+      "key": 8,
+      "views": 7
+    },
+    {
+      "key": 11,
+      "views": 1
+    },
+    {
+      "key": 14,
+      "views": 2
+    },
+    {
+      "key": 15,
+      "views": 1
+    },
+    {
+      "key": 17,
+      "views": 1
+    },
+    {
+      "key": 20,
+      "views": 33
+    },
+    {
+      "key": 22,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 7,
+      "views": 48
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
