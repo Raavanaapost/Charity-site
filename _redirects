@@ -1,3 +1,5 @@
+# Review page for SURESH's trusted circle (30 Nov 2026), draft preview only: Seenui's three Kannaki projects.
+/review  /review-kannaki.html  200
 # School websites (SURESH 29 Nov 2026): /schools = all schools, /schools/<key> = one school's simple site (schools.json).
 /schools  /school.html  200
 /schools/*  /school.html  200
