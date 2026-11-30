@@ -11,7 +11,8 @@
 // sends as info@ / request@raavanaa.org ("Send mail as", 26 Nov). Set in Netlify (Project configuration > Environment
 // variables):
 //   GMAIL_USER          raavanaa.org@gmail.com
-//   GMAIL_APP_PASSWORD  a Google app password for that account (16 letters; Google Account > Security > App passwords)
+//   GMAIL_APP_PASSWORD  a Google app password for that account (16 letters; Google Account > Security > App passwords),
+//                       saved as a secret for Production AND Branch deploys (a new deploy is needed after a change)
 // Gmail is used when both are set; otherwise Resend when RESEND_API_KEY is set; otherwise nothing is sent.
 // Gmail allows about 500 emails a day, plenty for now. The From address must be one of the "Send mail as" addresses.
 import siteData from "../../site.json" with { type: "json" };
