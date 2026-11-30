@@ -436,6 +436,23 @@ window.RAAV_FEATURES = (function () {
     const sync = () => { const on = !!root.querySelector("[name=request_type][value=referred]:checked"); box.hidden = !on; root.querySelector("#o-ic-name") && (root.querySelector("#o-ic-name").required = on); };
     root.querySelectorAll("[name=request_type]").forEach(r => r.addEventListener("change", sync)); sync();
   }
+  // The same neat summary as the emails (netlify/lib/request-summary.mts keeps the same labels; SURESH 30 Nov 2026):
+  // a title, then only what the person chose or wrote, in labelled parts.
+  function requestSummary(f, T) {
+    const v = n => ((f.querySelector(`[name=${n}]`) || {}).value || "").trim();
+    const L = T ? { moment: "நிகழ்வு", words: "உங்கள் வார்த்தைகளில்", files: "குரல் பதிவு, படங்கள் அல்லது கோப்புகள்", where: "இடம்", many: "எத்தனை பேர் பங்கேற்பார்கள்", charge: "பொறுப்பானவர்", sender: "அனுப்பியவர்", reach: "தொலைபேசி, WhatsApp அல்லது மின்னஞ்சல்", self: "அனுப்பியவரே", filesN: n => `${n} கோப்புகள் அனுப்பப்பட்டன` }
+      : { moment: "The moment", words: "In your words", files: "Voice notes, photos or files", where: "Where", many: "How many will take part", charge: "Who is in charge", sender: "Sent by", reach: "Phone, WhatsApp or email", self: "The person who sent it", filesN: n => `${n} sent with the request` };
+    const kind = v("kind"), place = [v("village"), v("city")].filter(Boolean).join(", ");
+    const files = f._evCount ? Number(f._evCount()) || 0 : 0;
+    const ref = !!f.querySelector("[name=request_type][value=referred]:checked") && v("incharge_name");
+    const reach = [v("reach"), v("email") && !v("reach").includes(v("email")) ? v("email") : ""].filter(Boolean).join(" · ");
+    const parts = [
+      [L.moment, kind], [L.words, v("description")], [L.files, files ? L.filesN(files) : ""], [L.where, place], [L.many, v("children")],
+      [L.charge, ref ? [v("incharge_name"), v("incharge_phone"), v("incharge_email")].filter(Boolean).join(" · ") : L.self],
+      [L.sender, v("contact")], [L.reach, reach],
+    ].filter(x => x[1]).map(([label, value]) => ({ label, value }));
+    return { title: [kind || (T ? "ஒரு கோரிக்கை" : "A request"), place].filter(Boolean).join(T ? ", " : " in "), parts };
+  }
   // After "Submit a request": the Create a Moment mark, the request number, and the steps from here (SURESH 23 Nov 2026:
   // "a mini template with moment or ticket no. and the process"). In Tamil when the form was in Tamil.
   function requestDone(f, pj, warn) {
@@ -447,12 +464,18 @@ window.RAAV_FEATURES = (function () {
         s: [["We read it", "and may call you with a few questions."], ["We make the project page", "and check it with you, and with the person in charge if there is one."], ["It goes live on Projects", "once Raavanaa approves it, and people can help."]],
         acc: "Follow it in My account", home: "Back to Home" };
     const ref = pj && pj.ref ? String(pj.ref) : "";
+    const sum = requestSummary(f, T);
+    const waText = [`*${sum.title}*`, ...sum.parts.map(p => `*${p.label}*\n${p.value}`), ref ? `*${T ? "கோரிக்கை எண்" : "Request number"}*\n${ref}` : ""].filter(Boolean).join("\n\n");
     const card = document.createElement("section");
     card.className = "initiate-card rq-done"; card.setAttribute("role", "status"); card.tabIndex = -1;
     card.innerHTML = `<img class="rq-mark" src="/img/spark-mark.svg" width="84" height="84" alt="">
       <h2>${esc(L.h)}</h2>
       ${ref ? `<p class="rq-ticket"><span>${esc(L.no)}</span><b>${esc(ref)}</b></p><p class="rq-keep">${esc(L.keep)}</p>` : ""}
       ${warn ? `<p class="note error">${esc(warn)}</p>` : ""}
+      <div class="rq-sum"><p class="rq-sum-k">${esc(T ? "நீங்கள் அனுப்பியது" : "What you sent")}</p><h3>${esc(sum.title)}</h3>
+        <dl>${sum.parts.map(p => `<dt>${esc(p.label)}</dt><dd>${esc(p.value)}</dd>`).join("")}</dl>
+        ${pj && pj.copy ? `<p class="rq-sum-note">${esc(T ? "இதன் நகல் உங்கள் மின்னஞ்சலுக்கு அனுப்பப்பட்டது." : "A copy of this is on its way to your email.")}</p>` : ""}
+        <a class="rq-sum-wa" href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener">${esc(T ? "WhatsApp-இல் சேமிக்க" : "Keep a copy on WhatsApp")}</a></div>
       <p class="rq-next">${esc(L.next)}</p>
       <ol class="rq-steps">${L.s.map((x, i) => `<li><i>${i + 1}</i><span><b>${esc(x[0])}</b> ${esc(x[1])}</span></li>`).join("")}</ol>
       <div class="rq-btns">${f.dataset.member ? `<a class="i-submit" href="/members">${esc(L.acc)}</a>` : ""}<a class="rq-home" href="/overview">${esc(L.home)}</a></div>`;
