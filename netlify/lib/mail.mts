@@ -13,6 +13,9 @@
 //   GMAIL_USER          raavanaa.org@gmail.com
 //   GMAIL_APP_PASSWORD  a Google app password for that account (16 letters; Google Account > Security > App passwords),
 //                       saved as a secret for Production AND Branch deploys (a new deploy is needed after a change)
+//                       If Google answers "535 Username and Password not accepted", the app password was removed or the
+//                       Gmail password changed: make a new app password and redeploy (1 Dec 2026). Netlify's own form
+//                       alert still arrives meanwhile, so no request is missed.
 // Gmail is used when both are set; otherwise Resend when RESEND_API_KEY is set; otherwise nothing is sent.
 // Gmail allows about 500 emails a day, plenty for now. The From address must be one of the "Send mail as" addresses.
 import siteData from "../../site.json" with { type: "json" };
