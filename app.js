@@ -940,7 +940,7 @@ async function viewDesk(tab = ""){
   if (!user) return go("/signin?next=/practice");
   $app.innerHTML = LOADING;
   const { data: rows, error } = await sb.from("students")
-    .select("id,first_name,is_adult,class_id,classes(id,name,day_of_week,start_time,duration_min,groups(name,teacher_name))")
+    .select("id,first_name,is_adult,class_id,classes(id,name,day_of_week,start_time,duration_min,groups(name,teacher_name,features))")
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   const enrols = (rows || []).filter(r => r.classes);
@@ -981,11 +981,11 @@ async function viewDesk(tab = ""){
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
           <span class="muted">${st ? `${st}-day streak · ` : ""}${fmtMins(monthMins)} this month</span></div></div>
       <div class="row who-switch" data-kid-hide>${people.length > 1 ? `<span class="hint">Not ${esc(person.name)}?</span>${link("/practice/who", "Switch person", "btn small ghost")}` : ""}
-        ${KM ? `<button class="btn small" type="button" id="kid-go">${ICO.lock}<span>Kid mode</span></button>` : ""}</div>
+        ${KM && feat(g, "kidmode") ? `<button class="btn small" type="button" id="kid-go">${ICO.lock}<span>Kid mode</span></button>` : ""}</div>
     </section>
     ${person.enrols.length > 1 ? `<div class="chips" role="group" aria-label="Choose a class">${person.enrols.map(e => `<button type="button" class="chip" data-enrol="${e.id}" aria-pressed="${e === cur}">${esc(e.classes.name)}</button>`).join("")}</div>` : ""}
     <p class="muted m0 cls-line"><strong>${esc(k.name)}</strong> · ${esc(g.name)} with ${esc(g.teacher_name)}</p>
-    ${tabsNav([["/practice", "Practice"], ["/practice/notes", "Homework & notes", newPosts]].concat(kid ? [] : [["/practice/chat", "Chat", unread]]), "/practice" + (tab ? "/" + tab : ""), "Student menu")}
+    ${tabsNav([["/practice", "Practice"], ["/practice/notes", "Homework & notes", newPosts]].concat(kid || !feat(g, "chat") ? [] : [["/practice/chat", "Chat", unread]]), "/practice" + (tab ? "/" + tab : ""), "Student menu")}
     <div id="pane"></div>`;
   $app.querySelectorAll("[data-person]").forEach(b => b.onclick = () => { const p = people.find(x => x.key === b.dataset.person); store.set("riyaz.enrol", p.enrols[0].id); viewDesk(tab); });
   $app.querySelectorAll("[data-enrol]").forEach(b => b.onclick = () => { store.set("riyaz.enrol", b.dataset.enrol); viewDesk(tab); });
@@ -1038,7 +1038,7 @@ async function viewDesk(tab = ""){
           <label for="addm-min">Minutes<input id="addm-min" type="number" min="1" max="300" value="${goal}" required style="width:110px"></label>
           <button class="btn small" type="submit">Add</button></form></details>
     </section>
-    ${cur.is_adult && !kid ? `<section class="card" id="buddies" data-kid-hide hidden></section>` : ""}
+    ${cur.is_adult && !kid && feat(g, "buddies") ? `<section class="card" id="buddies" data-kid-hide hidden></section>` : ""}
     ${latestHw ? `<section class="card"><div class="row between"><h2>Latest homework</h2>${link("/practice/notes", "All notes", "btn small ghost")}</div><p class="m0" style="white-space:pre-line">${esc(latestHw.body)}</p></section>` : ""}
     <section class="card">${url && classOpenNow(k) ? `<a class="btn big teal" data-kid-allow href="${esc(url)}" target="_blank" rel="noopener">Join online class now</a>`
       : `<p class="m0"><strong>Next class:</strong> ${nextClassText(k)}${url ? `<br><span class="hint">The Join button appears here 10 minutes before class.</span>` : ""}</p>`}</section>`;
@@ -1257,6 +1257,43 @@ function needsNudge(s, ds, classDay){
   return true;
 }
 
+/* New version check: when we publish, people with the app already open see "A new version is ready. Tap to refresh."
+   The site writes version.json at publish time (tools/brand-build.sh). Checked on opening, when the app comes back
+   to the screen, and every 15 minutes. Nothing shows if the file is missing (local copies). */
+(function () {
+  let first = null, shown = false;
+  const check = async () => {
+    if (shown) return;
+    try {
+      const r = await fetch("/version.json", { cache: "no-store" }); if (!r.ok) return;
+      const v = (await r.json()).v; if (!v) return;
+      if (first === null) { first = v; return; }
+      if (v !== first) show();
+    } catch (e) {}
+  };
+  const show = () => {
+    if (KM && KM.active && KM.active()) return;    // never interrupt a child's practice in Kid mode
+    shown = true;
+    const bar = document.createElement("div"); bar.className = "upd-bar"; bar.setAttribute("role", "status");
+    bar.innerHTML = `<span>A new version of ${BN} is ready.</span><button class="btn small" type="button">Tap to refresh</button>`;
+    bar.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(bar);
+  };
+  check();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  setInterval(check, 15 * 60 * 1000);
+})();
+
+/* Per-school switches, set by the admin (stage11.sql). A switch that was never set uses the default here,
+   so a new feature can ship switched off and be turned on school by school. */
+const FEATURES = [
+  ["buddies", "Practice buddies", true],
+  ["chat", "Chat", true],
+  ["kidmode", "Kid mode", true],
+  ["team", "Several teachers", false]
+];
+const feat = (g, k) => { const f = (g && g.features) || {}, d = FEATURES.find(x => x[0] === k); return k in f ? f[k] === true : !!(d && d[2]); };
+
 const TTABS = [["/teacher", "Overview"], ["/teacher/students", "Students"], ["/teacher/classes", "Classes"], ["/teacher/chat", "Chat"], ["/teacher/page", "My page"]];
 async function viewTeacher(sub = "", id = ""){
   if (!onRoot()) { location.href = siteUrl("/teacher"); return; }
@@ -1281,9 +1318,11 @@ async function viewTeacher(sub = "", id = ""){
   const [D, adm] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null })]);
   const approvals = adm.data || [];
   D.waitingTeachers = approvals.filter(x => !x.approved).length;
-  const baseTabs = g.staff ? TTABS.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page")
-    : st.error ? TTABS : [...TTABS.slice(0, 3), ["/teacher/team", "Teachers"], ...TTABS.slice(3)];   // the Teachers tab shows once stage10.sql is applied
-  if (g.staff && (sub === "classes" || sub === "page" || sub === "team")) return go("/teacher");
+  const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
+  const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
+  const baseTabs = g.staff ? tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page")
+    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ...tt.slice(3)] : tt;
+  if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "chat" && !chatOn)) return go("/teacher");
   const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
   const first = String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0];
@@ -1550,6 +1589,7 @@ function tOverview(pane, g, D, again){
 }
 
 /* ---- Approvals (site admin only): approve new teachers so their page and links start working ---- */
+const PLAN_NAME = { free: "Free", trial: "Trial", paid: "Paid" };
 function tApprove(pane, list, again){
   const day = d => new Date(d).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" });
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -1557,7 +1597,12 @@ function tApprove(pane, list, again){
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
         <span class="hint">${esc((ARTS[x.art_type] || {}).label || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
-        ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}</div>
+        ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
+        ${x.plan ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
+          <div class="ap-set-in" data-school="${x.id}">
+            <label class="ap-plan">Plan <select data-plan>${Object.entries(PLAN_NAME).map(([k, t]) => `<option value="${k}" ${x.plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+            ${FEATURES.map(([k, t]) => `<label class="check"><input type="checkbox" data-feat="${k}" ${feat(x, k) ? "checked" : ""}><span>${t}</span></label>`).join("")}
+            <span class="hint" data-saved role="status"></span></div></details>` : ""}</div>
       <div class="ap-act">${x.approved
         ? `<span class="pill ok">Approved</span><button class="btn tiny ghost" type="button" data-un="${x.id}">Undo</button>`
         : `<button class="btn" type="button" data-ok="${x.id}">${ICO.check}<span>Approve</span></button>`}
@@ -1579,6 +1624,21 @@ function tApprove(pane, list, again){
     again();
   };
   pane.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => set(b.dataset.ok, true, b));
+  // Plan and feature switches save as soon as they change
+  pane.querySelectorAll("[data-school]").forEach(box => {
+    const x = list.find(y => y.id === box.dataset.school), saved = box.querySelector("[data-saved]");
+    const save = async () => {
+      const features = { ...(x.features || {}) };
+      box.querySelectorAll("[data-feat]").forEach(c => { features[c.dataset.feat] = c.checked; });
+      const plan = box.querySelector("[data-plan]").value;
+      saved.textContent = "Saving…";
+      const { error } = await sb.rpc("admin_set_school", { group_id: x.id, plan, features });
+      if (error) { saved.textContent = friendly(error); return; }
+      x.features = features; x.plan = plan; saved.textContent = "Saved";
+      const sum = box.closest("details").querySelector("summary strong"); if (sum) sum.textContent = PLAN_NAME[plan];
+    };
+    box.querySelectorAll("select, input").forEach(el => el.onchange = save);
+  });
   pane.querySelectorAll("[data-del-grp]").forEach(b => b.onclick = async () => {
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: deletes its classes and students"; b.classList.add("sure"); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Delete school"; b.classList.remove("sure"); } }, 5000); return; }
     b.disabled = true;

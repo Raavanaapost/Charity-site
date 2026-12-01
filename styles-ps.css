@@ -837,6 +837,19 @@ label.check a{font-weight:700;text-underline-offset:3px}
 .tm-sel{flex:0 1 220px;min-height:44px}
 .tm-sel.saved{outline:2px solid #2e7d32}
 
+/* ---------- "New version" bar and admin plan switches ---------- */
+.upd-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 14px;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:#02204c;color:#e7eef7;font-weight:600;box-shadow:0 -6px 20px rgba(0,20,51,.25)}
+.upd-bar .btn{background:#8ebbd2;color:#021532;border-color:#8ebbd2}
+.ap-set{margin-top:8px;font-size:.95rem}
+.ap-set summary{cursor:pointer;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.ap-set-in{display:flex;flex-direction:column;gap:8px;padding:8px 0 4px}
+.ap-plan{display:flex;align-items:center;gap:8px;font-weight:600}
+.ap-plan select{min-height:40px}
+.ap-set .ap-plan{flex-direction:row;justify-content:flex-start;align-items:center}
+.ap-set .ap-plan select{flex:0 1 200px;width:auto}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

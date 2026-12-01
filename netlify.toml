@@ -6,6 +6,11 @@
   ignore = "if [ \"$SITE_NAME\" = \"abhyasa-portal\" ] || [ \"$SITE_NAME\" = \"practysync\" ]; then exit 1; else exit 0; fi"
 
 [[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
