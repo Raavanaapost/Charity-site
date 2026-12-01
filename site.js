@@ -3595,41 +3595,6 @@ window.RAAV_FEATURES = (function () {
     const list = (ip.slides || []).length ? ip.slides : [ip.picture, ...(p.photos || [])];
     return list.filter(x => x && x.image && !/\.svg$/i.test(x.image) && !seen.has(x.image) && seen.add(x.image));
   }
-  // Listen (SURESH 1 Dec 2026): a short radio-news style report of the project, for people who would rather listen,
-  // e.g. while driving. projects.json "listen": [{lang, label, src, mins}]; the first one plays by default.
-  // The audio files live in /audio/ (made with free voices; scripts in project files raavanaa-org/listen/).
-  function listenHTML(p) {
-    const L = (p.listen || []).filter(x => x && x.src); if (!L.length) return "";
-    return `<section class="listen" data-listen aria-label="Listen to this project">
-      <button type="button" class="ls-play" data-ls-play aria-label="Play the report"><svg class="ls-i-play" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><svg class="ls-i-pause" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
-      <div class="ls-mid">
-        <b>Listen to this story</b>
-        <span class="ls-sub" data-ls-sub>${esc(L[0].mins || "")}${L[0].mins ? " · " : ""}a short news report</span>
-        <span class="ls-bar" data-ls-bar><i></i></span>
-      </div>
-      ${L.length > 1 ? `<div class="ls-lang">${L.map((x, k) => `<button type="button" data-ls-lang="${k}"${k ? "" : ' class="on"'} lang="${esc(x.lang || "")}">${esc(x.label || x.lang)}</button>`).join("")}</div>` : ""}
-      <audio preload="none" data-ls-audio src="${esc(L[0].src)}"></audio>
-    </section>`;
-  }
-  function wireListen(root, p) {
-    const box = root.querySelector("[data-listen]"); if (!box) return;
-    const L = (p.listen || []).filter(x => x && x.src), au = box.querySelector("[data-ls-audio]"), sub = box.querySelector("[data-ls-sub]"), bar = box.querySelector("[data-ls-bar] i");
-    let cur = 0;
-    const t = n => { n = Math.max(0, Math.floor(n || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
-    const idle = () => `${L[cur].mins || ""}${L[cur].mins ? " · " : ""}${L[cur].lang === "ta" ? "சுருக்கமான செய்தி அறிக்கை" : "a short news report"}`;
-    const meta = () => { try { if ("mediaSession" in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: p.title, artist: "Raavanaa News", album: "raavanaa.org", artwork: [{ src: "/img/app/icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {} };
-    box.querySelector("[data-ls-play]").addEventListener("click", () => { if (au.paused) { meta(); au.play().catch(() => {}); } else au.pause(); });
-    au.addEventListener("play", () => box.classList.add("playing"));
-    au.addEventListener("pause", () => box.classList.remove("playing"));
-    au.addEventListener("ended", () => { box.classList.remove("playing"); bar.style.width = "0"; sub.textContent = idle(); });
-    au.addEventListener("timeupdate", () => { if (au.duration) { bar.style.width = (100 * au.currentTime / au.duration) + "%"; sub.textContent = `${t(au.currentTime)} / ${t(au.duration)}`; } });
-    box.querySelector("[data-ls-bar]").addEventListener("click", e => { if (!au.duration) return; const r = e.currentTarget.getBoundingClientRect(); au.currentTime = au.duration * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); });
-    box.querySelectorAll("[data-ls-lang]").forEach(b => b.addEventListener("click", () => {
-      const k = +b.dataset.lsLang; if (k === cur) return; const was = !au.paused; cur = k;
-      box.querySelectorAll("[data-ls-lang]").forEach(x => x.classList.toggle("on", x === b));
-      au.src = L[k].src; bar.style.width = "0"; sub.textContent = idle(); if (was) au.play().catch(() => {});
-    }));
-  }
   function impHeroHTML(p) {
     const sl = impSlides(p); if (!sl.length) return "";
     return `<section class="imp-hero" data-imp-hero aria-label="Photos from the day">
@@ -3836,7 +3801,7 @@ window.RAAV_FEATURES = (function () {
         <nav class="crumbs${st === 3 ? " crumbs-imp" : ""}"><a href="/projects">Projects</a>${p.theme ? ` / ${st === 3 ? `<span class="crumb-cat">${esc(p.theme)}</span>` : esc(p.theme)}` : ""}</nav>
         <div class="layout${st === 3 ? " imp-layout" : ""}">
           <div style="min-width:0">
-            ${st === 3 ? stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) + listenHTML(p) : ""}
+            ${st === 3 ? stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
               ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
@@ -3860,7 +3825,7 @@ window.RAAV_FEATURES = (function () {
               </div>
               ${madeByHTML(p)}
             </header>
-            ${st === 3 ? "" : listenHTML(p) + stageJourneyHTML(p)}
+            ${st === 3 ? "" : stageJourneyHTML(p)}
             <div class="pmeta-low">${FEAT.groups && !p.sample ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
             ${st === 3 ? `${impactTopHTML(p, site, i)}
             <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
@@ -3918,7 +3883,6 @@ window.RAAV_FEATURES = (function () {
       app.querySelectorAll("[data-pact-follow]").forEach(bt => bt.onclick = () => openPact(false));
       // SURESH 27 Nov 2026: the page opens as usual (no form open on arrival); the form opens only when "Follow the day" is tapped.
       // Impact page: "Share this day" uses the phone's share sheet, else copies the link.
-      wireListen(app, p);
       { const hero = app.querySelector("[data-imp-hero]"), imgs = hero ? [...hero.querySelectorAll(".ih-img")] : [], dots = hero ? [...hero.querySelectorAll(".ih-dots i")] : [];
         clearInterval(window.__impHeroT);
         if (imgs.length > 1 && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { let k = 0;

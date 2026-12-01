@@ -3728,19 +3728,3 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .rq-sum dd:last-of-type{border-bottom:0}
 .rq-sum-note{margin:10px 0 0;font-size:14px;color:#5d6b64}
 .rq-sum-wa{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 16px;border-radius:999px;background:#e8f5ec;border:1.5px solid #bfe0c9;color:#1f4d3a;font-weight:600;font-size:15px;text-decoration:none}
-
-/* Listen (SURESH 1 Dec 2026): short radio-news report of a project page. */
-.listen{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border-radius:16px;background:#fbf6ea;border:1px solid #e6d3a3;box-shadow:0 2px 10px rgb(31 77 58/.08);color:#1f4d3a}
-.listen .ls-play{flex:none;width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:#1f4d3a;color:#fbf6ea;box-shadow:0 0 0 4px #f2d991}
-.listen .ls-play:focus-visible{outline:3px solid #b97a06;outline-offset:3px}
-.listen .ls-i-pause,.listen.playing .ls-i-play{display:none}
-.listen.playing .ls-i-pause{display:block}
-.listen.playing .ls-play{box-shadow:0 0 0 4px #f2d991,0 0 0 9px rgb(242 217 145/.35)}
-.listen .ls-mid{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px}
-.listen .ls-mid b{font-family:Cinzel,Georgia,serif;font-size:1.02rem;letter-spacing:.02em}
-.listen .ls-sub{font-size:.86rem;color:#5a6b61;font-variant-numeric:tabular-nums}
-.listen .ls-bar{display:block;height:6px;border-radius:6px;background:#eadfc4;overflow:hidden;cursor:pointer;margin-top:3px}
-.listen .ls-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b97a06,#e5a72a);transition:width .25s linear}
-.listen .ls-lang{display:flex;gap:6px}
-.listen .ls-lang button{border:1px solid #d9c38c;background:transparent;color:#1f4d3a;border-radius:999px;padding:5px 12px;font:600 .82rem Inter,system-ui,sans-serif;cursor:pointer}
-.listen .ls-lang button.on{background:#1f4d3a;border-color:#1f4d3a;color:#fbf6ea}
