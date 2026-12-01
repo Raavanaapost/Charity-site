@@ -889,3 +889,23 @@ a:hover { color: var(--rp-orange); text-decoration: underline; text-underline-of
 	.rp-cities__label { padding: 6px 10px; font-size: 13px; }
 	.rp-city { padding: 5px 11px; font-size: 13px; }
 }
+
+/* Raavanaa Villages on the front page (1 Dec 2026) */
+.rp-villages { background: var(--rp-green); color: #fff; margin-top: 40px; }
+.rp-villages > .rp-wrap { padding-top: 40px; padding-bottom: 44px; }
+.rp-villages__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.rp-villages__kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--rp-gold-light); }
+.rp-villages__title { margin: 4px 0 6px; color: #fff; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+.rp-villages__sub { margin: 0; color: var(--rp-mint); max-width: 46ch; }
+.rp-villages__all { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 999px; background: var(--rp-gold-light); color: #1d2a12; font-weight: 700; text-decoration: none; }
+.rp-villages__all:hover { background: #fff; color: var(--rp-green); }
+.rp-villages__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.rp-village { display: flex; flex-direction: column; height: 100%; border-radius: 18px; overflow: hidden; background: #fff; color: var(--rp-ink); text-decoration: none; transition: transform .15s; }
+.rp-village:hover { transform: translateY(-3px); }
+.rp-village img { width: 100%; height: 170px; object-fit: cover; display: block; }
+.rp-village__body { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px 16px; }
+.rp-village__place { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-muted); }
+.rp-village__name { font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--rp-green); }
+.rp-village__local { font-size: 16px; color: #7a5200; }
+.rp-village__go { margin-top: 8px; font-weight: 700; color: var(--rp-green); text-decoration: underline; text-underline-offset: 3px; }
+.rp-village__credit { margin-top: 6px; font-size: 11px; color: var(--rp-muted); }

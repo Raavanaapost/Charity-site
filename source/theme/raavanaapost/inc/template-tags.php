@@ -765,3 +765,49 @@ function rp_soon_url( $url ) {
 function rp_soon_tag() {
 	return rp_soon_on() ? ' <span class="rp-soon">' . esc_html__( 'Coming soon', 'raavanaapost' ) . '</span>' : '';
 }
+
+/**
+ * Raavanaa Villages on the front page (SURESH, 1 Dec 2026: "can we integrate this into RaavanaaPost").
+ * One card per village; each opens the village's own page on raavanaa.org (its school, places, news and
+ * projects, and Follow by signing in). The list is assets/data/villages.json. Switch: rp_villages_on in
+ * source/content/live-settings.php (off = the section is not printed).
+ */
+function rp_villages_section() {
+	if ( ! get_theme_mod( 'rp_villages_on', false ) ) {
+		return;
+	}
+	$file = get_template_directory() . '/assets/data/villages.json';
+	$data = file_exists( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+	$list = is_array( $data ) && ! empty( $data['villages'] ) ? $data['villages'] : array();
+	if ( ! $list ) {
+		return;
+	}
+	$base = 'https://raavanaa.org/village';
+	$img  = get_template_directory_uri() . '/assets/img/villages/';
+	echo '<section class="rp-villages" aria-labelledby="rp-villages-title"><div class="rp-wrap">';
+	echo '<div class="rp-villages__head"><div><p class="rp-villages__kicker">' . esc_html__( 'Raavanaa Villages', 'raavanaapost' ) . '</p>';
+	echo '<h2 class="rp-villages__title" id="rp-villages-title">' . esc_html__( 'Find your village', 'raavanaapost' ) . '</h2>';
+	echo '<p class="rp-villages__sub">' . esc_html__( 'Its school, temples, people, businesses and news, all in one place.', 'raavanaapost' ) . '</p></div>';
+	echo '<a class="rp-villages__all" href="' . esc_url( $base ) . '">' . esc_html__( 'All of Sri Lanka', 'raavanaapost' ) . '</a></div>';
+	echo '<ul class="rp-villages__list">';
+	foreach ( $list as $v ) {
+		if ( empty( $v['slug'] ) || empty( $v['name'] ) ) {
+			continue;
+		}
+		echo '<li><a class="rp-village" href="' . esc_url( $base . '/' . rawurlencode( $v['slug'] ) ) . '">';
+		if ( ! empty( $v['image'] ) ) {
+			echo '<img src="' . esc_url( $img . $v['image'] ) . '" alt="" loading="lazy" width="960" height="720">';
+		}
+		echo '<span class="rp-village__body"><span class="rp-village__place">' . esc_html( trim( ( $v['district'] ?? '' ) . ' › ' . ( $v['division'] ?? '' ), ' ›' ) ) . '</span>';
+		echo '<span class="rp-village__name">' . esc_html( $v['name'] ) . '</span>';
+		if ( ! empty( $v['local'] ) ) {
+			echo '<span class="rp-village__local" lang="ta">' . esc_html( $v['local'] ) . '</span>';
+		}
+		echo '<span class="rp-village__go">' . esc_html__( 'Enter the village', 'raavanaapost' ) . '</span>';
+		if ( ! empty( $v['credit'] ) ) {
+			echo '<span class="rp-village__credit">' . esc_html( $v['credit'] ) . '</span>';
+		}
+		echo '</span></a></li>';
+	}
+	echo '</ul></div></section>';
+}
