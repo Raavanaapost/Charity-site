@@ -848,3 +848,19 @@ label.check a{font-weight:700;text-underline-offset:3px}
 .ap-plan select{min-height:40px}
 .ap-set .ap-plan{flex-direction:row;justify-content:flex-start;align-items:center}
 .ap-set .ap-plan select{flex:0 1 200px;width:auto}
+
+/* ---------- Front page, new layout (viewHomeSchool) ---------- */
+.gs3 .gs3-in{gap:14px}
+.gs3-ctas{display:flex;flex-direction:column;gap:12px;width:100%;max-width:380px;margin-top:6px}
+.gs3-ctas .gs2-btn{width:100%;min-height:60px;font-size:1.1rem;justify-content:space-between;padding:0 22px}
+.gs3-ctas .gs2-btn span{flex:1;text-align:left}
+.gs3-hint{margin:0;font-size:.95rem;color:#5a3a2c}
+.gs3-school{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;padding-top:16px;border-top:1px solid rgba(200,144,39,.45);width:100%;max-width:380px}
+.gs3-school>span{font-family:Lora,Georgia,serif;font-style:italic;color:#5a0b08}
+.gs3-reg{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;background:#c89027;color:#2a0d0a;font-weight:700;text-decoration:none;box-shadow:0 6px 14px rgba(110,15,12,.15)}
+.gs3-reg:hover{background:#d9a53a}
+@media (max-width:640px){.gs3-ctas{flex-wrap:wrap}.gs3-ctas .gs2-btn{flex:none;min-height:58px;font-size:1.05rem}}
+.gs3-reg{white-space:nowrap;font-family:Lora,Georgia,serif;font-size:1.02rem}
+.gs3-reg svg{width:18px;height:18px;flex:none}
+.gs3-reg span{white-space:nowrap}
+@media (min-width:641px){.gs3 .gs2-logo img{width:min(100%,400px)}.gs3 .gs2-hero-in{padding-block:24px}}

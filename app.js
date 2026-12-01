@@ -233,8 +233,36 @@ function viewHomePS(){
     <p class="hint ps-hint">Student or parent? Open the link your teacher sent you.</p>
   </section>`;
 }
+/* Front page, new layout (Dec 2026), on preview only with ?home=new until approved:
+   two sign-in buttons for teachers and for students or parents, and one "Register your school" for new schools.
+   The earlier layout below stays as it is. */
+function viewHomeSchool(){
+  document.title = BN + " · Practise together every day";
+  const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
+  $app.innerHTML = `
+  <section class="gs2-hero gs3" aria-labelledby="h-title">
+    <div class="wrap gs2-hero-in">
+      <div class="gs2-intro gs3-in">
+        <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520"></h1>
+        <p class="gs2-tag">Teachers and students, practising together every day</p>
+        <div class="gs2-orn">${LOTUS}</div>
+        <div class="gs3-ctas">
+          ${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a Teacher</span>${IC.chev}`, "gs2-btn maroon")}
+          ${link(studentHref, `${IC.student}<span>I'm a Student or Parent</span>${IC.chev}`, "gs2-btn ivory")}
+        </div>
+        <p class="gs3-hint">New student? Open the link your teacher sent you.</p>
+        <div class="gs3-school">
+          <span>Starting a school or a class?</span>
+          ${link("/signin?new=1&next=/teacher", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
 function viewHomeSimple(){
   if (PS3) return viewHomePS();
+  if (!PS && /[?&]home=new\b/.test(location.search)) return viewHomeSchool();
   document.title = PS ? "Practysync · Practice makes perfect" : "" + BN + " · Learn, practise and improve";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
@@ -599,9 +627,9 @@ async function buddyCard(box, cur, g){
     <div id="bd-out" role="status"></div>`;
   const out = box.querySelector("#bd-out");
   box.querySelector("#bd-inv").onclick = async e => {
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget; btn.disabled = true;   // keep the button: e.currentTarget is empty after an await
     const { data: tok, error: err } = await sb.rpc("buddy_invite", { student: cur.id });
-    e.currentTarget.disabled = false;
+    btn.disabled = false;
     if (err) { out.innerHTML = `<div class="notice">${esc(friendly(err))}</div>`; return; }
     openBuddyInvite(siteUrl("/buddy/" + tok), cur.first_name, g.name);
   };
@@ -649,9 +677,9 @@ async function viewBuddy(token){
     <div id="bd-out" role="status"></div>`);
   document.getElementById("bd-yes").onclick = async e => {
     const sid = me.length > 1 ? document.getElementById("bd-me").value : me[0].id;
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget; btn.disabled = true;
     const { error } = await sb.rpc("buddy_accept", { token, student: sid });
-    if (error) { e.currentTarget.disabled = false; document.getElementById("bd-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    if (error) { btn.disabled = false; document.getElementById("bd-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
     store.set("riyaz.enrol", sid); go("/practice");
   };
 }
@@ -1426,9 +1454,9 @@ async function viewJoin(token){
   document.getElementById("jn-yes").onclick = async e => {
     const out = document.getElementById("jn-out");
     if (!document.getElementById("jn-ok").checked) { out.innerHTML = `<div class="notice">Please tick the box to agree.</div>`; return; }
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget; btn.disabled = true;
     const { data, error } = await sb.rpc("staff_accept", { token });
-    if (error) { e.currentTarget.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    if (error) { btn.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
     if (data) store.set("riyaz.group", data); roles.teacher = true; go("/teacher");
   };
 }
