@@ -1,71 +1,190 @@
-// Village pages (SURESH 30 Nov 2026): /village = the list, /village/<name> = one village with its school, old students,
-// temples, churches, associations and local news. Follow = sign in (that is the success: people signed in).
-// Reporters (trusted local people the team added) see "Send news"; the team approves every item in the portal.
+// Raavanaa Villages (SURESH 30 Nov 2026: "lets build the cities virtually"). One page, four levels:
+//   /village                              Sri Lanka: districts by province (a district lights up with its first village)
+//   /village/in/<district>                the district's divisions
+//   /village/in/<district>/<division>     the division's villages
+//   /village/<name>                       the village: Square, Places, News, Projects (#places, #news, #projects)
+// Follow = sign in (success = people signed in). Reporters the team added see "Send news"; the team approves every item.
 (function () {
   "use strict";
-  var main = document.getElementById("village");
+  var main = document.getElementById("village"), crumbsEl = document.getElementById("vk-crumbs"), backEl = document.getElementById("vk-back");
   if (!main) return;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var enc = encodeURIComponent;
   var api = function (path, method, body) {
     return fetch(path, { method: method || "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Something went wrong."); e.status = r.status; throw e; } return j; }); });
   };
-  var signin = "/members?next=" + encodeURIComponent(location.pathname);
-  var slug = decodeURIComponent((location.pathname.match(/^\/village\/([^/?#]+)/) || [])[1] || "");
+  var CHEV = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  var CHEV_BIG = CHEV.replace(/"12"/g, '"20"');
+  var PROVINCES = [
+    ["Northern", ["Jaffna", "Kilinochchi", "Mannar", "Mullaitivu", "Vavuniya"]],
+    ["Eastern", ["Ampara", "Batticaloa", "Trincomalee"]],
+    ["Central", ["Kandy", "Matale", "Nuwara Eliya"]],
+    ["North Central", ["Anuradhapura", "Polonnaruwa"]],
+    ["North Western", ["Kurunegala", "Puttalam"]],
+    ["Uva", ["Badulla", "Monaragala"]],
+    ["Sabaragamuwa", ["Kegalle", "Ratnapura"]],
+    ["Western", ["Colombo", "Gampaha", "Kalutara"]],
+    ["Southern", ["Galle", "Hambantota", "Matara"]]
+  ];
+  var ORDER = ["school", "old-students", "preschool", "temple", "church", "mosque", "association", "sports", "business", "website", "news", "government", "other"];
+  var TABS = [["square", "Square"], ["places", "Places"], ["news", "News"], ["projects", "Projects"]];
   var when = function (d) { try { return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } };
-  var ORDER = ["school", "old-students", "preschool", "temple", "church", "mosque", "association", "sports", "news", "government", "other"];
+  var n = function (k, one, many) { return k + " " + (k === 1 ? one : many); };
+  var same = function (a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); };
 
-  if (!slug) {
-    api("/api/villages").then(function (d) {
-      main.innerHTML = '<section class="vl"><h1>Villages</h1><p class="vl-about">Find your village: its school, old students, temples, churches, associations and local news.</p>' +
-        (d.villages.length ? '<ul class="vl-list">' + d.villages.map(function (v) {
-          return '<li><a href="/village/' + esc(v.slug) + '"><b>' + esc(v.name) + '</b><small>' + esc([v.district, v.division].filter(Boolean).join(" › ")) + " · " + v.followers + " following · " + v.news + " news</small></a></li>";
-        }).join("") + "</ul>" : '<p class="vl-empty">No villages yet.</p>') + "</section>";
-    }).catch(function () { main.innerHTML = '<section class="vl"><h1>Villages</h1><p class="vl-empty">Not open yet.</p></section>'; });
-    return;
+  var LIST = null, PROJ = null;
+  var list = function () { return LIST ? Promise.resolve(LIST) : api("/api/villages").then(function (d) { LIST = d.villages || []; return LIST; }).catch(function () { LIST = []; return LIST; }); };
+  var projects = function () {
+    if (PROJ) return Promise.resolve(PROJ);
+    var get = function (u) { return fetch(u).then(function (r) { return r.json(); }).catch(function () { return { projects: [] }; }); };
+    return Promise.all([get("/projects.json"), get("/api/projects")]).then(function (r) { PROJ = (r[0].projects || []).concat(r[1].projects || []); return PROJ; });
+  };
+
+  function route() {
+    var p = location.pathname.replace(/\/+$/, "").split("/").slice(2).map(decodeURIComponent);
+    if (!p.length) return { level: "country" };
+    if (p[0] === "in") return p[2] ? { level: "division", district: p[1], division: p[2] } : p[1] ? { level: "district", district: p[1] } : { level: "country" };
+    return { level: "village", slug: p[0] };
+  }
+  function crumbs(items) { // [name, href] ... the last one is where you are
+    crumbsEl.innerHTML = items.map(function (c, i) { return i === items.length - 1 ? "<b>" + esc(c[0]) + "</b>" : '<a href="' + esc(c[1]) + '">' + esc(c[0]) + "</a>" + CHEV; }).join("");
+    var up = items.length > 1 ? items[items.length - 2][1] : "";
+    backEl.hidden = !up; if (up) backEl.setAttribute("href", up);
+  }
+  var dHref = function (d) { return "/village/in/" + enc(d); };
+  var dvHref = function (d, dv) { return dHref(d) + "/" + enc(dv); };
+  var waitTag = function (v) { return v.status !== "listed" ? '<span class="vk-wait">Team preview</span>' : ""; };
+
+  function country(vs) {
+    document.title = "Raavanaa Villages";
+    crumbs([["Sri Lanka", "/village"]]);
+    var count = function (d) { return vs.filter(function (v) { return same(v.district, d); }).length; };
+    var lit = PROVINCES.filter(function (p) { return p[1].some(count); }), rest = PROVINCES.filter(function (p) { return !p[1].some(count); });
+    var block = function (p) {
+      return '<section><p class="vk-kicker">' + esc(p[0]) + ' Province</p><div class="vk-grid2 wide" style="margin-top:8px">' + p[1].map(function (d) {
+        var k = count(d);
+        return k ? '<a class="vk-dist" href="' + dHref(d) + '"><b>' + esc(d) + "</b><span>" + n(k, "village", "villages") + "</span></a>" : '<div class="vk-dist"><b>' + esc(d) + "</b><span>Not yet</span></div>";
+      }).join("") + "</div></section>";
+    };
+    main.innerHTML = '<div class="vk-pad"><div><h1>Find your village</h1><p class="vk-sub" style="margin-top:6px">Its school, temples, people, businesses and news, all in one place. Start with the district.</p></div>' +
+      (lit.length ? lit.map(block).join("") : '<p class="vk-note">The first villages are being prepared.</p>') +
+      '<p class="vk-note">A district lights up when Raavanaa has its first project there. Each project adds one more village.</p>' +
+      rest.map(block).join("") + "</div>";
+  }
+  function district(vs, r) {
+    var mine = vs.filter(function (v) { return same(v.district, r.district); });
+    var name = mine[0] ? mine[0].district : r.district;
+    document.title = name + " · Raavanaa Villages";
+    crumbs([["Sri Lanka", "/village"], [name, dHref(name)]]);
+    var divs = []; mine.forEach(function (v) { var d = v.division || "Other"; if (divs.indexOf(d) < 0) divs.push(d); });
+    main.innerHTML = '<div class="vk-pad"><div><p class="vk-kicker">District</p><h1>' + esc(name) + '</h1><p class="vk-sub">Choose a division.</p></div>' +
+      (divs.length ? divs.map(function (d) { var k = mine.filter(function (v) { return (v.division || "Other") === d; }).length;
+        return '<a class="vk-row" href="' + dvHref(name, d) + '"><span><b>' + esc(d) + "</b><small>" + n(k, "village", "villages") + "</small></span>" + CHEV_BIG + "</a>"; }).join("")
+        : '<p class="vk-note">No villages here yet.</p>') +
+      '<p class="vk-fine">More divisions appear as projects reach them.</p></div>';
+  }
+  function division(vs, r) {
+    var mine = vs.filter(function (v) { return same(v.district, r.district) && same(v.division || "Other", r.division); });
+    var d = mine[0] ? mine[0].district : r.district, dv = mine[0] ? (mine[0].division || "Other") : r.division;
+    document.title = dv + " · Raavanaa Villages";
+    crumbs([["Sri Lanka", "/village"], [d, dHref(d)], [dv, dvHref(d, dv)]]);
+    main.innerHTML = '<div class="vk-pad"><div><p class="vk-kicker">Division</p><h1>' + esc(dv) + '</h1><p class="vk-sub">Choose a village.</p></div>' +
+      (mine.length ? mine.map(function (v) {
+        return '<a class="vk-vcard" href="/village/' + enc(v.slug) + '">' + (v.image ? '<img src="' + esc(v.image) + '" alt="" loading="lazy">' : "") +
+          '<span class="head"><b>' + esc(v.name) + waitTag(v) + "</b>" + (v.name_ta ? "<span>" + esc(v.name_ta) + "</span>" : "") + "</span>" +
+          '<span class="foot"><span>' + n(v.links, "place", "places") + " · " + n((v.projects || []).length, "project", "projects") + " · " + n(v.followers, "follower", "followers") + "</span><b>Enter</b></span></a>";
+      }).join("") : '<p class="vk-note">No villages here yet.</p>') + "</div>";
   }
 
-  var D = null, open = "", msg = "";
-  function draw() {
-    var v = D.village, me = D.me, kinds = D.kinds || {};
-    document.title = v.name + " · Raavanaa";
-    var links = D.links.slice().sort(function (a, b) { return ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); });
-    main.innerHTML = '<section class="vl">' +
-      '<p class="vl-path">' + esc([v.province, v.district, v.division].filter(Boolean).join(" › ")) + (v.status !== "listed" ? " · <b>Team preview: not public yet</b>" : "") + "</p>" +
-      "<h1>" + esc(v.name) + "</h1>" + (v.name_ta ? '<p class="vl-ta">' + esc(v.name_ta) + "</p>" : "") +
-      (v.about ? '<p class="vl-about">' + esc(v.about) + "</p>" : "") +
-      '<div class="vl-follow">' + (me.signedIn
-        ? '<button type="button" class="vl-btn' + (me.following ? " ghost" : "") + '" data-follow>' + (me.following ? "✓ Following" : "Follow " + esc(v.name)) + "</button>"
-        : '<a class="vl-btn" href="' + signin + '">Sign in to follow ' + esc(v.name) + "</a>") +
-      '<span class="vl-count">' + v.followers + (v.followers === 1 ? " person follows" : " people follow") + " this village</span></div>" +
-      "<h2>Around " + esc(v.name) + "</h2>" +
-      (links.length ? '<ul class="vl-links">' + links.map(function (l) {
-        var inner = '<span class="vl-kind">' + esc(l.kindName) + "</span><span><b>" + esc(l.name) + "</b>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + "</span>";
-        return "<li>" + (l.url ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + inner + "</a>" : '<span class="vl-link">' + inner + "</span>") + "</li>";
-      }).join("") + "</ul>" : '<p class="vl-empty">No links yet.</p>') +
-      (open === "link" ? '<form class="vl-form" data-linkform><label>What is it?<select name="kind">' + Object.keys(kinds).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
-        '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Kannaki Vidyalayam old students, London"></label>' +
-        '<label>Public link (Facebook page, website)<input name="url" maxlength="300" placeholder="https://"></label>' +
-        '<label>Anything to add<input name="note" maxlength="300"></label><p><button class="vl-btn">Send to the team</button></p></form>'
-        : '<p><button type="button" class="vl-btn ghost" data-open="link">' + (me.signedIn ? "Suggest a school, temple or group" : "Sign in to suggest a school, temple or group") + "</button></p>") +
-      "<h2>News from " + esc(v.name) + "</h2>" +
-      (me.reporter ? (open === "news" ? '<form class="vl-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="6" maxlength="4000"></textarea></label><p><button class="vl-btn">Send to the team</button></p></form>'
-        : '<p><button type="button" class="vl-btn" data-open="news">Send news from ' + esc(v.name) + "</button></p>") : "") +
-      (msg ? '<p class="vl-msg" role="status">' + esc(msg) + "</p>" : "") +
-      (D.news.length ? '<ul class="vl-news">' + D.news.map(function (n) {
-        return "<li><h3>" + esc(n.title) + "</h3><small>" + esc(when(n.at)) + " · " + esc(n.by) + "</small>" + (n.body ? "<p>" + esc(n.body) + "</p>" : "") + "</li>";
-      }).join("") + "</ul>" : '<p class="vl-empty">No news yet.</p>') + "</section>";
-    wire();
+  var D = null, open = "", msg = "", tab = "square";
+  function village(r) {
+    var signin = "/members?next=" + enc(location.pathname);
+    var slug = r.slug;
+    var draw = function () {
+      var v = D.village, me = D.me, kinds = D.kinds || {};
+      document.title = v.name + " · Raavanaa Villages";
+      crumbs([["Sri Lanka", "/village"], [v.district, dHref(v.district)], [v.division || "Other", dvHref(v.district, v.division || "Other")], [v.name, "/village/" + enc(v.slug)]]);
+      var links = D.links.slice().sort(function (a, b) { return ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); });
+      var school = links.filter(function (l) { return l.kind === "school"; })[0];
+      var mineP = (D.projects || []);
+      var stage = function (p) { if (p.review) return "Being reviewed"; var s = String(p.status || "").toLowerCase(); return /^complete/.test(s) ? "Impact" : s === "active" ? "Activated" : "Initiated"; };
+      var room = "";
+      if (tab === "square") {
+        var lead = D.news[0];
+        room = '<div class="vk-grid2">' +
+          '<button type="button" class="vk-door" data-tab="places"><span>School</span><b>' + esc(school ? school.name : "Add the school") + "</b></button>" +
+          '<button type="button" class="vk-door" data-tab="places"><span>Places</span><b>Temples, churches, groups and businesses</b></button>' +
+          '<button type="button" class="vk-door" data-tab="news"><span>News</span><b>What is happening here</b></button>' +
+          '<button type="button" class="vk-door" data-tab="projects"><span>Projects</span><b>' + n(mineP.length, "Raavanaa project", "Raavanaa projects") + "</b></button></div>" +
+          (lead ? '<div class="vk-card"><p class="vk-kicker">Latest news</p><h3>' + esc(lead.title) + "</h3><small>" + esc(when(lead.at)) + " · " + esc(lead.by) + '</small><button type="button" class="vk-textlink" data-tab="news">All news from ' + esc(v.name) + "</button></div>" : "") +
+          '<div class="vk-note"><b>From here, or your family is?</b><br>Follow the village, add your old school batch or your temple, and see what is happening at home.</div>';
+      } else if (tab === "places") {
+        room = (links.length ? links.map(function (l) {
+          var inner = '<span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url ? '<span class="vk-visit">Open the page</span>' : "");
+          return l.url ? '<a class="vk-card" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + inner + "</a>" : '<div class="vk-card">' + inner + "</div>";
+        }).join("") : '<p class="vk-fine">No places yet.</p>') +
+          (open === "link" ? '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
+            '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Old students, 1998 batch"></label>' +
+            '<label>Its public page (Facebook page or website)<input name="url" maxlength="300" placeholder="https://"></label>' +
+            '<label>Anything to add<input name="note" maxlength="300"></label><button class="vk-btn">Send to the team</button></form>'
+            : '<button type="button" class="vk-add" data-open="link">' + (me.signedIn ? "Add a school batch, temple, church, group or business" : "Sign in to add a school batch, temple, group or business") + "</button>") +
+          '<p class="vk-fine">The team checks every suggestion before it shows.</p>';
+      } else if (tab === "news") {
+        room = (me.reporter ? (open === "news" ? '<form class="vk-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="6" maxlength="4000"></textarea></label><button class="vk-btn">Send to the team</button></form>'
+          : '<button type="button" class="vk-btn" data-open="news">Send news from ' + esc(v.name) + "</button>") : "") +
+          (D.news.length ? D.news.map(function (x) { return '<div class="vk-card"><small>' + esc(when(x.at)) + " · " + esc(x.by) + "</small><h3>" + esc(x.title) + "</h3>" + (x.body ? "<p>" + esc(x.body) + "</p>" : "") + "</div>"; }).join("") : '<p class="vk-fine">No news yet.</p>') +
+          '<p class="vk-note green">News comes from the village\'s own reporter, a local person Raavanaa knows. The team reads it before it shows.</p>';
+      } else {
+        room = (mineP.length ? mineP.map(function (p) {
+          return '<a class="vk-card" href="/projects/' + enc(p.slug) + '"><span class="vk-chip dark">' + esc(stage(p)) + "</span><h3>" + esc(p.title) + "</h3>" + (p.tagline ? "<small>" + esc(p.tagline) + "</small>" : "") + '<span class="vk-visit">See the project</span></a>';
+        }).join("") : '<p class="vk-fine">No Raavanaa projects here yet.</p>') + '<p class="vk-fine">Each project opens its page on raavanaa.org.</p>';
+      }
+      main.innerHTML = '<div class="vk-hero">' +
+        (v.image ? '<img src="' + esc(v.image) + '" alt="">' + (v.image_credit ? '<p class="vk-credit">' + (v.image_source ? '<a href="' + esc(v.image_source) + '" target="_blank" rel="noopener">' + esc(v.image_credit) + "</a>" : esc(v.image_credit)) + "</p>" : "") : "") +
+        '<div class="in"><div><h1>' + esc(v.name) + waitTag(v) + "</h1>" + (v.name_ta ? '<span class="ta">' + esc(v.name_ta) + "</span>" : "") + "</div>" +
+        (v.about ? "<p>" + esc(v.about) + "</p>" : "") +
+        (me.signedIn ? '<button type="button" class="vk-follow' + (me.following ? " on" : "") + '" data-follow>' + (me.following ? "Following. You get its news" : "Follow this village") + "</button>"
+          : '<a class="vk-follow" href="' + signin + '">Sign in to follow this village</a>') +
+        '<span class="vk-count">' + n(v.followers, "person follows", "people follow") + " this village</span></div></div>" +
+        '<div class="vk-tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+        '<div class="vk-room">' + (msg ? '<p class="vk-msg" role="status">' + esc(msg) + "</p>" : "") + room + "</div>";
+      wire();
+    };
+    var wire = function () {
+      main.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; open = ""; msg = ""; history.replaceState(null, "", location.pathname + (tab === "square" ? "" : "#" + tab)); draw(); }; });
+      var f = main.querySelector("[data-follow]");
+      if (f) f.onclick = function () { api("/api/villages/" + enc(slug) + "/follow", "POST", { on: !D.me.following }).then(function (x) { D.me.following = x.following; D.village.followers = x.followers; draw(); }).catch(function (e) { msg = e.message; draw(); }); };
+      main.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { if (!D.me.signedIn) { location.href = signin; return; } open = b.dataset.open; msg = ""; draw(); }; });
+      var send = function (form, path) { form.onsubmit = function (e) { e.preventDefault(); var body = {}; new FormData(form).forEach(function (val, key) { body[key] = val; });
+        api("/api/villages/" + enc(slug) + path, "POST", body).then(function (x) { open = ""; msg = x.message; draw(); }).catch(function (er) { msg = er.message; draw(); }); }; };
+      var lf = main.querySelector("[data-linkform]"); if (lf) send(lf, "/links");
+      var nf = main.querySelector("[data-newsform]"); if (nf) send(nf, "/news");
+    };
+    var h = location.hash.replace("#", ""); tab = TABS.some(function (t) { return t[0] === h; }) ? h : "square"; open = ""; msg = "";
+    Promise.all([api("/api/villages/" + enc(slug)), projects()]).then(function (res) {
+      D = res[0]; var want = D.village.projects || [];
+      D.projects = want.map(function (s) { return res[1].filter(function (p) { return p.slug === s && !p.hidden; })[0]; }).filter(Boolean);
+      draw();
+    }).catch(function () {
+      crumbs([["Sri Lanka", "/village"], ["Not found", location.pathname]]);
+      main.innerHTML = '<div class="vk-pad"><h1>Village not found</h1><p class="vk-sub"><a href="/village">See all villages</a></p></div>';
+    });
   }
-  function wire() {
-    var f = main.querySelector("[data-follow]");
-    if (f) f.onclick = function () { api("/api/villages/" + encodeURIComponent(slug) + "/follow", "POST", { on: !D.me.following }).then(function (r) { D.me.following = r.following; D.village.followers = r.followers; draw(); }).catch(function (e) { msg = e.message; draw(); }); };
-    main.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { if (!D.me.signedIn) { location.href = signin; return; } open = b.dataset.open; msg = ""; draw(); }; });
-    var send = function (form, path) { form.onsubmit = function (e) { e.preventDefault(); var body = Object.fromEntries(new FormData(form).entries());
-      api("/api/villages/" + encodeURIComponent(slug) + path, "POST", body).then(function (r) { open = ""; msg = r.message; draw(); }).catch(function (er) { msg = er.message; draw(); }); }; };
-    var lf = main.querySelector("[data-linkform]"); if (lf) send(lf, "/links");
-    var nf = main.querySelector("[data-newsform]"); if (nf) send(nf, "/news");
+
+  function render() {
+    var r = route(); window.scrollTo(0, 0);
+    if (r.level === "village") { village(r); return; }
+    list().then(function (vs) { (r.level === "country" ? country : r.level === "district" ? district : division)(vs, r); });
   }
-  api("/api/villages/" + encodeURIComponent(slug)).then(function (d) { D = d; draw(); })
-    .catch(function () { main.innerHTML = '<section class="vl"><h1>Village not found</h1><p><a href="/village">See all villages</a></p></section>'; });
+  // Moving between the levels without a full page load.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var href = a.getAttribute("href");
+    if (href !== "/village" && href.indexOf("/village/") !== 0) return;
+    e.preventDefault(); history.pushState(null, "", href); render();
+  });
+  window.addEventListener("popstate", render);
+  render();
 })();

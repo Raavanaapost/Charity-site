@@ -1,39 +1,81 @@
-/* Village pages for RaavanaaPost (/village/<name>), 30 Nov 2026: the members cream look, same as Groups. */
-body[data-page="village"]{
-  --bg:#fbf6ea; --surface:#fffbf1; --ink:#2a3423; --muted:#6c6a52; --line:#ead7a4;
-  --green:#1f4d3a; --gold:#c9a24a; --gold-deep:#8a5c12;
-  background:var(--bg) radial-gradient(1200px 520px at 50% -120px,#fff3cf 0,transparent 70%) no-repeat;
-  color:var(--ink); color-scheme:light; --logo-img:normal;
-}
-body[data-page="village"] .bar{background:var(--surface)}
-.vl{padding:22px 16px 48px}
-.vl-path{margin:0;color:var(--muted);font-size:14px;letter-spacing:.02em}
-.vl h1{font-family:"Cinzel",Georgia,serif;color:var(--green);font-size:clamp(28px,6vw,40px);line-height:1.1;margin:6px 0 2px}
-.vl-ta{font-size:19px;color:var(--gold-deep);margin:0}
-.vl-about{font-size:17px;line-height:1.55;margin:12px 0 0}
-.vl-follow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
-.vl-btn{font:600 16px/1 system-ui,sans-serif;border:0;border-radius:999px;padding:13px 22px;background:var(--green);color:#fffbf1;cursor:pointer;text-decoration:none;box-shadow:0 0 0 2px var(--gold)}
-.vl-btn.ghost{background:transparent;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
-.vl-count{color:var(--muted);font-size:14px}
-.vl h2{font-family:"Cinzel",Georgia,serif;color:var(--green);font-size:21px;margin:28px 0 10px}
-.vl-links{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-@media (min-width:700px){.vl-links{grid-template-columns:1fr 1fr}}
-.vl-links a,.vl-links span.vl-link{display:flex;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;text-decoration:none;color:inherit}
-.vl-links a:hover{border-color:var(--gold)}
-.vl-kind{flex:none;font:700 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gold-deep);background:#f6e7bf;border-radius:999px;padding:6px 8px}
-.vl-links b{font-weight:600;display:block}
-.vl-links small{display:block;color:var(--muted);font-size:13px}
-.vl-news{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.vl-news li{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px}
-.vl-news h3{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;color:var(--green)}
-.vl-news p{margin:6px 0 0;white-space:pre-line;line-height:1.55}
-.vl-news small{color:var(--muted);font-size:13px}
-.vl-empty{color:var(--muted)}
-.vl-form{display:grid;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
-.vl-form label{display:grid;gap:4px;font-weight:600;font-size:14px}
-.vl-form input,.vl-form select,.vl-form textarea{font:inherit;font-weight:400;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;box-sizing:border-box}
-.vl-msg{margin:0;color:var(--green);font-weight:600}
-.vl-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
-.vl-list a{display:block;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:inherit}
-.vl-list b{font-family:"Cormorant Garamond",Georgia,serif;font-size:23px;color:var(--green)}
-.vl-list small{display:block;color:var(--muted)}
+/* Raavanaa Villages (/village ...), new layout 30 Nov 2026 (SURESH: "totally new different design", "virtual cities").
+   Dark green and gold, white cards, Space Grotesk titles. Sri Lanka > district > division > village > four rooms. */
+:root{--vk-green:#0f3d2a;--vk-link:#14532d;--vk-gold:#f0c64a;--vk-gold-soft:#f0d48a;--vk-ink:#16241b;--vk-muted:#46564b;--vk-faint:#5b6b5f;--vk-line:#dfe5dc;--vk-bg:#f3f5f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--vk-bg);color:var(--vk-ink);font:15px/1.45 Inter,"Noto Sans Tamil",system-ui,sans-serif}
+a{color:var(--vk-link)}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0}
+.vk-top{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--vk-green);color:#fff}
+.vk-back{display:grid;place-items:center;width:44px;height:44px;margin:-6px 0 -6px -10px;color:#fff}
+.vk-back[hidden]{display:none}
+.vk-brand{display:flex;flex-direction:column;color:#fff;text-decoration:none;flex:1}
+.vk-brand b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.vk-brand span{font-size:12px;color:var(--vk-gold-soft)}
+.vk-home{color:#fff;font-size:13px;min-height:44px;display:grid;place-items:center;padding:0 4px}
+.vk-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 12px;background:#fff;border-bottom:1px solid var(--vk-line);font-size:13px}
+.vk-crumbs a{min-height:36px;display:inline-flex;align-items:center;padding:0 8px;font-weight:600;text-underline-offset:3px}
+.vk-crumbs b{padding:0 8px}
+.vk-crumbs svg{color:var(--vk-faint);flex:none}
+.vk-main{max-width:760px;margin:0 auto}
+.vk-pad{padding:20px 16px 32px;display:grid;gap:16px}
+.vk-kicker{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--vk-faint);margin:0}
+.vk-pad h1{font-size:28px;line-height:1.1}
+.vk-sub{margin:0;color:var(--vk-muted)}
+.vk-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.vk-grid2.wide{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vk-dist{min-height:64px;padding:10px 12px;border-radius:14px;display:flex;flex-direction:column;gap:2px;text-decoration:none}
+.vk-dist b{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:17px}
+.vk-dist span{font-size:12px}
+a.vk-dist{background:var(--vk-green);color:#fff}
+a.vk-dist span{color:var(--vk-gold-soft)}
+div.vk-dist{border:1.5px dashed #b9c4b9;color:var(--vk-muted)}
+div.vk-dist span{color:var(--vk-faint)}
+.vk-note{margin:0;padding:12px 14px;border-radius:14px;background:#fff7df;color:#5c4208;font-size:14px}
+.vk-note.green{background:#e7efe6;color:var(--vk-link)}
+.vk-row{min-height:64px;padding:14px 16px;border:1px solid var(--vk-line);border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
+.vk-row b{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:18px;display:block}
+.vk-row small{font-size:13px;color:var(--vk-muted)}
+.vk-row svg{color:var(--vk-link);flex:none}
+.vk-vcard{display:flex;flex-direction:column;border-radius:18px;background:#fff;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 0 var(--vk-line),0 8px 20px -14px rgba(15,61,42,.5)}
+.vk-vcard img{width:100%;height:150px;object-fit:cover;display:block}
+.vk-vcard .head{padding:16px;background:var(--vk-green);color:#fff;display:flex;flex-direction:column;gap:2px}
+.vk-vcard .head b{font-family:"Space Grotesk",sans-serif;font-size:22px}
+.vk-vcard .head span{font-size:15px;color:var(--vk-gold-soft)}
+.vk-vcard .foot{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;font-size:13px;color:var(--vk-muted)}
+.vk-vcard .foot b{color:var(--vk-link);font-size:15px}
+.vk-wait{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--vk-gold);color:#1d2a12;font:700 11px/1.5 Inter,sans-serif;vertical-align:middle}
+/* The village */
+.vk-hero{background:var(--vk-green);color:#fff}
+.vk-hero img{width:100%;height:190px;object-fit:cover;display:block}
+.vk-credit{margin:0;padding:4px 16px;font-size:11px;color:#cfdcd2;background:#0b2f20}
+.vk-credit a{color:#cfdcd2}
+.vk-hero .in{padding:18px 16px;display:grid;gap:12px;justify-items:start}
+.vk-hero h1{font-size:30px;line-height:1.08}
+.vk-hero .ta{font-size:18px;color:var(--vk-gold-soft);display:block}
+.vk-hero p{margin:0;color:#e3ece5}
+.vk-follow{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--vk-gold);color:#1d2a12;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.vk-follow.on{background:none;border:1.5px solid var(--vk-gold);color:#fff}
+.vk-count{font-size:13px;color:#cfdcd2}
+.vk-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-bottom:1px solid var(--vk-line)}
+.vk-tabs button{min-height:48px;border:0;border-bottom:3px solid transparent;background:none;font-weight:500;color:var(--vk-muted);cursor:pointer}
+.vk-tabs button[aria-selected="true"]{border-bottom-color:var(--vk-green);font-weight:700;color:var(--vk-green)}
+.vk-room{padding:16px;display:grid;gap:10px}
+.vk-door{min-height:84px;padding:12px;border:1px solid var(--vk-line);border-radius:16px;background:#fff;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.vk-door span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a5200}
+.vk-door b{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:16px;line-height:1.2}
+.vk-card{padding:14px;border-radius:16px;background:#fff;border:1px solid var(--vk-line);display:grid;gap:5px;text-decoration:none;color:inherit}
+.vk-card h3{font-weight:600;font-size:18px;line-height:1.2}
+.vk-card p{margin:0;color:#2c3b30;white-space:pre-line}
+.vk-card small{font-size:13px;color:var(--vk-muted)}
+.vk-chip{justify-self:start;padding:4px 10px;border-radius:999px;background:#e7efe6;color:var(--vk-link);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.vk-chip.dark{background:var(--vk-green);color:#fff}
+.vk-visit{font-weight:700;color:var(--vk-link);font-size:14px}
+.vk-add{min-height:48px;border:1.5px dashed var(--vk-link);border-radius:16px;background:none;color:var(--vk-link);font-weight:700;cursor:pointer}
+.vk-btn{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--vk-green);color:#fff;font-weight:700;cursor:pointer;justify-self:start}
+.vk-textlink{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--vk-link);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.vk-form{display:grid;gap:10px;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--vk-line)}
+.vk-form label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.vk-form input,.vk-form select,.vk-form textarea{font:inherit;font-weight:400;font-size:16px;padding:10px;border:1px solid #b9c4b9;border-radius:10px;background:#fff;width:100%}
+.vk-msg{margin:0;font-weight:600;color:var(--vk-link)}
+.vk-fine{margin:0;font-size:13px;color:var(--vk-faint)}
