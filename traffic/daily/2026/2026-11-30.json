@@ -1,0 +1,164 @@
+{
+  "day": "2026-11-30",
+  "from": "2026-11-30T00:00:00.000Z",
+  "to": "2026-12-01T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 31,
+    "visits": 9,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 6,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 1
+  },
+  "daily": [
+    {
+      "day": "2026-11-30",
+      "views": 31,
+      "visits": 9,
+      "actions": 6,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 8,
+      "acted": 3,
+      "shares": 0,
+      "pages": 3.8
+    },
+    {
+      "key": "facebook",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 11,
+      "visits": 5
+    },
+    {
+      "key": "/initiate",
+      "views": 8,
+      "visits": 4
+    },
+    {
+      "key": "/projects",
+      "views": 4,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/projects/prefect-uniforms-for-students-in-valaippadu",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/volunteers",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/send",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/impact",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "LK",
+      "visits": 5
+    },
+    {
+      "key": "CA",
+      "visits": 2
+    },
+    {
+      "key": "FR",
+      "visits": 1
+    },
+    {
+      "key": "US",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 6
+    },
+    {
+      "key": "computer",
+      "visits": 2
+    },
+    {
+      "key": "app",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 0,
+      "views": 1
+    },
+    {
+      "key": 2,
+      "views": 1
+    },
+    {
+      "key": 5,
+      "views": 9
+    },
+    {
+      "key": 6,
+      "views": 2
+    },
+    {
+      "key": 9,
+      "views": 8
+    },
+    {
+      "key": 11,
+      "views": 8
+    },
+    {
+      "key": 15,
+      "views": 1
+    },
+    {
+      "key": 19,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 1,
+      "views": 31
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "lm.facebook.com",
+      "visits": 1
+    }
+  ]
+}
