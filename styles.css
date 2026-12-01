@@ -864,3 +864,6 @@ label.check a{font-weight:700;text-underline-offset:3px}
 .gs3-reg svg{width:18px;height:18px;flex:none}
 .gs3-reg span{white-space:nowrap}
 @media (min-width:641px){.gs3 .gs2-logo img{width:min(100%,400px)}.gs3 .gs2-hero-in{padding-block:24px}}
+/* Week days are display only now (no ticking by hand) */
+div.day{cursor:default}
+div.day.later{opacity:.45}

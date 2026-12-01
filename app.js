@@ -1058,13 +1058,8 @@ async function viewDesk(tab = ""){
       <div class="row between"><h2>This week</h2><span class="count">${weekDays} of 6 days · ${fmtMins(weekMins)}</span></div>
       <div class="week">${days.map((d, i) => { const key = ymd(d), on = done.has(key), m = minsOn(key);
         if (i === 0) return `<div class="day class"><span>${SHORT[d.getDay()]}</span><b>${d.getDate()}</b><small>Class</small></div>`;
-        return `<button type="button" class="day${on ? " done" : ""}${+d === +t0 ? " today" : ""}" data-day="${key}" ${d > t0 ? "disabled" : ""} aria-pressed="${on}" aria-label="${DAYS[d.getDay()]} ${d.getDate()}${on ? `, practised ${m} minutes` : ""}"><span>${SHORT[d.getDay()]}</span><b>${d.getDate()}</b><small>${on ? (m ? m + "m" : "✓") : ""}</small></button>`; }).join("")}</div>
-      <p class="hint m0">${todayLog ? `Today: ${fmtMins(todayLog.minutes || 0)}${todayLog.sessions > 1 ? ` in ${todayLog.sessions} sessions` : ""}.` : "Not practised yet today."} <span data-kid-hide>Forgot to time it? Tap a day to tick it.</span></p>
-      <details data-kid-hide><summary>Add time I practised without the timer</summary>
-        <form id="addm" class="row" style="margin-top:10px;align-items:flex-end">
-          <label for="addm-day">Day<select id="addm-day">${Array.from({ length: 7 }, (_, i) => addDays(t0, -i)).map((d, i) => `<option value="${ymd(d)}">${i === 0 ? "Today" : i === 1 ? "Yesterday" : shortDate(d)}</option>`).join("")}</select></label>
-          <label for="addm-min">Minutes<input id="addm-min" type="number" min="1" max="300" value="${goal}" required style="width:110px"></label>
-          <button class="btn small" type="submit">Add</button></form></details>
+        return `<div class="day${on ? " done" : ""}${+d === +t0 ? " today" : ""}${d > t0 ? " later" : ""}" role="img" aria-label="${DAYS[d.getDay()]} ${d.getDate()}${on ? `, practised ${m} minutes` : ""}"><span>${SHORT[d.getDay()]}</span><b>${d.getDate()}</b><small>${on ? (m ? m + "m" : "✓") : ""}</small></div>`; }).join("")}</div>
+      <p class="hint m0">${todayLog ? `Today: ${fmtMins(todayLog.minutes || 0)}${todayLog.sessions > 1 ? ` in ${todayLog.sessions} sessions` : ""}.` : "Not practised yet today."}</p>
     </section>
     ${cur.is_adult && !kid && feat(g, "buddies") ? `<section class="card" id="buddies" data-kid-hide hidden></section>` : ""}
     ${latestHw ? `<section class="card"><div class="row between"><h2>Latest homework</h2>${link("/practice/notes", "All notes", "btn small ghost")}</div><p class="m0" style="white-space:pre-line">${esc(latestHw.body)}</p></section>` : ""}
@@ -1134,20 +1129,7 @@ async function viewDesk(tab = ""){
   const onVis = () => { if (document.visibilityState === "hidden") away(); };
   document.addEventListener("visibilitychange", onVis); window.addEventListener("blur", away); window.addEventListener("pagehide", away);
   if (T && T.start) { keepAwake(); liveTimer(TK); run(); } else paint();   // still running: came back from notes or chat
-  pane.querySelectorAll("[data-day]").forEach(b => b.onclick = async () => {
-    if (KM?.active()) return;                      // in Kid mode only the timer counts
-    const key = b.dataset.day;
-    const r = done.has(key) ? await sb.from("practice_logs").delete().eq("student_id", cur.id).eq("day", key)
-                            : await sb.rpc("add_practice", { student: cur.id, mins: 0, on_day: key });
-    if (r.error) { out.innerHTML = `<div class="notice">${esc(friendly(r.error))}</div>`; return; }
-    viewDesk("");
-  });
-  document.getElementById("addm").onsubmit = async e => {
-    e.preventDefault();
-    const { error } = await sb.rpc("add_practice", { student: cur.id, mins: +val("addm-min"), on_day: val("addm-day") });
-    if (error) { out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
-    viewDesk("");
-  };
+  // Practice is recorded only with the Start and Stop timer: no ticking days or adding minutes by hand.
 }
 
 /* ======================= TEACHER PORTAL ======================= */
