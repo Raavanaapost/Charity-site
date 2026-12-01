@@ -2946,13 +2946,38 @@ window.RAAV_FEATURES = (function () {
   // as serious and care."). Filled from /api/voices/<slug>; projects.json "vouched" names show until it answers.
   const STAR = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg>`;
   const starsHTML = (v, cls = "") => `<span class="stars ${cls}" aria-label="${v} out of 5 stars">${[1, 2, 3, 4, 5].map(n => `<i class="${v >= n - 0.25 ? "on" : v >= n - 0.75 ? "half" : ""}">${STAR}</i>`).join("")}</span>`;
+  // Stars on every stage (SURESH 1 Dec 2026, "Comment and star parts are very important in all the three stages"),
+  // each stage with its own question. Was Impact only (22 Nov). RATE_ALL = false brings back Impact-only stars.
+  // The stars and the average show only once 3 people have rated, so one unkind rating can't hurt a request.
+  const RATE_ALL = true, RATE_MIN = 3;
+  const KNOW_OPTS = [["know", "I know the place or the people"], ["community", "From the community there"], ["old", "Old student of the school there"], ["gave", "I gave to it"], ["read", "I read about it here"]];
+  const RATE_Q = {
+    1: { stage: "Initiated", q: "How much is this needed?", btn: "Rate how much it's needed", how: "How do you know about it?", opts: KNOW_OPTS },
+    2: { stage: "Activated", q: "How well is it going?", btn: "Rate how it's going", how: "How do you know about it?", opts: [["organised", "I'm helping organise it"], ...KNOW_OPTS] },
+    3: { stage: "Impact", q: "How did the day go?", btn: "Rate the day", how: "How were you involved?", opts: [["day", "I was there on the day"], ["parent", "Parent or teacher"], ["organised", "I helped organise it"], ["gave", "I gave to it"], ["community", "From the community there"]] }
+  };
   function voicesHTML(p) {
     const seed = (Array.isArray(p.vouched) ? p.vouched : []).filter(v => v && v.name);
     const impact = stageNum(p) === 3;
     // Signed in = the account is who they are (SURESH, 22 Nov 2026: no phone or other personal details).
     const signin = what => `<a class="btn v-signin" data-v-signin href="/members?next=${encodeURIComponent(location.pathname + "#voices-h")}">Sign in to ${what}</a>`;
-    // Two sections that open and close (SURESH 25 Nov: "Vouched and its comment is a different section ... expand view").
+    const st = stageNum(p), q = RATE_Q[st] || RATE_Q[1], n = +p.followers || 0;
+    const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    // Tidy 1 (SURESH 30 Nov 2026: "After the story, it bit clustered, share, comment, follow"): one "Be part of it" card
+    // with four round buttons. Vouch, Follow and Share open their part inside the card (one at a time); Comment goes to
+    // "What people say" just below. The old Vouched / Share / Follow boxes are moved into the card by wireBpart().
     return `<div class="voices" data-voices>
+      <section class="panel bpart" data-bpart>
+      <h2>Be part of it</h2>
+      <div class="bp-row">
+        <button type="button" class="bp-b" data-bp="talk">${ico('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>')}<span>Rate</span><b data-c-count2></b></button>
+        <button type="button" class="bp-b" data-bp="vouch">${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>Vouch</span></button>
+        <button type="button" class="bp-b" data-bp="follow">${ico('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>')}<span>Follow</span></button>
+        <button type="button" class="bp-b" data-bp="share">${ico('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 13v6.5h14V13"/>')}<span>Share</span></button>
+      </div>
+      <button type="button" class="bp-line" data-bp="vouch"><span>Vouched for by <b class="v-count" data-v-count2>${seed.length || ""}</b><i data-v-none2>${seed.length ? "" : " nobody yet"}</i></span><small>See who ›</small></button>
+      <button type="button" class="bp-line" data-bp="follow"><span>${n ? `${n} ${n === 1 ? "person follows" : "people follow"} this` : "Get each step on WhatsApp"}</span><small>Follow ›</small></button>
+      <div class="bp-drawer" data-bp-drawer="vouch" hidden>
       <section class="panel v-sec v-vouch" data-fold="vouch">
       <h2 id="voices-h">Vouched for by <b class="v-count" data-v-count>${seed.length || ""}</b></h2>
       <ul class="v-list" data-v-list>${seed.map(v => `<li><b>${esc(v.name)}</b>${v.role ? `<span>${esc(v.role)}</span>` : ""}</li>`).join("") || `<li class="v-none">Nobody yet. Do you know this project? Be the first.</li>`}</ul>
@@ -2970,19 +2995,23 @@ window.RAAV_FEATURES = (function () {
         <p class="v-err" data-v-err hidden></p>
       </form>
       </section>
+      </div>
+      <div class="bp-drawer" data-bp-drawer="follow" hidden></div>
+      <div class="bp-drawer" data-bp-drawer="share" hidden></div>
+      </section>
       <section class="panel v-sec v-talk" data-fold="comments">
-      <h2 id="comments-h">Comments <b class="v-count" data-c-count></b></h2>
-      ${impact ? `<div class="v-rate">
-        <h2>How did the day go?</h2>
+      <h2 id="comments-h">What people say <b class="v-count" data-c-count></b></h2>
+      ${RATE_ALL || impact ? `<div class="v-rate">
+        <p class="v-q">${esc(q.stage)} asks: <b>“${esc(q.q)}”</b></p>
         <p class="v-avg" data-v-avg><span class="v-none">No ratings yet.</span></p>
-        <button type="button" class="btn ghost v-open" data-v-open="rating">Rate the day</button>
+        <button type="button" class="btn ghost v-open" data-v-open="rating">${esc(q.btn)}</button>
         <form class="v-form" data-v-form="rating" hidden novalidate>
           <p hidden><label>Leave empty <input name="bot-field"></label></p>
           <fieldset class="v-pick"><legend>Your stars</legend>
             ${[1, 2, 3, 4, 5].map(n => `<label title="${n} star${n > 1 ? "s" : ""}"><input type="radio" name="stars" value="${n}"><i>${STAR}</i><span class="sr">${n}</span></label>`).join("")}
           </fieldset>
-          <label>How were you involved?<select name="involved" required><option value="">Choose one</option><option value="day">I was there on the day</option><option value="parent">Parent or teacher</option><option value="organised">I helped organise it</option><option value="gave">I gave to it</option><option value="community">From the community there</option></select></label>
-          <label>How did the day go? <small>A few words, shown with your stars. Please don't name any child.</small><textarea name="comment" maxlength="1000" rows="3"></textarea></label>
+          <label>${esc(q.how)}<select name="involved" required><option value="">Choose one</option>${q.opts.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
+          <label>${esc(q.q)} <small>A few words, shown with your stars. Please don't name any child.</small><textarea name="comment" maxlength="1000" rows="3"></textarea></label>
           <label>Your name <small>Shown with your stars</small><input name="name" maxlength="80" autocomplete="name" required></label>
           <button class="btn" type="submit">Send my rating</button>${signin("rate")}
           <p class="v-err" data-v-err hidden></p>
@@ -3019,17 +3048,20 @@ window.RAAV_FEATURES = (function () {
     if (list.length) {
       box.querySelector("[data-v-list]").innerHTML = list.map(v => `<li><b>${esc(v.name)}</b>${v.role ? `<span>${esc(v.role)}</span>` : ""}</li>`).join("");
       box.querySelector("[data-v-count]").textContent = list.length;
+      const c2 = box.querySelector("[data-v-count2]"); if (c2) c2.textContent = list.length;
+      const n2 = box.querySelector("[data-v-none2]"); if (n2) n2.textContent = "";
     }
     const cm = d.comments || [];
     box.querySelector("[data-c-count]").textContent = cm.length || "";
     const c2 = root.querySelector("[data-c-count2]"); if (c2) c2.textContent = cm.length || "";
-    box.querySelector("[data-v-comments]").innerHTML = cm.length ? cm.slice(0, 50).map(c => `<li>${c.stars ? starsHTML(c.stars, "sm") : ""}${c.comment ? `<p>${esc(c.comment)}</p>` : ""}<small>${esc(c.name)}${c.involved ? `, ${esc(c.involved)}` : ""} · ${fmtDate(c.at)}</small></li>`).join("") : `<li class="v-none">No comments yet. Be the first.</li>`;
-    const r = d.rating || {}, avg = box.querySelector("[data-v-avg]");
-    if (avg) avg.innerHTML = r.count
-      ? `${starsHTML(r.average)} <b>${r.average.toFixed(1)}</b> <span>from ${r.count} rating${r.count > 1 ? "s" : ""}</span>`
+    box.querySelector("[data-v-comments]").innerHTML = cm.length ? cm.slice(0, 50).map(c => `<li>${c.stars ? `${starsHTML(c.stars, "sm")}${c.stage && RATE_Q[c.stage] ? `<em class="v-on">${esc(RATE_Q[c.stage].q)}</em>` : ""}` : ""}${c.comment ? `<p>${esc(c.comment)}</p>` : ""}<small>${esc(c.name)}${c.involved ? `, ${esc(c.involved)}` : ""} · ${fmtDate(c.at)}</small></li>`).join("") : `<li class="v-none">No comments yet. Be the first.</li>`;
+    const st = +box.dataset.stage || 3, r = (d.ratings && d.ratings[st]) || (st === 3 ? d.rating : null) || {}, avg = box.querySelector("[data-v-avg]");
+    if (avg) avg.innerHTML = r.count >= RATE_MIN
+      ? `${starsHTML(r.average)} <b>${r.average.toFixed(1)}</b> <span>from ${r.count} people</span>`
+      : r.count ? `<span class="v-none">${r.count} ${r.count > 1 ? "people have" : "person has"} rated so far. The stars show once ${RATE_MIN} people have rated.</span>`
       : `<span class="v-none">No ratings yet. Be the first.</span>`;
     const chip = root.querySelector("[data-rate-chip]");
-    if (chip && r.count) { chip.hidden = false; chip.innerHTML = `${starsHTML(r.average, "sm")} ${r.average.toFixed(1)} <span>(${r.count})</span>`; }
+    if (chip && r.count >= RATE_MIN) { chip.hidden = false; chip.innerHTML = `${starsHTML(r.average, "sm")} ${r.average.toFixed(1)} <span>(${r.count})</span>`; }
   }
   // A fresh sign-in token for vouch, rate and comment (25 Nov 2026): the sign-in cookie runs out after an hour while the
   // browser still shows the person as signed in, so the token is refreshed here and sent with the request.
@@ -3049,6 +3081,7 @@ window.RAAV_FEATURES = (function () {
   function foldPanels(root) {
     root.querySelectorAll(".share-box, .journey, .v-sec").forEach(sec => {
       if (sec.querySelector(":scope > details.pfold")) return;
+      if (sec.closest("[data-bpart]") || (root.querySelector("[data-bpart]") && sec.matches(".v-talk"))) return; // Tidy 1
       const h = sec.querySelector(":scope > h2"); if (!h) return;
       const d = document.createElement("details"); d.className = "pfold";
       const sm = document.createElement("summary"); sm.appendChild(h);
@@ -3064,11 +3097,34 @@ window.RAAV_FEATURES = (function () {
     });
     // Order (SURESH 26 Nov): 1 Comments, 2 Share, then Vouched for by, then The journey.
     const v = root.querySelector("[data-voices]"), sh = root.querySelector(".share-box"), talk = v && v.querySelector(".v-talk");
-    if (v && sh && talk) talk.after(sh);
+    if (v && sh && talk && !sh.closest("[data-bpart]")) talk.after(sh);
+  }
+  // Tidy 1 (SURESH 30 Nov 2026): the Be part of it card. Share and Follow boxes move into it; a tap on a button opens
+  // its part in the card (a second tap closes it); Rate goes to "What people say".
+  function wireBpart(root) {
+    const card = root.querySelector("[data-bpart]"); if (!card) return;
+    const put = (sel, k) => { const el = root.querySelector(sel), dr = card.querySelector(`[data-bp-drawer="${k}"]`); if (el && dr) dr.appendChild(el); };
+    put(".share-box", "share"); put("[data-pfollow]", "follow");
+    card.querySelectorAll("[data-bp-drawer]").forEach(dr => { if (!dr.children.length) card.querySelectorAll(`[data-bp="${dr.dataset.bpDrawer}"]`).forEach(b => b.hidden = true); });
+    card.querySelectorAll("[data-bp]").forEach(b => b.onclick = () => {
+      const k = b.dataset.bp;
+      if (k === "talk") {
+        const to = root.querySelector(".v-talk"); if (!to) return;
+        to.style.scrollMarginTop = "90px"; to.scrollIntoView({ block: "start", behavior: "smooth" });
+        const t = to.querySelector(".v-say textarea"); if (account() && t) setTimeout(() => t.focus({ preventScroll: true }), 400);
+        return;
+      }
+      const dr = card.querySelector(`[data-bp-drawer="${k}"]`), open = dr.hidden;
+      card.querySelectorAll("[data-bp-drawer]").forEach(x => x.hidden = true);
+      card.querySelectorAll(".bp-b").forEach(x => x.classList.toggle("on", open && x.dataset.bp === k));
+      dr.hidden = !open;
+      if (open) { dr.style.scrollMarginTop = "110px"; setTimeout(() => dr.scrollIntoView({ block: "nearest", behavior: "smooth" }), 30); }
+    });
   }
   async function wireVoices(root, p) {
     const box = root.querySelector("[data-voices]"); if (!box) return;
-    const slug = slugOf(p), api = `/api/voices/${encodeURIComponent(slug)}`, me = account();
+    const slug = slugOf(p), api = `/api/voices/${encodeURIComponent(slug)}`, me = account(), st = stageNum(p);
+    box.dataset.stage = st;
     box.classList.toggle("signed-in", !!me);
     box.querySelectorAll("input[name=name]").forEach(i => { if (me && !i.value) i.value = me.name; });
     if (VOICES[slug]) fillVoices(root, VOICES[slug]);
@@ -3085,7 +3141,7 @@ window.RAAV_FEATURES = (function () {
       if (j.dataset.vJump === "vouch") { const f = box.querySelector('[data-v-form="vouch"]'); if (f && f.hidden) box.querySelector('[data-v-open="vouch"]').click(); }
       else { const t = box.querySelector(".v-say textarea"); if (account() && t) setTimeout(() => t.focus({ preventScroll: true }), 400); }
     });
-    const doneKey = k => `raav-${k}-${slug}`;
+    const doneKey = k => k === "rating" && st < 3 ? `raav-rating-s${st}-${slug}` : `raav-${k}-${slug}`;
     box.querySelectorAll("[data-v-form]").forEach(f => {
       const kind = f.dataset.vForm, err = f.querySelector("[data-v-err]");
       try { if (kind !== "comment" && localStorage.getItem(doneKey(kind))) { const b = box.querySelector(`[data-v-open="${kind}"]`); b.textContent = kind === "vouch" ? "✓ You vouched for it" : "✓ Thank you for rating. Change my rating"; if (kind === "vouch") b.disabled = true; } } catch (e) { }
@@ -3805,7 +3861,7 @@ window.RAAV_FEATURES = (function () {
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
               ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
-              <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && stageNum(p) === 3 ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
+              <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
               <div class="glance">
                 <button type="button" class="glance-btn" aria-expanded="false" aria-controls="glance-card"><span>At a glance</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                 <div class="panel glance-card" id="glance-card">
@@ -3843,14 +3899,14 @@ window.RAAV_FEATURES = (function () {
             </div>
             <section class="folder t-${tab}" role="tabpanel">${panes[tab]}</section>
             ${st === 3 && !p.sample ? impNextHTML() : ""}
-            ${FEAT.voices && !p.sample ? `<div class="v-jumps"><button type="button" class="v-jump" data-v-jump="comment"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>Comment</span><b data-c-count2></b></button><button type="button" class="v-jump" data-v-jump="vouch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Vouch</span></button></div>${voicesHTML(p)}` : ""}
+            ${FEAT.voices && !p.sample ? voicesHTML(p) : ""}
           </div>
           <aside class="side">
             ${ringPanel("only-wide")}
             ${stageNum(p) === 3 ? "" : `<div class="only-wide">${budgetBoxHTML(p, site, false)}</div>`}
             ${p.sample ? "" : shareHTML(p)}
             ${FEAT.voices && !p.sample ? "" : vouchedHTML(p)}
-            ${journeyHTML(p, full)}
+            ${FEAT.voices && !p.sample ? "" : journeyHTML(p, full)}
             ${p.sample ? "" : followBoxHTML(p)}
             <a class="btn ghost" href="/initiated">Back to all projects</a>
           </aside>
@@ -3864,6 +3920,7 @@ window.RAAV_FEATURES = (function () {
       wireShare(app);
       wireSend(app, p);
       if (FEAT.voices) wireVoices(app, p);
+      wireBpart(app);
       foldPanels(app);
       wireFollowBox(app, p);
       // Impact highlights (SURESH 28 Nov 2026): a tap moves to the part of the page the tile sums up.

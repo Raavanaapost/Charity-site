@@ -3728,3 +3728,32 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .rq-sum dd:last-of-type{border-bottom:0}
 .rq-sum-note{margin:10px 0 0;font-size:14px;color:#5d6b64}
 .rq-sum-wa{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 16px;border-radius:999px;background:#e8f5ec;border:1.5px solid #bfe0c9;color:#1f4d3a;font-weight:600;font-size:15px;text-decoration:none}
+/* Tidy 1 (SURESH 30 Nov 2026: "After the story, it bit clustered"): one "Be part of it" card under the story with four
+   round buttons (Rate, Vouch, Follow, Share); Vouched for by, Follow and Share open inside it. One calm colour. */
+.voices .bpart{order:-3;margin:16px 0 0;padding:16px 16px 10px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line)}
+.voices .bpart > h2{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:900;font-size:22px;color:#1f4d3a;margin:0 0 12px}
+.bp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+.bp-b{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-weight:600;font-size:13px;color:#1f4d3a;cursor:pointer;position:relative}
+.bp-b svg{box-sizing:content-box;width:24px;height:24px;padding:14px;border-radius:50%;background:#eaf4ee;border:1.5px solid #1f5a40;color:#1f5a40;transition:background .15s}
+.bp-b.on svg,.bp-b:hover svg{background:#1f5a40;color:#fff}
+.bp-b b{position:absolute;top:-2px;right:calc(50% - 34px);background:#c8381e;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;line-height:18px}
+.bp-b b:empty{display:none}
+.bp-line{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;border-top:1px solid #eee;padding:12px 0;font:inherit;font-weight:600;font-size:14.5px;color:#1f4d3a;cursor:pointer;text-align:left}
+.bp-line .v-count{font-size:12px;background:#b97a06;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px}
+.bp-line .v-count:empty{display:none}
+.bp-line i{font-style:normal;font-weight:400;color:var(--muted)}
+.bp-line small{font-weight:500;font-size:13px;color:var(--muted);white-space:nowrap}
+.bp-line[hidden],.bp-b[hidden]{display:none}
+.bp-drawer{border-top:1px solid #eee;padding:12px 0 6px}
+.bp-drawer[hidden]{display:none}
+.bp-drawer > .panel{margin:0 !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important}
+.bp-drawer > .panel > h2, .bp-drawer .follow-title{display:none}
+.voices .bpart .v-sec{margin:0}
+/* What people say: always open, stars for the stage on top. */
+.voices .v-talk:not(.folded){padding:16px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line)}
+.voices .v-talk > h2{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:900;font-size:22px;color:#1f4d3a;margin:0 0 10px}
+.voices .v-talk .v-count{background:#1f7a47}
+.voices .v-q{font-size:14px;color:#1f4d3a;margin:0 0 6px}
+.voices .v-comments .v-on{font-style:normal;font-size:12px;color:var(--muted);margin-left:6px}
+.voices .v-comments li{background:#fff;border:1px solid #e3eee6}
+.voices .v-comments li.v-none{background:none;border:0;padding:0}
