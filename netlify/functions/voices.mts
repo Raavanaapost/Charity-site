@@ -101,6 +101,8 @@ export default async (req: Request) => {
   const s = await request(db, slug);
 
   if (kind === "vouch") {
+    // Vouches carry the account's own name (SURESH 1 Dec 2026: "Only after signed in and user name can be vouched").
+    const vname = clip(meta.full_name || meta.name || (user as Row).name, 80) || name;
     const relation = clip(f.relation, 10);
     if (!["role", "know", "seen"].includes(relation)) return json({ ok: false, error: "Please say how you know about this project." }, 400);
     const role = clip(f.how ?? f.role, 120);
@@ -112,10 +114,10 @@ export default async (req: Request) => {
     }
     const added = await db.sql<Row>`
       INSERT INTO project_voices (slug, kind, name, relation, role, phone_key, member_email)
-      VALUES (${slug}, 'vouch', ${name}, ${relation}, ${role}, ${key}, ${email})
+      VALUES (${slug}, 'vouch', ${vname}, ${relation}, ${role}, ${key}, ${email})
       ON CONFLICT (slug, kind, phone_key) WHERE kind <> 'comment' DO NOTHING RETURNING id`;
     if (!(added as Row[]).length) return json({ ok: false, error: "You have already vouched for this project." }, 409);
-    await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.vouched', ${slug}, ${JSON.stringify({ name, relation, role })}::jsonb)`;
+    await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.vouched', ${slug}, ${JSON.stringify({ name: vname, relation, role })}::jsonb)`;
   } else if (kind === "rating") {
     const stage = stageOf(project);
     if (!RATE_ALL && stage !== 3) return json({ ok: false, error: "Ratings open once the day has happened." }, 409);

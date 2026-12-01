@@ -2960,7 +2960,7 @@ window.RAAV_FEATURES = (function () {
     const seed = (Array.isArray(p.vouched) ? p.vouched : []).filter(v => v && v.name);
     const impact = stageNum(p) === 3;
     // Signed in = the account is who they are (SURESH, 22 Nov 2026: no phone or other personal details).
-    const signin = what => `<a class="btn v-signin" data-v-signin href="/members?next=${encodeURIComponent(location.pathname + "#voices-h")}">Sign in to ${what}</a>`;
+    const signin = (what, at = "#voices-h") => `<a class="btn v-signin" data-v-signin href="/members?next=${encodeURIComponent(location.pathname + at)}">Sign in to ${what}</a>`;
     const st = stageNum(p), q = RATE_Q[st] || RATE_Q[1], n = +p.followers || 0;
     const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     // Tidy 1 (SURESH 30 Nov 2026: "After the story, it bit clustered, share, comment, follow"): one "Be part of it" card
@@ -2990,8 +2990,10 @@ window.RAAV_FEATURES = (function () {
           <label class="v-choice"><input type="radio" name="relation" value="role"> I hold a role there (principal, teacher, Grama Niladhari, temple)</label>
         </fieldset>
         <label>In a few words <small>Shown, for example "Teacher at the school" or "Friend of the organiser"</small><input name="how" maxlength="120"></label>
-        <label>Your name <small>Shown on the page</small><input name="name" maxlength="80" autocomplete="name" required></label>
-        <button class="btn" type="submit">Vouch</button>${signin("vouch")}
+        <p class="v-as">Vouching as <b data-v-as></b> <small>(your account name, shown on the page)</small></p>
+        <input type="hidden" name="name">
+        <button class="btn" type="submit">Vouch</button>
+        <p class="v-signin-note">Please sign in first. Your vouch then carries your account name.</p>${signin("vouch", "#vouch")}
         <p class="v-err" data-v-err hidden></p>
       </form>
       </section>
@@ -3114,12 +3116,17 @@ window.RAAV_FEATURES = (function () {
         const t = to.querySelector(".v-say textarea"); if (account() && t) setTimeout(() => t.focus({ preventScroll: true }), 400);
         return;
       }
-      const dr = card.querySelector(`[data-bp-drawer="${k}"]`), open = dr.hidden;
+      const dr = card.querySelector(`[data-bp-drawer="${k}"]`), open = dr.hidden || (k === "vouch" && b.classList.contains("bp-b") && !card.querySelector(".bp-b.on"));
       card.querySelectorAll("[data-bp-drawer]").forEach(x => x.hidden = true);
       card.querySelectorAll(".bp-b").forEach(x => x.classList.toggle("on", open && x.dataset.bp === k));
       dr.hidden = !open;
+      // SURESH 1 Dec 2026: "When clicked vouched, it did not expand. Expand the form underneath." The round Vouch button
+      // opens the vouch form straight away (the "See who" line only shows the list).
+      if (open && k === "vouch" && b.classList.contains("bp-b")) { const f = dr.querySelector('[data-v-form="vouch"]'), ob = dr.querySelector('[data-v-open="vouch"]'); if (f && f.hidden && ob && !ob.disabled) { f.hidden = false; ob.hidden = true; } }
       if (open) { dr.style.scrollMarginTop = "110px"; setTimeout(() => dr.scrollIntoView({ block: "nearest", behavior: "smooth" }), 30); }
     });
+    // Back from signing in to vouch (/members?next=...#vouch): open the vouch form again.
+    if (location.hash === "#vouch") { const vb = card.querySelector('.bp-b[data-bp="vouch"]'); if (vb) setTimeout(() => vb.click(), 300); }
   }
   async function wireVoices(root, p) {
     const box = root.querySelector("[data-voices]"); if (!box) return;
@@ -3127,6 +3134,7 @@ window.RAAV_FEATURES = (function () {
     box.dataset.stage = st;
     box.classList.toggle("signed-in", !!me);
     box.querySelectorAll("input[name=name]").forEach(i => { if (me && !i.value) i.value = me.name; });
+    box.querySelectorAll("[data-v-as]").forEach(b => { b.textContent = me ? me.name : ""; });
     if (VOICES[slug]) fillVoices(root, VOICES[slug]);
     else fetch(api).then(r => r.ok ? r.json() : null).then(d => { if (d && d.ok) { VOICES[slug] = d; fillVoices(root, d); } }).catch(() => { });
     box.querySelectorAll("[data-v-open]").forEach(b => b.onclick = () => {

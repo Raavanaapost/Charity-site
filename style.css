@@ -3757,3 +3757,11 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .voices .v-comments .v-on{font-style:normal;font-size:12px;color:var(--muted);margin-left:6px}
 .voices .v-comments li{background:#fff;border:1px solid #e3eee6}
 .voices .v-comments li.v-none{background:none;border:0;padding:0}
+/* Vouch 2 (SURESH 1 Dec 2026): only signed-in people vouch, with their account name. Signed out, the form shows only a
+   short note and the Sign in button. */
+.voices .v-as{margin:0;font-size:14px}
+.voices .v-as small{color:var(--muted)}
+.voices .v-signin-note{margin:0;font-size:14px;color:#1f4d3a}
+.voices.signed-in .v-signin-note{display:none}
+.voices:not(.signed-in) .v-form[data-v-form="vouch"] > :not(.v-signin):not(.v-signin-note){display:none !important}
+.voices [data-v-open][hidden]{display:none}
