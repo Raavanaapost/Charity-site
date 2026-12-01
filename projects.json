@@ -848,6 +848,10 @@
   {
    "title": "A day in Kandy for the pupils of Pussellawa",
    "slug": "pussellawa-kandy-trip",
+   "listen": [
+    {"lang": "en", "label": "English", "src": "/audio/pussellawa-kandy-trip-en.mp3", "mins": "1½ min"},
+    {"lang": "ta", "label": "தமிழ்", "src": "/audio/pussellawa-kandy-trip-ta.mp3", "mins": "2 min"}
+   ],
    "short": "kandy",
    "glance": [
     {
