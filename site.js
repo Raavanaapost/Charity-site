@@ -2976,10 +2976,10 @@ window.RAAV_FEATURES = (function () {
         <button type="button" class="bp-b" data-bp="share">${ico('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 13v6.5h14V13"/>')}<span>Share</span></button>
       </div>
       <button type="button" class="bp-line" data-bp="vouch"><span>Vouched for by <b class="v-count" data-v-count2>${seed.length || ""}</b><i data-v-none2>${seed.length ? "" : " nobody yet"}</i></span><small>See who ›</small></button>
-      <button type="button" class="bp-line" data-bp="follow"><span>${n ? `${n} ${n === 1 ? "person follows" : "people follow"} this` : "Get each step on WhatsApp"}</span><small>Follow ›</small></button>
       <div class="bp-drawer" data-bp-drawer="vouch" hidden>
       <section class="panel v-sec v-vouch" data-fold="vouch">
       <h2 id="voices-h">Vouched for by <b class="v-count" data-v-count>${seed.length || ""}</b></h2>
+      <p class="v-already">Already vouched</p>
       <ul class="v-list" data-v-list>${seed.map(v => `<li><b>${esc(v.name)}</b>${v.role ? `<span>${esc(v.role)}</span>` : ""}</li>`).join("") || `<li class="v-none">Nobody yet. Do you know this project? Be the first.</li>`}</ul>
       <button type="button" class="btn ghost v-open" data-v-open="vouch">I know this is real: vouch for it</button>
       <form class="v-form" data-v-form="vouch" hidden novalidate>
@@ -2993,11 +2993,12 @@ window.RAAV_FEATURES = (function () {
         <p class="v-as">Vouching as <b data-v-as></b> <small>(your account name, shown on the page)</small></p>
         <input type="hidden" name="name">
         <button class="btn" type="submit">Vouch</button>
-        <p class="v-signin-note">Please sign in first. Your vouch then carries your account name.</p>${signin("vouch", "#vouch")}
+        <p class="v-signin-note">Sign in to send your vouch. It then carries your account name.</p>${signin("vouch", "#vouch")}
         <p class="v-err" data-v-err hidden></p>
       </form>
       </section>
       </div>
+      <button type="button" class="bp-line" data-bp="follow"><span>${n ? `${n} ${n === 1 ? "person follows" : "people follow"} this` : "Get each step on WhatsApp"}</span><small>Follow ›</small></button>
       <div class="bp-drawer" data-bp-drawer="follow" hidden></div>
       <div class="bp-drawer" data-bp-drawer="share" hidden></div>
       </section>
@@ -3125,6 +3126,12 @@ window.RAAV_FEATURES = (function () {
       if (open && k === "vouch" && b.classList.contains("bp-b")) { const f = dr.querySelector('[data-v-form="vouch"]'), ob = dr.querySelector('[data-v-open="vouch"]'); if (f && f.hidden && ob && !ob.disabled) { f.hidden = false; ob.hidden = true; } }
       if (open) { dr.style.scrollMarginTop = "110px"; setTimeout(() => dr.scrollIntoView({ block: "nearest", behavior: "smooth" }), 30); }
     });
+    // Keep what they picked while they sign in (SURESH 1 Dec: the form opens before sign-in).
+    const vf = card.querySelector('[data-v-form="vouch"]'), KEEP = "raav-vouch-draft";
+    if (vf) {
+      vf.querySelectorAll("[data-v-signin]").forEach(a => a.addEventListener("click", () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ relation: (vf.querySelector("[name=relation]:checked") || {}).value, how: vf.how.value })); } catch (e) { } }));
+      try { const k = JSON.parse(sessionStorage.getItem(KEEP) || "null"); if (k) { const r = vf.querySelector(`[name=relation][value="${k.relation}"]`); if (r) r.checked = true; if (k.how) vf.how.value = k.how; if (account()) sessionStorage.removeItem(KEEP); } } catch (e) { }
+    }
     // Back from signing in to vouch (/members?next=...#vouch): open the vouch form again.
     if (location.hash === "#vouch") { const vb = card.querySelector('.bp-b[data-bp="vouch"]'); if (vb) setTimeout(() => vb.click(), 300); }
   }

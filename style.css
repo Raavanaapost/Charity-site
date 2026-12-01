@@ -3763,5 +3763,9 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .voices .v-as small{color:var(--muted)}
 .voices .v-signin-note{margin:0;font-size:14px;color:#1f4d3a}
 .voices.signed-in .v-signin-note{display:none}
-.voices:not(.signed-in) .v-form[data-v-form="vouch"] > :not(.v-signin):not(.v-signin-note){display:none !important}
+.voices:not(.signed-in) .v-as{display:none}
+/* Vouch 3 (SURESH 1 Dec): the names above the form are clearly the people who already vouched. */
+.voices .v-already{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.bp-drawer .v-vouch .v-list{padding:8px 12px;border-radius:10px;background:#faf7ef;border:1px solid #eee4cc}
+.bp-drawer .v-vouch .v-form{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
 .voices [data-v-open][hidden]{display:none}
