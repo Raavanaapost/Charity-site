@@ -26,7 +26,7 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s
 const url = (v: unknown) => { const u = clip(v, 300); if (!u) return ""; try { const x = new URL(/^https?:\/\//i.test(u) ? u : "https://" + u); return /^https?:$/.test(x.protocol) && /\./.test(x.hostname) ? x.href : ""; } catch { return ""; } };
 export const KINDS: Record<string, string> = {
   school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque",
-  association: "Association", sports: "Sports club", news: "Local news", government: "Government office", other: "Other",
+  association: "Association", sports: "Sports club", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other",
 };
 const kind = (v: unknown) => (clip(v, 20) in KINDS ? clip(v, 20) : "other");
 
@@ -38,7 +38,8 @@ async function me() {
   return { email, name: meta.user_metadata?.full_name || meta.userMetadata?.full_name || email.split("@")[0] };
 }
 
-const place = (v: Row) => ({ id: v.id, slug: v.slug, name: v.name, name_ta: v.name_ta, other_names: v.other_names, division: v.division, district: v.district, province: v.province, about: v.about, status: v.status });
+const place = (v: Row) => ({ id: v.id, slug: v.slug, name: v.name, name_ta: v.name_ta, other_names: v.other_names, division: v.division, district: v.district, province: v.province, about: v.about, status: v.status,
+  image: v.image || "", image_credit: v.image_credit || "", image_source: v.image_source || "", projects: v.project_slugs || [] });
 const link = (l: Row) => ({ id: l.id, kind: l.kind, kindName: KINDS[l.kind] || "Other", name: l.name, url: l.url, note: l.note });
 const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at });
 
@@ -89,6 +90,8 @@ export default async (req: Request) => {
     if (req.method !== "POST") return json({ ok: false, error: "Not allowed" }, 405);
     const a = clip(body.action, 20);
     if (a === "village") {
+      const pic = /^\/img\/villages\/[\w.-]{1,80}$/.test(String(body.image || "")) ? String(body.image) : "";
+      const slugs = String(body.project_slugs || "").split(/[\s,]+/).filter((x) => /^[a-z0-9-]{1,80}$/.test(x)).slice(0, 30);
       const f = { name: clip(body.name, 80), name_ta: clip(body.name_ta, 80), other_names: clip(body.other_names, 160), division: clip(body.division, 80),
         district: clip(body.district, 40), province: clip(body.province, 40), about: text(body.about, 1200) };
       const status = ["waiting", "listed", "hidden"].includes(body.status) ? body.status : null;
@@ -96,6 +99,8 @@ export default async (req: Request) => {
         if (body.name !== undefined && !f.name) return json({ ok: false, error: "Give the village a name." }, 400);
         const id = Number(body.id);
         if (body.name !== undefined) await db.sql`UPDATE villages SET name = ${f.name}, name_ta = ${f.name_ta}, other_names = ${f.other_names}, division = ${f.division}, district = ${f.district}, province = ${f.province}, about = ${f.about}, updated_at = NOW() WHERE id = ${id}`;
+        if (body.project_slugs !== undefined) await db.sql`UPDATE villages SET project_slugs = ${slugs}::text[] WHERE id = ${id}`;
+        if (body.image !== undefined) await db.sql`UPDATE villages SET image = ${pic}, image_credit = ${clip(body.image_credit, 200)}, image_source = ${url(body.image_source)} WHERE id = ${id}`;
         if (status) await db.sql`UPDATE villages SET status = ${status}, updated_at = NOW() WHERE id = ${id}`;
       } else {
         if (!f.name || !f.district) return json({ ok: false, error: "Give the village name and district." }, 400);
@@ -158,9 +163,12 @@ export default async (req: Request) => {
 
   // ----- Public list -----
   if (!parts[0] && req.method === "GET") {
-    const rows = (await db.sql<Row>`SELECT * FROM villages WHERE status = 'listed' ORDER BY district, division, name`) as Row[];
+    // The team also sees villages that are not public yet, so they can walk through the pages before pressing List it.
+    const team = req.headers.get("cookie") ? await teamAccess().catch(() => null) : null;
+    const rows = (team ? await db.sql<Row>`SELECT * FROM villages WHERE status <> 'hidden' ORDER BY district, division, name`
+      : await db.sql<Row>`SELECT * FROM villages WHERE status = 'listed' ORDER BY district, division, name`) as Row[];
     const c = await counts(db);
-    return json({ ok: true, villages: rows.map((v) => ({ ...place(v), followers: c.followers[v.id] || 0, news: c.news[v.id] || 0, links: c.links[v.id] || 0 })) }, 200, "public, max-age=60");
+    return json({ ok: true, villages: rows.map((v) => ({ ...place(v), followers: c.followers[v.id] || 0, news: c.news[v.id] || 0, links: c.links[v.id] || 0 })) }, 200, team ? "no-store" : "public, max-age=60");
   }
 
   // ----- One village -----

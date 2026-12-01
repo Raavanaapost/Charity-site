@@ -937,7 +937,7 @@
   // (school, old students, temples, churches, associations), checks links people suggest, adds trusted local reporters,
   // and approves the news they send. Nothing is public until it is listed, shown or approved here.
   let VILS = null, vilOpen = "";
-  const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", news: "Local news", government: "Government office", other: "Other" };
+  const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other" };
   const vKindOpts = (sel = "") => Object.entries(VKINDS).map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${l}</option>`).join("");
   function villages() {
     if (VILS === null) { loadVillages(); return `<header class="pt-head"><div><p class="pt-kicker">RaavanaaPost</p><h1>Villages & news</h1></div></header><p class="pt-sub">Loading…</p>`; }
