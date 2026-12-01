@@ -262,6 +262,73 @@
    }
   },
   {
+   "title": "Help with Learning in Thunukkai, Mullaitivu",
+   "slug": "thunukkai-learning-help",
+   "hidden": false,
+   "review": true,
+   "featured": false,
+   "theme": "Education",
+   "status": "Planning",
+   "city": "Mullaitivu",
+   "location": "Thunukkai village, Mullaitivu",
+   "organization": "Raavanaa",
+   "submitted_by": "Kanagasundaram Pradeep",
+   "started": "December 2026",
+   "listed": "2026-12-01",
+   "reach": "Fewer than 10 people",
+   "verified": true,
+   "verified_label": "Being reviewed by Raavanaa",
+   "goal": 0,
+   "funders": [],
+   "budget": [],
+   "currency": "Rs ",
+   "date_set": false,
+   "booked": false,
+   "volunteers": false,
+   "cover": "/img/hero-initiated.svg",
+   "media": [],
+   "photos": [],
+   "steps": [],
+   "impact": [],
+   "updates": [],
+   "vouched": [],
+   "people": {
+    "requested_by": "Kanagasundaram Pradeep",
+    "requested_on": "2026-12-01"
+   },
+   "budget_text": "To be confirmed",
+   "_note": "From the live request of 1 Dec 2026, 10:31Z (Kanagasundaram Pradeep, sent in Tamil; phone private, in the portal). He chose 'Help with learning', Thunukkai village, Mullaitivu, fewer than 10 people, and wrote nothing else. Page written only from that; everything else marked 'to be confirmed'. review:true = draft preview only; take 'review' off on 'post'. Tamil by Claude, not checked by a Tamil speaker. No children's names or photos.",
+   "tagline": "A request for help with learning for a small group in Thunukkai village, Mullaitivu.",
+   "summary": "Kanagasundaram Pradeep has asked Raavanaa for help with learning for fewer than 10 people in Thunukkai village, Mullaitivu. The details of what is needed are still being gathered.",
+   "date_text": "To be confirmed",
+   "story": "## The need\n\nKanagasundaram Pradeep sent this request to Raavanaa on 1 December 2026. He asked for **help with learning** for **fewer than 10 people** in **Thunukkai village, Mullaitivu**.\n\n## The plan\n\nThe plan will be written with him once we know what help is needed, who it is for and when it would happen.\n\n## The impact it will make\n\nHelp with learning, matched to what this small group really needs, can give them a better chance to keep up and move forward in their studies.\n\n*This is everything the requester sent. What kind of learning help, who it is for, the cost and the person in charge are still to be confirmed.*",
+   "expectations": [
+    {
+     "text": "A small group in Thunukkai gets the learning help they need",
+     "result": "",
+     "note": ""
+    }
+   ],
+   "ta": {
+    "title": "துணுக்காய், முல்லைத்தீவில் கல்விக்கு உதவி",
+    "tagline": "முல்லைத்தீவின் துணுக்காய் கிராமத்தில் ஒரு சிறிய குழுவுக்குக் கல்விக்கு உதவி கேட்கும் கோரிக்கை.",
+    "summary": "முல்லைத்தீவின் துணுக்காய் கிராமத்தில் 10க்கும் குறைவானவர்களுக்குக் கல்விக்கு உதவி வேண்டும் என்று கனகசுந்தரம் பிரதீப் ராவணாவிடம் கேட்டுள்ளார். என்ன தேவை என்ற விவரங்கள் இன்னும் சேகரிக்கப்படுகின்றன.",
+    "reach": "10க்கும் குறைவானவர்கள்",
+    "location": "துணுக்காய் கிராமம், முல்லைத்தீவு",
+    "budget_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
+    "verified_label": "ராவணாவின் பரிசீலனையில் உள்ளது",
+    "date_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
+    "story": "## தேவை\n\nகனகசுந்தரம் பிரதீப் 2026 டிசம்பர் 1 அன்று இந்தக் கோரிக்கையை ராவணாவுக்கு அனுப்பினார். **முல்லைத்தீவின் துணுக்காய் கிராமத்தில்** **10க்கும் குறைவானவர்களுக்கு** **கல்விக்கு உதவி** வேண்டும் என்று அவர் கேட்டுள்ளார்.\n\n## திட்டம்\n\nஎன்ன உதவி தேவை, யாருக்கு, எப்போது என்பதை அறிந்த பின் அவருடன் சேர்ந்து திட்டம் எழுதப்படும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nஇந்தச் சிறிய குழுவின் உண்மையான தேவைக்கு ஏற்ற கல்வி உதவி, அவர்கள் படிப்பில் பின்தங்காமல் முன்னேற நல்ல வாய்ப்பைத் தரும்.\n\n*கோரிக்கையாளர் அனுப்பிய அனைத்தும் இதுவே. என்ன வகையான கல்வி உதவி, யாருக்கு, செலவு, பொறுப்பாளர் யார் என்பவை இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.*",
+    "expectations": [
+     {
+      "text": "துணுக்காயில் ஒரு சிறிய குழுவுக்குத் தேவையான கல்வி உதவி கிடைக்கும்",
+      "result": "",
+      "note": ""
+     }
+    ]
+   }
+  },
+  {
    "city": "Kilinochchi",
    "goal": 150000,
    "slug": "prefect-uniforms-for-students-in-valaippadu",
