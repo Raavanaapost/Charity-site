@@ -79,3 +79,11 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-form input,.vk-form select,.vk-form textarea{font:inherit;font-weight:400;font-size:16px;padding:10px;border:1px solid #b9c4b9;border-radius:10px;background:#fff;width:100%}
 .vk-msg{margin:0;font-weight:600;color:var(--vk-link)}
 .vk-fine{margin:0;font-size:13px;color:var(--vk-faint)}
+/* Place cards with a picture, or a drawing for the kind of place (30 Nov 2026) */
+.vk-place{grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;padding:10px}
+.vk-pic{width:96px;height:96px;border-radius:12px;overflow:hidden;display:block;background:#e7efe6}
+.vk-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.vk-pic.draw{display:grid;place-items:center;color:var(--vk-link)}
+.vk-pic.draw svg{width:52px;height:52px}
+.vk-ptext{display:grid;gap:5px;padding:2px 0}
+.vk-pcredit{font-size:11px;color:var(--vk-faint)}

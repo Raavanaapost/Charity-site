@@ -40,7 +40,8 @@ async function me() {
 
 const place = (v: Row) => ({ id: v.id, slug: v.slug, name: v.name, name_ta: v.name_ta, other_names: v.other_names, division: v.division, district: v.district, province: v.province, about: v.about, status: v.status,
   image: v.image || "", image_credit: v.image_credit || "", image_source: v.image_source || "", projects: v.project_slugs || [] });
-const link = (l: Row) => ({ id: l.id, kind: l.kind, kindName: KINDS[l.kind] || "Other", name: l.name, url: l.url, note: l.note });
+const link = (l: Row) => ({ id: l.id, kind: l.kind, kindName: KINDS[l.kind] || "Other", name: l.name, url: l.url, note: l.note,
+  image: l.image || "", image_credit: l.image_credit || "", image_source: l.image_source || "" });
 const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at });
 
 async function counts(db: DB) {
@@ -116,6 +117,10 @@ export default async (req: Request) => {
         const id = Number(body.id);
         if (body.name !== undefined) await db.sql`UPDATE village_links SET kind = ${kind(body.kind)}, name = ${clip(body.name, 120)}, url = ${url(body.url)}, note = ${text(body.note, 300)} WHERE id = ${id}`;
         if (body.status) await db.sql`UPDATE village_links SET status = ${status}, checked_by = ${t.email} WHERE id = ${id}`;
+        if (body.image !== undefined) {
+          const lp = /^\/img\/villages\/[\w.-]{1,80}$/.test(String(body.image || "")) ? String(body.image) : "";
+          await db.sql`UPDATE village_links SET image = ${lp}, image_credit = ${clip(body.image_credit, 200)}, image_source = ${url(body.image_source)} WHERE id = ${id}`;
+        }
       } else {
         const name = clip(body.name, 120);
         if (!name || !body.village_id) return json({ ok: false, error: "Give the link a name." }, 400);

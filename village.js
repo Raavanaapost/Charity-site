@@ -28,6 +28,23 @@
     ["Southern", ["Galle", "Hambantota", "Matara"]]
   ];
   var ORDER = ["school", "old-students", "preschool", "temple", "church", "mosque", "association", "sports", "business", "website", "news", "government", "other"];
+  // Simple line drawings for places without a picture (one per kind).
+  var ico = function (d) { return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
+  var DRAW = {
+    school: ico('<path d="M6 20l18-9 18 9-18 9z"/><path d="M13 24v9c3 3 7 4 11 4s8-1 11-4v-9M42 20v10"/>'),
+    "old-students": ico('<circle cx="17" cy="18" r="5"/><circle cx="32" cy="19" r="4"/><path d="M6 38c1-7 5-10 11-10s10 3 11 10M30 28c6 0 10 3 11 9"/>'),
+    preschool: ico('<path d="M8 38V22l16-11 16 11v16z"/><path d="M20 38v-9h8v9M24 11V6l6 2-6 2"/>'),
+    temple: ico('<path d="M24 5v5M17 16c0-4 3-6 7-6s7 2 7 6M13 24c0-5 4-8 11-8s11 3 11 8M9 34c0-6 5-10 15-10s15 4 15 10M7 42h34M9 34v8M39 34v8M21 42v-6h6v6"/>'),
+    church: ico('<path d="M24 4v10M20 8h8M14 42V24l10-10 10 10v18zM21 42v-8h6v8M8 42h32"/>'),
+    mosque: ico('<path d="M12 42V28c0-8 5-13 12-17 7 4 12 9 12 17v14zM24 11V6M6 42h36M21 42v-8a3 3 0 0 1 6 0v8M40 42V22M8 42V22"/>'),
+    association: ico('<circle cx="24" cy="14" r="5"/><circle cx="11" cy="22" r="4"/><circle cx="37" cy="22" r="4"/><path d="M14 40c1-8 4-12 10-12s9 4 10 12M4 38c0-5 3-8 7-8M44 38c0-5-3-8-7-8"/>'),
+    sports: ico('<circle cx="24" cy="24" r="17"/><path d="M24 7c-6 6-6 28 0 34M24 7c6 6 6 28 0 34M8 19c8 4 24 4 32 0M8 30c8-4 24-4 32 0"/>'),
+    business: ico('<path d="M7 20l3-11h28l3 11M7 20v20h34V20M7 20c0 6 9 6 9 0 0 6 8 6 8 0 0 6 8 6 8 0 0 6 9 6 9 0M19 40V29h10v11"/>'),
+    website: ico('<circle cx="24" cy="24" r="17"/><path d="M7 24h34M24 7c-9 9-9 25 0 34M24 7c9 9 9 25 0 34"/>'),
+    news: ico('<path d="M8 10h26v28H12a4 4 0 0 1-4-4zM34 18h6v16a4 4 0 0 1-4 4M14 17h14M14 24h14M14 31h8"/>'),
+    government: ico('<path d="M6 18L24 7l18 11zM10 18v18M19 18v18M29 18v18M38 18v18M6 40h36"/>'),
+    other: ico('<path d="M24 43s13-12 13-22a13 13 0 0 0-26 0c0 10 13 22 13 22z"/><circle cx="24" cy="21" r="5"/>')
+  };
   var TABS = [["square", "Square"], ["places", "Places"], ["news", "News"], ["projects", "Projects"]];
   var when = function (d) { try { return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } };
   var n = function (k, one, many) { return k + " " + (k === 1 ? one : many); };
@@ -121,8 +138,10 @@
           '<div class="vk-note"><b>From here, or your family is?</b><br>Follow the village, add your old school batch or your temple, and see what is happening at home.</div>';
       } else if (tab === "places") {
         room = (links.length ? links.map(function (l) {
-          var inner = '<span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url ? '<span class="vk-visit">Open the page</span>' : "");
-          return l.url ? '<a class="vk-card" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + inner + "</a>" : '<div class="vk-card">' + inner + "</div>";
+          // A real picture of the place when we have one (free to reuse, credited); otherwise a simple drawing for its kind.
+          var pic = l.image ? '<span class="vk-pic"><img src="' + esc(l.image) + '" alt="" loading="lazy"></span>' : '<span class="vk-pic draw">' + (DRAW[l.kind] || DRAW.other) + "</span>";
+          var text = '<span class="vk-ptext"><span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url ? '<span class="vk-visit">Open the page</span>' : "") + (l.image && l.image_credit ? '<span class="vk-pcredit">' + esc(l.image_credit) + "</span>" : "") + "</span>";
+          return l.url ? '<a class="vk-card vk-place" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + pic + text + "</a>" : '<div class="vk-card vk-place">' + pic + text + "</div>";
         }).join("") : '<p class="vk-fine">No places yet.</p>') +
           (open === "link" ? '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
             '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Old students, 1998 batch"></label>' +
