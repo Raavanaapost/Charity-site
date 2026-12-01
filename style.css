@@ -3756,3 +3756,4 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .voices .v-q{font-size:14px;color:#1f4d3a;margin:0 0 6px}
 .voices .v-comments .v-on{font-style:normal;font-size:12px;color:var(--muted);margin-left:6px}
 .voices .v-comments li{background:#fff;border:1px solid #e3eee6}
+.voices .v-comments li.v-none{background:none;border:0;padding:0}
