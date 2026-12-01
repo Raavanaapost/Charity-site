@@ -3,7 +3,7 @@
 //                            the comments
 //   POST /api/voices/:slug   signed in only, no phone or other personal details:
 //                            { kind: "vouch", name, relation: role|know|seen, how }          any stage, one per account
-//                            { kind: "rating", name, involved, stars: 1-5, comment }        Impact projects only, one per account
+//                            { kind: "rating", name, involved, stars: 1-5, comment }        every stage (1 Dec 2026), one per account per stage
 //                            { kind: "comment", name, comment }                             any stage, as many as they like
 // SURESH 22 Nov: "For comment, you already should have been logged in. And don't need any personal information.
 // People just will comment." The account is the identity (email confirmed at sign-up, or Google). Words show at
@@ -35,7 +35,22 @@ async function projectOf(db: DB, slug: string, req: Request): Promise<Row | null
 // Ratings open once the day has happened (Impact), for the people involved (SURESH 22 Nov 2026: "Lets have it after
 // the day happened. Impact projects. People involved can give star").
 const isImpact = (p: Row) => /complete/i.test(String(p.status || ""));
-const INVOLVED: Record<string, string> = { day: "Was there on the day", parent: "Parent or teacher", gave: "Gave to it", organised: "Helped organise it", community: "From the community there" };
+// Stars on every stage (SURESH 1 Dec 2026: "Comment and star parts are very important in all the three stages"), each
+// stage with its own question (Initiated: how much is it needed, Activated: how well is it going, Impact: how did the
+// day go). One rating per account per stage; the stage is kept in "relation" (s1/s2/s3; older ratings = Impact).
+// RATE_ALL = false goes back to Impact-only ratings.
+const RATE_ALL = true;
+const numOf = (v: unknown) => { const n = parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+// The same stage as the website shows (site.js stageNum).
+function stageOf(p: Row): number {
+  if (isImpact(p)) return 3;
+  const goal = numOf(p.goal) || (Array.isArray(p.budget) ? p.budget : []).filter((x: Row) => x && x.item).reduce((a: number, x: Row) => a + numOf(x.amount), 0);
+  const raised = (Array.isArray(p.funders) ? p.funders : []).filter((x: Row) => x && x.name).reduce((a: number, x: Row) => a + numOf(x.amount), 0);
+  return p.verified && goal > 0 && raised >= goal ? 2 : 1;
+}
+const stageOfRating = (r: Row) => (/^s[12]$/.test(String(r.relation || "")) ? Number(String(r.relation).slice(1)) : 3);
+const INVOLVED: Record<string, string> = { day: "Was there on the day", parent: "Parent or teacher", gave: "Gave to it", organised: "Helped organise it", community: "From the community there",
+  know: "Knows the place or the people", old: "Old student of the school there", read: "Read about it on Raavanaa" };
 
 async function request(db: DB, slug: string) {
   const [s] = await db.sql<Row>`SELECT id, reach, member_email, endorse_token FROM suggestions WHERE project_slug = ${slug} LIMIT 1`;
@@ -47,15 +62,20 @@ async function view(db: DB, slug: string) {
   const fromRequest = s ? ((await db.sql<Row>`SELECT name, relation, role, created_at FROM endorsements WHERE suggestion_id = ${s.id} AND NOT hidden ORDER BY created_at`) as Row[]) : [];
   const fromPage = (await db.sql<Row>`SELECT name, relation, role, created_at FROM project_voices WHERE slug = ${slug} AND kind = 'vouch' AND NOT hidden ORDER BY created_at`) as Row[];
   const vouches = [...fromRequest, ...fromPage].map((v) => ({ name: v.name, role: v.role || REL[v.relation] || "", inRole: v.relation === "role", at: v.created_at }));
-  const rated = (await db.sql<Row>`SELECT stars FROM project_voices WHERE slug = ${slug} AND kind = 'rating' AND NOT hidden`) as Row[];
-  const count = rated.length, sum = rated.reduce((a, r) => a + Number(r.stars || 0), 0);
-  const spread = [1, 2, 3, 4, 5].map((n) => rated.filter((r) => Number(r.stars) === n).length);
+  const all = (await db.sql<Row>`SELECT stars, relation FROM project_voices WHERE slug = ${slug} AND kind = 'rating' AND NOT hidden`) as Row[];
+  const sumUp = (rows: Row[]) => {
+    const count = rows.length, sum = rows.reduce((a, r) => a + Number(r.stars || 0), 0);
+    return { count, average: count ? Math.round((sum / count) * 10) / 10 : 0, spread: [1, 2, 3, 4, 5].map((n) => rows.filter((r) => Number(r.stars) === n).length) };
+  };
+  const ratings: Record<number, ReturnType<typeof sumUp>> = {};
+  [1, 2, 3].forEach((n) => { ratings[n] = sumUp(all.filter((r) => stageOfRating(r) === n)); });
   const words = (await db.sql<Row>`
-    SELECT kind, name, role, stars, comment, comment_ok, updated_at FROM project_voices
+    SELECT kind, name, role, relation, stars, comment, comment_ok, updated_at FROM project_voices
     WHERE slug = ${slug} AND kind IN ('rating', 'comment') AND (comment <> '' OR kind = 'rating') AND NOT hidden ORDER BY updated_at DESC LIMIT 200`) as Row[];
   const comments = words.filter((r) => r.comment_ok || !CHECK_FIRST)
-    .map((r) => ({ name: r.name, involved: r.kind === "rating" ? r.role : "", stars: r.kind === "rating" ? Number(r.stars) : 0, comment: r.comment, at: r.updated_at }));
-  return { vouches, rating: { count, average: count ? Math.round((sum / count) * 10) / 10 : 0, spread }, comments };
+    .map((r) => ({ name: r.name, involved: r.kind === "rating" ? r.role : "", stars: r.kind === "rating" ? Number(r.stars) : 0, stage: r.kind === "rating" ? stageOfRating(r) : 0, comment: r.comment, at: r.updated_at }));
+  // "rating" stays the Impact rating, as before; "ratings" has each stage.
+  return { vouches, rating: ratings[3], ratings, comments };
 }
 
 export default async (req: Request) => {
@@ -97,18 +117,19 @@ export default async (req: Request) => {
     if (!(added as Row[]).length) return json({ ok: false, error: "You have already vouched for this project." }, 409);
     await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.vouched', ${slug}, ${JSON.stringify({ name, relation, role })}::jsonb)`;
   } else if (kind === "rating") {
-    if (!isImpact(project)) return json({ ok: false, error: "Ratings open once the day has happened." }, 409);
+    const stage = stageOf(project);
+    if (!RATE_ALL && stage !== 3) return json({ ok: false, error: "Ratings open once the day has happened." }, 409);
     const involved = INVOLVED[clip(f.involved, 20)];
     if (!involved) return json({ ok: false, error: "Please say how you were involved." }, 400);
     const stars = Math.round(Number(f.stars));
     if (!(stars >= 1 && stars <= 5)) return json({ ok: false, error: "Please choose 1 to 5 stars." }, 400);
     const comment = text(f.comment, 1000);
     await db.sql`
-      INSERT INTO project_voices (slug, kind, name, role, stars, comment, phone_key, member_email)
-      VALUES (${slug}, 'rating', ${name}, ${involved}, ${stars}, ${comment}, ${key}, ${email})
+      INSERT INTO project_voices (slug, kind, name, relation, role, stars, comment, phone_key, member_email)
+      VALUES (${slug}, 'rating', ${name}, ${stage === 3 ? "" : "s" + stage}, ${involved}, ${stars}, ${comment}, ${stage === 3 ? key : key + ":s" + stage}, ${email})
       ON CONFLICT (slug, kind, phone_key) WHERE kind <> 'comment' DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role, stars = EXCLUDED.stars,
         comment = EXCLUDED.comment, comment_ok = FALSE, checked_by = '', updated_at = NOW()`;
-    await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.rated', ${slug}, ${JSON.stringify({ name, stars, words: !!comment })}::jsonb)`;
+    await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.rated', ${slug}, ${JSON.stringify({ name, stars, stage, words: !!comment })}::jsonb)`;
   } else {
     const comment = text(f.comment, 1000);
     if (comment.length < 2) return json({ ok: false, error: "Please write your comment." }, 400);
