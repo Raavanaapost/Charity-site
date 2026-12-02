@@ -908,3 +908,16 @@ label.sel-all input{margin:0 4px 0 2px}
 .tm-ref-f input[type=checkbox]{accent-color:#6e0f0c}
 .hr-list li span:first-child{white-space:nowrap}
 form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
+
+/* ---------- Teaching hours (automatic) ---------- */
+.th-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.th-grid div{background:#fbf1d9;border-radius:12px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.th-grid span{font-size:.8rem;color:var(--muted);font-weight:600}
+.th-grid strong{font-family:var(--display);font-size:1.25rem;color:#5a0c0a}
+.th-wrap{overflow-x:auto}
+.th-table{width:100%;border-collapse:collapse;font-size:.95rem}
+.th-table th,.th-table td{text-align:left;padding:8px 6px;border-bottom:1px solid #ead2a0;white-space:nowrap}
+.th-table th{font-size:.82rem;color:var(--muted)}
+.th-acct{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.hr-extra summary{cursor:pointer;font-weight:700;color:#5a0c0a;min-height:40px;display:flex;align-items:center}
+.hr-extra[open] summary{margin-bottom:10px}
