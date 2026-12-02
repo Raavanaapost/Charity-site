@@ -1419,9 +1419,15 @@ async function viewTeacher(sub = "", id = ""){
     if (!x) { x = { ...r.groups, staff: { teacher: false, classIds: [], name: r.name } }; groups.push(x); }
     if (r.role === "teacher") x.staff.teacher = true; else x.staff.classIds.push(r.class_id);
   });
+  // The admin can open any school's dashboard to look (view only). Each visit is recorded in the admin log.
+  if (roles.admin) {
+    const all = await sb.from("groups").select("*").order("name");
+    (all.data || []).forEach(x => { if (!groups.some(y => y.id === x.id)) groups.push({ ...x, adminView: true }); });
+  }
   if (!groups.length) return viewNewGroup();
-  roles.teacher = true;
-  const g = groups.find(x => x.id === store.get("riyaz.group")) || groups[0];
+  if (groups.some(x => !x.adminView)) roles.teacher = true;
+  const g = groups.find(x => x.id === store.get("riyaz.group")) || groups.find(x => !x.adminView) || groups[0];
+  if (g.adminView && sessionStorage.getItem("gs.adm.seen") !== g.id) { try { sessionStorage.setItem("gs.adm.seen", g.id); } catch (e) {} sb.rpc("admin_note", { action: "opened dashboard", target: g.id }).then(() => {}, () => {}); }
   const [D, adm] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null })]);
   const approvals = adm.data || [];
   D.waitingTeachers = approvals.filter(x => !x.approved).length;
@@ -1440,7 +1446,8 @@ async function viewTeacher(sub = "", id = ""){
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-      ${g.staff ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn small with-ico")}${link("/account", "Account", "btn ghost small")}</div></section>
+      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn small with-ico")}${link("/account", "Account", "btn ghost small")}</div></section>
+    ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
@@ -1903,8 +1910,10 @@ async function adminPractice(pane, schools){
   const t0 = today0(), week = Array.from({ length: 7 }, (_, i) => addDays(t0, i - 6));
   let pick = store.get("gs.admin.school") || schools[0].id; if (!schools.some(x => x.id === pick)) pick = schools[0].id;
   const head = () => `<div class="row between"><h2 class="m0">Practice</h2>
-      <select id="ap-school" aria-label="School">${schools.map(x => `<option value="${x.id}" ${x.id === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
-  const wire = () => { box.querySelector("#ap-school").onchange = e => { pick = e.target.value; store.set("gs.admin.school", pick); draw(); }; };
+      <select id="ap-school" aria-label="School">${schools.map(x => `<option value="${x.id}" ${x.id === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+      <div class="row"><button class="btn small ghost" type="button" id="ap-open">Open this school's dashboard</button></div>`;
+  const wire = () => { box.querySelector("#ap-school").onchange = e => { pick = e.target.value; store.set("gs.admin.school", pick); draw(); };
+    box.querySelector("#ap-open").onclick = () => { store.set("riyaz.group", pick); go("/teacher"); }; };
   const draw = async () => {
     box.innerHTML = head() + LOADING; wire();
     const { data, error } = await sb.rpc("admin_practice", { target: pick, since: ymd(addDays(t0, -60)) });
@@ -1922,6 +1931,16 @@ async function adminPractice(pane, schools){
     wire();
   };
   draw();
+}
+
+/* Admin activity: every time an admin opens a school's dashboard. All admins see it. */
+async function adminLog(pane){
+  const { data, error } = await sb.rpc("admin_log_list"); if (error || !pane.isConnected) return;
+  const box = document.createElement("section"); box.className = "card stack";
+  box.innerHTML = `<details><summary><strong>Admin activity</strong> <span class="hint">(${(data || []).length})</span></summary>
+    ${(data || []).length ? `<ul class="hr-list">${data.map(r => `<li><span>${new Date(r.at).toLocaleString(undefined, { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })}</span><span>${esc(r.email || "")} ${esc(r.action)}${r.school ? ": " + esc(r.school) : ""}</span></li>`).join("")}</ul>` : `<p class="muted m0">No admin visits yet.</p>`}
+    <p class="hint m0">Every time an admin opens a school's dashboard it is recorded here, so admins keep each other in check.</p></details>`;
+  pane.appendChild(box);
 }
 
 async function viewAdmin(){
@@ -1944,6 +1963,7 @@ async function viewAdmin(){
     <div id="pane" class="stack"></div>`;
   tApprove(document.getElementById("pane"), data || [], viewAdmin);
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
+  adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
   const [accR, stuR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students")]);
   const pane = document.getElementById("pane"); if (!pane || accR.error || stuR.error) return;

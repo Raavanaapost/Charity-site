@@ -3,7 +3,7 @@
    The wording comes from the "Privacy and Agreements" draft. It is not legal advice; have a lawyer read it before a public launch.
    Change LEGAL_UPDATED whenever the wording changes. */
 window.LEGAL = (function () {
-  var UPDATED = "November 29, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
+  var UPDATED = "December 2, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
   var mail = '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>";
   var ul = function (a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; };
   var ol = function (a, start) { return '<ol start="' + (start || 1) + '">' + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; };
@@ -34,7 +34,7 @@ window.LEGAL = (function () {
         "<strong>A family</strong> sees only its own children's pages.",
         "<strong>A teacher</strong> sees the first names, practice records and messages of their own students, and the contact email and mobile of the parent who registered.",
         "<strong>Practice buddies</strong> see each other's first name and practice numbers. This is for adult students only and either one can end it.",
-        "<strong>" + B + " administrators</strong> can see account email addresses, school details, students' first names and their practice records, so they can approve teachers and help with problems. They cannot see passwords.",
+        "<strong>" + B + " administrators</strong> can see everything held in " + B + ", including practice records, homework, chat messages and teacher notes. They look only to approve schools, keep children safe, and help when something goes wrong. Every time an administrator opens a school's dashboard, it is recorded. Administrators cannot see passwords.",
         "<strong>Nobody else.</strong> Student pages are never public and are not listed in search engines."]) +
       "<h2>Companies that help us run " + B + "</h2><p>We use a small number of service providers. They handle information only to provide their service to us.</p>" +
       table(["Provider", "What it does", "Where"], [
@@ -87,7 +87,7 @@ window.LEGAL = (function () {
     return "<h2>What I am agreeing to</h2>" + ol([
         "I am the parent or legal guardian of this child, and I am 18 or older.",
         "I agree to " + B + " keeping my child's first name, the days and minutes they practise, and the messages between me and the teacher, as described in the Privacy Policy.",
-        "I understand who can see this: me, my child's teacher, and " + B + "'s administrators. Nobody else.",
+        "I understand who can see this: me, my child's teacher, and " + B + "'s administrators, who look only to keep children safe and to help. Nobody else.",
         "I can withdraw this consent at any time by telling the teacher or emailing " + mail + ". My child's page and practice records are then deleted."], 1) +
       "<h2>How our family uses it</h2>" + ol([
         "The account is mine. I look after the password and I am responsible for what is done with it.",
@@ -104,7 +104,7 @@ window.LEGAL = (function () {
     return ol([
       "I am 18 or older and I am registering for myself.",
       "I agree to " + B + " keeping my first name, the days and minutes I practise, and my messages with my teacher, as described in the Privacy Policy.",
-      "My teacher can see my practice record and our messages. " + B + "'s administrators can see my account email and first name.",
+      "My teacher can see my practice record and our messages. " + B + "'s administrators can also see them, only to keep the platform safe and to help.",
       "Practice buddies are optional. If I pair up with another adult student, we each see the other's first name and practice numbers for the last 7 days. Either of us can end it at any time.",
       "I record practice time honestly, keep my password to myself, and keep my messages respectful.",
       "I can leave at any time. If I ask my teacher to remove me, or email " + mail + ", my page and practice records are deleted.",

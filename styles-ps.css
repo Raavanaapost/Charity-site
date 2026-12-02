@@ -929,6 +929,8 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .ap-table td.on{background:#c4dbe7;color:#02204c;font-weight:700;border-radius:6px}
 .ap-table th small{font-weight:400;color:var(--muted)}
 #ap-school{min-height:42px;max-width:60%}
+.adm-view{background:#e1e9f3;border-color:#8fb8cd;color:#083454}
+.adm-view{background:#e1e9f3;border-color:#8fb8cd;color:#083454}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

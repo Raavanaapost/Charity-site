@@ -64,3 +64,4 @@
 - [ ] Gurushishya email sender (own Gmail), to remove "Supabase Auth" and the 2-per-hour limit for password emails.
 - [ ] New front page with "Register your school" (preview at /?home=new).
 - [ ] Apply supabase/stage12.sql (several teachers, hours, references) — needs approval on screen.
+- [ ] Admin access (Dec 2026): admins can read everything (view only) and every dashboard visit is recorded in "Admin activity". Review this with a lawyer, and keep the agreements in step whenever admin access changes.
