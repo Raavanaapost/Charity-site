@@ -159,7 +159,7 @@ ul.q{list-style:none;padding-left:.4rem}ul.q li::before{content:"✎ ";color:var
   if (/^[0-9a-f]{32}$/.test(album)) {
     var a = document.getElementById("sendlink");
     a.href = "/album/" + album; a.hidden = false;
-    document.getElementById("sendwa").innerHTML = '<span data-l="en">Tap the red button, choose all the photos at once, and press Send. Nothing goes on the website until the Raavanaa team has checked it.</span><span data-l="ta" hidden>சிவப்புப் பொத்தானை அழுத்தி, எல்லாப் புகைப்படங்களையும் ஒரே தடவையில் தேர்ந்தெடுத்து, அனுப்புங்கள். ராவணா குழு சரிபார்க்கும் வரை எதுவும் இணையதளத்தில் வராது.</span>';
+    document.getElementById("sendwa").innerHTML = '<span data-l="en">Tap "Send the photos to Raavanaa", choose all the photos at once, and press Send. Nothing goes on the website until the Raavanaa team has checked it.</span><span data-l="ta" hidden>மேலே உள்ள பொத்தானை அழுத்தி, எல்லாப் புகைப்படங்களையும் ஒரே தடவையில் தேர்ந்தெடுத்து, அனுப்புங்கள். ராவணா குழு சரிபார்க்கும் வரை எதுவும் இணையதளத்தில் வராது.</span>';
   }
   if (slug) {
     fetch("/projects.json").then(function (r) { return r.json(); }).then(function (d) {
