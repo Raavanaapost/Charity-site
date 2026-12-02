@@ -1,0 +1,127 @@
+{
+  "day": "2026-12-01",
+  "from": "2026-12-01T00:00:00.000Z",
+  "to": "2026-12-02T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 29,
+    "visits": 5,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 1,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 3
+  },
+  "daily": [
+    {
+      "day": "2026-12-01",
+      "views": 29,
+      "visits": 5,
+      "actions": 1,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 5,
+      "acted": 1,
+      "shares": 0,
+      "pages": 5.8
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 8,
+      "visits": 3
+    },
+    {
+      "key": "/projects",
+      "views": 8,
+      "visits": 4
+    },
+    {
+      "key": "/projects/prefect-uniforms-for-students-in-valaippadu",
+      "views": 4,
+      "visits": 3
+    },
+    {
+      "key": "/projects/casuarina-beach-day",
+      "views": 3,
+      "visits": 2
+    },
+    {
+      "key": "/initiate",
+      "views": 3,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kids-trip",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "LK",
+      "visits": 3
+    },
+    {
+      "key": "CA",
+      "visits": 1
+    },
+    {
+      "key": "US",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "app",
+      "visits": 3
+    },
+    {
+      "key": "computer",
+      "visits": 1
+    },
+    {
+      "key": "phone",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 3,
+      "views": 1
+    },
+    {
+      "key": 10,
+      "views": 18
+    },
+    {
+      "key": 22,
+      "views": 4
+    },
+    {
+      "key": 23,
+      "views": 6
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 2,
+      "views": 29
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
