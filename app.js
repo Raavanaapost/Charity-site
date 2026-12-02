@@ -794,8 +794,8 @@ function viewAccount(){
       <div id="pw-out" role="status"></div>
     </form></details>
     <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
-    ${roles.teacher ? notifyCard() : ""}`;
-  if (roles.teacher) wireNotify();
+    ${roles.teacher && roles.admin ? notifyCard() : ""}`;     // admins only until the sender is built
+  if (roles.teacher && roles.admin) wireNotify();
   document.getElementById("acct-out").onclick = () => document.getElementById("signout")?.click();
   const out = document.getElementById("pw-out");
   document.getElementById("pw").onsubmit = async e => {
@@ -1136,7 +1136,9 @@ async function viewDesk(tab = ""){
   const todayLog = myLogs.find(l => l.day === ymd(t0));
   const weekDays = days.slice(1).filter(d => done.has(ymd(d))).length, weekMins = days.reduce((a, d) => a + minsOn(ymd(d)), 0);
   const latestHw = posts.find(p => p.kind === "homework");
-  pane.innerHTML = `
+  const classCard = `<section class="card class-card">${url && classOpenNow(k) ? `<a class="btn big teal" data-kid-allow href="${esc(url)}" target="_blank" rel="noopener">Join online class now</a>`
+      : `<p class="m0"><strong>Next class:</strong> ${nextClassText(k)}${url ? `<br><span class="hint">The green Join button appears here 10 minutes before class.</span>` : ""}</p>`}</section>`;
+  pane.innerHTML = `${url ? classCard : ""}
     <section class="practice">
       <span class="eyebrow light">This week's practice · goal ${goal} min a day</span>
       <p class="task-title">${task ? esc(task.title) : "Practise what you learned in class."}</p>
@@ -1157,8 +1159,7 @@ async function viewDesk(tab = ""){
     </section>
     ${cur.is_adult && !kid && feat(g, "buddies") ? `<section class="card" id="buddies" data-kid-hide hidden></section>` : ""}
     ${latestHw ? `<section class="card"><div class="row between"><h2>Latest homework</h2>${link("/practice/notes", "All notes", "btn small ghost")}</div><p class="m0" style="white-space:pre-line">${esc(latestHw.body)}</p></section>` : ""}
-    <section class="card">${url && classOpenNow(k) ? `<a class="btn big teal" data-kid-allow href="${esc(url)}" target="_blank" rel="noopener">Join online class now</a>`
-      : `<p class="m0"><strong>Next class:</strong> ${nextClassText(k)}${url ? `<br><span class="hint">The Join button appears here 10 minutes before class.</span>` : ""}</p>`}</section>`;
+    ${url ? "" : classCard}`;
 
   if (document.getElementById("buddies")) buddyCard(document.getElementById("buddies"), cur, g);
   const out = document.getElementById("p-out"), goBtn = document.getElementById("go"), cancel = document.getElementById("cancel");
