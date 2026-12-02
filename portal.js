@@ -75,16 +75,20 @@
   const toast = msg => { const t = document.getElementById("pt-toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); };
   const route = () => (location.hash.replace(/^#\/?/, "") || "dashboard").split("/");
 
+  // "Go to raavanaa.org" (SURESH, 2 Dec 2026): on a computer it opens in a new tab so the portal stays open;
+  // on a phone it opens in the same window, so inside the installed app it stays in the app.
+  document.querySelectorAll("[data-golive]").forEach(a => { if (matchMedia("(min-width:900px)").matches) { a.target = "_blank"; a.rel = "noopener"; } });
   function drawNav(cur) {
     const newCount = D.suggestions.filter(s => s.status === "new").length, openRep = D.reports.filter(r => r.status !== "closed").length;
     const newAsk = ASKS ? ASKS.filter(x => x.status === "new").length : 0;
     const waitV = 0; // words show at once since 22 Nov 2026 (signed-in accounts); nothing waits to be read
-    const so = document.querySelector(".pt-site");
-    // Laptop sidebar foot (20 Nov 2026): who is signed in, View the website and Sign out kept together and lined up.
-    if (so && LIVE && !document.getElementById("pt-signout")) {
+    // Laptop sidebar foot (20 Nov 2026): who is signed in and Sign out kept together and lined up. The way to the main
+    // site is now the "Go to raavanaa.org" button at the top, on phone and computer (SURESH, 2 Dec 2026).
+    const side = document.querySelector(".pt-side");
+    if (side && LIVE && !document.getElementById("pt-signout")) {
       const foot = document.createElement("div"); foot.className = "pt-sidefoot";
       foot.innerHTML = `<span class="pt-who">${esc(ME.name)}<small>${ME.admin ? "Admin" : "Team"}</small></span>`;
-      so.replaceWith(foot); foot.appendChild(so);
+      side.appendChild(foot);
       const b = document.createElement("button"); b.id = "pt-signout"; b.type = "button"; b.className = "pt-site pt-signout"; b.innerHTML = `${svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>', 16)}<span>Sign out</span>`; b.onclick = signOut; foot.appendChild(b);
     }
     document.getElementById("pt-nav").innerHTML = MENU.map(([k, l, ready]) => ready
@@ -99,7 +103,8 @@
       let m = document.getElementById("pt-more");
       if (m) { m.remove(); return; }
       m = document.createElement("div"); m.id = "pt-more"; m.className = "pt-more-menu";
-      m.innerHTML = MENU.filter(([k]) => !["dashboard", "suggestions", "projects", "reports"].includes(k)).map(([k, l]) => `<a href="#/${k}">${svg(ICON[k])}<span>${l}</span></a>`).join("") + (LIVE ? `<a href="#" data-so>${svg(ICON.team)}<span>Sign out</span></a>` : "");
+      m.innerHTML = MENU.filter(([k]) => !["dashboard", "suggestions", "projects", "reports"].includes(k)).map(([k, l]) => `<a href="#/${k}">${svg(ICON[k])}<span>${l}</span></a>`).join("") +
+        `<a href="https://raavanaa.org/" class="pt-more-live">${svg('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>')}<span>Go to raavanaa.org</span></a>` + (LIVE ? `<a href="#" data-so>${svg(ICON.team)}<span>Sign out</span></a>` : "");
       const so2 = m.querySelector("[data-so]"); if (so2) so2.onclick = e => { e.preventDefault(); signOut(); };
       document.body.appendChild(m); m.addEventListener("click", () => m.remove());
     });
@@ -974,6 +979,7 @@
         <button class="pt-btn ghost" type="submit">Continue</button>
       </form>
       <p class="pt-sub"><button type="button" class="pt-link" data-forgot>Forgot your password?</button> · <a href="?demo=1">Look around the demo</a></p>` : ""}
+      <p class="pt-sub"><a href="https://raavanaa.org/">← Go to raavanaa.org</a></p>
     </section>`;
     const f = document.getElementById("pt-login"), out = f.querySelector(".pt-login-msg");
     f.onsubmit = async e => {
