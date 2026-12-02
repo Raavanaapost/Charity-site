@@ -276,8 +276,10 @@ export default async (req: Request, context: Context) => {
     const line = (BUDGET.get(it.slug) || []).includes(String(b.line || "")) ? String(b.line) : clip(b.line, 200);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || "")) ? String(b.date) : new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
     // Entered by this team member: the Money books rule still needs a second person to press Check.
-    await db.sql`INSERT INTO project_updates (slug, title, body, posted_by, image, kind, amount, line, spent_on, entered_email)
-      VALUES (${it.slug}, ${item}, ${lines(it.ai?.shop ? `${it.ai.shop}${it.ai.date ? `, ${it.ai.date}` : ""}` : "", 600)}, ${who}, ${key}, 'receipt', ${amt}, ${line}, ${date}, ${me.email})`;
+    try {
+      await db.sql`INSERT INTO project_updates (slug, title, body, posted_by, image, kind, amount, line, spent_on, entered_email)
+        VALUES (${it.slug}, ${item}, ${lines(it.ai?.shop ? `${it.ai.shop}${it.ai.date ? `, ${it.ai.date}` : ""}` : "", 600)}, ${who}, ${key}, 'receipt', ${amt}, ${line}, ${date}, ${me.email})`;
+    } catch { return json({ error: "Bills go into the Money books, which are not switched on here yet. Keep the photo; it stays in the album." }, 409); }
     await db.sql`UPDATE event_materials SET status = 'bill_added', decided_by = ${who}, decided_at = NOW() WHERE id = ${id}`;
     await log("materials.bill", it.slug, { id, item, amount: amt });
     return json({ ok: true });
@@ -304,7 +306,8 @@ export default async (req: Request, context: Context) => {
     const rows = (await db.sql`SELECT * FROM event_materials WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 2000`) as Row[];
     const albums = slug ? ((await db.sql`SELECT token, label, created_by, created_at, stopped_at FROM album_links WHERE slug = ${slug} ORDER BY created_at DESC`) as Row[])
       .map((l) => ({ token: l.token, label: l.label, by: l.created_by, at: l.created_at, stopped: !!l.stopped_at })) : [];
-    const people = slug ? ((await db.sql`SELECT name, role, contact FROM agreement_people WHERE slug = ${slug} AND NOT removed ORDER BY in_charge DESC, id`) as Row[])
+    // People in charge may not exist yet on a site without the agreements (2 Dec 2026): then simply none.
+    const people = slug ? ((await db.sql`SELECT name, role, contact FROM agreement_people WHERE slug = ${slug} AND NOT removed ORDER BY in_charge DESC, id`.catch(() => [])) as Row[])
       .map((p) => ({ name: p.name, role: p.role, phone: phoneKey(p.contact) && !String(p.contact).includes("@") ? phoneKey(p.contact) : "" })) : [];
     return json({ slug, items: rows.map((r) => view(r, fileUrl)), suggested: suggest(rows), albums, people, budget: BUDGET.get(slug) || [] });
   }
