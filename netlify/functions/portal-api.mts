@@ -15,6 +15,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { summary } from "../lib/traffic-core.mts";
 import { teamAccess, ownerEmails, type TeamMember } from "../lib/team-access.mts";
 import { makeProject, VOUCHES_NEEDED, VOUCH_NEEDS_ROLE, OPEN_VOUCH, LIVE_ON_VOUCH } from "../lib/request-project.mts";
@@ -130,7 +131,63 @@ function shape(r: Record<string, any>, notes: unknown[], files: unknown[] = [], 
   };
 }
 
+// One evidence file, streamed part by part from Netlify Blobs.
+async function sendFile(db: ReturnType<typeof getDatabase>, context: Context, id: string) {
+  const [f] = await db.sql<{ file_key: string; type: string; parts: number; name: string }>`
+    SELECT file_key, type, parts, name FROM suggestion_files WHERE id = ${Number(id) || 0} AND complete`;
+  if (!f) return json({ error: "Not found" }, 404);
+  const store = evidenceStore(context);
+  const stream = new ReadableStream({
+    async start(controller) {
+      for (let i = 0; i < f.parts; i++) {
+        const chunk = await store.get(`${f.file_key}/${i}`, { type: "arrayBuffer" });
+        if (chunk) controller.enqueue(new Uint8Array(chunk as ArrayBuffer));
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": f.type, "Cache-Control": "private, max-age=3600", "Content-Disposition": `inline; filename="${f.name.replace(/"/g, "")}"`,
+    // Never let the browser treat a file as something else, and never let it run scripts from it.
+    "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'" } });
+}
+
+// Claude's read-only key (SURESH 2 Dec 2026: "Claude should read request attachments on its own").
+// The key lives ONLY in the Netlify environment variable CLAUDE_READER_KEY (functions only, never in the repo).
+// A request carrying it in the "X-Reader-Key" header may only READ: the request list without contact details,
+// and the evidence files. Nothing can be changed with it. Delete the variable in Netlify to switch this off.
+const readerOk = (req: Request) => {
+  const want = Netlify.env.get("CLAUDE_READER_KEY") || "";
+  const got = req.headers.get("x-reader-key") || "";
+  if (want.length < 32 || !got) return false;
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(h(want), h(got));
+};
+
+async function readerApi(req: Request, context: Context, parts: string[]) {
+  if (req.method !== "GET") return json({ error: "Read only" }, 405);
+  const db = getDatabase();
+  if (parts[0] === "files" && parts[1]) {
+    await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'file.read', ${clip(parts[1], 20)})`.catch(() => null);
+    return sendFile(db, context, parts[1]);
+  }
+  if (parts[0] === "suggestions" && parts.length === 1) {
+    const rows = await db.sql`SELECT * FROM suggestions ORDER BY received_at DESC LIMIT 500`;
+    const files = await filesFor(db, (rows as { id: number }[]).map((r) => r.id));
+    return json({ suggestions: (rows as Record<string, any>[]).map((r) => ({
+      id: r.ref, received: r.received_at, status: r.status, title: r.title, category: r.category, focus: r.focus || [],
+      description: r.description, location: r.location, city: r.city || "", village: r.village || "", children: r.children,
+      additional: r.additional, details: r.details || {}, profile: r.profile || {}, projectSlug: r.project_slug || "",
+      files: files.get(r.id) || [],
+    })) });
+  }
+  return json({ error: "Not allowed with the reader key" }, 403);
+}
+
 export default async (req: Request, context: Context) => {
+  if (req.headers.has("x-reader-key")) {
+    if (!readerOk(req)) return json({ error: "Wrong key" }, 401);
+    return readerApi(req, context, new URL(req.url).pathname.replace(/^\/api\/portal\/?/, "").split("/").filter(Boolean));
+  }
   const me = await member();
   if (!me) return json({ error: "Please sign in with a team account." }, 401);
   const db = getDatabase();
@@ -207,24 +264,7 @@ export default async (req: Request, context: Context) => {
   }
 
   // Evidence files, streamed part by part from Netlify Blobs (team only).
-  if (parts[0] === "files" && parts[1] && req.method === "GET") {
-    const [f] = await db.sql<{ file_key: string; type: string; parts: number; name: string }>`
-      SELECT file_key, type, parts, name FROM suggestion_files WHERE id = ${Number(parts[1]) || 0} AND complete`;
-    if (!f) return json({ error: "Not found" }, 404);
-    const store = evidenceStore(context);
-    const stream = new ReadableStream({
-      async start(controller) {
-        for (let i = 0; i < f.parts; i++) {
-          const chunk = await store.get(`${f.file_key}/${i}`, { type: "arrayBuffer" });
-          if (chunk) controller.enqueue(new Uint8Array(chunk as ArrayBuffer));
-        }
-        controller.close();
-      },
-    });
-    return new Response(stream, { headers: { "Content-Type": f.type, "Cache-Control": "private, max-age=3600", "Content-Disposition": `inline; filename="${f.name.replace(/"/g, "")}"`,
-      // Never let the browser treat a file as something else, and never let it run scripts from it.
-      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'" } });
-  }
+  if (parts[0] === "files" && parts[1] && req.method === "GET") return sendFile(db, context, parts[1]);
 
   // Champions: trusted local volunteers who visit requests (SURESH, 10 Nov 2026).
   if (parts[0] === "champions") {
