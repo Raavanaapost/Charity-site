@@ -1,3 +1,4 @@
+-- NOTE: never applied on its own. Its contents (corrected) are part of stage12.sql.
 -- Stage 10: a school with several teachers.
 --   School owner  -> invites teachers, creates classes, picks each class's teacher, sees the whole school.
 --   Teacher       -> a member of the school; runs the classes the owner gave them.

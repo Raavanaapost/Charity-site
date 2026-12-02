@@ -175,7 +175,7 @@ function route(){
   if (p === "/admin" || p === "/admin/") return viewAdmin();
   if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : "/teacher");
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
-  if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve|team)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
+  if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
   if (p === "/v1") return viewHome(1);
   return viewHomeSimple();
@@ -1425,9 +1425,10 @@ async function viewTeacher(sub = "", id = ""){
   D.waitingTeachers = approvals.filter(x => !x.approved).length;
   const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
   const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
-  const baseTabs = g.staff ? tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page")
-    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ...tt.slice(3)] : tt;
-  if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "chat" && !chatOn)) return go("/teacher");
+  const hoursOn = feat(g, "team") && !st.error;    // teaching hours go with "Several teachers"
+  const baseTabs = g.staff ? [...tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page"), ...(hoursOn ? [["/teacher/hours", "Hours"]] : [])]
+    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ["/teacher/hours", "Hours"], ...tt.slice(3)] : tt;
+  if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "hours" && !hoursOn) || (sub === "chat" && !chatOn)) return go("/teacher");
   const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
   const first = String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0];
@@ -1453,6 +1454,7 @@ async function viewTeacher(sub = "", id = ""){
   if (sub === "chat") return tChat(pane, g, D, id);
   if (sub === "page") return tPage(pane, g, again);
   if (sub === "team") return tTeam(pane, g, D, again);
+  if (sub === "hours") return tHours(pane, g, D, again);
   if (sub === "approve" && roles.admin) return tApprove(pane, approvals, again);
   return tOverview(pane, g, D, again);
 }
@@ -1461,15 +1463,22 @@ async function viewTeacher(sub = "", id = ""){
 const ROLE_NAME = { teacher: "Teacher", assistant: "Assistant", substitute: "Substitute" };
 async function tTeam(pane, g, D, again){
   pane.innerHTML = LOADING;
-  const { data, error } = await sb.from("staff").select("*").eq("group_id", g.id).order("created_at");
+  const m0 = ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [{ data, error }, refsR, hrsR] = await Promise.all([
+    sb.from("staff").select("*").eq("group_id", g.id).order("created_at"),
+    sb.from("staff_refs").select("*").eq("group_id", g.id),
+    sb.from("teaching_hours").select("teacher_id,minutes").eq("group_id", g.id).gte("day", m0)]);
   if (error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
+  const refs = Object.fromEntries((refsR.data || []).map(r => [r.staff_id, r]));
+  const hoursOf = uid => (hrsR.data || []).filter(h => h.teacher_id === uid).reduce((a, h) => a + h.minutes, 0);
   const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
   const joined = teachers.filter(r => r.user_id);
   const inviteText = r => `${g.teacher_name || g.name} invites you to join ${g.name} on ${BN} as ${r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher"}. Open this link to join: ${siteUrl("/staff/" + r.token)}`;
   const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
       <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
       ${r.user_id ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
-      <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button></li>`;
+      <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button>
+      ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id ? hoursOf(r.user_id) : null) : ""}</li>`;
   const tomorrow = ymd(addDays(today0(), 1));
   pane.innerHTML = `
     <section class="card stack"><h2 class="m0">Teachers</h2>
@@ -1504,6 +1513,15 @@ async function tTeam(pane, g, D, again){
       const { error } = await sb.from("staff").insert({ group_id: g.id, role: role.value, class_id: document.getElementById("th-class").value, name, ends_on: sub ? ends : null });
       if (error) return fail(error); again(); };
   }
+  pane.querySelectorAll("[data-ref]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const id = f.dataset.ref, v = k => f.querySelector(`[name=${k}]`), say = f.querySelector("[data-ref-out]");
+    const row = { staff_id: id, group_id: g.id, ref_name: clean(v("rn").value), ref_contact: clean(v("rc").value),
+      checked: v("ok").checked, note: v("nt").value.trim().slice(0, 500), updated_at: new Date().toISOString() };
+    const { error } = await sb.from("staff_refs").upsert(row);
+    say.textContent = error ? friendly(error) : "Saved";
+    if (!error) { refs[id] = row; const pill = f.closest("details").querySelector("summary .tm-pill"); pill.className = "tm-pill" + (row.checked ? " ok" : ""); pill.textContent = row.checked ? "Reference checked" : row.ref_name ? "Reference added" : "No reference yet"; }
+  });
   pane.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; return; }
     const { error } = await sb.from("staff").delete().eq("id", b.dataset.rm); if (error) return fail(error); again(); });
@@ -1512,6 +1530,76 @@ async function tTeam(pane, g, D, again){
   pane.querySelectorAll("[data-class]").forEach(sel => sel.onchange = async () => {
     const { error } = await sb.from("classes").update({ teacher_id: sel.value || null }).eq("id", sel.dataset.class); if (error) return fail(error);
     sel.classList.add("saved"); setTimeout(() => sel.classList.remove("saved"), 1200); });
+}
+
+/* Reference check for one teacher (school owner only), and their teaching hours this month. */
+function refBox(r, ref, mins){
+  ref = ref || {};
+  const state = ref.checked ? ["ok", "Reference checked"] : ref.ref_name ? ["", "Reference added"] : ["", "No reference yet"];
+  return `<details class="tm-ref"><summary><span class="tm-pill ${state[0]}">${state[1]}</span>${mins !== null ? `<span class="hint">${fmtHours(mins)} this month</span>` : ""}<span class="tm-open">Reference</span></summary>
+    <form data-ref="${r.id}" class="tm-ref-f">
+      <label>Referee's name<input name="rn" maxlength="80" value="${esc(ref.ref_name || "")}" placeholder="For example their own guru or a past school"></label>
+      <label>Phone or email<input name="rc" maxlength="120" value="${esc(ref.ref_contact || "")}"></label>
+      <label class="check"><input type="checkbox" name="ok" ${ref.checked ? "checked" : ""}><span>I have spoken to the referee</span></label>
+      <label>Notes<textarea name="nt" maxlength="500" rows="2">${esc(ref.note || "")}</textarea></label>
+      <div class="row"><button class="btn small" type="submit">Save reference</button><span class="hint" data-ref-out role="status"></span></div>
+      <p class="hint m0">Only you and the ${BN} admin can see this.</p></form></details>`;
+}
+const fmtHours = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? " " + r + " min" : ""}` : `${r} min`; };
+
+/* Hours tab: each teacher logs the time they taught. The owner also sees every teacher's total for the month. */
+async function tHours(pane, g, D, again){
+  pane.innerHTML = LOADING;
+  const now = new Date(), months = [0, 1, 2].map(i => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  let mi = 0;
+  const owner = !g.staff;
+  const [hrsR, staffR] = await Promise.all([
+    sb.from("teaching_hours").select("*").eq("group_id", g.id).gte("day", ymd(months[2])).order("day", { ascending: false }),
+    owner ? sb.from("staff").select("name,user_id,role").eq("group_id", g.id) : Promise.resolve({ data: [] })]);
+  if (hrsR.error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
+  const all = hrsR.data || [];
+  const nameOf = uid => uid === user.id ? "You" : ((staffR.data || []).find(s => s.user_id === uid) || {}).name || "A teacher";
+  const myClasses = D.classes;
+  const dayOpts = Array.from({ length: 14 }, (_, i) => addDays(today0(), -i)).map((d, i) => `<option value="${ymd(d)}">${i === 0 ? "Today" : i === 1 ? "Yesterday" : shortDate(d)}</option>`).join("");
+  const lenOpts = [30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480].map(m => `<option value="${m}" ${m === 60 ? "selected" : ""}>${fmtHours(m)}</option>`).join("");
+  const draw = () => {
+    const a = months[mi], b = new Date(a.getFullYear(), a.getMonth() + 1, 1), inMonth = all.filter(h => h.day >= ymd(a) && h.day < ymd(b));
+    const mine = inMonth.filter(h => h.teacher_id === user.id), total = mine.reduce((s, h) => s + h.minutes, 0);
+    const byT = {}; inMonth.forEach(h => { byT[h.teacher_id] = (byT[h.teacher_id] || 0) + h.minutes; });
+    const monthName = a.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    pane.innerHTML = `
+      <section class="card stack"><h2 class="m0">Log teaching time</h2>
+        <form id="hr-add" class="hr-form">
+          <label>Day<select id="hr-day">${dayOpts}</select></label>
+          ${myClasses.length ? `<label>Class<select id="hr-class"><option value="">(no class)</option>${myClasses.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select></label>` : ""}
+          <label>Time<select id="hr-len">${lenOpts}</select></label>
+          <label class="hr-note">Note (optional)<input id="hr-note" maxlength="200" placeholder="For example: extra rehearsal"></label>
+          <button class="btn" type="submit">Add</button></form><div id="hr-out" role="status"></div></section>
+      <section class="card stack"><div class="row between"><h2 class="m0">${monthName}</h2>
+          <select id="hr-month" aria-label="Month">${months.map((m, i) => `<option value="${i}" ${i === mi ? "selected" : ""}>${m.toLocaleDateString(undefined, { month: "long" })}</option>`).join("")}</select></div>
+        ${owner && Object.keys(byT).length ? `<ul class="hr-tot">${Object.entries(byT).sort((x, y) => y[1] - x[1]).map(([t, m]) => `<li><span>${esc(nameOf(t))}</span><strong>${fmtHours(m)}</strong></li>`).join("")}</ul>` : ""}
+        <p class="m0"><strong>Your time:</strong> ${fmtHours(total)}${mine.length ? ` over ${mine.length} ${mine.length === 1 ? "entry" : "entries"}` : ""}</p>
+        ${mine.length ? `<ul class="hr-list">${mine.map(h => `<li><span>${shortDate(new Date(h.day + "T00:00:00"))}</span><span>${h.class_id ? esc(D.classOf(h.class_id).name) : ""}${h.note ? ` <span class="hint">· ${esc(h.note)}</span>` : ""}</span><strong>${fmtHours(h.minutes)}</strong><button class="bd-x" type="button" data-hdel="${h.id}" aria-label="Remove this entry" title="Remove">×</button></li>`).join("")}</ul>`
+          : `<p class="muted m0">Nothing logged for this month yet.</p>`}</section>`;
+    document.getElementById("hr-month").onchange = e => { mi = +e.target.value; draw(); };
+    document.getElementById("hr-add").onsubmit = async e => {
+      e.preventDefault();
+      const btn = e.currentTarget.querySelector("button"), out = document.getElementById("hr-out"); btn.disabled = true;
+      const row = { group_id: g.id, day: document.getElementById("hr-day").value, minutes: +document.getElementById("hr-len").value,
+        class_id: (document.getElementById("hr-class") || {}).value || null, note: document.getElementById("hr-note").value.trim() || null };
+      const { data, error } = await sb.from("teaching_hours").insert(row).select().single();
+      btn.disabled = false;
+      if (error) { out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+      all.unshift(data); all.sort((x, y) => x.day < y.day ? 1 : -1); mi = 0; draw();
+      document.getElementById("hr-out").innerHTML = `<div class="notice ok">Added ${fmtHours(row.minutes)}.</div>`;
+    };
+    pane.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Remove?"; b.classList.add("sure"); return; }
+      const { error } = await sb.from("teaching_hours").delete().eq("id", b.dataset.hdel);
+      if (error) return; const i = all.findIndex(h => h.id === b.dataset.hdel); if (i >= 0) all.splice(i, 1); draw();
+    });
+  };
+  draw();
 }
 
 /* A teacher, assistant or substitute opens the school's invite link. */

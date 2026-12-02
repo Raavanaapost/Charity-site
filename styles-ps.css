@@ -891,6 +891,25 @@ label.sel-all{flex-direction:row!important;justify-content:flex-start!important;
 label.sel-all input{margin:0 4px 0 2px}
 .class-card{margin-bottom:12px}
 
+/* ---------- Teacher reference check and teaching hours ---------- */
+.tm-ref{flex:1 1 100%;margin-top:4px}
+.tm-ref summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;cursor:pointer;min-height:40px;list-style:none}
+.tm-ref summary::-webkit-details-marker{display:none}
+.tm-open{margin-left:auto;font-weight:700;color:#094e80;text-decoration:underline;text-underline-offset:3px}
+.tm-ref-f{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;margin-top:6px;border-radius:12px;background:#e1e9f3}
+.hr-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.hr-form label{flex:1 1 130px;min-width:0}
+.hr-form .hr-note{flex:2 1 220px}
+.hr-form select,.hr-form input{width:100%}
+.hr-tot,.hr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hr-tot li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #afccdb}
+.hr-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #afccdb}
+.hr-form label,.tm-ref-f label:not(.check){display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;font-weight:600}
+.hr-form .btn{flex:0 0 auto}
+.tm-ref-f input[type=checkbox]{accent-color:#02265d}
+.hr-list li span:first-child{white-space:nowrap}
+form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
