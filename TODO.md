@@ -46,3 +46,21 @@
 
 ## Admin page (parked)
 - Delete account / Delete school buttons are built but hidden. To switch on: apply `supabase/stage9.sql`, then remove the `.ad-del{display:none!important}` line at the end of `styles.css` and run `python3 tools/make_ps.py`.
+
+## To decide later (added December 2026)
+### Teaching hours: privacy and consent
+- [ ] Teaching hours are counted automatically from class times. Today each teacher sees only their own hours (Account page and Hours tab). A school does NOT see its teachers' hours yet (`SHOW_TEACHER_HOURS_TO_SCHOOL = false` in app.js).
+- [ ] Decide whether a school may see its teachers' hours, and only with the teacher's consent (a tick box when the teacher joins the school).
+- [ ] If a school will not track hours, say so in the agreement (the school agrees not to track).
+- [ ] Give teachers the choice (flexibility): share hours with the school, or keep them private.
+- [ ] Add these points to the Teacher Agreement and the school agreement once decided.
+- [ ] A "class cancelled" button, so a cancelled class is not counted.
+- [ ] Volunteer awards and appreciation (certificates, milestones such as 50 or 100 hours).
+
+### Later
+- [ ] Payments for class fees (some free, some paid, per school plan).
+- [ ] Business and accounting dashboard for schools: classes, students, fees, income.
+- [ ] Notification sender (scheduled summaries by email, then phone notifications). Settings screen is built (admins only for now).
+- [ ] Gurushishya email sender (own Gmail), to remove "Supabase Auth" and the 2-per-hour limit for password emails.
+- [ ] New front page with "Register your school" (preview at /?home=new).
+- [ ] Apply supabase/stage12.sql (several teachers, hours, references) — needs approval on screen.

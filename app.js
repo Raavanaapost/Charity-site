@@ -1481,7 +1481,7 @@ async function tTeam(pane, g, D, again){
       <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
       ${r.user_id ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
       <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button>
-      ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id ? hoursOf(r.user_id) : null) : ""}</li>`;
+      ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id && SHOW_TEACHER_HOURS_TO_SCHOOL ? hoursOf(r.user_id) : null) : ""}</li>`;
   const tomorrow = ymd(addDays(today0(), 1));
   pane.innerHTML = `
     <section class="card stack"><h2 class="m0">Teachers</h2>
@@ -1550,6 +1550,9 @@ function refBox(r, ref, mins){
 }
 const fmtHours = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? " " + r + " min" : ""}` : `${r} min`; };
 
+/* A school seeing its teachers' hours waits for a decision on consent (TODO.md). Until then each teacher sees only their own. */
+const SHOW_TEACHER_HOURS_TO_SCHOOL = false;
+
 /* ---------- Teaching hours, worked out from the class timetable ----------
    Each weekly class counts once its start time has passed, from the day the class was created
    (or the day the teacher joined, if later). Extra time a teacher adds (rehearsals, events) is added on top. */
@@ -1601,7 +1604,7 @@ async function tHours(pane, g, D, again){
   const lenOpts = [30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === 60 ? "selected" : ""}>${fmtHours(m)}</option>`).join("");
   const mineExtra = extra.filter(h => h.teacher_id === user.id);
   pane.innerHTML = `
-    ${owner && rows.length > 1 ? `<section class="card stack"><h2 class="m0">Teachers' hours</h2>
+    ${SHOW_TEACHER_HOURS_TO_SCHOOL && owner && rows.length > 1 ? `<section class="card stack"><h2 class="m0">Teachers' hours</h2>
       <p class="muted m0">Worked out from each teacher's class times. Useful for thanking volunteers and for awards.</p>
       <div class="th-wrap"><table class="th-table"><thead><tr><th>Teacher</th><th>This month</th><th>This year</th><th>In total</th></tr></thead>
         <tbody>${rows.sort((a, b) => b.t.all - a.t.all).map(r => `<tr><td>${esc(r.id === user.id ? r.name + " (you)" : r.name)}</td><td>${hrs(r.t.month)}</td><td>${hrs(r.t.year)}</td><td><strong>${hrs(r.t.all)}</strong></td></tr>`).join("")}</tbody></table></div></section>` : ""}
