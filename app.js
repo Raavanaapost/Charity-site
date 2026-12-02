@@ -1896,6 +1896,34 @@ function tApprove(pane, list, again){
 }
 
 /* ---- Private admin link: /admin (not shown anywhere on the site; only the admin account gets in) ---- */
+/* Admin: practice for any school. Pick a school, see each student's last 7 days, minutes and last practice. */
+async function adminPractice(pane, schools){
+  if (!schools.length) return;
+  const box = document.createElement("section"); box.className = "card stack"; pane.prepend(box);
+  const t0 = today0(), week = Array.from({ length: 7 }, (_, i) => addDays(t0, i - 6));
+  let pick = store.get("gs.admin.school") || schools[0].id; if (!schools.some(x => x.id === pick)) pick = schools[0].id;
+  const head = () => `<div class="row between"><h2 class="m0">Practice</h2>
+      <select id="ap-school" aria-label="School">${schools.map(x => `<option value="${x.id}" ${x.id === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`;
+  const wire = () => { box.querySelector("#ap-school").onchange = e => { pick = e.target.value; store.set("gs.admin.school", pick); draw(); }; };
+  const draw = async () => {
+    box.innerHTML = head() + LOADING; wire();
+    const { data, error } = await sb.rpc("admin_practice", { target: pick, since: ymd(addDays(t0, -60)) });
+    if (error) { box.innerHTML = head() + `<p class="notice m0">This part is not switched on yet.</p>`; wire(); return; }
+    const by = {};
+    (data || []).forEach(r => { const s = by[r.student_id] || (by[r.student_id] = { name: r.first_name, cls: r.class_name, status: r.status, logs: {} }); if (r.day) s.logs[r.day] = (s.logs[r.day] || 0) + r.minutes; });
+    const list = Object.values(by).filter(s => s.status === "active");
+    const todayN = list.filter(s => ymd(t0) in s.logs).length;
+    const rows = list.map(s => { const wk = week.map(d => s.logs[ymd(d)]), days = wk.filter(m => m !== undefined).length, mins = wk.reduce((a, b) => a + (b || 0), 0);
+      return { s, wk, days, mins, last: Object.keys(s.logs).sort().pop() }; }).sort((a, b) => b.days - a.days || b.mins - a.mins);
+    box.innerHTML = head() + `<p class="m0"><strong>Today:</strong> ${todayN} of ${list.length} practised.</p>
+      ${list.length ? `<div class="th-wrap"><table class="ap-table"><thead><tr><th>Student</th>${week.map(d => `<th>${SHORT[d.getDay()].slice(0, 2)}<br><small>${d.getDate()}</small></th>`).join("")}<th>7 days</th><th>Last</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td><strong>${esc(r.s.name)}</strong><br><span class="hint">${esc(r.s.cls)}</span></td>${r.wk.map(m => `<td class="${m !== undefined ? "on" : ""}">${m !== undefined ? (m || "✓") : "·"}</td>`).join("")}<td><strong>${r.days} d</strong><br><span class="hint">${fmtMins(r.mins)}</span></td><td class="hint">${r.last ? shortDate(new Date(r.last + "T00:00:00")) : "never"}</td></tr>`).join("")}</tbody></table></div>
+        <p class="hint m0">Minutes practised each day, last 7 days.</p>` : `<p class="muted m0">No registered students yet.</p>`}`;
+    wire();
+  };
+  draw();
+}
+
 async function viewAdmin(){
   if (!onRoot()) { location.href = siteUrl("/admin"); return; }
   if (!user) return go("/signin?next=/admin");
@@ -1915,6 +1943,7 @@ async function viewAdmin(){
       <div class="row dash-tools">${link("/account", user.user_metadata?.has_password ? "Change password" : "Set password", "btn ghost small")}</div></section>
     <div id="pane" class="stack"></div>`;
   tApprove(document.getElementById("pane"), data || [], viewAdmin);
+  adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   // Who has signed up: totals, every account, every student
   const [accR, stuR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students")]);
   const pane = document.getElementById("pane"); if (!pane || accR.error || stuR.error) return;

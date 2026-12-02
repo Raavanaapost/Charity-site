@@ -34,7 +34,7 @@ window.LEGAL = (function () {
         "<strong>A family</strong> sees only its own children's pages.",
         "<strong>A teacher</strong> sees the first names, practice records and messages of their own students, and the contact email and mobile of the parent who registered.",
         "<strong>Practice buddies</strong> see each other's first name and practice numbers. This is for adult students only and either one can end it.",
-        "<strong>" + B + " administrators</strong> can see account email addresses, school details and students' first names, so they can approve teachers and help with problems. They cannot see passwords.",
+        "<strong>" + B + " administrators</strong> can see account email addresses, school details, students' first names and their practice records, so they can approve teachers and help with problems. They cannot see passwords.",
         "<strong>Nobody else.</strong> Student pages are never public and are not listed in search engines."]) +
       "<h2>Companies that help us run " + B + "</h2><p>We use a small number of service providers. They handle information only to provide their service to us.</p>" +
       table(["Provider", "What it does", "Where"], [

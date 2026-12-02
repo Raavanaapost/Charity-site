@@ -922,6 +922,13 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .th-acct{display:flex;flex-direction:column;gap:12px;margin-top:18px}
 .hr-extra summary{cursor:pointer;font-weight:700;color:#02204c;min-height:40px;display:flex;align-items:center}
 .hr-extra[open] summary{margin-bottom:10px}
+/* Admin practice table */
+.ap-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.ap-table th,.ap-table td{padding:6px 4px;border-bottom:1px solid #afccdb;text-align:center;white-space:nowrap}
+.ap-table th:first-child,.ap-table td:first-child{text-align:left}
+.ap-table td.on{background:#c4dbe7;color:#02204c;font-weight:700;border-radius:6px}
+.ap-table th small{font-weight:400;color:var(--muted)}
+#ap-school{min-height:42px;max-width:60%}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
