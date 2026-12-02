@@ -77,3 +77,4 @@
 - [x] Teacher invites: the owner sees which email joined and must tap Confirm before that person can be given a class (in stage12.sql, not applied yet).
 - [ ] MUST DO before "Several teachers" goes live: parents' email and mobile visible to the school owner only, not to the school's other teachers (teachers use in-app chat and reminders).
 - [ ] Both admin accounts need strong passwords; consider two-step sign-in for admins.
+- [ ] Apply stage16 (register first: name, email, mobile; admin confirms the person; then school setup). Until then, an unapproved school's owner sees only the waiting screen.

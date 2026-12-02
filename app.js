@@ -1429,6 +1429,7 @@ async function viewTeacher(sub = "", id = ""){
   if (!groups.length) return viewNewGroup();
   if (groups.some(x => !x.adminView)) roles.teacher = true;
   const g = groups.find(x => x.id === store.get("riyaz.group")) || groups.find(x => !x.adminView) || groups[0];
+  if (!g.staff && !g.adminView && !g.approved) return schoolWaiting(g);
   if (g.adminView && sessionStorage.getItem("gs.adm.seen") !== g.id) { try { sessionStorage.setItem("gs.adm.seen", g.id); } catch (e) {} sb.rpc("admin_note", { action: "opened dashboard", target: g.id }).then(() => {}, () => {}); }
   const [D, adm] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null })]);
   const approvals = adm.data || [];
@@ -2429,12 +2430,15 @@ async function createSchool(d){
   return row ? { data: row } : { error: err };
 }
 function schoolWaiting(g){
-  document.title = "School registered · " + BN;
+  document.title = "Waiting for approval · " + BN;
   $app.innerHTML = `<section class="card narrow stack sr-done">
-    <span class="eyebrow">Thank you</span><h1 class="page-h">${esc(g.name)} is registered</h1>
-    <p class="m0"><strong>${BN} will approve your school, usually within a day.</strong> You can start setting it up while you wait.</p>
-    <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li><li><b>2</b><span>Add your classes</span></li><li><b>3</b><span>Add your students and send their links <span class="hint">(after approval)</span></span></li></ol>
-    <div class="row">${link("/teacher/classes?add=1", "Add your classes", "btn big")}</div></section>`;
+    <span class="eyebrow">Thank you</span><h1 class="page-h">Your registration is received</h1>
+    <p class="m0"><span class="pill wait">Waiting for approval</span></p>
+    <p class="m0"><strong>${BN} will confirm your registration, usually within a day.</strong> We may call or message you first.</p>
+    <p class="m0">Once you are confirmed, you can add your classes and students here.</p>
+    <ol class="sr-steps"><li class="done"><b>1</b><span>Register</span></li><li><b>2</b><span>${BN} confirms you</span></li><li><b>3</b><span>Add your classes and students</span></li></ol>
+    <div class="row"><button class="btn ghost" type="button" id="sw-again">Check again</button></div></section>`;
+  document.getElementById("sw-again").onclick = () => location.reload();
 }
 async function viewSchoolRegister(){
   document.title = "Register your school · " + BN;
