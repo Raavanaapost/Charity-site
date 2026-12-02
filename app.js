@@ -1854,6 +1854,10 @@ function tOverview(pane, g, D, again){
 
 /* ---- Approvals (site admin only): approve new teachers so their page and links start working ---- */
 const PLAN_NAME = { free: "Free", trial: "Trial", paid: "Paid" };
+/* WhatsApp messages the admin sends to a school owner: before approving (to confirm who they are) and after (welcome and next steps). */
+const hello = x => "Vanakkam" + (x.teacher_name ? " " + String(x.teacher_name).trim().split(/\s+/)[0] : "") + " \uD83D\uDE4F";
+const confirmMsg = x => `${hello(x)}\n\nThis is ${BN}. Thank you for registering ${x.name}. Before I approve it, could I confirm a few details with you? When is a good time to call?`;
+const welcomeMsg = x => `${hello(x)} ${x.name} is now approved on ${BN}. Welcome!\n\n*Your next steps*\n1. Sign in at ${siteUrl("/")} (tap "I'm a Teacher").\n2. Add your classes: name, day and time.\n3. Add your students: type each name and send them their link by WhatsApp. For a child, send the link to the parent.\n4. Post this week's practice.\n\nYour students register from their link, then tap Start and Stop each day. You will see it on your dashboard.\n\nMessage me any time if something isn't clear.`;
 function tApprove(pane, list, again){
   const day = d => new Date(d).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" });
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -1862,7 +1866,8 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
         <span class="hint">${esc((ARTS[x.art_type] || {}).label || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
-        ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>` : ""}
+        ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
+          <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${x.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
         ${x.plan && roles.fullAdmin ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
           <div class="ap-set-in" data-school="${x.id}">
             <label class="ap-plan">Plan <select data-plan>${Object.entries(PLAN_NAME).map(([k, t]) => `<option value="${k}" ${x.plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
