@@ -136,8 +136,9 @@ ul.q{list-style:none;padding-left:.4rem}ul.q li::before{content:"✎ ";color:var
   </section>
 
   <div class="no-print">
+    <a class="btn" id="sendlink" href="#" hidden style="display:block;text-align:center;text-decoration:none;margin-bottom:10px"><span data-l="en">Send the photos to Raavanaa</span><span data-l="ta" hidden>புகைப்படங்களை ராவணாவுக்கு அனுப்புங்கள்</span></a>
     <button class="btn" type="button" onclick="window.print()"><span data-l="en">Print this letter</span><span data-l="ta" hidden>இந்தக் கடிதத்தை அச்சிடுங்கள்</span></button>
-    <p class="soft" style="margin-top:12px"><span data-l="en">Please send the photos of the pages on WhatsApp to the Raavanaa volunteer who sent you this link.</span><span data-l="ta" hidden>தாள்களின் புகைப்படங்களை, இந்த இணைப்பை உங்களுக்கு அனுப்பிய ராவணா தொண்டரிடம் WhatsApp மூலம் அனுப்புங்கள்.</span></p>
+    <p class="soft" id="sendwa" style="margin-top:12px"><span data-l="en">Please send the photos of the pages on WhatsApp to the Raavanaa volunteer who sent you this link.</span><span data-l="ta" hidden>தாள்களின் புகைப்படங்களை, இந்த இணைப்பை உங்களுக்கு அனுப்பிய ராவணா தொண்டரிடம் WhatsApp மூலம் அனுப்புங்கள்.</span></p>
   </div>
 </main>
 <script>
@@ -152,6 +153,13 @@ ul.q{list-style:none;padding-left:.4rem}ul.q li::before{content:"✎ ";color:var
   if (place) {
     document.querySelectorAll("[data-place-en]").forEach(function (el) { el.textContent = place.en; });
     document.querySelectorAll("[data-place-ta]").forEach(function (el) { el.textContent = place.ta; });
+  }
+  // The school's private sending link (SURESH 2 Dec 2026): the teacher sends the pages straight to Raavanaa from the phone.
+  var album = (q.get("a") || "").toLowerCase();
+  if (/^[0-9a-f]{32}$/.test(album)) {
+    var a = document.getElementById("sendlink");
+    a.href = "/album/" + album; a.hidden = false;
+    document.getElementById("sendwa").innerHTML = '<span data-l="en">Tap the red button, choose all the photos at once, and press Send. Nothing goes on the website until the Raavanaa team has checked it.</span><span data-l="ta" hidden>சிவப்புப் பொத்தானை அழுத்தி, எல்லாப் புகைப்படங்களையும் ஒரே தடவையில் தேர்ந்தெடுத்து, அனுப்புங்கள். ராவணா குழு சரிபார்க்கும் வரை எதுவும் இணையதளத்தில் வராது.</span>';
   }
   if (slug) {
     fetch("/projects.json").then(function (r) { return r.json(); }).then(function (d) {

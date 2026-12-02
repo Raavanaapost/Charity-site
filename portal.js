@@ -2666,6 +2666,7 @@
         ${d.albums.filter(a => !a.stopped).map(a => { const u = `${location.origin}/album/${a.token}`; return `<p class="mt-link"><b>${esc(a.label || "Album link")}</b> <a href="${esc(u)}" target="_blank" rel="noopener">Open</a>
           <button type="button" class="pt-btn ghost sm" data-matcopy="${esc(u)}">Copy</button>
           <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Your private Raavanaa album for this event: ${u}\nOnly for the school and the organisers. Please do not forward it.`)}">Send on WhatsApp</a>
+          <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Thank you for the trip! Please ask each child to draw and write about the day. The letter: ${location.origin}/letter?p=${slug}&a=${a.token}\nWhen the pages are ready, send the photos straight to Raavanaa here: ${u}\n\nநன்றி! தமிழில்: ${location.origin}/letter?p=${slug}&lang=ta&a=${a.token}`)}">Send the teacher letter</a>
           <button type="button" class="pt-btn ghost sm" data-matstop="${esc(a.token)}">Stop</button></p>`; }).join("")}
         <form data-matalbum class="mt-row"><input name="label" maxlength="80" placeholder="Who it is for, e.g. the principal"><button class="pt-btn sm" type="submit">Make an album link</button></form></section>`;
     const pub = best.length || rest.length ? `<form data-matpub><label class="pt-field">Title for the project page<input name="title" maxlength="120" placeholder="For example: At the Temple of the Tooth"></label>
