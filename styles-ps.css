@@ -932,6 +932,21 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .adm-view{background:#e1e9f3;border-color:#8fb8cd;color:#083454}
 .adm-view{background:#e1e9f3;border-color:#8fb8cd;color:#083454}
 
+/* ---------- Register your school, and the getting-started steps ---------- */
+.sr-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.sr-steps li{display:flex;align-items:center;gap:12px;font-weight:600}
+.sr-steps b{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #0f9db0;color:#02204c;background:#ffffff}
+.sr-steps li.done b{background:#02265d;border-color:#02265d;color:transparent;position:relative}
+.sr-steps li.done b::after{content:"✓";color:#e7eef7;position:absolute}
+.sr-steps li.done span{color:var(--muted)}
+.sr-steps a{color:#02204c;text-underline-offset:3px}
+.sr-todo{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.sr-wait{font-size:.95rem}
+.sr-as{padding:10px 12px;border-radius:10px;background:#e1e9f3}
+#sr input[type=checkbox]{accent-color:#02265d}
+.acct-school{margin-top:12px;padding-top:12px;border-top:1px dashed #afccdb}
+.acct-school a{font-weight:700;color:#02204c}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

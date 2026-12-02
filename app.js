@@ -154,7 +154,7 @@ document.addEventListener("click", e => {
 function setTheme(home){
   document.body.classList.toggle("home", home);
 }
-const isHome = () => onRoot() && !/^\/(g|join|staff|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
+const isHome = () => onRoot() && !/^\/(g|join|staff|school|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
 
 function route(){
   if (!sb) return;
@@ -170,6 +170,7 @@ function route(){
   if (p === "/privacy" || p === "/privacy/") return viewLegal("privacy");
   if ((m = p.match(/^\/terms\/(teacher|parent|student)\/?$/))) return viewLegal(m[1]);
   if ((m = p.match(/^\/staff\/([a-f0-9]{24,64})\/?$/))) return viewJoin(m[1]);
+  if (p === "/school/new" || p === "/school/new/") return viewSchoolRegister();
   if (p === "/signin") return viewSignIn();
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
@@ -253,7 +254,7 @@ function viewHomeSchool(){
         <p class="gs3-hint">New student? Open the link your teacher sent you.</p>
         <div class="gs3-school">
           <span>Starting a school or a class?</span>
-          ${link("/signin?new=1&next=/teacher", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
+          ${link("/school/new", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
         </div>
       </div>
     </div>
@@ -793,7 +794,8 @@ function viewAccount(){
       <button class="btn" type="submit">Save password</button>
       <div id="pw-out" role="status"></div>
     </form></details>
-    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
+    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div>
+    <p class="hint m0 acct-school">Starting a school or a class of your own? ${link("/school/new", "Register your school")}. It is added to this same account.</p></section>
     ${roles.teacher ? `<section class="card narrow th-acct" id="acct-hours" hidden></section>` : ""}
     ${roles.teacher && roles.admin ? notifyCard() : ""}`;
   if (roles.teacher) accountHours(document.getElementById("acct-hours"));     // admins only until the sender is built
@@ -1450,6 +1452,11 @@ async function viewTeacher(sub = "", id = ""){
     ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
+    ${!g.staff && !g.adminView && sub === "" && (!D.classes.length || !D.studs.length || !g.approved) ? `<section class="card sr-todo">
+      <h2 class="m0">Getting started</h2>${g.approved ? "" : `<p class="m0 sr-wait"><span class="pill wait">Waiting for approval</span> ${BN} will approve your school, usually within a day. You can set up classes now.</p>`}
+      <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li>
+        <li class="${D.classes.length ? "done" : ""}"><b>2</b><span>${D.classes.length ? "Add your classes" : link("/teacher/classes?add=1", "Add your classes")}</span></li>
+        <li class="${D.studs.length ? "done" : ""}"><b>3</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Add your students and send their links") : "Add your students and send their links"}</span></li></ol></section>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
     <div id="pane" class="stack"></div>`;
   const cur = $app.querySelector('.tab[aria-current="page"]');
@@ -2391,6 +2398,94 @@ function groupForm(g = {}){
     <label for="gf-bio">About your school<textarea id="gf-bio" maxlength="1500" placeholder="Your training, style, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
 }
 const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), art_type: val("gf-art"), location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
+
+/* ---------- Register your school: one page (account + school), then a "waiting for approval" screen ----------
+   The form is kept in this tab while the account is being created, because signing in redraws the page. */
+const SR_KEY = "gs.school.draft";
+async function createSchool(d){
+  let slug = slugify(d.name) || "school", row = null, err = null;
+  for (let i = 0; i < 4 && !row; i++) {
+    const r = await sb.from("groups").insert({ name: d.name, teacher_name: d.owner, art_type: d.art, location: d.city || null, is_online: false, bio: null,
+      slug: i ? (slug.slice(0, 34) + "-" + Math.random().toString(36).slice(2, 6)) : slug, owner_id: user.id, agreed_at: new Date().toISOString() }).select().single();
+    if (r.error && /duplicate|unique|23505/i.test((r.error.code || "") + " " + (r.error.message || ""))) { err = r.error; continue; }   // web address taken: try another
+    if (r.error) return { error: r.error };
+    row = r.data;
+  }
+  return row ? { data: row } : { error: err };
+}
+function schoolWaiting(g){
+  document.title = "School registered · " + BN;
+  $app.innerHTML = `<section class="card narrow stack sr-done">
+    <span class="eyebrow">Thank you</span><h1 class="page-h">${esc(g.name)} is registered</h1>
+    <p class="m0"><strong>${BN} will approve your school, usually within a day.</strong> You can start setting it up while you wait.</p>
+    <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li><li><b>2</b><span>Add your classes</span></li><li><b>3</b><span>Add your students and send their links <span class="hint">(after approval)</span></span></li></ol>
+    <div class="row">${link("/teacher/classes?add=1", "Add your classes", "btn big")}</div></section>`;
+}
+async function viewSchoolRegister(){
+  document.title = "Register your school · " + BN;
+  let draft = null; try { draft = JSON.parse(sessionStorage.getItem(SR_KEY) || "null"); } catch (e) {}
+  // Just signed up or signed in from this form: finish creating the school.
+  if (user && draft && draft.go) {
+    try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
+    $app.innerHTML = LOADING;
+    const r = await createSchool(draft);
+    if (!r.error) { roles.teacher = true; store.set("riyaz.group", r.data.id); return schoolWaiting(r.data); }
+    draft.go = false; draft.err = friendly(r.error);
+  }
+  const d = draft || {};
+  $app.innerHTML = `<section class="card narrow wide">
+    <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
+    <form id="sr" novalidate>
+      <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
+      ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
+      <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>
+      <div class="two"><label for="sr-pass">Password (8 or more characters)<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div>`}
+      <label for="sr-name">School name<input id="sr-name" required minlength="2" maxlength="80" value="${esc(d.name || "")}" placeholder="For example: Lotus Dance School"></label>
+      <div class="two"><label for="sr-art">What you teach<select id="sr-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${d.art === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
+      <label for="sr-city">City or town<input id="sr-city" maxlength="120" value="${esc(d.city || "")}" placeholder="For example: Scarborough"></label></div>
+      <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
+      <label class="check" for="sr-agree2"><input id="sr-agree2" type="checkbox"><span>We will send registration links for children only to their parent or guardian, and enter first names only.</span></label>
+      <div class="row"><button class="btn big" type="submit">Register</button></div>
+      <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
+      ${user ? "" : `<p class="hint m0">Already have a ${BN} account? Use the same email and password here, and the school is added to it.</p>`}
+    </form></section>`;
+  const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
+  $("sr").onsubmit = async e => {
+    e.preventDefault();
+    const clean = v => String(v || "").trim().replace(/\s+/g, " ");
+    const v = { owner: clean($("sr-owner").value), name: clean($("sr-name").value), art: $("sr-art").value, city: clean($("sr-city").value) };
+    if (v.owner.length < 2) return fail("Please type your name.", "sr-owner");
+    let email = "", pass = "";
+    if (!user) {
+      email = $("sr-email").value.trim().toLowerCase(); pass = $("sr-pass").value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.", "sr-email");
+      if (pass.length < 8) return fail("Please choose a password with at least 8 characters.", "sr-pass");
+      if (pass !== $("sr-pass2").value) return fail("The two passwords don't match. Please type them again.", "sr-pass2");
+    }
+    if (v.name.length < 2) return fail("Please type the name of your school.", "sr-name");
+    if (!$("sr-agree").checked || !$("sr-agree2").checked) return fail("Please tick both boxes to agree.", "sr-agree");
+    const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; out.innerHTML = "";
+    if (user) {
+      const r = await createSchool(v); btn.disabled = false;
+      if (r.error) return fail(friendly(r.error));
+      roles.teacher = true; store.set("riyaz.group", r.data.id); return schoolWaiting(r.data);
+    }
+    // Keep the form, then create the account. Signing in redraws this page, which then creates the school.
+    try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: true })); } catch (er) {}
+    const undo = () => { try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: false })); } catch (er) {} btn.disabled = false; };
+    const r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl("/school/new"), data: { has_password: true, name: v.owner, agreed_teacher: new Date().toISOString() } } });
+    if (r.error) { undo(); return fail(friendly(r.error)); }
+    if (r.data?.session) return;                                   // signed in: the page finishes by itself
+    if (r.data?.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0) {
+      const again = await sb.auth.signInWithPassword({ email, password: pass });   // they already have an account
+      if (!again.error) return;
+      undo(); return fail("This email already has a " + BN + " account. Type that account's password, or sign in first and come back to this page.", "sr-pass");
+    }
+    btn.disabled = false;
+    out.innerHTML = `<div class="notice ok">Almost done. We sent an email to ${esc(email)}. Tap the link in it and your school is created.</div>`;
+  };
+}
 
 function viewNewGroup(more = false){
   $app.innerHTML = `<section class="card narrow wide">

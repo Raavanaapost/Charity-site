@@ -930,3 +930,18 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 #ap-school{min-height:42px;max-width:60%}
 .adm-view{background:#fbf1d9;border-color:#e2c27a;color:#5a3a06}
 .adm-view{background:#fbf1d9;border-color:#e2c27a;color:#5a3a06}
+
+/* ---------- Register your school, and the getting-started steps ---------- */
+.sr-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.sr-steps li{display:flex;align-items:center;gap:12px;font-weight:600}
+.sr-steps b{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #c89027;color:#5a0c0a;background:#fff}
+.sr-steps li.done b{background:#6e0f0c;border-color:#6e0f0c;color:transparent;position:relative}
+.sr-steps li.done b::after{content:"✓";color:#fff5df;position:absolute}
+.sr-steps li.done span{color:var(--muted)}
+.sr-steps a{color:#5a0c0a;text-underline-offset:3px}
+.sr-todo{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.sr-wait{font-size:.95rem}
+.sr-as{padding:10px 12px;border-radius:10px;background:#fbf1d9}
+#sr input[type=checkbox]{accent-color:#6e0f0c}
+.acct-school{margin-top:12px;padding-top:12px;border-top:1px dashed #ead2a0}
+.acct-school a{font-weight:700;color:#5a0c0a}
