@@ -685,6 +685,98 @@ async function viewBuddy(token){
 }
 
 /* Account: set or change the password (also where "Forgot password?" links land) */
+/* ---------- Teacher notification settings (Account page) ----------
+   Saved on the teacher's account (user_metadata.notify). Sending them needs the scheduled sender (not built yet). */
+const NOTIFY_DEFAULT = {
+  when: "daily", time: "20:00", day: "0", before: "evening",
+  what: { missed: true, practised: false, waiting: true, messages: true },
+  onlyIfMissed: true, streak: "off",
+  student: "off", studentTime: "19:00",
+  how: { app: true, email: false, phone: false }
+};
+const notifyPrefs = () => {
+  const n = (user && user.user_metadata && user.user_metadata.notify) || {};
+  return { ...NOTIFY_DEFAULT, ...n, what: { ...NOTIFY_DEFAULT.what, ...(n.what || {}) }, how: { ...NOTIFY_DEFAULT.how, ...(n.how || {}) } };
+};
+function notifyCard(){
+  const n = notifyPrefs(), sel = (v, x) => v === x ? "selected" : "", chk = v => v ? "checked" : "";
+  const times = Array.from({ length: 17 }, (_, i) => { const h = i + 6, v = String(h).padStart(2, "0") + ":00";
+    return `<option value="${v}">${h === 12 ? "12 noon" : h > 12 ? (h - 12) + " pm" : h + " am"}</option>`; }).join("");
+  const timeSel = (id, v) => `<select id="${id}">${times.replace(`value="${v}"`, `value="${v}" selected`)}</select>`;
+  const radio = (v, label, extra = "") => `<label class="nt-opt"><input type="radio" name="nt-when" value="${v}" ${chk(n.when === v)}><span>${label}</span>${extra}</label>`;
+  return `<section class="card narrow nt" id="nt">
+    <span class="eyebrow">Settings</span><h2 class="page-h nt-h">Notifications</h2>
+    <p class="muted m0">Choose when ${BN} tells you about your students, so it doesn't pop up all the time.</p>
+
+    <fieldset class="nt-box"><legend>Practice summary</legend>
+      ${radio("off", "Off")}
+      ${radio("daily", "Every day", `<span class="nt-at">at ${timeSel("nt-time-daily", n.when === "daily" ? n.time : "20:00")}</span>`)}
+      ${radio("2days", "Every 2 days", `<span class="nt-at">at ${timeSel("nt-time-2days", n.when === "2days" ? n.time : "20:00")}</span>`)}
+      ${radio("weekly", "Once a week", `<span class="nt-at">on <select id="nt-day">${DAYS.map((d, i) => `<option value="${i}" ${sel(String(i), n.day)}>${d}</option>`).join("")}</select> at ${timeSel("nt-time-weekly", n.when === "weekly" ? n.time : "19:00")}</span>`)}
+      ${radio("class", "Before each class", `<span class="nt-at"><select id="nt-before">
+        <option value="1h" ${sel("1h", n.before)}>1 hour before</option><option value="3h" ${sel("3h", n.before)}>3 hours before</option>
+        <option value="evening" ${sel("evening", n.before)}>The evening before</option></select></span>`)}
+    </fieldset>
+
+    <fieldset class="nt-box" data-nt-on><legend>What to include</legend>
+      <label class="check"><input type="checkbox" id="nt-w-missed" ${chk(n.what.missed)}><span>Who missed practice</span></label>
+      <label class="check"><input type="checkbox" id="nt-w-practised" ${chk(n.what.practised)}><span>Who practised, and for how long</span></label>
+      <label class="check"><input type="checkbox" id="nt-w-waiting" ${chk(n.what.waiting)}><span>Students who haven't registered yet</span></label>
+      <label class="check"><input type="checkbox" id="nt-w-messages" ${chk(n.what.messages)}><span>New messages from families</span></label>
+      <label class="check nt-only"><input type="checkbox" id="nt-only" ${chk(n.onlyIfMissed)}><span>Skip the summary when everyone practised</span></label>
+    </fieldset>
+
+    <fieldset class="nt-box"><legend>Straight away</legend>
+      <label class="nt-row">Tell me when a student misses
+        <select id="nt-streak"><option value="off" ${sel("off", n.streak)}>(never)</option><option value="2" ${sel("2", n.streak)}>2 days in a row</option>
+          <option value="3" ${sel("3", n.streak)}>3 days in a row</option><option value="7" ${sel("7", n.streak)}>a whole week</option></select></label>
+    </fieldset>
+
+    <fieldset class="nt-box"><legend>Remind students automatically</legend>
+      <label class="nt-row">Remind anyone who hasn't practised yet
+        <select id="nt-student"><option value="off" ${sel("off", n.student)}>Off</option><option value="daily" ${sel("daily", n.student)}>Every day</option></select></label>
+      <label class="nt-row nt-at" data-nt-stu>at ${timeSel("nt-student-time", n.studentTime)}</label>
+      <p class="hint m0">A short, friendly reminder, sent once a day at most. Never to a student who has already practised.</p>
+    </fieldset>
+
+    <fieldset class="nt-box"><legend>How to tell me</legend>
+      <label class="check"><input type="checkbox" id="nt-h-app" ${chk(n.how.app)}><span>In ${BN}, on my dashboard</span></label>
+      <label class="check"><input type="checkbox" id="nt-h-email" ${chk(n.how.email)}><span>By email to ${esc(user.email || "my email")}</span></label>
+      <label class="check"><input type="checkbox" id="nt-h-phone" ${chk(n.how.phone)}><span>Phone notification <span class="soon-tag">coming soon</span></span></label>
+    </fieldset>
+    <div class="row"><button class="btn" type="button" id="nt-save">Save notification settings</button></div>
+    <div id="nt-out" role="status"></div>
+  </section>`;
+}
+function wireNotify(){
+  const $ = id => document.getElementById(id), box = $("nt"), out = $("nt-out");
+  const when = () => (box.querySelector('input[name="nt-when"]:checked') || {}).value || "off";
+  const paint = () => {
+    const w = when();
+    box.querySelectorAll(".nt-opt").forEach(o => o.classList.toggle("on", o.querySelector("input").checked));
+    box.querySelector("[data-nt-on]").classList.toggle("dim", w === "off");
+    box.querySelector("[data-nt-stu]").hidden = $("nt-student").value === "off";
+  };
+  box.querySelectorAll("input, select").forEach(el => el.addEventListener("change", () => { paint(); out.innerHTML = ""; }));
+  paint();
+  $("nt-save").onclick = async e => {
+    const btn = e.currentTarget, w = when();
+    const n = { when: w, time: w === "daily" || w === "2days" || w === "weekly" ? $("nt-time-" + w).value : notifyPrefs().time,
+      day: $("nt-day").value, before: $("nt-before").value,
+      what: { missed: $("nt-w-missed").checked, practised: $("nt-w-practised").checked, waiting: $("nt-w-waiting").checked, messages: $("nt-w-messages").checked },
+      onlyIfMissed: $("nt-only").checked, streak: $("nt-streak").value,
+      student: $("nt-student").value, studentTime: $("nt-student-time").value,
+      how: { app: $("nt-h-app").checked, email: $("nt-h-email").checked, phone: $("nt-h-phone").checked } };
+    if (w !== "off" && !n.how.app && !n.how.email && !n.how.phone) { out.innerHTML = `<div class="notice">Please choose at least one way to be told.</div>`; return; }
+    btn.disabled = true;
+    const { data, error } = await sb.auth.updateUser({ data: { notify: n } });
+    btn.disabled = false;
+    if (error) { out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    if (data?.user) user = data.user;
+    out.innerHTML = `<div class="notice ok">Saved.</div>`;
+  };
+}
+
 function viewAccount(){
   if (!user) return go("/signin?next=/account");
   document.title = "Account · " + BN + "";
@@ -701,7 +793,9 @@ function viewAccount(){
       <button class="btn" type="submit">Save password</button>
       <div id="pw-out" role="status"></div>
     </form></details>
-    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>`;
+    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
+    ${roles.teacher ? notifyCard() : ""}`;
+  if (roles.teacher) wireNotify();
   document.getElementById("acct-out").onclick = () => document.getElementById("signout")?.click();
   const out = document.getElementById("pw-out");
   document.getElementById("pw").onsubmit = async e => {
