@@ -61,6 +61,9 @@ async function sendFile(context: Context, m: Row | undefined) {
 }
 
 // --- The album page (school and organisers) ----------------------------------------------------------------------
+// What the school is sending (SURESH 2 Dec 2026: teachers send the children's drawings straight to Raavanaa, no WhatsApp number needed).
+// The choice goes in front of the caption, so the team and the morning run know what each photo is.
+const KINDS: [string, string][] = [["Children's drawings", "one page per photo"], ["Teacher's note", "or the principal's letter"], ["Photos of the day", "your best ten"], ["A bill or receipt", "for the money page"]];
 function albumPage(token: string, title: string, label: string) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Our album · ${esc(title)} · Raavanaa</title>
@@ -76,13 +79,20 @@ h1{font-family:Cinzel,Georgia,serif;font-size:1.5rem;line-height:1.25;margin:0 0
 .grid img{width:100%;height:100%;object-fit:cover;display:block}video,audio{width:100%;border-radius:10px;margin:0 0 8px}
 .list a{display:block;padding:8px 0;border-top:1px solid var(--line);color:var(--red);font-weight:600}
 .btn{display:block;width:100%;border:0;border-radius:14px;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:1.05rem;padding:14px;margin-top:12px;text-align:center}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kinds button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:700;text-align:left;color:var(--ink)}
+.kinds button small{display:block;font-weight:400;color:var(--soft);font-size:.82rem}.kinds button.on{border-color:var(--red);background:#fff3ee}
+.pickall{display:flex;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--line);border-radius:14px;padding:18px;background:#fff;font-weight:700;color:var(--red);margin-top:12px;cursor:pointer}
 .ok{background:#e8f4ec;color:var(--green);border-radius:12px;padding:12px;font-weight:600}input[type=text]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px}
 </style></head><body><main><img class="logo" src="/img/logo-450.webp?v=6" alt="Raavanaa" onerror="this.style.display='none'">
 <section class="card"><span class="lock">🔒 Private album</span><h1>${esc(title)}</h1>
 <p class="soft">Everything sent for this event, kept by Raavanaa for the school and the organisers${label ? ` (link for ${esc(label)})` : ""}. Only people with this link can open it. It is never public and never shown to givers. Please do not forward it.</p></section>
-<form class="card" id="add"><h2>Add photos</h2><p class="soft">Choose as many as you like from your phone. For videos, send them to the Raavanaa WhatsApp number.</p>
-<input id="files" type="file" accept="image/*" multiple><input type="text" id="cap" maxlength="300" placeholder="A line about them (optional). No children's names, please.">
-<button class="btn" type="submit">Add to the album</button><p id="msg" class="soft" hidden></p></form>
+<form class="card" id="add"><h2>Send photos to Raavanaa</h2><p class="soft">Choose as many as you like from your phone, all at once. Nothing goes on the website until the Raavanaa team has checked it.</p>
+<p style="margin:10px 0 6px;font-weight:600">What are they?</p>
+<div class="kinds">${KINDS.map((k, i) => `<button type="button" data-cap="${esc(k[0])}"${i ? "" : ' class="on"'}>${esc(k[0])}<small>${esc(k[1])}</small></button>`).join("")}</div>
+<label class="pickall" for="files">📷 <span id="pickt">Choose the photos</span></label>
+<input id="files" type="file" accept="image/*" multiple hidden><input type="text" id="cap" maxlength="300" placeholder="A line about them (optional). No children's names, please.">
+<p class="soft" style="margin-top:8px">Drawings: one page per photo, flat on a table, in good light. For videos, send them to your Raavanaa volunteer for now.</p>
+<button class="btn" type="submit">Send to Raavanaa</button><p id="msg" class="soft" hidden></p></form>
 <section class="card"><h2>Photos <span class="soft" id="np"></span></h2><div class="grid" id="photos"><p class="soft">Loading…</p></div></section>
 <section class="card" id="vbox" hidden><h2>Videos</h2><div id="videos"></div></section>
 <section class="card" id="abox" hidden><h2>Voice notes</h2><div id="audios"></div></section>
@@ -90,6 +100,9 @@ h1{font-family:Cinzel,Georgia,serif;font-size:1.5rem;line-height:1.25;margin:0 0
 <script>
 (() => {
   const T = ${JSON.stringify(token)}, msg = document.getElementById("msg");
+  let kind = ${JSON.stringify(KINDS[0][0])};
+  document.querySelectorAll("[data-cap]").forEach(b => b.onclick = () => { kind = b.dataset.cap; document.querySelectorAll("[data-cap]").forEach(x => x.classList.toggle("on", x === b)); });
+  document.getElementById("files").onchange = e => { const n = e.target.files.length; document.getElementById("pickt").textContent = n ? n + " photo" + (n === 1 ? "" : "s") + " chosen" : "Choose the photos"; };
   const say = (t, ok) => { msg.hidden = false; msg.className = ok ? "ok" : "soft"; msg.textContent = t; };
   const load = async () => {
     const d = await fetch("/api/album/" + T).then(r => r.json()).catch(() => ({ items: [] }));
@@ -117,10 +130,10 @@ h1{font-family:Cinzel,Georgia,serif;font-size:1.5rem;line-height:1.25;margin:0 0
     for (const file of files) {
       say("Adding " + (n + 1) + " of " + files.length + "…");
       try { const image = await small(file);
-        const r = await fetch("/api/album/" + T, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, caption: document.getElementById("cap").value }) });
+        const r = await fetch("/api/album/" + T, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, caption: [kind, document.getElementById("cap").value.trim()].filter(Boolean).join(": ") }) });
         if (r.ok) n++; } catch (er) { /* skip that one */ }
     }
-    btn.disabled = false; e.target.reset();
+    btn.disabled = false; e.target.reset(); document.getElementById("pickt").textContent = "Choose the photos";
     say(n === files.length ? "Added " + n + " photo" + (n === 1 ? "" : "s") + ". Thank you!" : "Added " + n + " of " + files.length + ". Please try the others again.", n === files.length); load();
   };
   load();
