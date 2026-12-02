@@ -945,3 +945,4 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 #sr input[type=checkbox]{accent-color:#6e0f0c}
 .acct-school{margin-top:12px;padding-top:12px;border-top:1px dashed #ead2a0}
 .acct-school a{font-weight:700;color:#5a0c0a}
+.tm-mail{flex:1 1 100%}

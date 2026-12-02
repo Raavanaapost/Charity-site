@@ -946,6 +946,7 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 #sr input[type=checkbox]{accent-color:#02265d}
 .acct-school{margin-top:12px;padding-top:12px;border-top:1px dashed #afccdb}
 .acct-school a{font-weight:700;color:#02204c}
+.tm-mail{flex:1 1 100%}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

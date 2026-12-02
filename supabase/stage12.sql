@@ -14,6 +14,7 @@ create table public.staff (
   token text not null unique default replace(gen_random_uuid()::text, '-', ''),
   ends_on date,
   agreed_at timestamptz,
+  confirmed boolean not null default false,     -- the owner confirms the person who joined before they get any class
   created_at timestamptz not null default now(),
   check ((role = 'teacher' and class_id is null) or (role <> 'teacher' and class_id is not null)),
   check (role <> 'substitute' or ends_on is not null)
@@ -40,10 +41,10 @@ language sql stable security definer set search_path = public as $$
     where k.id = c and (
       g.owner_id = auth.uid()
       or (k.teacher_id = auth.uid() and exists (
-            select 1 from staff s where s.group_id = k.group_id and s.user_id = auth.uid() and s.role = 'teacher'))
+            select 1 from staff s where s.group_id = k.group_id and s.user_id = auth.uid() and s.role = 'teacher' and s.confirmed))
       or exists (
             select 1 from staff s where s.class_id = k.id and s.user_id = auth.uid()
-              and s.role in ('assistant', 'substitute') and (s.ends_on is null or s.ends_on >= current_date))))
+              and s.role in ('assistant', 'substitute') and s.confirmed and (s.ends_on is null or s.ends_on >= current_date))))
 $$;
 
 create policy "staff see their school" on public.groups for select using (private.is_staff(id));
@@ -93,6 +94,19 @@ revoke execute on function public.staff_info(text), public.staff_accept(text) fr
 grant execute on function public.staff_info(text) to anon, authenticated;
 grant execute on function public.staff_accept(text) to authenticated;
 
+-- The owner sees which email accepted each invite, so a forwarded link is caught before any class is given.
+create function public.staff_members(g uuid) returns table (staff_id uuid, email text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not private.owns_group(g) then raise exception 'Only the school owner can see this.'; end if;
+  return query select s.id, u.email::text from staff s join auth.users u on u.id = s.user_id where s.group_id = g;
+end $$;
+revoke execute on function public.staff_members(uuid) from public, anon;
+grant execute on function public.staff_members(uuid) to authenticated;
+
+-- TO DO before switching "Several teachers" on for a school: parents' email and mobile (students.contact_email,
+-- contact_phone) must be visible to the school owner only, not to the school's other teachers. See TODO.md.
+
 -- ===== Part 2: teaching hours =====
 -- Each teacher logs the time they taught. The teacher sees their own; the school owner sees everyone's.
 create table public.teaching_hours (
@@ -129,7 +143,7 @@ create table public.staff_refs (
 );
 alter table public.staff_refs enable row level security;
 create policy "owner or admin sees references" on public.staff_refs for select using (
-  private.owns_group(group_id) or private.is_admin());
+  private.owns_group(group_id) or private.is_full_admin());
 create policy "owner writes references" on public.staff_refs for all
   using (private.owns_group(group_id))
   with check (private.owns_group(group_id)

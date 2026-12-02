@@ -70,3 +70,10 @@
 - [x] One-page "Register your school" form, waiting screen and getting-started steps; new front page live (earlier one at /?home=old).
 - [ ] School profile page with more details and a "page is X% complete" line: hold for a later feature update.
 - [ ] A student or parent starting a school under the SAME account: not allowed for now (they register fresh with a different email), so one school's families are not invited to start or join another from inside it. Revisit later; consider a no-poaching line in the Teacher Agreement.
+
+### Safety check of live features (December 2, 2026)
+- [x] Admin tiers: tier 1 (Suresh) sees everything; tier 2 (Sathees) only approves schools (name, owner email, phone). Database stage15.
+- [x] School registration asks for the owner's mobile number (kept private) so the admin can confirm the school before approving.
+- [x] Teacher invites: the owner sees which email joined and must tap Confirm before that person can be given a class (in stage12.sql, not applied yet).
+- [ ] MUST DO before "Several teachers" goes live: parents' email and mobile visible to the school owner only, not to the school's other teachers (teachers use in-app chat and reminders).
+- [ ] Both admin accounts need strong passwords; consider two-step sign-in for admins.

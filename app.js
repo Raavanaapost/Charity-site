@@ -95,15 +95,16 @@ function safeNext(){ const n = new URLSearchParams(location.search).get("next") 
 async function loadRoles(){
   roles = { teacher:false, family:false, admin:false };
   if (!user) return;
-  const [g, s, a, kd, sf] = await Promise.all([
+  const [g, s, a, kd, sf, tr] = await Promise.all([
     sb.from("groups").select("id", { count:"exact", head:true }).eq("owner_id", user.id),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active"),
     sb.rpc("am_i_admin"),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false),
-    sb.from("staff").select("id", { count:"exact", head:true }).eq("user_id", user.id)
+    sb.from("staff").select("id", { count:"exact", head:true }).eq("user_id", user.id),
+    sb.rpc("admin_tier")
   ]);
   // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
-  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, kids: (kd.count || 0) > 0 };
+  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -783,7 +784,7 @@ function viewAccount(){
   document.title = "Account · " + BN + "";
   const reset = /reset=1/.test(location.search), has = !!user.user_metadata?.has_password;
   const open = reset || !has;
-  const kinds = [roles.admin && "Admin", roles.teacher && "Teacher", roles.family && "Student / parent"].filter(Boolean).join(" · ");
+  const kinds = [roles.admin && (roles.fullAdmin ? "Admin" : "Admin (approvals)"), roles.teacher && "Teacher", roles.family && "Student / parent"].filter(Boolean).join(" · ");
   $app.innerHTML = `<section class="card narrow"><span class="eyebrow">Account</span><h1 class="page-h">${reset ? "Choose a new password" : "Your account"}</h1>
     <dl class="acct"><div><dt>Signed in as</dt><dd>${esc(user.email || "")}</dd></div>${kinds ? `<div><dt>You are</dt><dd>${kinds}</dd></div>` : ""}</dl>
     <details class="acct-pw" ${open ? "open" : ""}><summary>${has ? "Change password" : "Set a password"}</summary>
@@ -796,9 +797,9 @@ function viewAccount(){
     </form></details>
     <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
     ${roles.teacher ? `<section class="card narrow th-acct" id="acct-hours" hidden></section>` : ""}
-    ${roles.teacher && roles.admin ? notifyCard() : ""}`;
+    ${roles.teacher && roles.fullAdmin ? notifyCard() : ""}`;
   if (roles.teacher) accountHours(document.getElementById("acct-hours"));     // admins only until the sender is built
-  if (roles.teacher && roles.admin) wireNotify();
+  if (roles.teacher && roles.fullAdmin) wireNotify();
   document.getElementById("acct-out").onclick = () => document.getElementById("signout")?.click();
   const out = document.getElementById("pw-out");
   document.getElementById("pw").onsubmit = async e => {
@@ -1421,7 +1422,7 @@ async function viewTeacher(sub = "", id = ""){
     if (r.role === "teacher") x.staff.teacher = true; else x.staff.classIds.push(r.class_id);
   });
   // The admin can open any school's dashboard to look (view only). Each visit is recorded in the admin log.
-  if (roles.admin) {
+  if (roles.fullAdmin) {
     const all = await sb.from("groups").select("*").order("name");
     (all.data || []).forEach(x => { if (!groups.some(y => y.id === x.id)) groups.push({ ...x, adminView: true }); });
   }
@@ -1483,17 +1484,19 @@ async function tTeam(pane, g, D, again){
     sb.from("staff").select("*").eq("group_id", g.id).order("created_at"),
     sb.from("staff_refs").select("*").eq("group_id", g.id),
     sb.from("teaching_hours").select("teacher_id,minutes,day").eq("group_id", g.id)]);
+  const mem = await sb.rpc("staff_members", { g: g.id }), emailOf = Object.fromEntries((mem.data || []).map(m => [m.staff_id, m.email]));
   if (error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
   const refs = Object.fromEntries((refsR.data || []).map(r => [r.staff_id, r]));
   const hoursOf = uid => { const r = data.find(x => x.user_id === uid && x.role === "teacher");
     return teachTotals(D.classes.filter(k => k.teacher_id === uid), r && r.agreed_at ? new Date(r.agreed_at) : null, (hrsR.data || []).filter(h => h.teacher_id === uid)).month; };
   const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
-  const joined = teachers.filter(r => r.user_id);
+  const joined = teachers.filter(r => r.user_id && r.confirmed);
   const inviteText = r => `${g.teacher_name || g.name} invites you to join ${g.name} on ${BN} as ${r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher"}. Open this link to join: ${siteUrl("/staff/" + r.token)}`;
   const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
       <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
-      ${r.user_id ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
+      ${r.user_id ? (r.confirmed ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Joined, not confirmed</span><button class="btn small" type="button" data-conf="${r.id}">Confirm</button>`) : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
       <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button>
+      ${r.user_id ? `<span class="hint tm-mail">${r.confirmed ? "Signed in as" : "Joined with"} <strong>${esc(emailOf[r.id] || "an account")}</strong>${r.confirmed ? "" : ". Confirm only if this is the right person."}</span>` : ""}
       ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id && SHOW_TEACHER_HOURS_TO_SCHOOL ? hoursOf(r.user_id) : null) : ""}</li>`;
   const tomorrow = ymd(addDays(today0(), 1));
   pane.innerHTML = `
@@ -1505,7 +1508,7 @@ async function tTeam(pane, g, D, again){
     ${D.classes.length ? `<section class="card stack"><h2 class="m0">Who teaches each class</h2>
       <ul class="tm-list">${D.classes.map(k => `<li class="tm-row"><label class="tm-who" for="tc-${k.id}"><strong>${esc(k.name)}</strong></label>
         <select id="tc-${k.id}" data-class="${k.id}" class="tm-sel"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${joined.map(r => `<option value="${r.user_id}" ${k.teacher_id === r.user_id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></li>`).join("")}</ul>
-      ${joined.length ? "" : `<p class="muted m0">A teacher shows here after they open their link and join.</p>`}</section>
+      ${joined.length ? "" : `<p class="muted m0">A teacher shows here after they join and you confirm them.</p>`}</section>
     <section class="card stack"><h2 class="m0">Assistants and substitutes</h2>
       <form id="tm-help" class="tm-form wrap"><label class="sr" for="th-name">Name</label><input id="th-name" maxlength="60" placeholder="Name" autocomplete="off" required>
         <label class="sr" for="th-class">Class</label><select id="th-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select>
@@ -1529,6 +1532,9 @@ async function tTeam(pane, g, D, again){
       const { error } = await sb.from("staff").insert({ group_id: g.id, role: role.value, class_id: document.getElementById("th-class").value, name, ends_on: sub ? ends : null });
       if (error) return fail(error); again(); };
   }
+  pane.querySelectorAll("[data-conf]").forEach(b => b.onclick = async () => {
+    b.disabled = true; const { error } = await sb.from("staff").update({ confirmed: true }).eq("id", b.dataset.conf);
+    if (error) { b.disabled = false; return fail(error); } again(); });
   pane.querySelectorAll("[data-ref]").forEach(f => f.onsubmit = async e => {
     e.preventDefault();
     const id = f.dataset.ref, v = k => f.querySelector(`[name=${k}]`), say = f.querySelector("[data-ref-out]");
@@ -1685,7 +1691,9 @@ async function viewJoin(token){
     const btn = e.currentTarget; btn.disabled = true;
     const { data, error } = await sb.rpc("staff_accept", { token });
     if (error) { btn.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
-    if (data) store.set("riyaz.group", data); roles.teacher = true; go("/teacher");
+    roles.teacher = true;
+    wrap(`<p class="m0"><strong>Thank you. You have joined.</strong></p><p class="m0">${esc(inv.owner_name || inv.group_name)} will confirm you, and then your classes appear on your dashboard.</p><div class="row">${link("/teacher", "Go to my dashboard", "btn")}</div>`);
+    if (data) store.set("riyaz.group", data);
   };
 }
 
@@ -1854,7 +1862,8 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
         <span class="hint">${esc((ARTS[x.art_type] || {}).label || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
-        ${x.plan ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
+        ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>` : ""}
+        ${x.plan && roles.fullAdmin ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
           <div class="ap-set-in" data-school="${x.id}">
             <label class="ap-plan">Plan <select data-plan>${Object.entries(PLAN_NAME).map(([k, t]) => `<option value="${k}" ${x.plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
             ${FEATURES.map(([k, t]) => `<label class="check"><input type="checkbox" data-feat="${k}" ${feat(x, k) ? "checked" : ""}><span>${t}</span></label>`).join("")}
@@ -1968,6 +1977,7 @@ async function viewAdmin(){
       <div class="row dash-tools">${link("/account", user.user_metadata?.has_password ? "Change password" : "Set password", "btn ghost small")}</div></section>
     <div id="pane" class="stack"></div>`;
   tApprove(document.getElementById("pane"), data || [], viewAdmin);
+  if (!roles.fullAdmin) return;      // approvers stop here: they see the schools to approve, nothing else
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
@@ -2410,6 +2420,7 @@ async function createSchool(d){
     if (r.error) return { error: r.error };
     row = r.data;
   }
+  if (row && d.phone) await sb.from("group_private").upsert({ group_id: row.id, phone: d.phone });   // kept apart from the public school record
   return row ? { data: row } : { error: err };
 }
 function schoolWaiting(g){
@@ -2449,6 +2460,8 @@ async function viewSchoolRegister(){
       <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>
       <div class="two"><label for="sr-pass">Password (8 or more characters)<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
       <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div>`}
+      <label for="sr-phone">Mobile number<input id="sr-phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
+        <span class="hint">${BN} may call or message this number to confirm your school. It is not shown on your page.</span></label>
       <label for="sr-name">School name<input id="sr-name" required minlength="2" maxlength="80" value="${esc(d.name || "")}" placeholder="For example: Lotus Dance School"></label>
       <div class="two"><label for="sr-art">What you teach<select id="sr-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${d.art === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
       <label for="sr-city">City or town<input id="sr-city" maxlength="120" value="${esc(d.city || "")}" placeholder="For example: Scarborough"></label></div>
@@ -2462,7 +2475,7 @@ async function viewSchoolRegister(){
   $("sr").onsubmit = async e => {
     e.preventDefault();
     const clean = v => String(v || "").trim().replace(/\s+/g, " ");
-    const v = { owner: clean($("sr-owner").value), name: clean($("sr-name").value), art: $("sr-art").value, city: clean($("sr-city").value) };
+    const v = { owner: clean($("sr-owner").value), name: clean($("sr-name").value), art: $("sr-art").value, city: clean($("sr-city").value), phone: clean($("sr-phone").value) };
     if (v.owner.length < 2) return fail("Please type your name.", "sr-owner");
     let email = "", pass = "";
     if (!user) {
@@ -2471,6 +2484,7 @@ async function viewSchoolRegister(){
       if (pass.length < 8) return fail("Please choose a password with at least 8 characters.", "sr-pass");
       if (pass !== $("sr-pass2").value) return fail("The two passwords don't match. Please type them again.", "sr-pass2");
     }
+    if (!/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please type your mobile number, with the country code.", "sr-phone");
     if (v.name.length < 2) return fail("Please type the name of your school.", "sr-name");
     if (!$("sr-agree").checked || !$("sr-agree2").checked) return fail("Please tick both boxes to agree.", "sr-agree");
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; out.innerHTML = "";

@@ -23,7 +23,7 @@ window.LEGAL = (function () {
         "You can ask us to correct or delete your information at any time."]) +
       "<h2>What we keep</h2>" + table(["About", "What we keep", "Why"], [
         ["Everyone with an account", "Email address, a password (stored scrambled; we cannot read it), and the date of your last sign-in", "To sign you in and reset your password"],
-        ["Teachers", "Your name as shown to students, school name, type of class, city or town, a short description, class names and times, and an online class link if you add one", "To set up your school and show families who the teacher is"],
+        ["Teachers", "Your name as shown to students, school name, type of class, city or town, a short description, class names and times, an online class link if you add one, and the school owner's mobile number (never shown publicly)", "To set up your school and show families who the teacher is"],
         ["Students", "First name, which class they are in, whether they are an adult, and the days and minutes practised", "To record practice and show it to the student, the family and the teacher"],
         ["Parents and guardians", "Email address, a mobile number if you choose to give one, and a record that you gave consent and when", "To send the registration link and to show the teacher that consent was given"],
         ["Messages", "Chat between a teacher and a family, homework and class notes a teacher posts, and a teacher's private notes about a student's progress", "To let teachers guide practice"],
@@ -34,7 +34,7 @@ window.LEGAL = (function () {
         "<strong>A family</strong> sees only its own children's pages.",
         "<strong>A teacher</strong> sees the first names, practice records and messages of their own students, and the contact email and mobile of the parent who registered.",
         "<strong>Practice buddies</strong> see each other's first name and practice numbers. This is for adult students only and either one can end it.",
-        "<strong>" + B + " administrators</strong> can see everything held in " + B + ", including practice records, homework, chat messages and teacher notes. They look only to approve schools, keep children safe, and help when something goes wrong. Every time an administrator opens a school's dashboard, it is recorded. Administrators cannot see passwords.",
+        "<strong>" + B + "'s lead administrator</strong> can see everything held in " + B + ", including practice records, homework, chat messages and teacher notes, and looks only to keep children safe and to help when something goes wrong. Every time a school's dashboard is opened this way, it is recorded. <strong>Other administrators</strong> only approve new schools: they see a school's name, its owner's email and phone number, and nothing about students or families. No administrator can see passwords.",
         "<strong>Nobody else.</strong> Student pages are never public and are not listed in search engines."]) +
       "<h2>Companies that help us run " + B + "</h2><p>We use a small number of service providers. They handle information only to provide their service to us.</p>" +
       table(["Provider", "What it does", "Where"], [
