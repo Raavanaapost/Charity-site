@@ -23,6 +23,7 @@ import { peopleFor, message, notify } from "../lib/notify.mts";
 import { mailOn } from "../lib/mail.mts";
 import { follow as addFollower } from "../lib/follow.mts";
 import { savePhoto, photoUrl } from "../lib/day.mts";
+import { storeFor } from "../lib/materials.mts";
 
 const STATUSES = ["new", "visit", "verified", "approved", "declined", "project"];
 const clip = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
@@ -179,6 +180,23 @@ async function readerApi(req: Request, context: Context, parts: string[]) {
       additional: r.additional, details: r.details || {}, profile: r.profile || {}, projectSlug: r.project_slug || "",
       files: files.get(r.id) || [], ai: { status: r.ai_status || "", error: r.ai_error || "", at: r.ai_at, draft: r.ai_draft || {} },
     })) });
+  }
+  // Photos the schools and organisers send through their private album link (children's drawings, the teacher's
+  // note, photos of the day). The morning run reads them, checks faces and names, and drafts them onto the page.
+  if (parts[0] === "materials" && parts.length === 1) {
+    const since = clip(new URL(req.url).searchParams.get("since") || "2000-01-01", 30);
+    const rows = (await db.sql`SELECT id, slug, source, sender, kind, mime, size, name, caption, status, reason, ai, ai_status, created_at
+      FROM event_materials WHERE created_at >= ${since}::timestamptz AND blob <> '' ORDER BY created_at DESC LIMIT 1000`) as Record<string, any>[];
+    return json({ materials: rows.map((r) => ({ id: r.id, slug: r.slug, source: r.source, sender: r.sender, kind: r.kind, mime: r.mime, size: r.size,
+      name: r.name, caption: r.caption, status: r.status, reason: r.reason, ai: r.ai || {}, aiStatus: r.ai_status, at: r.created_at })) });
+  }
+  if (parts[0] === "materials" && /^\d+$/.test(parts[1] || "") && parts.length === 2) {
+    const [m] = (await db.sql`SELECT * FROM event_materials WHERE id = ${Number(parts[1])}`) as Record<string, any>[];
+    if (!m || !m.blob) return json({ error: "Not found" }, 404);
+    await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'material.read', ${String(m.id)})`.catch(() => null);
+    const r = await storeFor(context, m.store).getWithMetadata(m.blob, { type: "arrayBuffer" });
+    if (!r) return json({ error: "Not found" }, 404);
+    return new Response(r.data as ArrayBuffer, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   }
   return json({ error: "Not allowed with the reader key" }, 403);
 }
