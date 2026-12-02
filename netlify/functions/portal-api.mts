@@ -177,7 +177,7 @@ async function readerApi(req: Request, context: Context, parts: string[]) {
       id: r.ref, received: r.received_at, status: r.status, title: r.title, category: r.category, focus: r.focus || [],
       description: r.description, location: r.location, city: r.city || "", village: r.village || "", children: r.children,
       additional: r.additional, details: r.details || {}, profile: r.profile || {}, projectSlug: r.project_slug || "",
-      files: files.get(r.id) || [],
+      files: files.get(r.id) || [], ai: { status: r.ai_status || "", error: r.ai_error || "", at: r.ai_at, draft: r.ai_draft || {} },
     })) });
   }
   return json({ error: "Not allowed with the reader key" }, 403);
