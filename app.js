@@ -200,7 +200,7 @@ function renderNav(){
     items.push(`<button class="btn small ghost icon" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>`);
   } else {
     items.push(link("/signin", "Sign in", "btn small ghost"));
-    if (isHome()) items.push(link("/teacher", "Get started", "btn small"));
+    if (isHome()) items.push(link("/school/new", PS ? "Get started" : "Register your school", "btn small"));
   }
   $nav.innerHTML = items.join("");
   const so = document.getElementById("signout");
@@ -263,7 +263,7 @@ function viewHomeSchool(){
 
 function viewHomeSimple(){
   if (PS3) return viewHomePS();
-  if (!PS && /[?&]home=new\b/.test(location.search)) return viewHomeSchool();
+  if (!PS && !/[?&]home=old\b/.test(location.search)) return viewHomeSchool();   // earlier layout kept at /?home=old
   document.title = PS ? "Practysync · Practice makes perfect" : "" + BN + " · Learn, practise and improve";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
@@ -794,8 +794,7 @@ function viewAccount(){
       <button class="btn" type="submit">Save password</button>
       <div id="pw-out" role="status"></div>
     </form></details>
-    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div>
-    <p class="hint m0 acct-school">Starting a school or a class of your own? ${link("/school/new", "Register your school")}. It is added to this same account.</p></section>
+    <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
     ${roles.teacher ? `<section class="card narrow th-acct" id="acct-hours" hidden></section>` : ""}
     ${roles.teacher && roles.admin ? notifyCard() : ""}`;
   if (roles.teacher) accountHours(document.getElementById("acct-hours"));     // admins only until the sender is built
@@ -2424,6 +2423,15 @@ function schoolWaiting(g){
 async function viewSchoolRegister(){
   document.title = "Register your school · " + BN;
   let draft = null; try { draft = JSON.parse(sessionStorage.getItem(SR_KEY) || "null"); } catch (e) {}
+  if (user && roles.family && !roles.teacher && !roles.admin) {
+    try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
+    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
+      <p class="m0"><strong>${esc(user.email || "This account")}</strong> is a student or parent account.</p>
+      <p class="m0">To register a school, please sign out and register with a different email address.</p>
+      <div class="row"><button class="btn" type="button" id="sr-out-btn">Sign out</button>${link("/practice", "Back to practice", "btn ghost")}</div></section>`;
+    document.getElementById("sr-out-btn").onclick = () => document.getElementById("signout")?.click();
+    return;
+  }
   // Just signed up or signed in from this form: finish creating the school.
   if (user && draft && draft.go) {
     try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
@@ -2448,7 +2456,7 @@ async function viewSchoolRegister(){
       <label class="check" for="sr-agree2"><input id="sr-agree2" type="checkbox"><span>We will send registration links for children only to their parent or guardian, and enter first names only.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
-      ${user ? "" : `<p class="hint m0">Already have a ${BN} account? Use the same email and password here, and the school is added to it.</p>`}
+      ${user ? "" : `<p class="hint m0">Already a student or parent on ${BN}? Please use a different email for your school.</p>`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
   $("sr").onsubmit = async e => {
@@ -2480,7 +2488,7 @@ async function viewSchoolRegister(){
     if (r.data?.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0) {
       const again = await sb.auth.signInWithPassword({ email, password: pass });   // they already have an account
       if (!again.error) return;
-      undo(); return fail("This email already has a " + BN + " account. Type that account's password, or sign in first and come back to this page.", "sr-pass");
+      undo(); return fail("This email already has a " + BN + " account. Please use a different email for your school.", "sr-email");
     }
     btn.disabled = false;
     out.innerHTML = `<div class="notice ok">Almost done. We sent an email to ${esc(email)}. Tap the link in it and your school is created.</div>`;

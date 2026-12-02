@@ -65,3 +65,8 @@
 - [ ] New front page with "Register your school" (preview at /?home=new).
 - [ ] Apply supabase/stage12.sql (several teachers, hours, references) — needs approval on screen.
 - [ ] Admin access (Dec 2026): admins can read everything (view only) and every dashboard visit is recorded in "Admin activity". Review this with a lawyer, and keep the agreements in step whenever admin access changes.
+
+### School sign-up (decided December 2, 2026)
+- [x] One-page "Register your school" form, waiting screen and getting-started steps; new front page live (earlier one at /?home=old).
+- [ ] School profile page with more details and a "page is X% complete" line: hold for a later feature update.
+- [ ] A student or parent starting a school under the SAME account: not allowed for now (they register fresh with a different email), so one school's families are not invited to start or join another from inside it. Revisit later; consider a no-poaching line in the Teacher Agreement.
