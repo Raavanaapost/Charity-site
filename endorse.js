@@ -288,6 +288,7 @@
   // A fresh sign-in token for vouch, rate and comment (25 Nov 2026): the sign-in cookie runs out after an hour while the
   // browser still shows the person as signed in, so the token is refreshed here and sent with the request.
   async function authHeader() {
+    if (window.raavAuth) { const tk = await window.raavAuth.token(); return tk ? { Authorization: "Bearer " + tk } : {}; }
     try {
       const u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); if (!u || !u.token) return {};
       let t = u.token;

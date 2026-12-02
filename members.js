@@ -4,7 +4,13 @@
 // (Team & logins, 20 Nov 2026). Team members who sign in here go straight to the team dashboard.
 const ID_URL = "https://esm.sh/@netlify/identity@2.0.0";
 let ID = null;
-const identity = async () => (ID ||= await import(ID_URL));
+// Wait for keep-signed-in.js first (2 Dec 2026): it puts the sign-in cookies back and refreshes the token, so the
+// library does not wipe a saved sign-in when the app was closed and opened again.
+const keepSignedIn = () => window.raavAuth ? window.raavAuth.ready : new Promise(res => {
+  const s = document.createElement("script"); s.src = "/keep-signed-in.js?v=1";
+  s.onload = () => (window.raavAuth ? window.raavAuth.ready : Promise.resolve()).then(res); s.onerror = () => res(); document.head.appendChild(s);
+});
+const identity = async () => { if (!ID) { await keepSignedIn(); ID = await import(ID_URL); } return ID; };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const onTa = /^\/ta(\/|$)/.test(location.pathname);

@@ -2,6 +2,8 @@
    Content is edited from /admin — no code changes needed for new projects. */
 /* Clear form alert emails: every form entry gets a plain "about" line first (form-alert.js, SURESH 28 Nov 2026). */
 (function () { if (window.__raavAbout) return; var s = document.createElement("script"); s.src = "/form-alert.js?v=1"; document.head.appendChild(s); })();
+/* Stay signed in across app opens (2 Dec 2026): see keep-signed-in.js. */
+(function () { if (window.raavAuth || document.querySelector('script[src^="/keep-signed-in.js"]')) return; var s = document.createElement("script"); s.src = "/keep-signed-in.js?v=1"; document.head.appendChild(s); })();
 /* ---------- Feature switches (SURESH, 14 Nov 2026: "go feature by feature") ----------
    The launch carries ONE feature: giving in loving memory of someone, with one simple page for that person (/m/<code>).
    Everything else stays built and comes back one at a time: set its switch to true and publish.
@@ -3069,6 +3071,7 @@ window.RAAV_FEATURES = (function () {
   // A fresh sign-in token for vouch, rate and comment (25 Nov 2026): the sign-in cookie runs out after an hour while the
   // browser still shows the person as signed in, so the token is refreshed here and sent with the request.
   async function authHeader() {
+    if (window.raavAuth) { const tk = await window.raavAuth.token(); return tk ? { Authorization: "Bearer " + tk } : {}; }
     try {
       const u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); if (!u || !u.token) return {};
       let t = u.token;

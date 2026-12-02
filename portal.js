@@ -1242,12 +1242,15 @@
   // ---------- Sign in (Netlify Identity) ----------
   let LIVE = false, ME = null;
   async function api(url, opts = {}) {
-    const r = await fetch(url, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
+    // A fresh sign-in token on every call (2 Dec 2026): the cookie alone held a one-hour token that nothing refreshed,
+    // so the portal asked to sign in again after an hour or after the app was closed. See keep-signed-in.js.
+    const tk = window.raavAuth ? await window.raavAuth.token() : "";
+    const r = await fetch(url, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(tk ? { Authorization: "Bearer " + tk } : {}), ...(opts.headers || {}) } });
     let j = {}; try { j = await r.json(); } catch (e) { /* not JSON */ }
     if (!r.ok) { const err = new Error(j.error || `Error ${r.status}`); err.status = r.status; throw err; }
     return j;
   }
-  const identity = () => import("https://esm.sh/@netlify/identity");
+  const identity = async () => { if (window.raavAuth) await window.raavAuth.ready; return import("https://esm.sh/@netlify/identity@2.0.1"); };
   // Call the first function the Identity library provides from a list of names (guards against small API differences).
   const idCall = (id, names, ...args) => { const n = names.find(k => typeof id[k] === "function"); if (!n) throw new Error("This sign-in step is not available. Ask the admin for help."); return id[n](...args); };
   function signIn(msg = "", mode = "login", token = "") {
