@@ -1876,7 +1876,7 @@ function tApprove(pane, list, again){
         <span class="hint">${esc((ARTS[x.art_type] || {}).label || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
         ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
-          <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${x.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
+          <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
         ${x.plan && roles.fullAdmin ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
           <div class="ap-set-in" data-school="${x.id}">
             <label class="ap-plan">Plan <select data-plan>${Object.entries(PLAN_NAME).map(([k, t]) => `<option value="${k}" ${x.plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -1890,7 +1890,7 @@ function tApprove(pane, list, again){
   const wait = list.filter(x => !x.approved), done = list.filter(x => x.approved);
   // People who registered (name, email, mobile). Confirming a person lets them set up their school.
   const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved");
-  const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${x.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
+  const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
   const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>
@@ -2507,6 +2507,7 @@ async function viewSchoolRegister(){
     e.preventDefault();
     const clean = v => String(v || "").trim().replace(/\s+/g, " ");
     const v = { owner: clean($("sr-owner").value), phone: clean($("sr-phone").value) };
+    if (/^[0-9]{10}$/.test(v.phone.replace(/[ ().-]/g, ""))) v.phone = "+1 " + v.phone;   // 10 digits with no country code: a Canadian or US number
     if (v.owner.length < 2) return fail("Please type your name.", "sr-owner");
     let email = "", pass = "";
     if (!user) {
