@@ -1891,11 +1891,12 @@ function tApprove(pane, list, again){
   // People who registered (name, email, mobile). Confirming a person lets them set up their school.
   const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved");
   const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
+  const mailLink = (x, msg) => x.email ? `<a class="btn ghost small ap-wa" href="mailto:${esc(x.email)}?subject=${encodeURIComponent(x.status === "approved" ? "You are confirmed on " + BN : "Your " + BN + " registration")}&body=${encodeURIComponent(msg.replace(/\*/g, ""))}">${x.status === "approved" ? "Send welcome by email" : "Email"}</a>` : "";
   const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>
         <span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
-        ${waLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}</div>
+        <span class="row ap-send">${waLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}${mailLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}</span></div>
       <div class="ap-act">${x.status === "approved"
         ? `<span class="pill ok">Confirmed</span><button class="btn tiny ghost" type="button" data-pun="${x.user_id}">Undo</button>`
         : `<button class="btn" type="button" data-pok="${x.user_id}">${ICO.check}<span>Confirm</span></button>`}</div></li>`;

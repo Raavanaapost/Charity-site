@@ -949,6 +949,7 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .tm-mail{flex:1 1 100%}
 .ap-wa{align-self:flex-start;margin-top:4px}
 .sr-lead{margin-bottom:6px}
+.ap-send{gap:8px;flex-wrap:wrap;margin-top:6px}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
