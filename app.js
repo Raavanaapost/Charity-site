@@ -1426,14 +1426,20 @@ async function viewTeacher(sub = "", id = ""){
     const all = await sb.from("groups").select("*").order("name");
     (all.data || []).forEach(x => { if (!groups.some(y => y.id === x.id)) groups.push({ ...x, adminView: true }); });
   }
-  if (!groups.length) return viewNewGroup();
+  if (!groups.length) {
+    const mine = await myApplication();
+    if (mine.error) return viewNewGroup();                     // registrations table not there (old database): earlier behaviour
+    if (!mine.data) return go("/school/new");
+    if (mine.data.status !== "approved") return applyWaiting();
+    return viewNewGroup(false, mine.data);
+  }
   if (groups.some(x => !x.adminView)) roles.teacher = true;
   const g = groups.find(x => x.id === store.get("riyaz.group")) || groups.find(x => !x.adminView) || groups[0];
   if (!g.staff && !g.adminView && !g.approved) return schoolWaiting(g);
   if (g.adminView && sessionStorage.getItem("gs.adm.seen") !== g.id) { try { sessionStorage.setItem("gs.adm.seen", g.id); } catch (e) {} sb.rpc("admin_note", { action: "opened dashboard", target: g.id }).then(() => {}, () => {}); }
-  const [D, adm] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null })]);
-  const approvals = adm.data || [];
-  D.waitingTeachers = approvals.filter(x => !x.approved).length;
+  const [D, adm, appl] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null }), roles.admin ? sb.rpc("admin_applicants") : Promise.resolve({ data: null })]);
+  const approvals = adm.data || []; approvals.people = appl.data || [];
+  D.waitingTeachers = approvals.filter(x => !x.approved).length + approvals.people.filter(x => x.status === "pending").length;
   const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
   const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
   const hoursOn = feat(g, "team") && !st.error;    // teaching hours go with "Several teachers"
@@ -1857,6 +1863,8 @@ function tOverview(pane, g, D, again){
 const PLAN_NAME = { free: "Free", trial: "Trial", paid: "Paid" };
 /* WhatsApp messages the admin sends to a school owner: before approving (to confirm who they are) and after (welcome and next steps). */
 const hello = x => "Vanakkam" + (x.teacher_name ? " " + String(x.teacher_name).trim().split(/\s+/)[0] : "") + " \uD83D\uDE4F";
+const personConfirmMsg = x => `Vanakkam ${String(x.name).trim().split(/\s+/)[0]} \uD83D\uDE4F\n\nThis is ${BN}. Thank you for registering. Before I confirm you, could I ask a few things about your classes? When is a good time to call?`;
+const personWelcomeMsg = x => `Vanakkam ${String(x.name).trim().split(/\s+/)[0]} \uD83D\uDE4F You are now confirmed on ${BN}. Welcome!\n\n*Your next steps*\n1. Sign in at ${siteUrl("/")} (tap "I'm a Teacher").\n2. Set up your school: its name, what you teach and your city.\n3. Add your classes: name, day and time.\n4. Add your students: type each name and send them their link by WhatsApp. For a child, send the link to the parent.\n\nYour students register from their link, then tap Start and Stop each day. You will see it on your dashboard.\n\nMessage me any time if something isn't clear.`;
 const confirmMsg = x => `${hello(x)}\n\nThis is ${BN}. Thank you for registering ${x.name}. Before I approve it, could I confirm a few details with you? When is a good time to call?`;
 const welcomeMsg = x => `${hello(x)} ${x.name} is now approved on ${BN}. Welcome!\n\n*Your next steps*\n1. Sign in at ${siteUrl("/")} (tap "I'm a Teacher").\n2. Add your classes: name, day and time.\n3. Add your students: type each name and send them their link by WhatsApp. For a child, send the link to the parent.\n4. Post this week's practice.\n\nYour students register from their link, then tap Start and Stop each day. You will see it on your dashboard.\n\nMessage me any time if something isn't clear.`;
 function tApprove(pane, list, again){
@@ -1880,14 +1888,34 @@ function tApprove(pane, list, again){
         <button class="btn tiny ghost ad-del" type="button" data-del-grp="${x.id}">Delete school</button></div>
     </li>`;
   const wait = list.filter(x => !x.approved), done = list.filter(x => x.approved);
+  // People who registered (name, email, mobile). Confirming a person lets them set up their school.
+  const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved");
+  const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${x.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
+  const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
+      <div class="ap-main"><strong>${esc(x.name)}</strong>
+        <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>
+        <span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
+        ${waLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}</div>
+      <div class="ap-act">${x.status === "approved"
+        ? `<span class="pill ok">Confirmed</span><button class="btn tiny ghost" type="button" data-pun="${x.user_id}">Undo</button>`
+        : `<button class="btn" type="button" data-pok="${x.user_id}">${ICO.check}<span>Confirm</span></button>`}</div></li>`;
   pane.innerHTML = `
-    <section class="card"><h2>Teachers waiting for approval</h2>
-      <p class="hint m0">Check who the teacher is first. Once you approve, their page goes public and the registration links they send start working.</p>
-      ${wait.length ? `<ul class="ap-list">${wait.map(row).join("")}</ul>` : `<div class="empty">${ICO.lotus}<p class="m0">No one is waiting. All caught up.</p></div>`}
+    <section class="card"><h2>Waiting for you</h2>
+      <p class="hint m0">Call or message the person first. Once you confirm them, they can set up their school and invite students.</p>
+      ${pWait.length || wait.length ? `<ul class="ap-list">${pWait.map(prow).join("")}${wait.map(row).join("")}</ul>` : `<div class="empty">${ICO.lotus}<p class="m0">No one is waiting. All caught up.</p></div>`}
       <div id="ap-out" role="status"></div></section>
-    <section class="card"><h2>Approved teachers (${done.length})</h2>
-      ${done.length ? `<ul class="ap-list">${done.map(row).join("")}</ul>` : `<p class="muted m0">None yet.</p>`}</section>`;
+    <section class="card"><h2>Schools (${done.length})</h2>
+      ${done.length ? `<ul class="ap-list">${done.map(row).join("")}</ul>` : `<p class="muted m0">None yet.</p>`}</section>
+    ${pDone.length ? `<section class="card"><details><summary><strong>Confirmed teachers</strong> <span class="hint">(${pDone.length})</span></summary><ul class="ap-list">${pDone.map(prow).join("")}</ul></details></section>` : ""}`;
   const out = document.getElementById("ap-out");
+  const setP = async (id, approve, b) => {
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_set_applicant", { target: id, approve });
+    if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    again();
+  };
+  pane.querySelectorAll("[data-pok]").forEach(b => b.onclick = () => setP(b.dataset.pok, true, b));
+  pane.querySelectorAll("[data-pun]").forEach(b => b.onclick = () => setP(b.dataset.pun, false, b));
   const set = async (id, approve, b) => {
     b.disabled = true;
     const { error } = await sb.rpc("admin_set_approved", { group_id: id, approve });
@@ -1974,8 +2002,9 @@ async function viewAdmin(){
     return;
   }
   $app.innerHTML = LOADING;
-  const { data, error } = await sb.rpc("admin_groups");
+  const [{ data, error }, appl] = await Promise.all([sb.rpc("admin_groups"), sb.rpc("admin_applicants")]);
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
+  if (data) data.people = appl.data || [];
   $app.innerHTML = `<section class="dash-head">
       ${MARK}
       <div class="dash-title"><span class="eyebrow">Admin</span><h1 class="page-h">${BN} admin</h1>
@@ -2417,31 +2446,23 @@ const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher
 /* ---------- Register your school: one page (account + school), then a "waiting for approval" screen ----------
    The form is kept in this tab while the account is being created, because signing in redraws the page. */
 const SR_KEY = "gs.school.draft";
-async function createSchool(d){
-  let slug = slugify(d.name) || "school", row = null, err = null;
-  for (let i = 0; i < 4 && !row; i++) {
-    const r = await sb.from("groups").insert({ name: d.name, teacher_name: d.owner, art_type: d.art, location: d.city || null, is_online: false, bio: null,
-      slug: i ? (slug.slice(0, 34) + "-" + Math.random().toString(36).slice(2, 6)) : slug, owner_id: user.id, agreed_at: new Date().toISOString() }).select().single();
-    if (r.error && /duplicate|unique|23505/i.test((r.error.code || "") + " " + (r.error.message || ""))) { err = r.error; continue; }   // web address taken: try another
-    if (r.error) return { error: r.error };
-    row = r.data;
-  }
-  if (row && d.phone) await sb.from("group_private").upsert({ group_id: row.id, phone: d.phone });   // kept apart from the public school record
-  return row ? { data: row } : { error: err };
-}
-function schoolWaiting(g){
-  document.title = "Waiting for approval · " + BN;
+/* Step 1: a teacher registers (name, email, mobile). Step 2: the admin confirms the person. Step 3: they set up the school.
+   The form is kept in this tab while the account is being created, because signing in redraws the page. */
+const myApplication = async () => { const r = await sb.from("applicants").select("*").eq("user_id", user.id); return r.error ? { error: r.error } : { data: (r.data || [])[0] || null }; };
+function applyWaiting(){
+  document.title = "Waiting for confirmation · " + BN;
   $app.innerHTML = `<section class="card narrow stack sr-done">
     <span class="eyebrow">Thank you</span><h1 class="page-h">Your registration is received</h1>
-    <p class="m0"><span class="pill wait">Waiting for approval</span></p>
+    <p class="m0"><span class="pill wait">Waiting for confirmation</span></p>
     <p class="m0"><strong>${BN} will confirm your registration, usually within a day.</strong> We may call or message you first.</p>
-    <p class="m0">Once you are confirmed, you can add your classes and students here.</p>
-    <ol class="sr-steps"><li class="done"><b>1</b><span>Register</span></li><li><b>2</b><span>${BN} confirms you</span></li><li><b>3</b><span>Add your classes and students</span></li></ol>
+    <p class="m0">Once you are confirmed, sign in here to set up your school, classes and students.</p>
+    <ol class="sr-steps"><li class="done"><b>1</b><span>Register</span></li><li><b>2</b><span>${BN} confirms you</span></li><li><b>3</b><span>Set up your school and classes</span></li></ol>
     <div class="row"><button class="btn ghost" type="button" id="sw-again">Check again</button></div></section>`;
   document.getElementById("sw-again").onclick = () => location.reload();
 }
+const schoolWaiting = applyWaiting;     // a school registered the earlier way and not yet approved sees the same screen
 async function viewSchoolRegister(){
-  document.title = "Register your school · " + BN;
+  document.title = "Register · " + BN;
   let draft = null; try { draft = JSON.parse(sessionStorage.getItem(SR_KEY) || "null"); } catch (e) {}
   if (user && roles.family && !roles.teacher && !roles.admin) {
     try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
@@ -2452,30 +2473,31 @@ async function viewSchoolRegister(){
     document.getElementById("sr-out-btn").onclick = () => document.getElementById("signout")?.click();
     return;
   }
-  // Just signed up or signed in from this form: finish creating the school.
-  if (user && draft && draft.go) {
-    try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
+  if (user) {
     $app.innerHTML = LOADING;
-    const r = await createSchool(draft);
-    if (!r.error) { roles.teacher = true; store.set("riyaz.group", r.data.id); return schoolWaiting(r.data); }
-    draft.go = false; draft.err = friendly(r.error);
+    if (roles.teacher) return go("/teacher");                       // already runs or teaches at a school
+    const mine = await myApplication();
+    if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : applyWaiting(); }
+    if (draft && draft.go) {                                         // just signed up from this form: file the registration
+      try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
+      const r = await sb.from("applicants").insert({ name: draft.owner, phone: draft.phone });
+      if (!r.error) return applyWaiting();
+      draft.go = false; draft.err = friendly(r.error);
+    }
   }
   const d = draft || {};
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
+    <p class="muted m0 sr-lead">Start with your details. ${BN} confirms every teacher before a school is set up.</p>
     <form id="sr" novalidate>
       <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
       ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
-      <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>
-      <div class="two"><label for="sr-pass">Password (8 or more characters)<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div>`}
+      <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>`}
       <label for="sr-phone">Mobile number<input id="sr-phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
-        <span class="hint">${BN} may call or message this number to confirm your school. It is not shown on your page.</span></label>
-      <label for="sr-name">School name<input id="sr-name" required minlength="2" maxlength="80" value="${esc(d.name || "")}" placeholder="For example: Lotus Dance School"></label>
-      <div class="two"><label for="sr-art">What you teach<select id="sr-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${d.art === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
-      <label for="sr-city">City or town<input id="sr-city" maxlength="120" value="${esc(d.city || "")}" placeholder="For example: Scarborough"></label></div>
+        <span class="hint">${BN} may call or message this number to confirm you. It is not shown publicly.</span></label>
+      ${user ? "" : `<div class="two"><label for="sr-pass">Choose a password<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">8 or more characters.</span>`}
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
-      <label class="check" for="sr-agree2"><input id="sr-agree2" type="checkbox"><span>We will send registration links for children only to their parent or guardian, and enter first names only.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
       ${user ? "" : `<p class="hint m0">Already a student or parent on ${BN}? Please use a different email for your school.</p>`}
@@ -2484,25 +2506,27 @@ async function viewSchoolRegister(){
   $("sr").onsubmit = async e => {
     e.preventDefault();
     const clean = v => String(v || "").trim().replace(/\s+/g, " ");
-    const v = { owner: clean($("sr-owner").value), name: clean($("sr-name").value), art: $("sr-art").value, city: clean($("sr-city").value), phone: clean($("sr-phone").value) };
+    const v = { owner: clean($("sr-owner").value), phone: clean($("sr-phone").value) };
     if (v.owner.length < 2) return fail("Please type your name.", "sr-owner");
     let email = "", pass = "";
     if (!user) {
-      email = $("sr-email").value.trim().toLowerCase(); pass = $("sr-pass").value;
+      email = $("sr-email").value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.", "sr-email");
+    }
+    if (!/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please type your mobile number, with the country code.", "sr-phone");
+    if (!user) {
+      pass = $("sr-pass").value;
       if (pass.length < 8) return fail("Please choose a password with at least 8 characters.", "sr-pass");
       if (pass !== $("sr-pass2").value) return fail("The two passwords don't match. Please type them again.", "sr-pass2");
     }
-    if (!/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please type your mobile number, with the country code.", "sr-phone");
-    if (v.name.length < 2) return fail("Please type the name of your school.", "sr-name");
-    if (!$("sr-agree").checked || !$("sr-agree2").checked) return fail("Please tick both boxes to agree.", "sr-agree");
+    if (!$("sr-agree").checked) return fail("Please tick the box to agree.", "sr-agree");
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; out.innerHTML = "";
     if (user) {
-      const r = await createSchool(v); btn.disabled = false;
+      const r = await sb.from("applicants").insert({ name: v.owner, phone: v.phone }); btn.disabled = false;
       if (r.error) return fail(friendly(r.error));
-      roles.teacher = true; store.set("riyaz.group", r.data.id); return schoolWaiting(r.data);
+      return applyWaiting();
     }
-    // Keep the form, then create the account. Signing in redraws this page, which then creates the school.
+    // Keep the form, then create the account. Signing in redraws this page, which then files the registration.
     try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: true })); } catch (er) {}
     const undo = () => { try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: false })); } catch (er) {} btn.disabled = false; };
     const r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl("/school/new"), data: { has_password: true, name: v.owner, agreed_teacher: new Date().toISOString() } } });
@@ -2514,14 +2538,15 @@ async function viewSchoolRegister(){
       undo(); return fail("This email already has a " + BN + " account. Please use a different email for your school.", "sr-email");
     }
     btn.disabled = false;
-    out.innerHTML = `<div class="notice ok">Almost done. We sent an email to ${esc(email)}. Tap the link in it and your school is created.</div>`;
+    out.innerHTML = `<div class="notice ok">Almost done. We sent an email to ${esc(email)}. Tap the link in it to finish registering.</div>`;
   };
 }
 
-function viewNewGroup(more = false){
+function viewNewGroup(more = false, me = null){
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Set up your school</span></h1>
-    <form id="ng">${groupForm()}
+    ${me ? `<p class="m0 sr-as">You are confirmed. Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
+    <form id="ng">${groupForm(me ? { teacher_name: me.name } : {})}
       <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
       <span class="hint" id="slug-prev"></span></label>
       <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>

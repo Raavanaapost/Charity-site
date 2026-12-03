@@ -1,4 +1,4 @@
--- Stage 16 (NOT APPLIED YET: the approval prompt timed out on Dec 2, 2026).
+-- Stage 16 (applied Dec 2, 2026).
 -- A teacher registers first (name, email, mobile). An admin confirms the person. Only then can they set up a school.
 create table public.applicants (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
