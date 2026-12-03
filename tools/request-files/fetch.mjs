@@ -10,7 +10,7 @@ import { join } from "node:path";
 const opt = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || "").split("=")[1] || "";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const base = process.argv.includes("--draft") ? "https://draft--charity-projects-draft.netlify.app" : "https://raavanaa.org";
-const key = process.env.RK;
+const key = process.env.RK || process.env.CLAUDE_READER_KEY;
 if (!key) { console.error("Set RK to the CLAUDE_READER_KEY value first."); process.exit(1); }
 const call = async (path) => {
   const r = await fetch(base + "/api/portal/" + path, { headers: { "X-Reader-Key": key } });
