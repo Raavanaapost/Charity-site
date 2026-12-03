@@ -166,7 +166,7 @@ async function readerApi(req: Request, context: Context, parts: string[]) {
   if (req.method !== "GET") return json({ error: "Read only" }, 405);
   const db = getDatabase();
   if (parts[0] === "files" && parts[1]) {
-    await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'file.read', ${clip(parts[1], 20)})`.catch(() => null);
+    try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'file.read', ${clip(parts[1], 20)})`; } catch { /* the log is a nice-to-have */ }
     return sendFile(db, context, parts[1]);
   }
   if (parts[0] === "suggestions" && parts.length === 1) {
