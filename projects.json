@@ -348,22 +348,21 @@
    "home_rotate": true
   },
   {
-   "title": "Help with Learning in Thunukkai, Mullaitivu",
+   "title": "Tuition help for a top Grade 11 student in Thunukkai",
    "slug": "thunukkai-learning-help",
    "hidden": false,
-   "review": true,
    "featured": false,
    "theme": "Education",
    "status": "Planning",
    "city": "Mullaitivu",
-   "location": "Thunukkai village, Mullaitivu",
+   "location": "Alankulam, Thunukkai, Mullaitivu",
    "organization": "Raavanaa",
    "submitted_by": "Kanagasundaram Pradeep",
    "started": "December 2026",
    "listed": "2026-12-01",
-   "reach": "Fewer than ten people",
+   "reach": "One Grade 11 student",
    "verified": true,
-   "verified_label": "Being reviewed by Raavanaa",
+   "verified_label": "Checked and approved by Raavanaa",
    "goal": 0,
    "funders": [],
    "budget": [],
@@ -383,31 +382,41 @@
     "requested_on": "2026-12-01"
    },
    "budget_text": "To be confirmed",
-   "_note": "From the live request of 1 Dec 2026, 10:31Z (Kanagasundaram Pradeep, sent in Tamil; phone private, in the portal). He chose 'Help with learning', Thunukkai village, Mullaitivu, fewer than 10 people, and wrote nothing else. Page written only from that; everything else marked 'to be confirmed'. review:true = draft preview only; take 'review' off on 'post'. Tamil by Claude, not checked by a Tamil speaker. No children's names or photos.",
-   "tagline": "A request for help with learning for a small group in Thunukkai village, Mullaitivu.",
-   "summary": "Kanagasundaram Pradeep has asked Raavanaa for help with learning for fewer than 10 people in Thunukkai village, Mullaitivu. The details of what is needed are still being gathered.",
+   "_note": "Updated 3 Dec 2026 from the 3 files of live request S-1015 (read with the reader key): an application PDF (Bamini-font Tamil form, family photo, term reports Grade 7-11, the student's own letter dated 30.12.2025, recommendation) + 2 photos of the family at their house. All photos show faces and stay PRIVATE (not on the page); the student's and mother's names are left out. Phone numbers private. review:true = draft only. Gemini also flagged: this is help for one student (tuition), not a group day. Tamil by Claude, not checked by a Tamil speaker.",
+   "tagline": "She comes first in her class and wants to be a teacher. Her mother, a preschool cook raising two girls alone, cannot pay for her extra classes.",
+   "summary": "A Grade 11 student in Alankulam, Thunukkai (Mullaitivu) has come first in her class in both terms this year and dreams of becoming a teacher. Her father left the family, and her mother raises her and her little sister on a preschool cook's pay, so she cannot go to the extra tuition classes she needs. Kanagasundaram Pradeep checked the family's situation himself and recommends this help.",
    "date_text": "To be confirmed",
-   "story": "## The need\n\nKanagasundaram Pradeep sent this request to Raavanaa on 1 December 2026. He asked for **help with learning** for **fewer than 10 people** in **Thunukkai village, Mullaitivu**.\n\n## The plan\n\nThe plan will be written with him once we know what help is needed, who it is for and when it would happen.\n\n## The impact it will make\n\nHelp with learning, matched to what this small group really needs, can give them a better chance to keep up and move forward in their studies.\n\n*This is everything the requester sent. What kind of learning help, who it is for, the cost and the person in charge are still to be confirmed.*",
+   "story": "## The need\n\nIn Alankulam, Thunukkai, in Mullaitivu district, a mother is raising her two daughters on her own. The father left when the girls were small. She works as a cook at a preschool. The younger girl is in preschool, and the elder is in **Grade 11**.\n\nThe elder daughter is **first in her class**. Her term reports from Grade 7 to Grade 11 were sent with the request. This year she came first in both the first and second term, with an average of 63.3 and then 68.7.\n\nIn her own letter to Raavanaa she writes: *\"My ambition is to become a teacher. But my family's poverty is in the way of my further studies. Because of our situation I do not go to extra classes. Please help me to continue my education.\"*\n\n## Who checked it\n\nKanagasundaram Pradeep, from Pandiyankulam, Nattankandal, sent the request. He writes that he looked into the family's situation fully, found it all to be true, and recommends that she be given help with her education.\n\n## The plan\n\nHelp her go to the extra tuition classes she needs in Grade 11. Which classes, the monthly cost and for how long are still to be confirmed.\n\n## The impact it will make\n\nA student who is already first in her class gets the extra classes her classmates can pay for, so poverty does not stop her at the most important exam year. It takes a weight off a mother raising two children alone, and keeps a girl on her way to becoming a teacher.\n\n*Still to confirm: which tuition classes, the cost per month and for how many months, how the fees will be paid (straight to the tuition class is best), and Mr Pradeep's role or how he knows the family.*",
    "expectations": [
     {
-     "text": "A small group in Thunukkai gets the learning help they need",
+     "text": "She attends the extra tuition classes she needs in Grade 11",
+     "result": "",
+     "note": ""
+    },
+    {
+     "text": "She keeps her first place and moves on to further studies",
      "result": "",
      "note": ""
     }
    ],
    "ta": {
-    "title": "துணுக்காய், முல்லைத்தீவில் கல்விக்கு உதவி",
-    "tagline": "முல்லைத்தீவின் துணுக்காய் கிராமத்தில் ஒரு சிறிய குழுவுக்குக் கல்விக்கு உதவி கேட்கும் கோரிக்கை.",
-    "summary": "முல்லைத்தீவின் துணுக்காய் கிராமத்தில் 10க்கும் குறைவானவர்களுக்குக் கல்விக்கு உதவி வேண்டும் என்று கனகசுந்தரம் பிரதீப் ராவணாவிடம் கேட்டுள்ளார். என்ன தேவை என்ற விவரங்கள் இன்னும் சேகரிக்கப்படுகின்றன.",
-    "reach": "பத்துக்கும் குறைவானவர்கள்",
-    "location": "துணுக்காய் கிராமம், முல்லைத்தீவு",
+    "title": "துணுக்காயில் முதலிடம் பெறும் தரம் 11 மாணவிக்கு மேலதிக வகுப்பு உதவி",
+    "tagline": "வகுப்பில் முதலிடம் பெறும் இவர் ஆசிரியராக வர விரும்புகிறார். இரண்டு பிள்ளைகளைத் தனியாக வளர்க்கும் முன்பள்ளிச் சமையல்காரரான தாயால் மேலதிக வகுப்புக் கட்டணம் செலுத்த முடியவில்லை.",
+    "summary": "முல்லைத்தீவு, துணுக்காய், ஆலங்குளத்தைச் சேர்ந்த தரம் 11 மாணவி ஒருவர் இந்த ஆண்டின் இரண்டு தவணைகளிலும் வகுப்பில் முதலிடம் பெற்றுள்ளார்; ஆசிரியராவதே அவரது கனவு. தந்தை குடும்பத்தை விட்டுச் சென்றுவிட்டார். முன்பள்ளியில் சமையல் வேலை செய்யும் தாய் அவரையும் தங்கையையும் வளர்க்கிறார். அதனால் அவருக்குத் தேவையான மேலதிக வகுப்புகளுக்குச் செல்ல முடியவில்லை. கனகசுந்தரம் பிரதீப் குடும்ப நிலையை நேரில் விசாரித்து இந்த உதவியைப் பரிந்துரைக்கிறார்.",
+    "reach": "தரம் 11 மாணவி ஒருவர்",
+    "location": "ஆலங்குளம், துணுக்காய், முல்லைத்தீவு",
     "budget_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
-    "verified_label": "ராவணாவின் பரிசீலனையில் உள்ளது",
+    "verified_label": "ராவணாவால் சரிபார்க்கப்பட்டு அங்கீகரிக்கப்பட்டது",
     "date_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
-    "story": "## தேவை\n\nகனகசுந்தரம் பிரதீப் 2026 டிசம்பர் 1 அன்று இந்தக் கோரிக்கையை ராவணாவுக்கு அனுப்பினார். **முல்லைத்தீவின் துணுக்காய் கிராமத்தில்** **10க்கும் குறைவானவர்களுக்கு** **கல்விக்கு உதவி** வேண்டும் என்று அவர் கேட்டுள்ளார்.\n\n## திட்டம்\n\nஎன்ன உதவி தேவை, யாருக்கு, எப்போது என்பதை அறிந்த பின் அவருடன் சேர்ந்து திட்டம் எழுதப்படும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nஇந்தச் சிறிய குழுவின் உண்மையான தேவைக்கு ஏற்ற கல்வி உதவி, அவர்கள் படிப்பில் பின்தங்காமல் முன்னேற நல்ல வாய்ப்பைத் தரும்.\n\n*கோரிக்கையாளர் அனுப்பிய அனைத்தும் இதுவே. என்ன வகையான கல்வி உதவி, யாருக்கு, செலவு, பொறுப்பாளர் யார் என்பவை இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.*",
+    "story": "## தேவை\n\nமுல்லைத்தீவு மாவட்டம், துணுக்காய், ஆலங்குளத்தில் ஒரு தாய் தனது இரண்டு மகள்களையும் தனியாக வளர்க்கிறார். பிள்ளைகள் சிறியவர்களாக இருக்கும்போதே தந்தை பிரிந்து சென்றுவிட்டார். தாய் ஒரு முன்பள்ளியில் சமையல் வேலை செய்கிறார். இளைய மகள் முன்பள்ளியிலும், மூத்த மகள் **தரம் 11** இலும் படிக்கின்றனர்.\n\nமூத்த மகள் **வகுப்பில் முதலிடம்** பெறுகிறார். தரம் 7 முதல் தரம் 11 வரையான அவரது தவணைப் பரீட்சை அறிக்கைகள் கோரிக்கையுடன் அனுப்பப்பட்டுள்ளன. இந்த ஆண்டு முதலாம், இரண்டாம் தவணைகள் இரண்டிலும் அவர் முதலிடம் பெற்றார் (சராசரி 63.3, பின்னர் 68.7).\n\nராவணா அமைப்புக்கு எழுதிய தனது கடிதத்தில் அவர் கூறுகிறார்: *\"எனது இலட்சியம் ஆசிரியர் ஆவது. ஆனால் எனது மேலதிக கல்விக்கு எனது குடும்பத்தின் வறுமை தடையாக உள்ளது. குடும்ப நிலையின் காரணமாக நான் மேலதிக வகுப்புகளுக்குச் செல்வதில்லை. எனது கல்வியைத் தொடர உதவுமாறு கேட்டுக்கொள்கிறேன்.\"*\n\n## யார் உறுதிப்படுத்தினார்\n\nநட்டாங்கண்டல், பாண்டியன்குளத்தைச் சேர்ந்த கனகசுந்தரம் பிரதீப் இந்தக் கோரிக்கையை அனுப்பினார். குடும்ப நிலையை முழுமையாக விசாரித்ததாகவும் அனைத்தும் உண்மை என்றும், இந்த மாணவிக்குக் கல்வி உதவி வழங்கலாம் என்றும் அவர் பரிந்துரைக்கிறார்.\n\n## திட்டம்\n\nதரம் 11 இல் அவருக்குத் தேவையான மேலதிக வகுப்புகளுக்குச் செல்ல உதவுதல். எந்த வகுப்புகள், மாதச் செலவு, எத்தனை மாதங்கள் என்பவை இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nஏற்கனவே வகுப்பில் முதலிடம் பெறும் மாணவிக்கு, மிக முக்கியமான பரீட்சை ஆண்டில் வறுமை தடையாக இருக்காமல், மற்றவர்களைப் போல மேலதிக வகுப்புகள் கிடைக்கும். இரண்டு பிள்ளைகளைத் தனியாக வளர்க்கும் தாயின் சுமை குறையும்; ஆசிரியராகும் கனவை நோக்கி அவர் தொடர்ந்து செல்வார்.\n\n*இன்னும் உறுதிப்படுத்த வேண்டியவை: எந்த மேலதிக வகுப்புகள், மாதச் செலவு, எத்தனை மாதங்கள், கட்டணம் எப்படிச் செலுத்தப்படும் (வகுப்புக்கு நேரடியாகச் செலுத்துவது சிறந்தது), திரு. பிரதீப்பின் பொறுப்பு அல்லது குடும்பத்தை அவர் எப்படி அறிவார்.*",
     "expectations": [
      {
-      "text": "துணுக்காயில் ஒரு சிறிய குழுவுக்குத் தேவையான கல்வி உதவி கிடைக்கும்",
+      "text": "தரம் 11 இல் அவருக்குத் தேவையான மேலதிக வகுப்புகளுக்குச் செல்வார்",
+      "result": "",
+      "note": ""
+     },
+     {
+      "text": "முதலிடத்தைத் தக்கவைத்து மேற்படிப்பைத் தொடர்வார்",
       "result": "",
       "note": ""
      }
