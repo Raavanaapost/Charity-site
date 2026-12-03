@@ -168,7 +168,7 @@ async function readerApi(req: Request, context: Context, parts: string[]) {
   if (req.method !== "GET") return json({ error: "Read only" }, 405);
   const db = getDatabase();
   if (parts[0] === "files" && parts[1]) {
-    await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'file.read', ${clip(parts[1], 20)})`.catch(() => null);
+    try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'file.read', ${clip(parts[1], 20)})`; } catch { /* the log is a nice-to-have */ }
     return sendFile(db, context, parts[1]);
   }
   if (parts[0] === "suggestions" && parts.length === 1) {
@@ -193,7 +193,7 @@ async function readerApi(req: Request, context: Context, parts: string[]) {
   if (parts[0] === "materials" && /^\d+$/.test(parts[1] || "") && parts.length === 2) {
     const [m] = (await db.sql`SELECT * FROM event_materials WHERE id = ${Number(parts[1])}`) as Record<string, any>[];
     if (!m || !m.blob) return json({ error: "Not found" }, 404);
-    await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'material.read', ${String(m.id)})`.catch(() => null);
+    try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES ('claude-reader', 'material.read', ${String(m.id)})`; } catch { /* the log is a nice-to-have */ }
     const r = await storeFor(context, m.store).getWithMetadata(m.blob, { type: "arrayBuffer" });
     if (!r) return json({ error: "Not found" }, 404);
     return new Response(r.data as ArrayBuffer, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
