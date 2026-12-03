@@ -2496,8 +2496,8 @@ async function viewSchoolRegister(){
       <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>`}
       <label for="sr-phone">Mobile number<input id="sr-phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
         <span class="hint">${BN} may call or message this number to confirm you. It is not shown publicly.</span></label>
-      ${user ? "" : `<div class="two"><label for="sr-pass">Choose a password<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">8 or more characters.</span>`}
+      ${user ? "" : `<div class="two"><label for="sr-pass">Make a new password for ${BN}<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">This is a new password, only for ${BN}. Do not use your email password. 8 or more characters.</span>`}
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
