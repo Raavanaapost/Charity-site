@@ -60,18 +60,21 @@
     agreements: '<path d="M9 11l2 2 4-4"/><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>',
     followers: '<path d="M4 11v2a1 1 0 0 0 1 1h2l5 4V6L7 10H5a1 1 0 0 0-1 1z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
     books: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/>',
+    orgs: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
   };
   const svg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MENU = [
     ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
     ["sponsors", "Sponsors & pledges", true], ["books", "Money books", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
+    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
   ];
 
   // Groups screen: on the draft preview (SURESH 26 Nov 2026); on raavanaa.org once released (set GROUPS_ON = true).
   let GROUPS_ON = false; try { GROUPS_ON = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) ; } catch (e) { /* storage blocked */ }
   if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "groups"), 1);
+  // Organisations (Inaippu, SURESH 4 Dec 2026): Tamil organisations worldwide. Draft preview only until released.
+  if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "orgs"), 1);
   // Villages & news for RaavanaaPost (SURESH 30 Nov 2026): same rule, draft preview only until released.
   if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "villages"), 1);
   let D = null, P = [], C = { list: [], districts: [] }, chDistrict = "All", chEdit = null;
@@ -109,7 +112,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -944,6 +947,39 @@
   let VILS = null, vilOpen = "";
   const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other" };
   const vKindOpts = (sel = "") => Object.entries(VKINDS).map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${l}</option>`).join("");
+  // ----- Organisations (Inaippu): load the research list, answer claims and correct/remove requests -----
+  let ORGS = null, ORGLOAD = "";
+  async function loadOrgs() { try { ORGS = await api("/api/inaippu/team"); } catch (e) { ORGS = { error: e.message || "Could not load." }; } render(); }
+  function orgs() {
+    if (ORGS === null) { loadOrgs(); return `<header class="pt-head"><div><p class="pt-kicker">Inaippu</p><h1>Organisations</h1></div></header><p class="pt-sub">Loading…</p>`; }
+    if (ORGS.error) return `<header class="pt-head"><div><p class="pt-kicker">Inaippu</p><h1>Organisations</h1></div></header><p class="pt-sub">${esc(ORGS.error)}</p>`;
+    const T = ORGS.totals || {}, when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    const claims = ORGS.claims || [], rem = ORGS.removals || [];
+    const cl = claims.length ? claims.map(c => `<tr><td><b>${esc(c.org_name)}</b><br><small>${esc(c.country)}</small></td><td>${esc(c.name || "")} ${c.role ? "(" + esc(c.role) + ")" : ""}<br><small>${esc(c.email)}</small></td><td><small>Office: ${esc(c.office_email || "none on record")}</small></td><td>${c.status === "waiting" ? `<button class="pt-btn" data-oc="${c.id}" data-ok="1">Approve</button> <button class="pt-btn ghost" data-oc="${c.id}" data-ok="0">Refuse</button>` : esc(c.status)}</td></tr>`).join("") : `<tr><td colspan="4">No claims yet.</td></tr>`;
+    const rm = rem.length ? rem.map(r => `<tr><td><b>${esc(r.org_name)}</b><br><small>${when(r.created_at)}</small></td><td>${r.request === "remove" ? "Remove" : "Correct"}: ${esc(r.details)}</td><td><small>${esc(r.contact)}</small></td><td>${r.status === "waiting" ? `<button class="pt-btn" data-orm="${r.id}" data-st="done">Done</button> <button class="pt-btn ghost" data-orm="${r.id}" data-st="refused">Refuse</button>` : esc(r.status)}</td></tr>`).join("") : `<tr><td colspan="4">No requests yet.</td></tr>`;
+    return `<header class="pt-head"><div><p class="pt-kicker">Inaippu · draft preview only</p><h1>Organisations</h1></div></header>
+      <p class="pt-sub">${T.listed || 0} listed · ${T.held || 0} held back (team only) · ${T.removed || 0} removed. Loading the list again only updates details: it never undoes a claim, a hold or a removal.</p>
+      <section class="pt-card"><h2>Load the research list</h2><p class="pt-sub">Choose <code>orgs.json</code> from the private research folder (org-directory/data). Private notes stay in the database and never show on a public page.</p>
+        <input type="file" accept=".json,application/json" data-ofile> <span class="pt-sub" data-oprog>${esc(ORGLOAD)}</span></section>
+      <section class="pt-card"><h2>Requests to manage a page</h2><div class="pt-table"><table><tbody>${cl}</tbody></table></div></section>
+      <section class="pt-card"><h2>Correct or remove requests</h2><div class="pt-table"><table><tbody>${rm}</tbody></table></div></section>`;
+  }
+  function wireOrgs() {
+    const f = app.querySelector("[data-ofile]"), prog = app.querySelector("[data-oprog]");
+    if (f) f.onchange = async () => {
+      try {
+        const d = JSON.parse(await f.files[0].text()), rows = d.rows || [], held = d.held || [], n = { added: 0, updated: 0, skipped: 0 };
+        const parts = []; for (let i = 0; i < rows.length; i += 100) parts.push({ rows: rows.slice(i, i + 100) }); for (let i = 0; i < held.length; i += 100) parts.push({ held: held.slice(i, i + 100) });
+        f.disabled = true;
+        for (let i = 0; i < parts.length; i++) { prog.textContent = `Loading part ${i + 1} of ${parts.length}…`; const r = await api("/api/inaippu/team", { method: "POST", body: JSON.stringify({ action: "import", ...parts[i] }) }); n.added += r.added; n.updated += r.updated; n.skipped += r.skipped; }
+        ORGLOAD = `Done: ${n.added} added, ${n.updated} updated${n.skipped ? ", " + n.skipped + " skipped" : ""}.`; toast(ORGLOAD); ORGS = null; render();
+      } catch (e) { prog.textContent = e.message || "Could not read that file."; f.disabled = false; }
+    };
+    const act = async body => { try { ORGS = await api("/api/inaippu/team", { method: "POST", body: JSON.stringify(body) }); toast("Saved"); render(); } catch (e) { toast(e.message || "Could not save"); } };
+    app.querySelectorAll("[data-oc]").forEach(b => b.onclick = () => act({ action: "claim", id: +b.dataset.oc, approve: b.dataset.ok === "1" }));
+    app.querySelectorAll("[data-orm]").forEach(b => b.onclick = () => act({ action: "removal", id: +b.dataset.orm, status: b.dataset.st }));
+  }
+
   function villages() {
     if (VILS === null) { loadVillages(); return `<header class="pt-head"><div><p class="pt-kicker">RaavanaaPost</p><h1>Villages & news</h1></div></header><p class="pt-sub">Loading…</p>`; }
     const when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
@@ -2797,7 +2833,7 @@
 
   function render() {
     const [page, id] = route();
-    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
+    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
@@ -2807,6 +2843,7 @@
     else if (page === "volunteers") { app.innerHTML = volunteers(); wireVolunteers(); }
     else if (page === "groups" && GROUPS_ON) { app.innerHTML = groups(); wireGroups(); }
     else if (page === "villages" && GROUPS_ON) { app.innerHTML = villages(); wireVillages(); }
+    else if (page === "orgs" && GROUPS_ON) { app.innerHTML = orgs(); wireOrgs(); }
     else if (page === "members") { app.innerHTML = members(); wireMembers(); }
     else if (page === "traffic") { app.innerHTML = traffic(); wireTraffic(); }
     else if (page === "voices") { app.innerHTML = voices(); wireVoices(); }
@@ -2825,7 +2862,7 @@
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
     else app.innerHTML = dashboard();
-    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
+    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
   Promise.all([fetch("/portal-demo.json").then(r => r.json()), fetch("/projects.json").then(r => r.json()).catch(() => ({ projects: [] })).then(async d => { try { const m = await fetch("/api/projects").then(r => r.json()); const have = new Set((d.projects || []).map(p => p.slug)); d.projects = [...(d.projects || []), ...(m.projects || []).filter(p => !have.has(p.slug))]; } catch (e) { /* only projects.json */ } return d; })])
