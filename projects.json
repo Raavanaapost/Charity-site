@@ -983,6 +983,11 @@
    "impact": [],
    "updates": [
     {
+     "date": "2026-12-04",
+     "title": "The children's drawings are here",
+     "body": "41 drawings from the children about their day in Kandy are now on this page, with the words of their parents the day after the trip."
+    },
+    {
      "date": "2026-11-27",
      "title": "The day happened",
      "body": "The children went to Kandy on Friday 27 November and walked together through the Peradeniya gardens. The bills for the bus and food are on the money page. The children's drawings and letters, and their teacher's note, are on their way."
@@ -1115,6 +1120,11 @@
       "label": "school trip for these children"
      },
      {
+      "value": "41",
+      "label": "drawings by the children",
+      "go": "drawings"
+     },
+     {
       "value": "70",
       "label": "children, parents and teachers on the trip",
       "go": "letter"
@@ -1156,7 +1166,76 @@
      "words": "The excursion we went on today brought joy to everyone. Including students, parents, and teachers, all of us, a group of 70 members, visited the Peradeniya Children's Park and then the Dalada Maligawa (Temple of the Tooth), creating wonderful experiences and lasting memories. On behalf of all students, teachers, and parents, I express my heartfelt thanks.",
      "who": "The Principal, Choughleigh Tamil Vidyalayam, Pussellawa, 27 November 2026",
      "link": "/img/projects/pussellawa-kandy/principal-letter-27-nov.jpg"
-    }
+    },
+    "drawings": {
+     "title": "Drawings from the children",
+     "note": "Every child drew their day: the Temple of the Tooth, the gardens, the swings and the bus. 41 pages, sent by their teachers. Names are hidden to keep the children safe.",
+     "images": [
+      "/img/projects/pussellawa-kandy/drawings/drawing-01.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-02.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-03.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-04.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-05.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-06.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-07.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-08.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-09.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-10.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-11.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-12.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-13.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-14.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-15.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-16.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-17.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-18.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-19.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-20.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-21.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-22.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-23.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-24.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-25.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-26.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-27.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-28.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-29.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-30.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-31.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-32.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-33.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-34.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-35.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-36.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-37.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-38.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-39.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-40.jpg",
+      "/img/projects/pussellawa-kandy/drawings/drawing-41.jpg"
+     ]
+    },
+    "quotes": [
+     {
+      "ta": "மூணு மணியிலிருந்து தூங்கல, ட்ரிப்புக்கு அவ்வளவு சந்தோஷம். மீன் காட்சியகத்துல மீன்களை அவ்வளவு பார்த்து சந்தோஷப்பட்டாங்க புள்ளைங்க. நாங்க பாக்காத காட்சியெல்லாம் நேத்து பார்த்தோம். அதுக்கு ராவணாவுக்கு நன்றி.",
+      "en": "They didn't sleep from three in the morning, they were so excited about the trip. The children were so happy seeing all the fish at the aquarium. Yesterday we saw sights we had never seen. Thank you to Raavanaa for that.",
+      "who": "A parent, the day after the trip"
+     },
+     {
+      "ta": "எனக்கு நேத்துதான் தெரியும். நான் போகலாமா என்று கவலைப்பட்டேன். ஆனா இதெல்லாம் பார்த்தது, என் வாழ்க்கையிலேயே, நேத்து எனக்கு நல்ல சந்தோஷமா இருந்துச்சு. அந்த ராவணா அமைப்புக்கு நன்றி சொல்றேன்.",
+      "en": "I only found out about it the day before, and I was worried whether I could go. But seeing all of this yesterday was one of the happiest days of my life. I say thank you to the Raavanaa organisation.",
+      "who": "A parent"
+     },
+     {
+      "ta": "இந்த ட்ரிப் எங்கள் பெற்றோருக்கும் சரி, பிள்ளைகளுக்கும் சரி, ஒரு புதுசா இருந்துச்சு. பிள்ளைகளுக்கு படிப்புக்கு ஏற்றவாறு பெரிய சந்தோஷம்; அதன் மூலம் கற்றுக்கொண்டார்கள். எங்களுக்கும் ரொம்ப சந்தோஷம்.",
+      "en": "This trip was something new for us parents and for the children alike. For the children it was a great joy that fits with their studies; they learned from it. We are very happy too.",
+      "who": "A parent"
+     },
+     {
+      "ta": "சந்தோஷம், நன்றி சொல்றேன். இவ்வளவு நாளைக்கு நான் போனதே இல்ல. பிள்ளைகளுக்கும் எங்களுக்கும் சந்தோஷம். நன்றி.",
+      "en": "I'm so happy, and I want to say thank you. In all these years I had never been there. It was a joy for the children and for us. Thank you.",
+      "who": "A parent"
+     }
+    ]
    },
    "photos_consent": "Parents agreed (SURESH, 27 Nov 2026)"
   }
