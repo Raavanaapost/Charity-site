@@ -1072,12 +1072,104 @@ async function whoPicker(people, enrols, ses){
   });
 }
 
+/* Record a short piece of practice and send it to the teacher. Audio only. */
+async function recordCard(box, cur, k, g, person, kidMode){
+  const max = k.rec_max_sec || 30, child = !cur.is_adult;
+  const draw = async () => {
+    if (!cur.rec_ok_at) {
+      box.innerHTML = kidMode ? `<h2>Record your practice</h2><p class="muted m0">Ask your parent to switch on recordings first.</p>`
+        : `<h2>Record your practice</h2>
+        <p class="m0">${esc(g.teacher_name)} can listen to short recordings of ${child ? esc(cur.first_name) + "'s" : "your"} practice (up to ${secs(max)}).</p>
+        <p class="hint m0">Audio only. Kept for ${REC_KEEP_DAYS} days. Only ${child ? "you, the teacher" : "you, your teacher"} and ${BN}'s lead administrator can hear them, and you can delete them any time. See the ${legalLink("privacy", "Privacy Policy")}.</p>
+        <label class="check"><input type="checkbox" id="rec-agree"><span>${child ? `I am ${esc(cur.first_name)}'s parent or guardian and I allow voice recordings of ${esc(cur.first_name)}'s practice.` : "I allow recordings of my practice."}</span></label>
+        <div class="row"><button class="btn" type="button" id="rec-allow" disabled>Allow recordings</button><span class="hint" id="rec-msg" role="status"></span></div>`;
+      const a = box.querySelector("#rec-agree"), b = box.querySelector("#rec-allow");
+      if (a) { a.onchange = () => b.disabled = !a.checked;
+        b.onclick = async () => { b.disabled = true; const { data, error } = await sb.rpc("set_recording_ok", { student: cur.id, allow: true });
+          if (error) { b.disabled = false; box.querySelector("#rec-msg").textContent = friendly(error); return; }
+          cur.rec_ok_at = data || new Date().toISOString(); draw(); }; }
+      return;
+    }
+    let { data: list } = await sb.from("recordings").select("id,path,seconds,created_at,heard_at").eq("student_id", cur.id).order("created_at", { ascending: false }).limit(20);
+    list = await dropOldRecordings(list || []);
+    const today = list.filter(r => Date.now() - new Date(r.created_at) < 864e5).length, left = Math.max(0, REC_PER_DAY - today);
+    const can = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    box.innerHTML = `<div class="row between"><h2>Record your practice</h2><span class="hint">Up to ${secs(max)}</span></div>
+      ${!can ? `<p class="notice m0">Recording doesn't work in this browser. Please open ${BN} in Chrome, or update your phone.</p>`
+        : left ? `<p class="hint m0">Record only your practice. Anyone talking nearby will be heard too.</p>
+          <div class="rec-ctl"><button class="btn rec-btn" type="button" id="rec-go">${ICO.mic || "●"}<span>Record</span></button>
+            <span class="rec-time" id="rec-time" aria-live="polite"></span></div>
+          <div id="rec-take" hidden></div>`
+        : `<p class="hint m0">You've sent ${REC_PER_DAY} recordings today. You can record again tomorrow.</p>`}
+      <div id="rec-msg" role="status"></div>
+      ${list.length ? `<h3 class="rec-h">Sent to ${esc(g.teacher_name)}</h3><ul class="rec-list">${list.map(r => `<li>
+          <span>${new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ${secs(r.seconds)}</span>
+          ${r.heard_at ? `<span class="pill ok">Heard</span>` : `<span class="pill grey">Not heard yet</span>`}
+          <button class="btn tiny ghost" type="button" data-play="${r.id}">Play</button>
+          ${kidMode ? "" : `<button class="btn tiny ghost" type="button" data-rdel="${r.id}">Delete</button>`}</li>`).join("")}</ul>` : ""}
+      ${kidMode ? "" : `<p class="hint m0"><button class="link-btn" type="button" id="rec-off">Stop allowing recordings</button></p>`}`;
+    const msg = box.querySelector("#rec-msg");
+    box.querySelectorAll("[data-play]").forEach(b => b.onclick = async () => {
+      const r = list.find(x => x.id === b.dataset.play), u = await recUrl(r.path);
+      if (!u) { msg.textContent = "Couldn't open that recording."; return; }
+      const au = document.createElement("audio"); au.controls = true; au.src = u; au.className = "rec-audio"; b.replaceWith(au); au.play().catch(() => {});
+    });
+    box.querySelectorAll("[data-rdel]").forEach(b => b.onclick = async () => {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+      const r = list.find(x => x.id === b.dataset.rdel); b.disabled = true;
+      await sb.storage.from("recordings").remove([r.path]); await sb.from("recordings").delete().eq("id", r.id); draw();
+    });
+    const off = box.querySelector("#rec-off");
+    if (off) off.onclick = async () => {
+      if (!off.dataset.sure) { off.dataset.sure = "1"; off.textContent = "Tap again to stop (sent recordings stay until you delete them)"; return; }
+      await sb.rpc("set_recording_ok", { student: cur.id, allow: false }); cur.rec_ok_at = null; draw();
+    };
+    const go = box.querySelector("#rec-go"); if (!go) return;
+    const timeEl = box.querySelector("#rec-time"), take = box.querySelector("#rec-take");
+    let mr = null, stream = null, chunks = [], t0 = 0, iv = null, stopAt = null, blob = null, took = 0;
+    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+    const stop = () => { if (mr && mr.state !== "inactive") mr.stop(); };
+    go.onclick = async () => {
+      if (mr && mr.state === "recording") return stop();
+      msg.textContent = ""; take.hidden = true; take.innerHTML = "";
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { msg.innerHTML = `<p class="notice m0">${BN} needs your permission to use the microphone. Allow it in the browser and try again.</p>`; return; }
+      chunks = []; mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48000 } : undefined);
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = () => {
+        clearInterval(iv); clearTimeout(stopAt); stream.getTracks().forEach(t => t.stop());
+        took = Math.max(1, Math.min(max, Math.round((Date.now() - t0) / 1000)));
+        blob = new Blob(chunks, { type: (mr.mimeType || type || "audio/webm").split(";")[0] });
+        go.classList.remove("on"); go.querySelector("span").textContent = "Record again"; timeEl.textContent = "";
+        take.hidden = false;
+        take.innerHTML = `<audio controls src="${URL.createObjectURL(blob)}" class="rec-audio"></audio>
+          <div class="row"><button class="btn" type="button" id="rec-send">Send to ${esc(g.teacher_name)}</button><button class="btn ghost small" type="button" id="rec-drop">Delete</button><span class="hint">${secs(took)}</span></div>`;
+        take.querySelector("#rec-drop").onclick = () => { blob = null; take.hidden = true; take.innerHTML = ""; go.querySelector("span").textContent = "Record"; };
+        take.querySelector("#rec-send").onclick = async e => {
+          const b = e.currentTarget; b.disabled = true; b.textContent = "Sending…";
+          const mime = blob.type || "audio/webm", ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+          const path = `${cur.id}/${crypto.randomUUID()}.${ext}`;
+          const up = await sb.storage.from("recordings").upload(path, blob, { contentType: mime });
+          if (up.error) { b.disabled = false; b.textContent = "Try again"; msg.innerHTML = `<p class="notice m0">${esc(friendly(up.error))}</p>`; return; }
+          const r = await sb.from("recordings").insert({ student_id: cur.id, class_id: k.id, path, seconds: took, mime });
+          if (r.error) { await sb.storage.from("recordings").remove([path]); b.disabled = false; b.textContent = "Try again"; msg.innerHTML = `<p class="notice m0">${esc(friendly(r.error))}</p>`; return; }
+          draw().then(() => { const m = box.querySelector("#rec-msg"); if (m) m.innerHTML = `<p class="notice ok m0">Sent. ${esc(g.teacher_name)} can listen to it now.</p>`; });
+        };
+      };
+      mr.start(); t0 = Date.now(); go.classList.add("on"); go.querySelector("span").textContent = "Stop";
+      iv = setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000); timeEl.textContent = `${secs(n)} of ${secs(max)}`; }, 250);
+      stopAt = setTimeout(stop, max * 1000);
+    };
+  };
+  draw();
+}
+
 async function viewDesk(tab = ""){
   if (!onRoot()) { location.href = siteUrl("/practice"); return; }
   if (!user) return go("/signin?next=/practice");
   $app.innerHTML = LOADING;
   const { data: rows, error } = await sb.from("students")
-    .select("id,first_name,is_adult,class_id,classes(id,name,day_of_week,start_time,duration_min,groups(name,teacher_name,features))")
+    .select("id,first_name,is_adult,class_id,rec_ok_at,classes(id,name,day_of_week,start_time,duration_min,rec_max_sec,groups(name,teacher_name,features))")
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   const enrols = (rows || []).filter(r => r.classes);
@@ -1132,10 +1224,11 @@ async function viewDesk(tab = ""){
   if (liveTK && liveTK !== TKc) livePause(liveTK);          // switched class or person: the other timer pauses
   if (tab) timerChip(pane, TKc);
 
+  const pfiles = feat(g, "files") && (tab === "notes" || !tab) ? await postFiles(posts.slice(0, tab === "notes" ? 50 : 10).map(p => p.id)) : {};
   if (tab === "notes") {
     pane.innerHTML = `<div class="stack" style="gap:12px">${posts.length ? posts.map(p => `<article class="post ${POST_KINDS[p.kind].cls}${p.created_at > seen ? " new" : ""}">
           <div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)}${p.created_at > seen ? " · New" : ""}</span></div>
-          <p>${esc(p.body)}</p></article>`).join("") : `<div class="empty">Nothing here yet. Your teacher's homework and class notes will appear here.</div>`}</div>`;
+          <p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</article>`).join("") : `<div class="empty">Nothing here yet. Your teacher's homework and class notes will appear here.</div>`}</div>`;
     if (posts[0]) store.set(seenKey, posts[0].created_at);
     return;
   }
@@ -1172,11 +1265,13 @@ async function viewDesk(tab = ""){
         return `<div class="day${on ? " done" : ""}${+d === +t0 ? " today" : ""}${d > t0 ? " later" : ""}" role="img" aria-label="${DAYS[d.getDay()]} ${d.getDate()}${on ? `, practised ${m} minutes` : ""}"><span>${SHORT[d.getDay()]}</span><b>${d.getDate()}</b><small>${on ? (m ? m + "m" : "✓") : ""}</small></div>`; }).join("")}</div>
       <p class="hint m0">${todayLog ? `Today: ${fmtMins(todayLog.minutes || 0)}${todayLog.sessions > 1 ? ` in ${todayLog.sessions} sessions` : ""}.` : "Not practised yet today."}</p>
     </section>
+    ${feat(g, "recordings") ? `<section class="card rec-card" id="rec"></section>` : ""}
     ${cur.is_adult && !kid && feat(g, "buddies") ? `<section class="card" id="buddies" data-kid-hide hidden></section>` : ""}
-    ${latestHw ? `<section class="card"><div class="row between"><h2>Latest homework</h2>${link("/practice/notes", "All notes", "btn small ghost")}</div><p class="m0" style="white-space:pre-line">${esc(latestHw.body)}</p></section>` : ""}
+    ${latestHw ? `<section class="card"><div class="row between"><h2>Latest homework</h2>${link("/practice/notes", "All notes", "btn small ghost")}</div><p class="m0" style="white-space:pre-line">${esc(latestHw.body)}</p>${filesHtml(pfiles[latestHw.id])}</section>` : ""}
     ${url ? "" : classCard}`;
 
   if (document.getElementById("buddies")) buddyCard(document.getElementById("buddies"), cur, g);
+  if (document.getElementById("rec")) recordCard(document.getElementById("rec"), cur, k, g, person, !!kid);
   const out = document.getElementById("p-out"), goBtn = document.getElementById("go"), cancel = document.getElementById("cancel");
   const ring = document.getElementById("ring"), clock = document.getElementById("clock"), goalTxt = document.getElementById("goal-txt");
   // The timer only counts while this screen is open and in front. Leaving it (another app, tab or window,
@@ -1351,15 +1446,17 @@ async function loadGroup(g){
   const none = { data: [] };
   const { data: classes } = await sb.from("classes").select("*").eq("group_id", g.id).order("day_of_week").order("start_time");
   const cl = (classes || []).filter(k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id)), cids = cl.map(k => k.id);
-  const [links, studs, tasks, unread] = await Promise.all([
+  const [links, studs, tasks, unread, recNew] = await Promise.all([
     cids.length ? sb.from("class_links").select("*").in("class_id", cids) : none,
     cids.length ? sb.from("students").select("*").in("class_id", cids).order("first_name") : none,
     cids.length ? sb.from("practice_tasks").select("*").in("class_id", cids).lte("week_start", ymd(today0())).order("week_start", { ascending: false }) : none,
-    sb.from("chat_messages").select("id", { count: "exact", head: true }).eq("group_id", g.id).eq("kind", "chat").eq("from_teacher", false).is("read_at", null)
+    sb.from("chat_messages").select("id", { count: "exact", head: true }).eq("group_id", g.id).eq("kind", "chat").eq("from_teacher", false).is("read_at", null),
+    feat(g, "recordings") ? sb.from("recordings").select("student_id").eq("group_id", g.id).is("heard_at", null) : none
   ]);
   const st = studs.data || [], act = st.filter(s => s.status === "active").map(s => s.id);
   const logs = act.length ? ((await sb.from("practice_logs").select("student_id,day,minutes,sessions").in("student_id", act).gte("day", ymd(addDays(today0(), -63)))).data || []) : [];
-  const D = { classes: cl, links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0 };
+  const D = { classes: cl, links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0, recNew: {} };
+  (recNew.data || []).forEach(r => { D.recNew[r.student_id] = (D.recNew[r.student_id] || 0) + 1; });
   D.classOf = id => cl.find(k => k.id === id) || { name: "", day_of_week: 0, start_time: "00:00", duration_min: 60 };
   D.linkOf = id => D.links.find(l => l.class_id === id)?.meeting_url || "";
   D.done = sid => new Set(logs.filter(l => l.student_id === sid).map(l => l.day));
@@ -1410,9 +1507,48 @@ const FEATURES = [
   ["buddies", "Practice buddies", true],
   ["chat", "Chat", true],
   ["kidmode", "Kid mode", true],
-  ["team", "Several teachers", false]
+  ["team", "Several teachers", false],
+  ["recordings", "Practice recordings", false],
+  ["files", "Files on homework and notes", true]
 ];
 const feat = (g, k) => { const f = (g && g.features) || {}, d = FEATURES.find(x => x[0] === k); return k in f ? f[k] === true : !!(d && d[2]); };
+
+/* ---- Files on teachers' posts, and practice recordings ---- */
+const REC_KEEP_DAYS = 90, REC_PER_DAY = 3;
+const REC_LENGTHS = [[30, "30 seconds"], [60, "1 minute"], [120, "2 minutes"], [180, "3 minutes"]];
+const FILE_TYPES = { "application/pdf": "PDF", "image/jpeg": "Picture", "image/png": "Picture", "image/webp": "Picture", "image/heic": "Picture" };
+const secs = n => n < 60 ? `${n} sec` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} min`;
+// Attachments for a list of posts: { message_id: [ {name, mime, url, path} ] } with links that work for an hour.
+async function postFiles(ids){
+  const out = {}; if (!ids.length) return out;
+  const { data, error } = await sb.from("post_files").select("message_id,path,name,mime").in("message_id", ids);
+  if (error || !data || !data.length) return out;
+  const { data: urls } = await sb.storage.from("class-files").createSignedUrls(data.map(f => f.path), 3600);
+  data.forEach((f, i) => { (out[f.message_id] = out[f.message_id] || []).push({ ...f, url: urls && urls[i] && urls[i].signedUrl }); });
+  return out;
+}
+const filesHtml = list => !list || !list.length ? "" : `<div class="pf-list">${list.map(f => !f.url ? "" : f.mime.startsWith("image/")
+  ? `<a class="pf-pic" href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy"></a>`
+  : `<a class="pf-doc" href="${esc(f.url)}" target="_blank" rel="noopener">${ICO.note}<span>${esc(f.name)}</span></a>`).join("")}</div>`;
+async function attachFile(file, classId, messageId){
+  if (!FILE_TYPES[file.type]) return "Only PDF files and pictures (JPG, PNG) can be attached.";
+  if (file.size > 10485760) return "That file is bigger than 10 MB. Please pick a smaller one.";
+  const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) || "file";
+  const path = `${classId}/${messageId}/${crypto.randomUUID()}-${safe}`;
+  const up = await sb.storage.from("class-files").upload(path, file, { contentType: file.type });
+  if (up.error) return friendly(up.error);
+  const r = await sb.from("post_files").insert({ message_id: messageId, class_id: classId, path, name: file.name.slice(0, 120), mime: file.type, size: file.size });
+  if (r.error) { await sb.storage.from("class-files").remove([path]); return friendly(r.error); }
+  return "";
+}
+// Recordings kept longer than 90 days are removed by whoever can see them next.
+async function dropOldRecordings(list){
+  const old = list.filter(r => Date.now() - new Date(r.created_at) > REC_KEEP_DAYS * 864e5); if (!old.length) return list;
+  await sb.storage.from("recordings").remove(old.map(r => r.path));
+  await sb.from("recordings").delete().in("id", old.map(r => r.id));
+  return list.filter(r => !old.includes(r));
+}
+async function recUrl(path){ const { data } = await sb.storage.from("recordings").createSignedUrl(path, 3600); return data && data.signedUrl; }
 
 const TTABS = [["/teacher", "Overview"], ["/teacher/students", "Students"], ["/teacher/classes", "Classes"], ["/teacher/chat", "Chat"], ["/teacher/page", "My page"]];
 async function viewTeacher(sub = "", id = ""){
@@ -1728,6 +1864,7 @@ const startsIn = (k, now = new Date()) => { const [h, m] = String(k.start_time |
 /* ---- Overview: who practised today, who hasn't, and a quick note or reminder ---- */
 const lastPractice = ds => { let last = ""; ds.forEach(d => { if (d > last) last = d; }); return last; };
 const ICO = {
+  mic: svg(`<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>`),
   check: svg(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`),
   clock: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`),
   bell: svg(`<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>`),
@@ -2193,7 +2330,7 @@ function tStudents(pane, g, D, again){
     const rows = D.studs.filter(s => classFilter === "all" || s.class_id === classFilter);
     list.innerHTML = rows.length ? `<label class="sel-all" for="sel-all"><input type="checkbox" id="sel-all"> Select all${classFilter === "all" ? "" : " in this class"}</label><ul class="slist">${rows.map(s => { const k = D.classOf(s.class_id), w = s.status === "active" ? D.weekOf(s.id, k) : null, nx = nextStep(s);
         return `<li><input type="checkbox" data-pick="${s.id}" aria-label="Select ${esc(s.first_name)}" ${picked.has(s.id) ? "checked" : ""}>
-          <a href="/teacher/students/${s.id}" data-link class="sl-main">${avatar(s.first_name, 36)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}
+          <a href="/teacher/students/${s.id}" data-link class="sl-main">${avatar(s.first_name, 36)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}${D.recNew && D.recNew[s.id] ? ` <span class="pill new">${D.recNew[s.id]} new recording${D.recNew[s.id] === 1 ? "" : "s"}</span>` : ""}
             <span class="hint sl-sub">${esc(k.name)}${w ? ` · ${w.n} of 6 days · ${fmtMins(w.m)}` : ""}</span></span></a>
           <span class="sl-side">${statusPill(s)}<span class="sl-acts">${nx && g.approved ? `<button class="btn tiny" type="button" data-inv="${s.id}">${nx.label}</button>` : ""}<button class="btn tiny ghost icon-only" type="button" data-mg="${s.id}" aria-label="Manage ${esc(s.first_name)}" title="Withdraw or delete">⋯</button></span></span></li>`; }).join("")}</ul>
       <p class="hint m0">Tick students to message or delete them together. Tap a name for their report, or ⋯ for one student.</p>`
@@ -2209,6 +2346,31 @@ function tStudents(pane, g, D, again){
 }
 
 /* ---- One student's report ---- */
+async function tRecordings(box, s){
+  let { data: list } = await sb.from("recordings").select("id,path,seconds,created_at,heard_at").eq("student_id", s.id).order("created_at", { ascending: false }).limit(30);
+  list = await dropOldRecordings(list || []);
+  box.innerHTML = `<h2>Practice recordings</h2>
+    ${!s.rec_ok_at ? `<p class="hint m0">${s.is_adult ? esc(s.first_name) + " hasn't" : esc(s.first_name) + "'s parent hasn't"} allowed recordings yet. They can do it on the practice page.</p>` : ""}
+    ${list.length ? `<ul class="rec-list">${list.map(r => `<li data-r="${r.id}">
+      <span>${new Date(r.created_at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${secs(r.seconds)}</span>
+      <button class="btn tiny" type="button" data-play="${r.id}">Play</button>
+      ${r.heard_at ? `<span class="pill ok">Heard</span>` : `<button class="btn tiny ghost" type="button" data-heard="${r.id}">Mark heard</button>`}
+      <button class="btn tiny ghost" type="button" data-rdel="${r.id}">Delete</button></li>`).join("")}</ul>
+      <p class="hint m0">Recordings are kept for ${REC_KEEP_DAYS} days. Please don't download or share them.</p>` : s.rec_ok_at ? `<p class="muted m0">No recordings yet.</p>` : ""}`;
+  const heard = async id => { const r = list.find(x => x.id === id); if (r.heard_at) return; await sb.rpc("mark_recording_heard", { rec: id }); r.heard_at = new Date().toISOString();
+    const b = box.querySelector(`[data-heard="${id}"]`); if (b) b.outerHTML = `<span class="pill ok">Heard</span>`; };
+  box.querySelectorAll("[data-play]").forEach(b => b.onclick = async () => {
+    const r = list.find(x => x.id === b.dataset.play), u = await recUrl(r.path); if (!u) return;
+    const au = document.createElement("audio"); au.controls = true; au.src = u; au.className = "rec-audio";
+    au.onended = () => heard(r.id); b.replaceWith(au); au.play().catch(() => {});
+  });
+  box.querySelectorAll("[data-heard]").forEach(b => b.onclick = () => heard(b.dataset.heard));
+  box.querySelectorAll("[data-rdel]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+    const r = list.find(x => x.id === b.dataset.rdel); b.disabled = true;
+    await sb.storage.from("recordings").remove([r.path]); await sb.from("recordings").delete().eq("id", r.id); tRecordings(box, s);
+  });
+}
 async function tReport(pane, g, D, id, again){
   const s = D.studs.find(x => x.id === id);
   if (!s) { pane.innerHTML = `<p class="notice">This student isn't in ${esc(g.name)}.</p>${link("/teacher/students", "Back to students", "btn ghost")}`; return; }
@@ -2248,6 +2410,7 @@ async function tReport(pane, g, D, id, again){
     <section class="card"><div class="row between"><h2>Last 8 weeks</h2><span class="hint">Minutes each day · C = class day</span></div>
       <div class="scroll"><table class="heat"><thead><tr><th>Week of</th>${Array.from({ length: 7 }, (_, i) => `<th>${SHORT[addDays(ws, i).getDay()].slice(0, 2)}</th>`).join("")}</tr></thead><tbody>${grid}</tbody></table></div>
     </section>
+    ${feat(g, "recordings") ? `<section class="card" id="t-rec"><h2>Practice recordings</h2><p class="hint m0">Loading…</p></section>` : ""}
     <section class="card"><h2>Chat with ${esc(s.first_name)}</h2><div id="thread"></div></section>` : `<section class="card"><h2>Practice</h2><p class="muted m0">${esc(s.first_name)}'s practice report and chat start once they join.</p></section>`}
     <section class="card"><h2>Private notes</h2><p class="hint m0">Only you can see these.</p>
       <form id="nt"><label class="sr" for="nt-body">Notes</label><textarea id="nt-body" rows="4" maxlength="4000" placeholder="Progress, things to work on, reminders…">${esc(note?.body || "")}</textarea>
@@ -2265,6 +2428,7 @@ async function tReport(pane, g, D, id, again){
   const inv = document.getElementById("r-inv"); if (inv) inv.onclick = () => openInvite(s, nx.which, g, k, again);
   const ag = document.getElementById("r-again"); if (ag) ag.onclick = async () => { await sb.rpc("new_invite_links", { student: s.id }); again(); };
   document.getElementById("r-mg").onclick = () => openManage(s, g, D, again, a => a === "delete" ? go("/teacher/students") : again());
+  if (document.getElementById("t-rec")) tRecordings(document.getElementById("t-rec"), s);
   if (s.status === "active") chatThread(document.getElementById("thread"), s, true, s.first_name);
   document.getElementById("nt").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]");
@@ -2284,6 +2448,8 @@ async function tReport(pane, g, D, id, again){
 /* ---- Classes: practice, class board, who practised, settings ---- */
 async function tClasses(pane, g, D, again){
   const { data: posts } = await sb.from("chat_messages").select("id,class_id,kind,body,created_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100);
+  const shown = []; D.classes.forEach(k => (posts || []).filter(p => p.class_id === k.id).slice(0, 4).forEach(p => shown.push(p.id)));
+  const pfiles = await postFiles(shown);
   const t0 = today0();
   // With several classes each one starts closed (title + mini dashboard); one class starts open. Remembered per class.
   const clsOpen = id => { const v = store.get("gs.cls.open." + id); return v ? v === "1" : D.classes.length === 1; };
@@ -2321,9 +2487,11 @@ async function tClasses(pane, g, D, again){
         <form data-f="post">
           <div class="two"><label for="pk-${k.id}">Type<select id="pk-${k.id}"><option value="homework">Homework</option><option value="class_note">Class notes</option><option value="post">Announcement</option></select></label></div>
           <label for="pb-${k.id}" class="sr">Post</label><textarea id="pb-${k.id}" rows="3" maxlength="2000" required placeholder="e.g. Today we learned… / Homework for next class…"></textarea>
+          ${feat(g, "files") ? `<label class="pf-add" for="pf-${k.id}">Attach a PDF or picture (optional, up to 10 MB)<input id="pf-${k.id}" type="file" data-file accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"></label>
+          <p class="hint m0">Please don't attach photos of students.</p>` : ""}
           <div class="row"><button class="btn small" type="submit">Post</button><span class="hint" data-out role="status"></span></div>
         </form>
-        ${kp.length ? `<ul class="posts">${kp.map(p => `<li><div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)} <button class="link-btn" type="button" data-delpost="${p.id}">Delete</button></span></div><p>${esc(p.body)}</p></li>`).join("")}</ul>` : ""}
+        ${kp.length ? `<ul class="posts">${kp.map(p => `<li><div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)} <button class="link-btn" type="button" data-delpost="${p.id}">Delete</button></span></div><p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</li>`).join("")}</ul>` : ""}
       </div></details>
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">${classToday ? "How last week went" : "Who practised this week"}</span></summary><div class="nd-body"><span class="hint">Minutes each day</span>
         ${act.length ? `<div class="scroll"><table class="chart"><thead><tr><th>Student</th>${days.map(d => `<th scope="col">${SHORT[d.getDay()].slice(0, 2)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
@@ -2343,6 +2511,7 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Class settings</span></summary>
+        ${feat(g, "recordings") ? `<label class="rec-len" for="rl-${k.id}">Longest practice recording<select id="rl-${k.id}" data-reclen>${REC_LENGTHS.map(([v, t]) => `<option value="${v}" ${(k.rec_max_sec || 30) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
         <div class="row" style="margin-top:10px"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
       </details></details></li>`;
   };
@@ -2379,15 +2548,22 @@ async function tClasses(pane, g, D, again){
       if (error) { out.textContent = friendly(error); return; }
       again();
     };
+    const rl = li.querySelector("[data-reclen]");
+    if (rl) rl.onchange = async () => { const { error } = await sb.from("classes").update({ rec_max_sec: +rl.value }).eq("id", id); rl.closest("details").querySelector("[data-msg]").textContent = error ? friendly(error) : "Saved"; };
     li.querySelector('[data-f="post"]').onsubmit = async e => {
-      e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
-      const { error } = await sb.rpc("post_to_class", { class: id, post_kind: val("pk-" + id), body: val("pb-" + id) });
-      b.disabled = false;
-      if (error) { out.textContent = friendly(error); return; }
+      e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"), fi = e.target.querySelector("[data-file]");
+      const file = fi && fi.files && fi.files[0];
+      if (file && !FILE_TYPES[file.type]) { out.textContent = "Only PDF files and pictures (JPG, PNG) can be attached."; return; }
+      if (file && file.size > 10485760) { out.textContent = "That file is bigger than 10 MB. Please pick a smaller one."; return; }
+      b.disabled = true; out.textContent = file ? "Posting and uploading…" : "";
+      const { data: mid, error } = await sb.rpc("post_to_class", { class: id, post_kind: val("pk-" + id), body: val("pb-" + id) });
+      if (error) { b.disabled = false; out.textContent = friendly(error); return; }
+      if (file) { const err = await attachFile(file, id, mid); if (err) { b.disabled = false; out.textContent = "Posted, but the file didn't upload: " + err; return; } }
       again();
     };
     li.querySelectorAll("[data-delpost]").forEach(b => b.onclick = async () => {
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete"; return; }
+      const fl = pfiles[b.dataset.delpost] || []; if (fl.length) await sb.storage.from("class-files").remove(fl.map(f => f.path));
       await sb.from("chat_messages").delete().eq("id", b.dataset.delpost); again();
     });
     li.querySelector('[data-f="link"]').onsubmit = async e => {

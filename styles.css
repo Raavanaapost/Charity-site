@@ -955,3 +955,24 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .btn.danger{background:#8f1d12;border-color:#8f1d12;color:#fff}
 .btn.danger:disabled{opacity:.45}
 .ap-delbtn{color:#a3201a;border-color:#e3b9b3}
+
+/* Files on posts, practice recordings */
+.pf-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pf-pic img{display:block;max-width:220px;max-height:220px;border-radius:10px;border:1px solid var(--line);object-fit:cover}
+.pf-doc{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:600;max-width:100%}
+.pf-doc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-doc svg{width:18px;height:18px;flex:none}
+.pf-add input{margin-top:6px}
+.rec-card{display:grid;gap:10px}
+.rec-ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rec-btn{background:#a3201a;border-color:#a3201a;color:#fff}
+.rec-btn.on{animation:recpulse 1.2s infinite}
+@keyframes recpulse{50%{box-shadow:0 0 0 8px rgba(163,32,26,.18)}}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:700}
+.rec-audio{width:100%;max-width:420px}
+.rec-h{margin:6px 0 0;font-size:1rem}
+.rec-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rec-list li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.rec-list li:last-child{border-bottom:0}
+.rec-len{max-width:280px}
+.pill.new{background:#fde9c8;color:#7a4a00}

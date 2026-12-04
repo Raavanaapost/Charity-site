@@ -82,3 +82,6 @@
 - [ ] Later: test how school owner, teacher, student and parent roles combine on one account, with sample accounts (SURESH, Dec 4 2026).
 - [x] Stage17 applied Dec 4, 2026: Decline registrations; lead admin can Pause/Resume, Delete (restorable 30 days, purged when the admin page opens) and Restore schools.
 - [ ] Account delete from the admin page is not built (old button removed); accounts are deleted by Claude on request.
+- [x] Stage18 applied Dec 4, 2026: practice recordings (per-school switch "recordings", off by default; 30 s default per class, up to 3 min; 3 a day; parent allows; kept 90 days) and PDF/picture attachments on teachers posts (switch "files", on).
+- [ ] Recordings older than 90 days are removed when the family or teacher next opens them; add a server clean-up job later.
+- [ ] Round 2: teachers attach video and audio; students add practice notes.
