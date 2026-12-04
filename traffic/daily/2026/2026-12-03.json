@@ -1,0 +1,81 @@
+{
+  "day": "2026-12-03",
+  "from": "2026-12-03T00:00:00.000Z",
+  "to": "2026-12-04T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 4,
+    "visits": 4,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-12-03",
+      "views": 4,
+      "visits": 4,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 4,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 4,
+      "visits": 4
+    }
+  ],
+  "countries": [
+    {
+      "key": "US",
+      "visits": 3
+    },
+    {
+      "key": "CA",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "computer",
+      "visits": 4
+    }
+  ],
+  "hours": [
+    {
+      "key": 3,
+      "views": 2
+    },
+    {
+      "key": 4,
+      "views": 1
+    },
+    {
+      "key": 5,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 4,
+      "views": 4
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
