@@ -64,7 +64,7 @@ function rp_rorg_steps( $p ) {
 	$st = rp_rorg_stage( $p );
 	if ( 1 === $st ) {
 		return array(
-			array( 'Visited and verified', ! empty( $p['verified'] ) ? 1 : 0, '#1f7a47', false ),
+			array( ! empty( $p['verified_label'] ) ? $p['verified_label'] : 'Visited and verified', ! empty( $p['verified'] ) ? 1 : 0, '#1f7a47', false ),
 			array( 'Budgeted', $b['goal'] > 0 ? 1 : 0, '#3f9a5f', false ),
 			array( 'Funded', $b['goal'] > 0 ? min( 1, $b['raised'] / $b['goal'] ) : 0, '#eaa21c', true ),
 		);
