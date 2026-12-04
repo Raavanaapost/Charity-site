@@ -3542,6 +3542,20 @@ window.RAAV_FEATURES = (function () {
       ${sl.length > 1 ? `<p class="ih-dots" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
     </section>`;
   }
+  // Drawings slide show (SURESH 4 Dec 2026): four of the children's drawings turn, each with its own title
+  // ("The children's thank-you", "Moments you made" ...), and one generic thank-you line. Shown at the start of
+  // "In their words" on the Impact page and at the top of the Media tab. impact_page.drawings.slides [{image, title}].
+  function drawShowHTML(p) {
+    const dr = (p.impact_page || {}).drawings || {}, sl = (dr.slides || []).filter(x => x && x.image);
+    if (!sl.length) return "";
+    return `<section class="imp-hero draw-show" data-draw-show aria-label="The children's drawings">
+      ${sl.map((x, k) => `<img class="ih-img${k ? "" : " on"}" src="${esc(imgUrl(x.image, 1200))}" alt="A child's drawing of the day"${k ? ` loading="lazy"` : ""}>`).join("")}
+      <div class="ih-shade"></div>
+      ${dr.thanks ? `<span class="ih-pill">${esc(dr.thanks)}</span>` : ""}
+      ${sl.map((x, k) => `<h3 class="ih-title ds-t${k ? "" : " on"}">${esc(x.title || "")}</h3>`).join("")}
+      ${sl.length > 1 ? `<p class="ih-dots" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
+    </section>`;
+  }
   function impactTopHTML(p, site, i) {
     const ip = p.impact_page || {}, b = budgetOf(p), money = n => moneyOf(site, n, p), ex = !!ip.example;
     const exTag = ex ? `<span class="imp-ex">Example words</span>` : "";
@@ -3596,6 +3610,7 @@ window.RAAV_FEATURES = (function () {
       <div class="imp-tiles">${tiles.map(t => tileA(t, `<b>${esc(t.value)}</b><span>${esc(t.label)}</span>`)).join("")}${closed ? tileA({ go: "budget" }, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><b>Books closed</b><span>every rupee shown</span>`, " done") : ""}</div>` : ""}
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
       ${(ip.quotes || []).length ? `${sec("In their words", exTag, "words")}
+      ${drawShowHTML(p)}
       <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>` : ""}
       ${((ip.drawings || {}).images || []).length ? `${sec(ip.drawings.title || "Drawings from the children", "", "drawings")}
       ${ip.drawings.note ? `<p class="imp-sub">${esc(ip.drawings.note)}</p>` : ""}
@@ -3725,14 +3740,14 @@ window.RAAV_FEATURES = (function () {
         <ul>${icard.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       </section>` : "";
     // Story first, then Impact, Budget, Media: the same order as on RaavanaaPost (SURESH, 6 Nov 2026).
-    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length)}`]];
+    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length + (((p.impact_page || {}).drawings || {}).images || []).length)}`]];
 
     const panes = {
       // The story tab: the opening paragraph in full, the rest behind "See how this smile begins".
       story: overviewHTML + (taleHTML || (overviewHTML ? "" : `<p class="empty">The story is on its way.</p>`)),
       updates: impactCardHTML + expectHTML(p) + (updates.length ? updates.map(u => `<article class="update"><div class="meta">${fmtDate(u.date)}${u.at ? ` · ${lkTime(u.at)}` : ""}</div><h3>${esc(u.title)}</h3>${u.image ? `<img class="update-img" src="${esc(u.image)}" alt="" loading="lazy">` : ""}<div>${md(u.body)}</div></article>`).join("") : `<p class="empty">No impact updates yet.</p>`) + (p.sample || FEAT.voices ? "" : commentsHTML(slugOf(p))),
       budget: `<div class="budget-tab">${budgetDetailHTML(p, site, true)}${p.money ? `<p class="mny-link"><a class="btn ghost" href="/projects/${slugOf(p)}/money">See every rupee in and out</a></p>` : ""}${stageNum(p) === 1 && budgetOf(p).lines.length ? `<p class="note">These are estimates. Once the day has happened, the real costs are shown here.</p>` : stageNum(p) === 2 ? `<p class="note">Once the day has happened, a breakdown of where the money went is shown here.</p>` : ""}</div>`,
-      media: (photos.length || media.length) ? `${media.length ? `<div class="media">${media.map(m => { const e = embedFor(m.url); return e ? `<figure style="margin:0"><div class="embed"><iframe src="${esc(e)}" title="${esc(m.title)}" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>${m.title ? `<figcaption class="note" style="padding-top:6px">${esc(m.title)}</figcaption>` : ""}</figure>` : `<a class="media-link" href="${esc(m.url)}" target="_blank" rel="noopener">▶ ${esc(m.title || m.url)}</a>`; }).join("")}</div>` : ""}${photos.length ? `<div class="photos">${photos.map((ph, k) => `<figure><button data-src="${esc(imgUrl(ph.image, 1600))}" aria-label="Open picture"><div class="cover"><img src="${esc(imgUrl(ph.image, 600))}" alt="${esc(ph.caption)}" loading="lazy"></div></button>${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}` : `<p class="empty">${p.photos_private ? "To protect the children, we do not put their photos on this website. The day is told here in words, and the organisers and families keep the photos." : "No videos or pictures yet."}</p>`
+      media: (photos.length || media.length || drawShowHTML(p)) ? `${drawShowHTML(p)}${media.length ? `<div class="media">${media.map(m => { const e = embedFor(m.url); return e ? `<figure style="margin:0"><div class="embed"><iframe src="${esc(e)}" title="${esc(m.title)}" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>${m.title ? `<figcaption class="note" style="padding-top:6px">${esc(m.title)}</figcaption>` : ""}</figure>` : `<a class="media-link" href="${esc(m.url)}" target="_blank" rel="noopener">▶ ${esc(m.title || m.url)}</a>`; }).join("")}</div>` : ""}${photos.length ? `<div class="photos">${photos.map((ph, k) => `<figure><button data-src="${esc(imgUrl(ph.image, 1600))}" aria-label="Open picture"><div class="cover"><img src="${esc(imgUrl(ph.image, 600))}" alt="${esc(ph.caption)}" loading="lazy"></div></button>${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}` : `<p class="empty">${p.photos_private ? "To protect the children, we do not put their photos on this website. The day is told here in words, and the organisers and families keep the photos." : "No videos or pictures yet."}</p>`
     };
 
     let taleOpen = false;
@@ -3828,6 +3843,12 @@ window.RAAV_FEATURES = (function () {
         if (imgs.length > 1 && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { let k = 0;
           window.__impHeroT = setInterval(() => { if (!document.body.contains(hero)) return clearInterval(window.__impHeroT);
             imgs[k].classList.remove("on"); dots[k] && dots[k].classList.remove("on"); k = (k + 1) % imgs.length; imgs[k].classList.add("on"); dots[k] && dots[k].classList.add("on"); }, 4500); } }
+      clearInterval(window.__drawShowT);
+      if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) window.__drawShowT = setInterval(() => {
+        const shows = [...app.querySelectorAll("[data-draw-show]")]; if (!shows.length) return clearInterval(window.__drawShowT);
+        shows.forEach(sh => { const parts = [".ih-img", ".ds-t", ".ih-dots i"].map(q => [...sh.querySelectorAll(q)]), n = parts[0].length; if (n < 2) return;
+          const k = parts[0].findIndex(x => x.classList.contains("on")), nx = (k + 1) % n; parts.forEach(l => { l[k] && l[k].classList.remove("on"); l[nx] && l[nx].classList.add("on"); }); });
+      }, 4000);
       app.querySelectorAll("[data-imp-share]").forEach(bt => bt.onclick = async () => {
         const url = location.origin + "/projects/" + slugOf(p);
         try { if (navigator.share) { await navigator.share({ title: p.title, url }); return; } await navigator.clipboard.writeText(url); bt.textContent = "Link copied"; } catch (e) {}
