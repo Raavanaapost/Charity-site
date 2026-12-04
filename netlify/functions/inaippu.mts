@@ -139,7 +139,11 @@ export default async (req: Request) => {
 
   // ----- Team -----
   if (parts[0] === "team") {
-    const t = await teamAccess();
+    // Claude loads the research list on the draft itself (SURESH approved 4 Dec 2026): header X-Import-Key =
+    // Netlify env INAIPPU_IMPORT_KEY (branch deploys only). Draft host only, import action only; never on raavanaa.org.
+    const ik = Netlify.env.get("INAIPPU_IMPORT_KEY") || "";
+    const byKey = ik.length >= 24 && /^draft--/.test(u.hostname) && req.method === "POST" && req.headers.get("x-import-key") === ik && body.action === "import";
+    const t = byKey ? { email: "claude-import", name: "Claude import", roles: [], admin: false, owner: false } : await teamAccess();
     if (!t) return json({ ok: false, error: "Team only." }, 403);
     if (req.method === "GET") return json(await teamView(db));
     if (req.method !== "POST") return json({ ok: false, error: "Not allowed" }, 405);
