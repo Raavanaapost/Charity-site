@@ -950,6 +950,12 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .ap-wa{align-self:flex-start;margin-top:4px}
 .sr-lead{margin-bottom:6px}
 .ap-send{gap:8px;flex-wrap:wrap;margin-top:6px}
+.ap-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;width:100%}
+.ap-delbox{display:grid;gap:8px;width:100%;margin-top:8px;padding:12px;border:1px solid #e2b4a8;border-radius:12px;background:#fdf1ee}
+.ap-delbox[hidden]{display:none}
+.btn.danger{background:#8f1d12;border-color:#8f1d12;color:#ffffff}
+.btn.danger:disabled{opacity:.45}
+.ap-delbtn{color:#a3201a;border-color:#e3b9b3}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

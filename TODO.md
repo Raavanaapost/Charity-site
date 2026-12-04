@@ -78,3 +78,7 @@
 - [ ] MUST DO before "Several teachers" goes live: parents' email and mobile visible to the school owner only, not to the school's other teachers (teachers use in-app chat and reminders).
 - [ ] Both admin accounts need strong passwords; consider two-step sign-in for admins.
 - [x] Stage16 applied Dec 2, 2026: register first (name, email, mobile); admin confirms the person; then school setup. A confirmed person's school is live straight away.
+
+- [ ] Later: test how school owner, teacher, student and parent roles combine on one account, with sample accounts (SURESH, Dec 4 2026).
+- [x] Stage17 applied Dec 4, 2026: Decline registrations; lead admin can Pause/Resume, Delete (restorable 30 days, purged when the admin page opens) and Restore schools.
+- [ ] Account delete from the admin page is not built (old button removed); accounts are deleted by Claude on request.

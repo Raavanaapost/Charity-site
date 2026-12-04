@@ -1435,22 +1435,24 @@ async function viewTeacher(sub = "", id = ""){
   // The admin can open any school's dashboard to look (view only). Each visit is recorded in the admin log.
   if (roles.fullAdmin) {
     const all = await sb.from("groups").select("*").order("name");
-    (all.data || []).forEach(x => { if (!groups.some(y => y.id === x.id)) groups.push({ ...x, adminView: true }); });
+    (all.data || []).filter(x => !x.deleted_at).forEach(x => { if (!groups.some(y => y.id === x.id)) groups.push({ ...x, adminView: true }); });
   }
   if (!groups.length) {
     const mine = await myApplication();
     if (mine.error) return viewNewGroup();                     // registrations table not there (old database): earlier behaviour
     if (!mine.data) return go(roles.admin ? "/admin" : "/school/new");   // an admin without a school of their own goes to the admin page
+    if (mine.data.status === "declined") return applyDeclined();
     if (mine.data.status !== "approved") return applyWaiting();
     return viewNewGroup(false, mine.data);
   }
   if (groups.some(x => !x.adminView)) roles.teacher = true;
   const g = groups.find(x => x.id === store.get("riyaz.group")) || groups.find(x => !x.adminView) || groups[0];
+  if (!g.adminView && g.suspended_at) return schoolPaused(g);
   if (!g.staff && !g.adminView && !g.approved) return schoolWaiting(g);
   if (g.adminView && sessionStorage.getItem("gs.adm.seen") !== g.id) { try { sessionStorage.setItem("gs.adm.seen", g.id); } catch (e) {} sb.rpc("admin_note", { action: "opened dashboard", target: g.id }).then(() => {}, () => {}); }
   const [D, adm, appl] = await Promise.all([loadGroup(g), roles.admin ? sb.rpc("admin_groups") : Promise.resolve({ data: null }), roles.admin ? sb.rpc("admin_applicants") : Promise.resolve({ data: null })]);
   const approvals = adm.data || []; approvals.people = appl.data || [];
-  D.waitingTeachers = approvals.filter(x => !x.approved).length + approvals.people.filter(x => x.status === "pending").length;
+  D.waitingTeachers = approvals.filter(x => !x.approved && !x.suspended_at && !x.deleted_at).length + approvals.people.filter(x => x.status === "pending").length;
   const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
   const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
   const hoursOn = feat(g, "team") && !st.error;    // teaching hours go with "Several teachers"
@@ -1881,6 +1883,19 @@ const welcomeMsg = x => `${hello(x)} ${x.name} is now approved on ${BN}. Welcome
 function tApprove(pane, list, again){
   const day = d => new Date(d).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" });
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const gone = d => day(new Date(new Date(d).getTime() + 30 * 864e5));
+  // Lead admin only: pause a school (undo any time), delete it (restorable for 30 days), or restore it.
+  const schoolTools = x => x.deleted_at
+    ? `<div class="ap-tools"><span class="hint">Deleted ${day(x.deleted_at)}. Gone for good on ${gone(x.deleted_at)} unless restored.</span>
+        <button class="btn small" type="button" data-restore="${x.id}">Restore</button></div>`
+    : `<div class="ap-tools">
+        <button class="btn small ghost" type="button" data-pause="${x.id}" data-on="${x.suspended_at ? "0" : "1"}">${x.suspended_at ? "Resume school" : "Pause school"}</button>
+        <button class="btn small ghost ap-delbtn" type="button" data-delopen="${x.id}">Delete school…</button>
+        <div class="ap-delbox" data-delbox="${x.id}" hidden>
+          <p class="m0"><strong>Delete ${esc(x.name)}?</strong> It disappears for everyone straight away: ${plural(x.classes, "class").replace("classs", "classes")}, ${plural(x.students, "student")} and their practice. You can restore it for 30 days. After that it is gone for good.</p>
+          <label>Type the school's name to confirm<input data-delname autocomplete="off" placeholder="${esc(x.name)}"></label>
+          <div class="row"><button class="btn danger small" type="button" data-delgo="${x.id}" disabled>Delete school</button><button class="btn small ghost" type="button" data-delcancel="${x.id}">Cancel</button></div>
+        </div></div>`;
   const row = x => `<li class="ap-row${x.approved ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
@@ -1893,14 +1908,16 @@ function tApprove(pane, list, again){
             <label class="ap-plan">Plan <select data-plan>${Object.entries(PLAN_NAME).map(([k, t]) => `<option value="${k}" ${x.plan === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
             ${FEATURES.map(([k, t]) => `<label class="check"><input type="checkbox" data-feat="${k}" ${feat(x, k) ? "checked" : ""}><span>${t}</span></label>`).join("")}
             <span class="hint" data-saved role="status"></span></div></details>` : ""}</div>
-      <div class="ap-act">${x.approved
+      <div class="ap-act">${x.deleted_at ? `<span class="pill grey">Deleted</span>` : x.suspended_at ? `<span class="pill wait">Paused</span>` : x.approved
         ? `<span class="pill ok">Approved</span><button class="btn tiny ghost" type="button" data-un="${x.id}">Undo</button>`
         : `<button class="btn" type="button" data-ok="${x.id}">${ICO.check}<span>Approve</span></button>`}
-        <button class="btn tiny ghost ad-del" type="button" data-del-grp="${x.id}">Delete school</button></div>
+</div>
+      ${roles.fullAdmin ? schoolTools(x) : ""}
     </li>`;
-  const wait = list.filter(x => !x.approved), done = list.filter(x => x.approved);
+  const wait = list.filter(x => !x.approved && !x.suspended_at && !x.deleted_at), done = list.filter(x => x.approved && !x.deleted_at);
+  const paused = list.filter(x => x.suspended_at && !x.deleted_at), binned = list.filter(x => x.deleted_at);
   // People who registered (name, email, mobile). Confirming a person lets them set up their school.
-  const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved");
+  const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved"), pNo = people.filter(x => x.status === "declined");
   const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
   const mailLink = (x, msg) => x.email ? `<a class="btn ghost small ap-wa" href="mailto:${esc(x.email)}?subject=${encodeURIComponent(x.status === "approved" ? "You are confirmed on " + BN : "Your " + BN + " registration")}&body=${encodeURIComponent(msg.replace(/\*/g, ""))}">${x.status === "approved" ? "Send welcome by email" : "Email"}</a>` : "";
   const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
@@ -1908,9 +1925,16 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>
         <span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
         <span class="row ap-send">${waLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}${mailLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}</span></div>
+      ${x.status === "declined" && x.decline_note ? `<span class="hint">Reason (only admins see this): ${esc(x.decline_note)}</span>` : ""}
       <div class="ap-act">${x.status === "approved"
         ? `<span class="pill ok">Confirmed</span><button class="btn tiny ghost" type="button" data-pun="${x.user_id}">Undo</button>`
-        : `<button class="btn" type="button" data-pok="${x.user_id}">${ICO.check}<span>Confirm</span></button>`}</div></li>`;
+        : x.status === "declined"
+        ? `<span class="pill grey">Declined</span><button class="btn tiny ghost" type="button" data-pun="${x.user_id}">Undo</button>`
+        : `<button class="btn" type="button" data-pok="${x.user_id}">${ICO.check}<span>Confirm</span></button>
+           <button class="btn small ghost" type="button" data-pno="${x.user_id}">Decline</button>`}</div>
+      ${x.status === "pending" ? `<div class="ap-delbox" data-nobox="${x.user_id}" hidden>
+          <label>Reason, for your records (optional, the person does not see it)<input data-noreason maxlength="300" autocomplete="off"></label>
+          <div class="row"><button class="btn danger small" type="button" data-nogo="${x.user_id}">Decline</button><button class="btn small ghost" type="button" data-nocancel="${x.user_id}">Cancel</button></div></div>` : ""}</li>`;
   pane.innerHTML = `
     <section class="card"><h2>Waiting for you</h2>
       <p class="hint m0">Call or message the person first. Once you confirm them, they can set up their school and invite students.</p>
@@ -1918,7 +1942,10 @@ function tApprove(pane, list, again){
       <div id="ap-out" role="status"></div></section>
     <section class="card"><h2>Schools (${done.length})</h2>
       ${done.length ? `<ul class="ap-list">${done.map(row).join("")}</ul>` : `<p class="muted m0">None yet.</p>`}</section>
-    ${pDone.length ? `<section class="card"><details><summary><strong>Confirmed teachers</strong> <span class="hint">(${pDone.length})</span></summary><ul class="ap-list">${pDone.map(prow).join("")}</ul></details></section>` : ""}`;
+    ${paused.length ? `<section class="card"><h2>Paused schools (${paused.length})</h2><p class="hint m0">Their page and registration links are off. Nothing is lost.</p><ul class="ap-list">${paused.map(row).join("")}</ul></section>` : ""}
+    ${binned.length ? `<section class="card"><h2>Deleted schools (${binned.length})</h2><p class="hint m0">Hidden from everyone. Restore within 30 days, or they are gone for good.</p><ul class="ap-list">${binned.map(row).join("")}</ul></section>` : ""}
+    ${pDone.length ? `<section class="card"><details><summary><strong>Confirmed teachers</strong> <span class="hint">(${pDone.length})</span></summary><ul class="ap-list">${pDone.map(prow).join("")}</ul></details></section>` : ""}
+    ${pNo.length ? `<section class="card"><details><summary><strong>Declined</strong> <span class="hint">(${pNo.length})</span></summary><ul class="ap-list">${pNo.map(prow).join("")}</ul></details></section>` : ""}`;
   const out = document.getElementById("ap-out");
   const setP = async (id, approve, b) => {
     b.disabled = true;
@@ -1950,12 +1977,25 @@ function tApprove(pane, list, again){
     };
     box.querySelectorAll("select, input").forEach(el => el.onchange = save);
   });
-  pane.querySelectorAll("[data-del-grp]").forEach(b => b.onclick = async () => {
-    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: deletes its classes and students"; b.classList.add("sure"); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Delete school"; b.classList.remove("sure"); } }, 5000); return; }
+  const rpcGo = async (fn, args, b) => {
     b.disabled = true;
-    const { error } = await sb.rpc("admin_delete_group", { target: b.dataset.delGrp });
-    if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    const { error } = await sb.rpc(fn, args);
+    if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; out.scrollIntoView({ block: "nearest" }); return; }
     again();
+  };
+  // Decline a registration (with an optional reason only admins see)
+  pane.querySelectorAll("[data-pno]").forEach(b => b.onclick = () => { const box = pane.querySelector(`[data-nobox="${b.dataset.pno}"]`); box.hidden = false; box.querySelector("input").focus(); });
+  pane.querySelectorAll("[data-nocancel]").forEach(b => b.onclick = () => { pane.querySelector(`[data-nobox="${b.dataset.nocancel}"]`).hidden = true; });
+  pane.querySelectorAll("[data-nogo]").forEach(b => b.onclick = () => rpcGo("admin_decline_applicant", { target: b.dataset.nogo, note: b.closest("[data-nobox]").querySelector("input").value }, b));
+  // Pause / resume, delete (type the name), restore
+  pane.querySelectorAll("[data-pause]").forEach(b => b.onclick = () => rpcGo("admin_suspend_school", { target: b.dataset.pause, suspend: b.dataset.on === "1" }, b));
+  pane.querySelectorAll("[data-restore]").forEach(b => b.onclick = () => rpcGo("admin_restore_school", { target: b.dataset.restore }, b));
+  pane.querySelectorAll("[data-delopen]").forEach(b => b.onclick = () => { const box = pane.querySelector(`[data-delbox="${b.dataset.delopen}"]`); box.hidden = false; b.hidden = true; box.querySelector("input").focus(); });
+  pane.querySelectorAll("[data-delcancel]").forEach(b => b.onclick = () => { const box = pane.querySelector(`[data-delbox="${b.dataset.delcancel}"]`); box.hidden = true; box.querySelector("input").value = ""; pane.querySelector(`[data-delopen="${b.dataset.delcancel}"]`).hidden = false; });
+  pane.querySelectorAll("[data-delbox]").forEach(box => {
+    const x = list.find(y => y.id === box.dataset.delbox), inp = box.querySelector("[data-delname]"), go = box.querySelector("[data-delgo]");
+    inp.oninput = () => { go.disabled = inp.value.trim().toLowerCase() !== String(x.name).trim().toLowerCase(); };
+    go.onclick = () => rpcGo("admin_delete_school", { target: x.id, confirm_name: inp.value }, go);
   });
   pane.querySelectorAll("[data-un]").forEach(b => b.onclick = () => {
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to undo"; return; }
@@ -2014,6 +2054,7 @@ async function viewAdmin(){
     return;
   }
   $app.innerHTML = LOADING;
+  if (roles.fullAdmin) await sb.rpc("admin_purge_deleted").then(() => {}, () => {});   // schools deleted over 30 days ago go for good
   const [{ data, error }, appl] = await Promise.all([sb.rpc("admin_groups"), sb.rpc("admin_applicants")]);
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   if (data) data.people = appl.data || [];
@@ -2048,7 +2089,7 @@ async function viewAdmin(){
       <ul class="ad-list">${acc.map(a => `<li><strong>${esc(a.email)}</strong>
         <span>${kind(a)}${a.groups ? ` · ${groups.filter(x => x.owner_email === a.email).map(x => esc(x.name)).join(", ")}` : ""}${a.confirmed ? "" : ` <span class="pill wait">Email not confirmed</span>`}</span>
         <span class="hint">Signed up ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at) || "never"}</span>
-        ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : `<button class="btn tiny ghost ad-del" type="button" data-del-acc="${esc(a.email)}">Delete account</button>`}</li>`).join("")}</ul>
+        ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : ""}</li>`).join("")}</ul>
       <div id="ad-out" role="status"></div></div></details>
     <details class="sub node ov-node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">Students</span><span class="ov-n has">${stu.length}</span></summary>
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-stu">Copy as a list</button></div>
@@ -2472,7 +2513,23 @@ function applyWaiting(){
     <div class="row"><button class="btn ghost" type="button" id="sw-again">Check again</button>${roles.admin ? link("/admin", "Open the admin page", "btn") : ""}</div></section>`;
   document.getElementById("sw-again").onclick = () => location.reload();
 }
-const schoolWaiting = applyWaiting;     // a school registered the earlier way and not yet approved sees the same screen
+const schoolWaiting = applyWaiting;
+function applyDeclined(){
+  document.title = "Registration · " + BN;
+  $app.innerHTML = `<section class="card narrow stack sr-done">
+    <h1 class="page-h">Your registration was not approved</h1>
+    <p class="m0">${BN} could not confirm this registration. If you think this is a mistake, please email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a>.</p></section>`;
+}
+function schoolPaused(g){
+  document.title = "Paused · " + BN;
+  $app.innerHTML = `<section class="card narrow stack sr-done">
+    <span class="eyebrow">${esc(g.name)}</span><h1 class="page-h">Your school is paused</h1>
+    <p class="m0"><span class="pill wait">Paused by ${BN}</span></p>
+    <p class="m0">Your school's page and registration links are switched off for now. Nothing has been lost.</p>
+    <p class="m0">Please email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a> to talk about it.</p>
+    ${roles.admin ? `<div class="row">${link("/admin", "Open the admin page", "btn")}</div>` : ""}</section>`;
+}
+function LEGAL_EMAIL(){ return (window.LEGAL && window.LEGAL.email) || "practysync@gmail.com"; }     // a school registered the earlier way and not yet approved sees the same screen
 async function viewSchoolRegister(){
   document.title = "Register · " + BN;
   let draft = null; try { draft = JSON.parse(sessionStorage.getItem(SR_KEY) || "null"); } catch (e) {}
@@ -2489,7 +2546,7 @@ async function viewSchoolRegister(){
     $app.innerHTML = LOADING;
     if (roles.teacher) return go("/teacher");                       // already runs or teaches at a school
     const mine = await myApplication();
-    if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : applyWaiting(); }
+    if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : mine.data.status === "declined" ? applyDeclined() : applyWaiting(); }
     const meta = (user.user_metadata || {}).school_reg;
     if ((draft && draft.go) || (meta && meta.name && meta.phone)) {  // just signed up (here, or from the confirm email in another browser): file the registration
       try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
