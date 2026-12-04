@@ -3688,15 +3688,14 @@ window.RAAV_FEATURES = (function () {
     </section>`;
   }
   // Drawings slide show (SURESH 4 Dec 2026): four of the children's drawings turn, each with its own title
-  // ("The children's thank-you", "Moments you made" ...), and one generic thank-you line. Shown at the start of
-  // "In their words" on the Impact page and at the top of the Media tab. impact_page.drawings.slides [{image, title}].
+  // ("The children's thank-you", "Moments you made" ...), and one generic thank-you line. Shown first on the Impact page
+  // (above the Impact photos, SURESH 4 Dec: no red tag) and at the top of the Media tab. impact_page.drawings.slides [{image, title}].
   function drawShowHTML(p) {
     const dr = (p.impact_page || {}).drawings || {}, sl = (dr.slides || []).filter(x => x && x.image);
     if (!sl.length) return "";
     return `<section class="imp-hero draw-show" data-draw-show aria-label="The children's drawings">
       ${sl.map((x, k) => `<img class="ih-img${k ? "" : " on"}" src="${esc(imgUrl(x.image, 1200))}" alt="A child's drawing of the day"${k ? ` loading="lazy"` : ""}>`).join("")}
       <div class="ih-shade"></div>
-      ${dr.thanks ? `<span class="ih-pill">${esc(dr.thanks)}</span>` : ""}
       ${sl.map((x, k) => `<h3 class="ih-title ds-t${k ? "" : " on"}">${esc(x.title || "")}</h3>`).join("")}
       ${sl.length > 1 ? `<p class="ih-dots" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
     </section>`;
@@ -3755,7 +3754,6 @@ window.RAAV_FEATURES = (function () {
       <div class="imp-tiles">${tiles.map(t => tileA(t, `<b>${esc(t.value)}</b><span>${esc(t.label)}</span>`)).join("")}${closed ? tileA({ go: "budget" }, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><b>Books closed</b><span>every rupee shown</span>`, " done") : ""}</div>` : ""}
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
       ${(ip.quotes || []).length ? `${sec("In their words", exTag, "words")}
-      ${drawShowHTML(p)}
       <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>` : ""}
       ${((ip.drawings || {}).images || []).length ? `${sec(ip.drawings.title || "Drawings from the children", "", "drawings")}
       ${ip.drawings.note ? `<p class="imp-sub">${esc(ip.drawings.note)}</p>` : ""}
@@ -3903,7 +3901,7 @@ window.RAAV_FEATURES = (function () {
         <nav class="crumbs${st === 3 ? " crumbs-imp" : ""}"><a href="/projects">Projects</a>${p.theme ? ` / ${st === 3 ? `<span class="crumb-cat">${esc(p.theme)}</span>` : esc(p.theme)}` : ""}</nav>
         <div class="layout${st === 3 ? " imp-layout" : ""}">
           <div style="min-width:0">
-            ${st === 3 ? stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
+            ${st === 3 ? drawShowHTML(p) + stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
               ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
