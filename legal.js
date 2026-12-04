@@ -3,7 +3,7 @@
    The wording comes from the "Privacy and Agreements" draft. It is not legal advice; have a lawyer read it before a public launch.
    Change LEGAL_UPDATED whenever the wording changes. */
 window.LEGAL = (function () {
-  var UPDATED = "December 2, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
+  var UPDATED = "December 3, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
   var mail = '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>";
   var ul = function (a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; };
   var ol = function (a, start) { return '<ol start="' + (start || 1) + '">' + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; };
@@ -38,7 +38,8 @@ window.LEGAL = (function () {
         "<strong>Nobody else.</strong> Student pages are never public and are not listed in search engines."]) +
       "<h2>Companies that help us run " + B + "</h2><p>We use a small number of service providers. They handle information only to provide their service to us.</p>" +
       table(["Provider", "What it does", "Where"], [
-        ["Supabase", "Stores accounts and data, handles sign-in, and sends the sign-in and password reset emails", "Database located in Canada"],
+        ["Supabase", "Stores accounts and data, and handles sign-in", "Database located in Canada"],
+        ["Brevo", "Delivers the app's emails, such as password resets and account confirmations. It sees the email address and the message", "European Union"],
         ["Netlify", "Delivers the pages of the site", "United States and worldwide"],
         ["Google Fonts", "Supplies the lettering styles used on the pages", "United States and worldwide"],
         ["Photon (Komoot)", "Suggests city names when a teacher types their city", "Germany"]]) +
