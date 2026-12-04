@@ -3577,10 +3577,11 @@ window.RAAV_FEATURES = (function () {
       if (g === "thanks" && !(thanksTo.length || ip.letter)) return "story";
       if (g === "words" && !(ip.quotes || []).length) return "story";
       if (g === "day" && !tl.length) return "story";
+      if (g === "drawings" && !((ip.drawings || {}).images || []).length) return "story";
       return g; };
     const tileA = (t, inner, cls = "") => { const g = goOf(t), toMoney = g === "budget" && p.money;
       const href = toMoney ? `/projects/${slugOf(p)}/money` : g === "budget" ? "#budget" : `#imp-${g}`;
-      const say = { story: "Read the full story", letter: "Read the organisers' letter", thanks: "See the thank-you", words: "Read their words", day: "See the day hour by hour", money: "See where every rupee went", budget: "See the full budget" }[g] || "See more";
+      const say = { story: "Read the full story", letter: "Read the organisers' letter", thanks: "See the thank-you", words: "Read their words", day: "See the day hour by hour", money: "See where every rupee went", budget: "See the full budget", drawings: "See the children's drawings" }[g] || "See more";
       return `<a class="imp-tile${cls}" href="${href}"${toMoney ? "" : ` data-imp-go="${esc(g)}"`} title="${say}">${inner}<i class="imp-tile-go" aria-hidden="true">›</i><span class="sr">. ${say}</span></a>`; };
     return `<section class="imp" aria-label="What this day made happen">
       ${ex ? `<p class="imp-banner"><b>Preview.</b> This is how the page will look after the day. The words marked <em>Example words</em> are made up; the real ones come from the children, teachers and organisers.</p>` : ""}
@@ -3596,6 +3597,10 @@ window.RAAV_FEATURES = (function () {
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
       ${(ip.quotes || []).length ? `${sec("In their words", exTag, "words")}
       <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>` : ""}
+      ${((ip.drawings || {}).images || []).length ? `${sec(ip.drawings.title || "Drawings from the children", "", "drawings")}
+      ${ip.drawings.note ? `<p class="imp-sub">${esc(ip.drawings.note)}</p>` : ""}
+      <div class="imp-draw">${ip.drawings.images.map((src, k) => `<a href="${esc(src)}" target="_blank" rel="noopener"${k >= 12 ? ' class="more" hidden' : ""}><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
+      ${ip.drawings.images.length > 12 ? `<p><button type="button" class="btn ghost imp-draw-all" onclick="this.closest('section').querySelectorAll('.imp-draw .more').forEach(a=>a.hidden=false);this.remove()">See all ${ip.drawings.images.length} drawings</button></p>` : ""}` : ""}
       ${thanksTo.length || ip.letter ? `${sec("Thank you", th.to || ip.letter ? exTag : "", "thanks")}
       <div class="imp-thanks">
         ${thanksTo.length ? `<h3>${esc(th.title || ((th.to || []).length ? "From the children, to the people who gave" : "Thank you to the people who gave"))}</h3>
