@@ -89,6 +89,15 @@ function friendly(err){
   if (/Failed to fetch|NetworkError/i.test(m)) return "Can't reach " + BN + ". Check your internet connection.";
   return m;
 }
+// "Send it again" for the confirm-your-email message (the email can land in spam or get lost).
+const resendBtn = (email, to) => `<p class="hint m0 rs-line">Not in your inbox? Check the spam folder, or <button class="link-btn" type="button" data-resend="${esc(email)}" data-to="${esc(to)}">send it again</button>.</p>`;
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-resend]"); if (!b || b.disabled) return;
+  b.disabled = true;
+  const { error } = await sb.auth.resend({ type: "signup", email: b.dataset.resend, options: { emailRedirectTo: b.dataset.to } });
+  const p = b.closest(".rs-line") || b.parentElement;
+  p.textContent = error ? friendly(error) : "Sent again. Please check your inbox and the spam folder.";
+});
 function safeNext(){ const n = new URLSearchParams(location.search).get("next") || ""; return /^\/[a-z0-9/_-]*$/i.test(n) && !n.startsWith("//") ? n : "/me"; }
 
 /* ---------- start ---------- */
@@ -523,7 +532,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
       else if (mode === "forgot") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl("/account") });
       else r = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: siteUrl(nx()), ...(extra ? { data: extra } : {}) } });
       b.disabled = false;
-      if (r.error) return fail(friendly(r.error));
+      if (r.error) { fail(friendly(r.error)); if (/email not confirmed/i.test(r.error.message || "")) out.insertAdjacentHTML("beforeend", resendBtn(email, siteUrl(nx()))); return; }
       if (mode === "password") return;                       // signed in: the page moves on by itself
       if (mode === "signup") {
         if (r.data?.session) return;
@@ -535,7 +544,9 @@ function signInBlock(nextArg, startMode = "password", extra = null){
           setMode("password"); document.getElementById("si-pass").value = "";
           return fail("You already have a " + BN + " account with this email. Sign in with your password below. No password yet, or forgotten it? Tap \"Forgot password?\".");
         }
-        return ok("Account created. Check your email and tap the link to confirm it. After that you can sign in with your password.");
+        ok("Account created. Check your email and tap the link to confirm it. After that you can sign in with your password.");
+        out.insertAdjacentHTML("beforeend", resendBtn(email, siteUrl(nx())));
+        return;
       }
       if (mode === "forgot") return ok("Check your email and tap the link. It opens a page where you choose a new password.");
       ok("Check your email and tap the link to continue. It may be in your spam folder.");
@@ -912,7 +923,7 @@ async function viewRegister(token){
         return;
       }
       $app.innerHTML = `<section class="card narrow reg">${head}${steps(1)}
-        <div class="notice ok"><strong>Almost done. Check your email.</strong><br>We sent a message to ${esc(nv.email)}. Tap the link in it once and ${adult ? "your" : esc(nv.name) + "'s"} practice page opens.</div></section>`;
+        <div class="notice ok"><strong>Almost done. Check your email.</strong><br>We sent a message to ${esc(nv.email)}. Tap the link in it once and ${adult ? "your" : esc(nv.name) + "'s"} practice page opens.</div>${resendBtn(nv.email, siteUrl("/register/" + token))}</section>`;
     };
     const no = document.getElementById("rf-no");
     if (no) no.onclick = async () => {
@@ -2479,9 +2490,12 @@ async function viewSchoolRegister(){
     if (roles.teacher) return go("/teacher");                       // already runs or teaches at a school
     const mine = await myApplication();
     if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : applyWaiting(); }
-    if (draft && draft.go) {                                         // just signed up from this form: file the registration
+    const meta = (user.user_metadata || {}).school_reg;
+    if ((draft && draft.go) || (meta && meta.name && meta.phone)) {  // just signed up (here, or from the confirm email in another browser): file the registration
       try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
-      const r = await sb.from("applicants").insert({ name: draft.owner, phone: draft.phone });
+      const src = draft && draft.go ? { name: draft.owner, phone: draft.phone } : meta;
+      draft = draft || { owner: src.name, phone: src.phone };
+      const r = await sb.from("applicants").insert({ name: src.name, phone: src.phone });
       if (!r.error) return applyWaiting();
       draft.go = false; draft.err = friendly(r.error);
     }
@@ -2531,7 +2545,7 @@ async function viewSchoolRegister(){
     // Keep the form, then create the account. Signing in redraws this page, which then files the registration.
     try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: true })); } catch (er) {}
     const undo = () => { try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: false })); } catch (er) {} btn.disabled = false; };
-    const r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl("/school/new"), data: { has_password: true, name: v.owner, agreed_teacher: new Date().toISOString() } } });
+    const r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: siteUrl("/school/new"), data: { has_password: true, name: v.owner, agreed_teacher: new Date().toISOString(), school_reg: { name: v.owner, phone: v.phone } } } });
     if (r.error) { undo(); return fail(friendly(r.error)); }
     if (r.data?.session) return;                                   // signed in: the page finishes by itself
     if (r.data?.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0) {
@@ -2540,7 +2554,10 @@ async function viewSchoolRegister(){
       undo(); return fail("This email already has a " + BN + " account. Please use a different email for your school.", "sr-email");
     }
     btn.disabled = false;
-    out.innerHTML = `<div class="notice ok">Almost done. We sent an email to ${esc(email)}. Tap the link in it to finish registering.</div>`;
+    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Check your email</span></h1>
+      <p class="m0">We sent an email to <strong>${esc(email)}</strong>.</p>
+      <p class="m0">Tap the link in it to confirm your email. That finishes your registration, and ${BN} will then confirm you.</p>
+      ${resendBtn(email, siteUrl("/school/new"))}</section>`;
   };
 }
 
