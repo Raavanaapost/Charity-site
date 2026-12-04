@@ -3621,7 +3621,7 @@ window.RAAV_FEATURES = (function () {
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
       ${((ip.drawings || {}).images || []).length ? `${sec(ip.drawings.title || "Drawings from the children", "", "drawings")}
       ${ip.drawings.note ? `<p class="imp-sub">${esc(ip.drawings.note)}</p>` : ""}
-      <div class="imp-draw">${ip.drawings.images.slice(0, 4).map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
+      <div class="imp-draw">${((ip.drawings.pick || []).length ? ip.drawings.pick : ip.drawings.images).slice(0, 4).map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
       <p><button type="button" class="btn ghost imp-draw-all" data-go-media>More drawings and photos</button></p>` : ""}
       ${thanksTo.length || ip.letter ? `${sec("Thank you", th.to || ip.letter ? exTag : "", "thanks")}
       <div class="imp-thanks">
