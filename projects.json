@@ -23,7 +23,7 @@
    "date_set": false,
    "booked": false,
    "volunteers": false,
-   "cover": "/img/hero-initiated.svg",
+   "cover": "/img/project-sigiriya.svg",
    "media": [],
    "photos": [],
    "steps": [],
@@ -84,7 +84,8 @@
       "note": ""
      }
     ]
-   }
+   },
+   "home_rotate": true
   },
   {
    "title": "A Christmas, New Year and Pongal Celebration in Kannaki Village",
@@ -109,7 +110,7 @@
    "date_set": false,
    "booked": false,
    "volunteers": false,
-   "cover": "/img/hero-initiated.svg",
+   "cover": "/img/project-festival.svg",
    "media": [],
    "photos": [],
    "steps": [],
@@ -170,7 +171,8 @@
       "note": ""
      }
     ]
-   }
+   },
+   "home_rotate": true
   },
   {
    "title": "Exercise Books for 2027 for Kannaki Village Students",
@@ -195,7 +197,7 @@
    "date_set": false,
    "booked": false,
    "volunteers": false,
-   "cover": "/img/hero-initiated.svg",
+   "cover": "/img/project-books.svg",
    "media": [],
    "photos": [],
    "steps": [],
@@ -256,7 +258,8 @@
       "note": ""
      }
     ]
-   }
+   },
+   "home_rotate": true
   },
   {
    "title": "Tuition help for a top Grade 11 student in Thunukkai",
@@ -941,7 +944,6 @@
      "v": "Rs 61,000 for bus and food, fully funded"
     }
    ],
-   "main_story": true,
    "hidden": false,
    "featured": false,
    "theme": "Trips & Events",

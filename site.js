@@ -996,6 +996,14 @@ window.RAAV_FEATURES = (function () {
   // SURESH 24 Nov 2026: a project marked "main_story": true stays as the big picture and never swaps;
   // only the two smaller pictures take turns.
   const homeDeck = (shown, k) => {
+    // SURESH 4 Dec 2026: projects marked "home_rotate": true (Seenui's three Kannaki projects) take turns as the big
+    // picture; the two small pictures keep turning through the other Initiated projects.
+    const turn = shown.filter(p => p.home_rotate && stageNum(p) === 1);
+    if (turn.length) {
+      const big = turn[k % turn.length], rest = shown.filter(p => !turn.includes(p) && stageNum(p) === 1);
+      const pool = rest.length ? rest : turn.filter(p => p !== big);
+      return [big, ...(pool.length ? [0, 1].map(j => pool[(k * 2 + j) % pool.length]).filter((p, j, a) => a.indexOf(p) === j) : [])];
+    }
     const main = shown.find(p => p.main_story);
     if (main) {
       const others = shown.filter(p => p !== main && stageNum(p) === 1), pool = others.length ? others : shown.filter(p => p !== main);
