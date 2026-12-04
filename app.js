@@ -2469,7 +2469,7 @@ function applyWaiting(){
     <p class="m0"><strong>${BN} will confirm your registration, usually within a day.</strong> We may call or message you first.</p>
     <p class="m0">Once you are confirmed, sign in here to set up your school, classes and students.</p>
     <ol class="sr-steps"><li class="done"><b>1</b><span>Register</span></li><li><b>2</b><span>${BN} confirms you</span></li><li><b>3</b><span>Set up your school and classes</span></li></ol>
-    <div class="row"><button class="btn ghost" type="button" id="sw-again">Check again</button></div></section>`;
+    <div class="row"><button class="btn ghost" type="button" id="sw-again">Check again</button>${roles.admin ? link("/admin", "Open the admin page", "btn") : ""}</div></section>`;
   document.getElementById("sw-again").onclick = () => location.reload();
 }
 const schoolWaiting = applyWaiting;     // a school registered the earlier way and not yet approved sees the same screen
