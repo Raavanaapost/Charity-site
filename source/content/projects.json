@@ -455,5 +455,113 @@
    }
   ],
   "pictures": 5
+ },
+ "kannaki-sigiriya-polonnaruwa-trip": {
+  "title": "A Day at Sigiriya and Polonnaruwa for Kannaki Village Students",
+  "theme": "Trips & Events",
+  "organization": "Raavanaa",
+  "location": "Kannaki village, Alayadiwembu, Ampara",
+  "started": "November 2026",
+  "status": "Planning",
+  "verified": true,
+  "goal": 0,
+  "budget": [],
+  "funders": [],
+  "reach": "More than 50 students (grades 4 to 11)",
+  "date_set": false,
+  "booked": false,
+  "volunteers": false,
+  "steps": [],
+  "impact": [],
+  "expectations": [
+   {
+    "text": "More than 50 students enjoy a day at Sigiriya, Dambulla and Polonnaruwa"
+   },
+   {
+    "text": "The children learn about Sri Lanka's history at the real places"
+   },
+   {
+    "text": "New enthusiasm for their studies and less stress"
+   }
+  ],
+  "updates": [],
+  "budget_text": "To be confirmed",
+  "date_text": "To be confirmed",
+  "quote": "",
+  "story": true,
+  "pictures": 0,
+  "verified_label": "Checked and approved by Raavanaa"
+ },
+ "kannaki-christmas-new-year-pongal": {
+  "title": "A Christmas, New Year and Pongal Celebration in Kannaki Village",
+  "theme": "Trips & Events",
+  "organization": "Raavanaa",
+  "location": "Kannaki village, Alayadiwembu, Ampara",
+  "started": "November 2026",
+  "status": "Planning",
+  "verified": true,
+  "goal": 0,
+  "budget": [],
+  "funders": [],
+  "reach": "Around 200 students and parents",
+  "date_set": false,
+  "booked": false,
+  "volunteers": false,
+  "steps": [],
+  "impact": [],
+  "expectations": [
+   {
+    "text": "About 200 students and parents share a joyful celebration together"
+   },
+   {
+    "text": "A happier, more hopeful setting for the children's learning"
+   },
+   {
+    "text": "The students feel encouraged to move towards a better future"
+   }
+  ],
+  "updates": [],
+  "budget_text": "To be confirmed",
+  "date_text": "Around Christmas 2026, New Year 2027 and Thai Pongal (day to be confirmed)",
+  "quote": "",
+  "story": true,
+  "pictures": 0,
+  "verified_label": "Checked and approved by Raavanaa"
+ },
+ "kannaki-exercise-books-2027": {
+  "title": "Exercise Books for 2027 for Kannaki Village Students",
+  "theme": "Education",
+  "organization": "Raavanaa",
+  "location": "Kannaki village, Alayadiwembu, Ampara",
+  "started": "November 2026",
+  "status": "Planning",
+  "verified": true,
+  "goal": 0,
+  "budget": [],
+  "funders": [],
+  "reach": "More than 100 students",
+  "date_set": false,
+  "booked": false,
+  "volunteers": false,
+  "steps": [],
+  "impact": [],
+  "expectations": [
+   {
+    "text": "More than 100 students start the 2027 school year with the exercise books they need"
+   },
+   {
+    "text": "Families spared a hard cost at the start of the year"
+   },
+   {
+    "text": "Less worry for the students and more focus on learning"
+   }
+  ],
+  "updates": [],
+  "budget_text": "To be confirmed",
+  "date_text": "Start of the 2027 school year (day to be confirmed)",
+  "quote": "",
+  "story": true,
+  "pictures": 0,
+  "verified_label": "Checked and approved by Raavanaa"
  }
 }

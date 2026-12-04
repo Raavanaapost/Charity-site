@@ -91,6 +91,70 @@ $ph = array(
 $now = strtotime( '2026-11-01T15:07:22+00:00' );
 $by  = 'RaavanaaPost team';
 $stories = array(
+/* Seenui's three requests from Kannaki village, Ampara (30 Nov 2026; on RaavanaaPost at SURESH's request, 4 Dec 2026). */
+	array(
+		'key'     => 'KN1',
+		'project' => 'kannaki-sigiriya-polonnaruwa-trip',
+		'title'   => 'A day at Sigiriya and Polonnaruwa for the students of Kannaki village',
+		'art'     => 'kannaki-trip',
+		'cats'    => array( 'community-needs', 'sri-lanka' ),
+		'place'   => 'Kannaki village, Ampara',
+		'excerpt' => 'More than 50 students from a remote village in Ampara hope for a one-day trip to Sri Lanka\'s ancient sites.',
+		'stage'   => 'reported',
+		'update'  => 'Checked and approved by Raavanaa. The budget and the date are still to be confirmed.',
+		'hours'   => -702,
+		'views'   => 10,
+		'body'    => n_p( 'Kannaki village is in Ampara District, in a remote area far from towns and without proper transport. Most of the students here live in extreme poverty, their education is carried mainly by a few dedicated people, and they have almost no chance to play or go anywhere. For these children, a truly happy day is often only a distant dream.' )
+			. n_h( 'The plan' )
+			. n_p( 'A one-day trip for students in grades 4 to 11, more than 50 of them, to Sigiriya, Dambulla and Polonnaruwa, to see Sri Lanka\'s historical sites together.' )
+			. n_h( 'The impact it will make' )
+			. n_p( 'The children get a day of real joy and see their country\'s history with their own eyes. The trip will help lift the sadness and stress some of them carry, and send them back to their studies with new enthusiasm.' )
+			. n_h( 'Still to confirm' )
+			. n_ul( array( 'The budget and the date', 'Who travels with the children, and the transport', 'The person in charge on the ground' ) )
+			. n_p( 'Read the full request and follow it on <a href="https://raavanaa.org/projects/kannaki-sigiriya-polonnaruwa-trip">raavanaa.org</a>.' ),
+	),
+	array(
+		'key'     => 'KN2',
+		'project' => 'kannaki-christmas-new-year-pongal',
+		'title'   => 'Christmas, New Year and Pongal: a celebration for Kannaki village',
+		'art'     => 'kannaki-celebration',
+		'cats'    => array( 'community-needs', 'sri-lanka' ),
+		'place'   => 'Kannaki village, Ampara',
+		'excerpt' => 'About 200 students and parents in a village in Ampara hope for one joyful festival day together.',
+		'stage'   => 'reported',
+		'update'  => 'Checked and approved by Raavanaa. The budget and the date are still to be confirmed.',
+		'hours'   => -701,
+		'views'   => 10,
+		'body'    => n_p( 'Kannaki village is in the Alayadiwembu division of Ampara District. The students and parents here live with severe disadvantage, without basic educational, economic and infrastructure facilities, and with no opportunities for recreation.' )
+			. n_h( 'The plan' )
+			. n_p( 'A celebration for the students and their parents, around 200 people, timed around Christmas 2026, the New Year 2027 and Thai Pongal.' )
+			. n_h( 'The impact it will make' )
+			. n_p( 'Moments of joy shared by students and parents can lift their spirits and make a happier setting for the children\'s education, helping them move forward towards a better future.' )
+			. n_h( 'Still to confirm' )
+			. n_ul( array( 'The budget and the exact day', 'The place, and what the day will include', 'The person in charge on the ground' ) )
+			. n_p( 'Read the full request and follow it on <a href="https://raavanaa.org/projects/kannaki-christmas-new-year-pongal">raavanaa.org</a>.' ),
+	),
+	array(
+		'key'     => 'KN3',
+		'project' => 'kannaki-exercise-books-2027',
+		'title'   => 'Exercise books for 2027 for more than 100 students in Kannaki village',
+		'art'     => 'kannaki-books',
+		'cats'    => array( 'community-needs', 'sri-lanka' ),
+		'place'   => 'Kannaki village, Ampara',
+		'excerpt' => 'Each January, families in Kannaki village struggle to buy the exercise books school needs. This request asks for books for the 2027 school year.',
+		'stage'   => 'reported',
+		'update'  => 'Checked and approved by Raavanaa. The budget and the date are still to be confirmed.',
+		'hours'   => -700,
+		'views'   => 10,
+		'body'    => n_p( 'Most families in Kannaki village, Ampara, live below the poverty line. At the beginning of each year, children and parents find it very hard to get the new exercise books that school needs, and for some students this leads to real distress at school and in the community.' )
+			. n_h( 'The plan' )
+			. n_p( 'Exercise books for more than 100 students, handed out at the start of the 2027 school year.' )
+			. n_h( 'The impact it will make' )
+			. n_p( 'The students start the year with the books they need, and the worry of that cost is lifted from their families, so the children can get straight on with learning.' )
+			. n_h( 'Still to confirm' )
+			. n_ul( array( 'The budget', 'How many books each student gets, and which grades', 'The day they are handed out, and the person in charge' ) )
+			. n_p( 'Read the full request and follow it on <a href="https://raavanaa.org/projects/kannaki-exercise-books-2027">raavanaa.org</a>.' ),
+	),
 	array(
 		'key'     => 'A',
 		'project' => 'yogapuram-preschool-day',
