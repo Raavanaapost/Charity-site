@@ -3492,6 +3492,11 @@ html[data-form-lang="ta"] .rq-done :is(h2,p,span,b,a){font-family:"Noto Sans Tam
 .imp-letter h4{margin:0;font-family:var(--display);color:#f3c26b;font-size:15px}
 .imp-letter p{margin:0;font-family:var(--body);line-height:1.5}
 .imp-letter a{color:#f3c26b;font-family:var(--display);font-weight:600}
+/* Drawings from the children (SURESH 4 Dec 2026) */
+.imp-draw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.imp-draw a{display:block;border-radius:12px;overflow:hidden;background:var(--surface);border:1px solid var(--line);aspect-ratio:4/3}
+.imp-draw a[hidden]{display:none}
+.imp-draw img{width:100%;height:100%;object-fit:cover;display:block}
 .imp-sub{margin:0;font-family:var(--display);font-size:13px;color:var(--muted)}
 .imp-tl{list-style:none;margin:0 0 0 8px;padding:0 0 0 16px;border-left:2px solid var(--sand);display:flex;flex-direction:column;gap:12px}
 .imp-tl li{display:flex;flex-direction:column;gap:2px;position:relative}
