@@ -184,7 +184,7 @@ function route(){
   if (p === "/signin") return viewSignIn();
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
-  if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : "/teacher");
+  if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher");
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
   if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
@@ -1440,7 +1440,7 @@ async function viewTeacher(sub = "", id = ""){
   if (!groups.length) {
     const mine = await myApplication();
     if (mine.error) return viewNewGroup();                     // registrations table not there (old database): earlier behaviour
-    if (!mine.data) return go("/school/new");
+    if (!mine.data) return go(roles.admin ? "/admin" : "/school/new");   // an admin without a school of their own goes to the admin page
     if (mine.data.status !== "approved") return applyWaiting();
     return viewNewGroup(false, mine.data);
   }
