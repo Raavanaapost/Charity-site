@@ -3,10 +3,10 @@
 (() => {
 const C = window.ABHYASA_CONFIG || {};
 /* Two brands share this app: Gurushishya and Practysync (see brand.js). */
-const BRAND = window.BRAND || { id: "gs", name: "Gurushishya" };
+const BRAND = window.BRAND || { id: "gs", name: "Thaamarai" };
 const BN = BRAND.name, PS = BRAND.id === "ps", PS3 = PS && BRAND.look === "blue";   // PS3 = the saved blue look
 const PS_MARK = PS3 ? `src="/assets/ps/mark.png" alt="" width="360" height="245"` : `src="/assets/ps5/mark.png" alt="" width="360" height="239"`;
-const MARK = PS ? `<img class="dash-mark ps-mark" ${PS_MARK}>` : `<img class="dash-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`;
+const MARK = PS ? `<img class="dash-mark ps-mark" ${PS_MARK}>` : `<img class="dash-mark" src="/assets/th/mark.png" alt="" width="480" height="271">`;
 const ARTS = {
   dance:{label:"Dance",dot:"#e0607a"}, flute:{label:"Flute",dot:"#0f7c86"}, violin:{label:"Violin",dot:"#b5651d"},
   piano:{label:"Piano",dot:"#1b2350"}, veena:{label:"Veena",dot:"#8a4fb0"}, mridangam:{label:"Mridangam",dot:"#7a5230"},
@@ -254,7 +254,7 @@ function viewHomeSchool(){
   <section class="gs2-hero gs3" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro gs3-in">
-        <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520"></h1>
+        <h1 id="h-title" class="gs2-logo"><img src="/assets/th/logo.png" alt="${BN}. Practice makes perfect." width="760" height="542"></h1>
         <p class="gs2-tag">Teachers and students, practising together every day</p>
         <div class="gs2-orn">${LOTUS}</div>
         <div class="gs3-school gs3-school-top">
@@ -274,13 +274,13 @@ function viewHomeSchool(){
 function viewHomeSimple(){
   if (PS3) return viewHomePS();
   if (!PS && !/[?&]home=old\b/.test(location.search)) return viewHomeSchool();   // earlier layout kept at /?home=old
-  document.title = PS ? "Practysync · Practice makes perfect" : "" + BN + " · Learn, practise and improve";
+  document.title = BN + " · Practice makes perfect";
   const studentHref = roles.family ? "/practice" : "/signin?next=/practice";
   $app.innerHTML = `
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
-        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps5/logo.png" alt="Practysync. Practice makes perfect." width="760" height="640">` : `<img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520">`}</h1>
+        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps5/logo.png" alt="Practysync. Practice makes perfect." width="760" height="640">` : `<img src="/assets/th/logo.png" alt="${BN}. Practice makes perfect." width="760" height="542">`}</h1>
         ${PS ? `<p class="gs2-tag ps-slogan"><span>One platform</span><span>Practice tracked</span><span>Routine built</span><span>Discipline grown</span></p>
         <div class="gs2-orn">${LOTUS}</div>`
         : `<p class="gs2-tag">A simple way to learn, practise and improve</p>
@@ -859,7 +859,7 @@ async function viewRegister(token){
     return;
   }
   const adult = k.is_adult, KEY = "gs.reg." + token, first = k.first_name;
-  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
+  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/th/mark.png" alt="" width="480" height="271">`}
     <div><span class="eyebrow">${adult ? "Registration" : "Registration and consent"}</span>
     <h1 class="page-h">${adult ? `Join ${esc(k.class_name)}` : `Register ${esc(first)} for ${esc(k.class_name)}`}</h1>
     <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}</p></div></div>`;
@@ -2109,7 +2109,7 @@ Use the email and password you registered with.
 - You see it on your dashboard
 
 Questions? Just reply to this message.
-_${BN} · Learn · Practise daily · Progress_`;
+_${BN} · Practice makes perfect_`;
 const personConfirmMsg = x => `*${BN}*
 Vanakkam ${firstOf(x)}. Thank you for registering.
 

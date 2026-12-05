@@ -29,6 +29,9 @@
 
 - [ ] Next batch (SURESH, 2026-12-05): public school page (what it shows, who can see it), together with applying supabase/stage21.sql (Class cancelled). Checked: a paused school's public page is already hidden (pausing sets approved = false).
 
+- [x] Renamed to Thaamarai (SURESH, 2026-12-05): new logo, icons, header, footer, front page, emails in supabase/email. Old Gurushishya pictures kept in /assets (gs-*) and root icon-*.png.
+- [ ] Thaamarai rename, still to do by hand: Supabase SMTP sender name and the email templates/subjects (paste from supabase/email); database messages that still say Gurushishya (next database batch); domain later.
+
 ## Next features
 - [x] Kid mode: parent PIN locks the app to one child's practice and notes (plugin: kidmode.js, notes in KIDMODE.md, branch kid-mode)
 - [x] Practice timer only runs while the practice screen is open (pauses when the student leaves)
