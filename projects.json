@@ -1,6 +1,132 @@
 {
  "projects": [
   {
+   "title": "A first study trip for Eyrie Tamil Maha Vidyalaya, Ramboda",
+   "slug": "eyrie-ramboda-study-trip",
+   "review": true,
+   "hidden": false,
+   "featured": false,
+   "theme": "Trips & Events",
+   "status": "Planning",
+   "city": "Nuwara Eliya",
+   "location": "Ramboda, Kotmale, Nuwara Eliya District",
+   "school": {
+    "name": "Eyrie Tamil Maha Vidyalaya, Ramboda"
+   },
+   "organization": "Raavanaa",
+   "submitted_by": "The school's Assistant Principal",
+   "started": "November 2026",
+   "listed": "2026-12-05",
+   "reach": "Students and teachers of a Grade 6 to 13 school (numbers to be confirmed)",
+   "verified": true,
+   "verified_label": "Being reviewed by Raavanaa",
+   "goal": 0,
+   "funders": [],
+   "budget": [],
+   "currency": "Rs ",
+   "budget_text": "To be confirmed",
+   "date_text": "To be confirmed",
+   "date_set": false,
+   "booked": false,
+   "volunteers": false,
+   "cover": "/img/projects/eyrie-ramboda/tea-hills.jpg",
+   "glance": [
+    {
+     "k": "Where from",
+     "v": "Ramboda, high in the tea hills of Nuwara Eliya District"
+    },
+    {
+     "k": "Who",
+     "v": "Students (Grades 6 to 13) and their teachers"
+    },
+    {
+     "k": "Where to",
+     "v": "To be chosen with the school"
+    },
+    {
+     "k": "Cost",
+     "v": "To be confirmed"
+    }
+   ],
+   "media": [],
+   "photos": [
+    {
+     "image": "/img/projects/eyrie-ramboda/tea-hills.jpg",
+     "caption": "The tea hills around the school, and its red-earth playground"
+    },
+    {
+     "image": "/img/projects/eyrie-ramboda/classroom-drawing.jpg",
+     "caption": "A classroom at the school: one big tin-roofed hall split by curtains (drawing)"
+    },
+    {
+     "image": "/img/projects/eyrie-ramboda/school-gate-drawing.jpg",
+     "caption": "Students at the school gate on a cold, misty morning (drawing)"
+    },
+    {
+     "image": "/img/projects/eyrie-ramboda/long-walk-drawing.jpg",
+     "caption": "Many students walk 10 to 15 km each way to school (drawing)"
+    }
+   ],
+   "steps": [],
+   "impact": [],
+   "updates": [],
+   "vouched": [],
+   "people": {
+    "requested_by": "Assistant Principal, Eyrie Tamil Maha Vidyalaya",
+    "requested_on": "2026-11-23"
+   },
+   "_note": "From the Assistant Principal's handwritten Tamil letter of 23 Nov 2026 (SURESH 5 Dec; translation in project files raavanaa-org/requests/eyrie-ramboda/). Trip is the first of several needs (SURESH picked 'Study trip first'). review:true = draft only. Pictures: drawings made by Gemini from words, real children's photos stay private; tea-hills photo has no people. Tamil by Claude, not yet checked by a Tamil speaker.",
+   "tagline": "The students of a hill-country school who walk up to 15 km a day have only heard of a school trip. They have never been on one.",
+   "summary": "Eyrie Tamil Maha Vidyalaya in Ramboda is a hardship-area school with Grades 6 to 13. All its students are children of tea-estate workers, from eight estates, and many walk 10 to 15 km to school. Even so, the school's A/L results came 2nd and 3rd in the district. Its students have never been on a study trip. One day out, for students and teachers together, would be a first.",
+   "quote": "Our students have only heard of a study trip. They have never been on one.",
+   "story": "## The school\n\nEyrie Tamil Maha Vidyalaya was founded in 1910 in **Ramboda**, high in the tea hills of the Kotmale education zone, Nuwara Eliya District. It is one of the zone's *very difficult area* schools. It teaches **Grades 6 to 13**, and its students come from **eight tea estates** in five areas. All of them are children of estate workers.\n\nMany students walk **10 to 15 km** to school, and the teachers, too, reach the school with great difficulty. The area is very cold and wet. Basic facilities are few. Even so, in recent years the school's O/L and A/L results have been very high, and at A/L it took **2nd and 3rd place in the district**.\n\n## The need\n\nIn her letter of 23 November 2026, the Assistant Principal wrote that the students have only *heard* of a study trip; they have never been on one. The school had heard that Raavanaa took the students and teachers of another hill-country school on a day trip, and asked if the same could be done for their students and teachers: *\"we would be truly blessed.\"*\n\n## The plan\n\nA one-day study trip for the students and their teachers. Where they go, how many travel, and the day itself will be planned with the school.\n\n## The impact it will make\n\nFor children who walk hours each day to learn, a day out together is a reward and a new window on the world. A first study trip gives them memories to share, shows them places they have only read about, and tells a hard-working school that people far away see its effort.\n\n*This trip is the first of several needs the school listed. The others (a photocopier, warm jackets and rain kits, learning materials, transport and more) may follow one at a time.*\n\n*Still to be confirmed: how many students and teachers, where and when, the cost, and the Principal's agreement and contact.*",
+   "expectations": [
+    {
+     "text": "Students and teachers enjoy their first study trip together",
+     "result": "",
+     "note": ""
+    },
+    {
+     "text": "Everyone travels safely there and back",
+     "result": "",
+     "note": ""
+    },
+    {
+     "text": "The students learn at a place they have only read about",
+     "result": "",
+     "note": ""
+    }
+   ],
+   "ta": {
+    "title": "இறம்பொடை அயரி தமிழ் மகா வித்தியாலய மாணவர்களுக்கு முதல் கல்விச் சுற்றுலா",
+    "tagline": "தினமும் 15 கிலோமீற்றர் வரை நடந்து பாடசாலைக்கு வரும் மலையக மாணவர்கள் கல்விச் சுற்றுலா பற்றிக் கேள்விப்பட்டிருக்கிறார்கள்; ஒருமுறையும் சென்றதில்லை.",
+    "summary": "இறம்பொடை அயரி தமிழ் மகா வித்தியாலயம் 6 முதல் 13 ஆம் தரம் வரையிலான ஒரு கஷ்டப்பிரதேசப் பாடசாலை. இங்குள்ள மாணவர்கள் அனைவரும் எட்டுத் தோட்டங்களைச் சேர்ந்த தோட்டத் தொழிலாளர்களின் பிள்ளைகள்; பலர் 10 முதல் 15 கிலோமீற்றர் நடந்து வருகின்றனர். அப்படியிருந்தும் உயர்தரத்தில் மாவட்ட மட்டத்தில் 2ம், 3ம் இடங்களைப் பெற்றுள்ளனர். இவர்கள் இதுவரை ஒரு கல்விச் சுற்றுலாவுக்கும் சென்றதில்லை. மாணவர்களும் ஆசிரியர்களும் சேர்ந்து செல்லும் ஒரு நாள் பயணம் அவர்களுக்கு முதல் அனுபவமாக இருக்கும்.",
+    "reach": "6 முதல் 13 ஆம் தரம் வரையிலான மாணவர்களும் ஆசிரியர்களும் (எண்ணிக்கை இன்னும் உறுதிப்படுத்தப்படவில்லை)",
+    "location": "இறம்பொடை, கொத்மலை, நுவரெலியா மாவட்டம்",
+    "budget_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
+    "date_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
+    "verified_label": "ராவணாவால் பரிசீலிக்கப்படுகிறது",
+    "story": "## பாடசாலை\n\nஅயரி தமிழ் மகா வித்தியாலயம் 1910 இல் நுவரெலியா மாவட்டத்தின் கொத்மலை கல்வி வலயத்தில், தேயிலை மலைகளின் உயரத்தில் உள்ள **இறம்பொடையில்** நிறுவப்பட்டது. இது அவ்வலயத்தின் *அதி கஷ்டப்பிரதேசப்* பாடசாலைகளில் ஒன்று. இங்கு **6 முதல் 13 ஆம் தரம்** வரை வகுப்புகள் உள்ளன; மாணவர்கள் ஐந்து பிரதேசங்களிலுள்ள **எட்டுத் தோட்டங்களிலிருந்து** வருகின்றனர். அனைவரும் தோட்டத் தொழிலாளர்களின் பிள்ளைகள்.\n\nபல மாணவர்கள் **10 முதல் 15 கிலோமீற்றர்** நடந்து வருகின்றனர்; ஆசிரியர்களும் மிகுந்த சிரமத்தின் மத்தியிலேயே வருகின்றனர். இப்பகுதி மிகவும் குளிரும் மழையும் நிறைந்தது. அடிப்படை வசதிகள் குறைவு. அப்படியிருந்தும் கடந்த சில வருடங்களாக க.பொ.த சாதாரண, உயர்தரப் பெறுபேறுகள் மிக உயர்வாக உள்ளன; உயர்தரத்தில் **மாவட்ட மட்டத்தில் 2ம், 3ம் இடங்களைப்** பெற்றுள்ளனர்.\n\n## தேவை\n\n2026 நவம்பர் 23 ஆம் திகதிய கடிதத்தில், மாணவர்கள் கல்விச் சுற்றுலா பற்றிக் *கேள்விப்பட்டவர்களே தவிர சென்றவர்கள் அல்ல* என்று பிரதி அதிபர் எழுதியுள்ளார். ராவணா இன்னொரு மலையகப் பாடசாலையின் மாணவர்களையும் ஆசிரியர்களையும் சுற்றுலா அழைத்துச் சென்றதைக் கேள்விப்பட்டு, தங்கள் மாணவர்களுக்கும் ஆசிரியர்களுக்கும் அவ்வாறு செய்தால் *\"நாங்கள் கொடுத்து வைத்தவர்களாவோம்\"* என்று கேட்டுள்ளார்.\n\n## திட்டம்\n\nமாணவர்களுக்கும் ஆசிரியர்களுக்கும் ஒரு நாள் கல்விச் சுற்றுலா. எங்கு செல்வது, எத்தனை பேர், எந்த நாள் என்பவை பாடசாலையுடன் சேர்ந்து திட்டமிடப்படும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nகற்பதற்காகத் தினமும் மணிக்கணக்கில் நடக்கும் பிள்ளைகளுக்கு, ஒன்றாகச் செல்லும் ஒரு நாள் பயணம் ஒரு பரிசு; உலகத்தைப் பார்க்கும் புதிய சாளரம். முதல் கல்விச் சுற்றுலா அவர்களுக்கு நினைவுகளைத் தரும், புத்தகத்தில் மட்டும் படித்த இடங்களை நேரில் காட்டும், கடினமாக உழைக்கும் ஒரு பாடசாலைக்குத் தொலைவில் உள்ளவர்களும் அதன் முயற்சியைக் காண்கிறார்கள் என்று சொல்லும்.\n\n*பாடசாலை குறிப்பிட்ட பல தேவைகளில் இந்தச் சுற்றுலா முதலாவது. மற்றவை (போட்டோ கொப்பி இயந்திரம், குளிர் மேலங்கிகள், மழைக் கவசங்கள், கற்றல் உபகரணங்கள், போக்குவரத்து போன்றவை) ஒவ்வொன்றாகத் தொடரலாம்.*\n\n*இன்னும் உறுதிப்படுத்த வேண்டியவை: மாணவர், ஆசிரியர் எண்ணிக்கை, இடம், திகதி, செலவு, அதிபரின் ஒப்புதலும் தொடர்பு விபரமும்.*",
+    "expectations": [
+     {
+      "text": "மாணவர்களும் ஆசிரியர்களும் தங்கள் முதல் கல்விச் சுற்றுலாவை ஒன்றாக மகிழ்வுடன் கழிப்பார்கள்",
+      "result": "",
+      "note": ""
+     },
+     {
+      "text": "அனைவரும் பாதுகாப்பாகச் சென்று திரும்புவார்கள்",
+      "result": "",
+      "note": ""
+     },
+     {
+      "text": "புத்தகத்தில் மட்டும் படித்த ஓர் இடத்தில் மாணவர்கள் நேரில் கற்பார்கள்",
+      "result": "",
+      "note": ""
+     }
+    ]
+   }
+  },
+  {
    "title": "A Day at Sigiriya and Polonnaruwa for Kannaki Village Students",
    "slug": "kannaki-sigiriya-polonnaruwa-trip",
    "hidden": false,
