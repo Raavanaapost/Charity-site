@@ -977,6 +977,7 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .rec-list li:last-child{border-bottom:0}
 .rec-len{max-width:280px}
 .pill.new{background:#d4e2f1;color:#034371}
+.gs3-school-top{margin-top:4px;margin-bottom:14px;padding-top:0;padding-bottom:16px;border-top:0;border-bottom:1px solid rgba(15,157,176,.45)}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

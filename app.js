@@ -257,15 +257,15 @@ function viewHomeSchool(){
         <h1 id="h-title" class="gs2-logo"><img src="/assets/gs-logo.png" alt="${BN}" width="880" height="520"></h1>
         <p class="gs2-tag">Teachers and students, practising together every day</p>
         <div class="gs2-orn">${LOTUS}</div>
+        <div class="gs3-school gs3-school-top">
+          <span>Starting a school or a class?</span>
+          ${link("/school/new", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
+        </div>
         <div class="gs3-ctas">
           ${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a Teacher</span>${IC.chev}`, "gs2-btn maroon")}
           ${link(studentHref, `${IC.student}<span>I'm a Student or Parent</span>${IC.chev}`, "gs2-btn ivory")}
         </div>
         <p class="gs3-hint">New student? Open the link your teacher sent you.</p>
-        <div class="gs3-school">
-          <span>Starting a school or a class?</span>
-          ${link("/school/new", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
-        </div>
       </div>
     </div>
   </section>`;
