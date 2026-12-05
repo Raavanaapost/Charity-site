@@ -1,0 +1,32 @@
+# Drawn pictures for a new project request (from a written description, never from real photos).
+# Runs when the request-pictures branch is pushed; saves the pictures back on that branch for a look.
+# Commits carry [skip netlify] so nothing is published. Needs the GEMINI_API_KEY repository secret.
+name: Request pictures
+on:
+  push:
+    branches: [request-pictures]
+    paths: [".github/workflows/request-pictures.yml", "tools/pictures/make_request_pictures.py", "tools/pictures/request-run.json"]
+permissions:
+  contents: write
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Make the pictures
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 tools/pictures/make_request_pictures.py
+      - name: Save them on this branch
+        if: always()
+        run: |
+          git config user.name "raavanaa-picture-robot"
+          git config user.email "actions@users.noreply.github.com"
+          git add img/requests
+          if git diff --cached --quiet; then echo "No new pictures."; exit 0; fi
+          git commit -m "Gemini drawn pictures for a request [skip netlify]"
+          git push origin HEAD:request-pictures
