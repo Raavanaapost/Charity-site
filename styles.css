@@ -1021,3 +1021,5 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 /* Thaamarai wide logo on the front page */
 .gs2-logo img[src*="logo-wide"]{width:min(100%,640px)}
 @media (max-width:640px){.gs2-logo img[src*="logo-wide"]{width:min(100%,380px)}}
+.appr{display:grid;gap:12px;border:2px solid var(--g,#c8902a)}
+.appr-row{display:grid;gap:8px}

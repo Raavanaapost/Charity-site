@@ -104,16 +104,17 @@ function safeNext(){ const n = new URLSearchParams(location.search).get("next") 
 async function loadRoles(){
   roles = { teacher:false, family:false, admin:false };
   if (!user) return;
-  const [g, s, a, kd, sf, tr] = await Promise.all([
+  const [g, s, a, kd, sf, tr, pend] = await Promise.all([
     sb.from("groups").select("id", { count:"exact", head:true }).eq("owner_id", user.id),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active"),
     sb.rpc("am_i_admin"),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false),
     sb.from("staff").select("id", { count:"exact", head:true }).eq("user_id", user.id),
-    sb.rpc("admin_tier")
+    sb.rpc("admin_tier"),
+    sb.rpc("my_pending_children")
   ]);
   // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
-  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
+  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0 || ((pend.data || []).length > 0 && !((g.count || 0) > 0)), pending: (pend.data || []).length, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -1186,8 +1187,19 @@ async function viewDesk(tab = ""){
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   const enrols = (rows || []).filter(r => r.classes);
-  if (!enrols.length) { $app.innerHTML = `<section class="card narrow"><h1 class="page-h">No classes yet</h1>
-    <p class="muted m0">Your teacher will send you a link to join. Open it on this device to start practising.</p></section>`; return; }
+  const { data: pend } = roles.teacher ? { data: [] } : await sb.rpc("my_pending_children");
+  const approvals = (pend || []).length ? `<section class="card appr" data-kid-hide><h2>Approval needed</h2>
+    ${pend.map(c => `<div class="appr-row"><p class="m0"><strong>${esc(c.group_name)}</strong> wants to add <strong>${esc(c.first_name)}</strong> to <strong>${esc(c.class_name)}</strong> with ${esc(c.teacher_name)} (${DAYS[c.day_of_week]}s at ${fmtTime(c.start_time)}).</p>
+      <p class="hint m0">By approving, you confirm you are ${esc(c.first_name)}'s parent or guardian and agree to the ${legalLink("parent", "Parent Consent")}.</p>
+      <div class="row"><button class="btn" type="button" data-appr="${c.id}">Approve</button><span class="hint" role="status"></span></div></div>`).join("")}</section>` : "";
+  const wireApprovals = () => document.querySelectorAll("[data-appr]").forEach(b => b.onclick = async () => {
+    b.disabled = true; const out = b.nextElementSibling;
+    const { error } = await sb.rpc("approve_child", { student: b.dataset.appr });
+    if (error) { b.disabled = false; out.textContent = friendly(error); return; }
+    roles.family = true; roles.kids = true; roles.pending = Math.max(0, (roles.pending || 1) - 1); viewDesk(tab);
+  });
+  if (!enrols.length) { $app.innerHTML = `${approvals}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
+    <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : "Your teacher will send you a link to join. Open it on this device to start practising."}</p></section>`; wireApprovals(); return; }
   // One profile per first name; each profile can have several classes
   const people = [];
   enrols.forEach(r => { const key = r.first_name.trim().toLowerCase(); let p = people.find(x => x.key === key); if (!p) people.push(p = { key, name: r.first_name.trim(), enrols: [] }); p.enrols.push(r); });
@@ -1217,7 +1229,7 @@ async function viewDesk(tab = ""){
   const seenKey = "riyaz.seen." + cur.id, seen = store.get(seenKey) || "";
   const newPosts = posts.filter(p => p.created_at > seen).length, unread = unreadR.count || 0;
 
-  $app.innerHTML = `
+  $app.innerHTML = `${approvals}
     <section class="me-head">
       <div class="row" style="gap:12px;flex-wrap:nowrap">${avatar(person.name, 56)}
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
@@ -1285,6 +1297,7 @@ async function viewDesk(tab = ""){
 
   if (document.getElementById("buddies")) buddyCard(document.getElementById("buddies"), cur, g);
   if (document.getElementById("rec")) recordCard(document.getElementById("rec"), cur, k, g, person, !!kid);
+  wireApprovals();
   const out = document.getElementById("p-out"), goBtn = document.getElementById("go"), cancel = document.getElementById("cancel");
   const ring = document.getElementById("ring"), clock = document.getElementById("clock"), goalTxt = document.getElementById("goal-txt");
   // The timer only counts while this screen is open and in front. Leaving it (another app, tab or window,
@@ -2408,15 +2421,16 @@ function tStudents(pane, g, D, again){
     ${D.classes.length ? "" : `<p class="notice m0">Add a class first, then add students to it. ${link("/teacher/classes", "Add a class", "")}</p>`}
     <form id="add-form" class="add-form" hidden>
       <h3>Add a student</h3>
-      <div class="two"><label for="ns-class">Class<select id="ns-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)} · ${DAYS[k.day_of_week]}</option>`).join("")}</select></label>
-        <label for="ns-name">Student's first name<input id="ns-name" required maxlength="40" autocomplete="off"></label></div>
       <fieldset class="choice"><legend>The student is</legend>
         <label class="check" for="ns-child"><input type="radio" name="ns-who" id="ns-child" checked>A child (under 18)</label>
         <label class="check" for="ns-adult"><input type="radio" name="ns-who" id="ns-adult">An adult (18 or over)</label></fieldset>
-      <label for="ns-pname" id="ns-pname-wrap">Parent or guardian's name<input id="ns-pname" maxlength="80" autocomplete="off"></label>
+      <div class="two"><label for="ns-class">Class<select id="ns-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)} · ${DAYS[k.day_of_week]}</option>`).join("")}</select></label>
+        <label for="ns-name">Student's first name<input id="ns-name" required maxlength="40" autocomplete="off"></label></div>
+      <div class="two" id="ns-pname-wrap"><label for="ns-pfirst">Parent's first name<input id="ns-pfirst" maxlength="40" autocomplete="off"></label>
+        <label for="ns-plast">Parent's last name<input id="ns-plast" maxlength="40" autocomplete="off"></label></div>
       <div class="two"><label for="ns-phone"><span id="ns-phone-l">Parent's mobile (WhatsApp or text)</span><input id="ns-phone" type="tel" inputmode="tel" maxlength="20" pattern="[+]?[0-9 ().\\-]{7,20}" placeholder="416 555 0100"></label>
         <label for="ns-email"><span id="ns-email-l">Parent's email</span><input id="ns-email" type="email" maxlength="120"></label></div>
-      <p class="hint m0" id="ns-hint">You'll send the parent a registration link. They fill in the form and give consent before the child can join. Add a mobile number or an email.</p>
+      <p class="hint m0" id="ns-hint">You'll send the parent a registration link. If the parent already uses ${BN} with this email, they can also approve it in the app. The child joins once the parent approves. Add a mobile number or an email.</p>
       <div class="row"><button class="btn" type="submit">Add student</button><button class="btn ghost" type="button" id="ns-cancel">Cancel</button></div>
       <div id="ns-out" role="status"></div>
     </form>
@@ -2431,7 +2445,7 @@ function tStudents(pane, g, D, again){
     document.getElementById("ns-pname-wrap").hidden = adult;
     document.getElementById("ns-phone-l").textContent = adult ? "Student's mobile (WhatsApp or text)" : "Parent's mobile (WhatsApp or text)";
     document.getElementById("ns-email-l").textContent = adult ? "Student's email" : "Parent's email";
-    document.getElementById("ns-hint").textContent = adult ? "You'll send a registration link. Adults fill in the form and agree for themselves." : "You'll send the parent a registration link. They fill in the form and give consent before the child can join. Add a mobile number or an email."; };
+    document.getElementById("ns-hint").textContent = adult ? "You'll send a registration link. Adults fill in the form and agree for themselves." : `You'll send the parent a registration link. If the parent already uses ${BN} with this email, they can also approve it in the app. The child joins once the parent approves. Add a mobile number or an email.`; };
   form.querySelectorAll('input[name="ns-who"]').forEach(r => r.onchange = setWho);
   document.getElementById("add-btn").onclick = () => { form.hidden = false; document.getElementById("ns-name").focus(); };
   document.getElementById("ns-cancel").onclick = () => { form.reset(); setWho(); form.hidden = true; };
@@ -2441,7 +2455,7 @@ function tStudents(pane, g, D, again){
     if (!adult && !phone && !email) { out.innerHTML = `<div class="notice">Please add the parent's mobile number or email, so you can send the registration link.</div>`; return; }
     const b = form.querySelector("button[type=submit]"); b.disabled = true;
     const { data: s, error } = await sb.from("students").insert({ class_id: val("ns-class"), first_name: val("ns-name"), is_adult: adult,
-      contact_name: adult ? null : (val("ns-pname") || null), contact_phone: phone, contact_email: email }).select().single();
+      contact_name: adult ? null : ([val("ns-pfirst"), val("ns-plast")].filter(Boolean).join(" ") || null), contact_phone: phone, contact_email: email }).select().single();
     b.disabled = false;
     if (error) { out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
     if (g.approved) openInvite(s, adult ? "join" : "consent", g, D.classOf(s.class_id), again); else again();

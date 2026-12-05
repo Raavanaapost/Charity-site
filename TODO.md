@@ -99,3 +99,5 @@
 - [ ] Undecided: Sign in with Google (with or without Supabase custom domain).
 - [x] Stage20 applied Dec 5, 2026: admin Needs attention, People timelines, app activity minutes.
 - [ ] Next: safety flags on chats and posts (step 3), then agreements wording for monitoring (step 4).
+- [x] Stage21 applied Dec 5, 2026: parent approves a child inside the app (matched by parent email); add-student form has under/over 18 first and parent first + last name.
+- [ ] Later: "Not my child" button for parents; student numbers.
