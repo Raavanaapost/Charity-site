@@ -211,7 +211,7 @@ function renderNav(){
     items.push(`<button class="btn small ghost icon" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>`);
   } else {
     items.push(link("/signin", "Sign in", "btn small ghost"));
-    if (isHome()) items.push(link("/school/new", PS ? "Get started" : "Register your school", "btn small"));
+    if (isHome() && PS) items.push(link("/school/new", "Get started", "btn small"));   // Thaamarai: Sign in only; Register is on the page itself
   }
   $nav.innerHTML = items.join("");
   const so = document.getElementById("signout");
