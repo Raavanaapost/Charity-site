@@ -74,7 +74,7 @@
   var waitTag = function (v) { return v.status !== "listed" ? '<span class="vk-wait">Team preview</span>' : ""; };
 
   function country(vs) {
-    document.title = "Raavanaa Villages";
+    document.title = "Raavanaa Kingdom";
     crumbs([["Sri Lanka", "/village"]]);
     var count = function (d) { return vs.filter(function (v) { return same(v.district, d); }).length; };
     var lit = PROVINCES.filter(function (p) { return p[1].some(count); }), rest = PROVINCES.filter(function (p) { return !p[1].some(count); });
@@ -92,7 +92,7 @@
   function district(vs, r) {
     var mine = vs.filter(function (v) { return same(v.district, r.district); });
     var name = mine[0] ? mine[0].district : r.district;
-    document.title = name + " · Raavanaa Villages";
+    document.title = name + " · Raavanaa Kingdom";
     crumbs([["Sri Lanka", "/village"], [name, dHref(name)]]);
     var divs = []; mine.forEach(function (v) { var d = v.division || "Other"; if (divs.indexOf(d) < 0) divs.push(d); });
     main.innerHTML = '<div class="vk-pad"><div><p class="vk-kicker">District</p><h1>' + esc(name) + '</h1><p class="vk-sub">Choose a division.</p></div>' +
@@ -104,7 +104,7 @@
   function division(vs, r) {
     var mine = vs.filter(function (v) { return same(v.district, r.district) && same(v.division || "Other", r.division); });
     var d = mine[0] ? mine[0].district : r.district, dv = mine[0] ? (mine[0].division || "Other") : r.division;
-    document.title = dv + " · Raavanaa Villages";
+    document.title = dv + " · Raavanaa Kingdom";
     crumbs([["Sri Lanka", "/village"], [d, dHref(d)], [dv, dvHref(d, dv)]]);
     main.innerHTML = '<div class="vk-pad"><div><p class="vk-kicker">Division</p><h1>' + esc(dv) + '</h1><p class="vk-sub">Choose a village.</p></div>' +
       (mine.length ? mine.map(function (v) {
@@ -120,7 +120,7 @@
     var slug = r.slug;
     var draw = function () {
       var v = D.village, me = D.me, kinds = D.kinds || {};
-      document.title = v.name + " · Raavanaa Villages";
+      document.title = v.name + " · Raavanaa Kingdom";
       crumbs([["Sri Lanka", "/village"], [v.district, dHref(v.district)], [v.division || "Other", dvHref(v.district, v.division || "Other")], [v.name, "/village/" + enc(v.slug)]]);
       var links = D.links.slice().sort(function (a, b) { return ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); });
       var school = links.filter(function (l) { return l.kind === "school"; })[0];
