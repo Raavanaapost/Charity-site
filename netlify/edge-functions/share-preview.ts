@@ -156,6 +156,10 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         const who = madePossibleBy(pr);
         // SURESH 27 Nov 2026: no "52 smiles made" here, the picture already says it.
         text = who ? `Moment made possible by ${who}.` : pr.blurb || smilesLine(pr) + ".";
+        // SURESH 5 Dec 2026: a project can give its Impact link its own picture and words in share.json
+        // (Kandy: a child's drawing, "Created Moments", thanks to everyone, no names).
+        const c = share.projects[slug] as any;
+        if (c && c.impact_image) { img = url.origin + c.impact_image; if (c.impact_title) title = c.impact_title; if (c.impact_text) text = c.impact_text; }
       }
     } catch (_) { /* keep the usual picture */ }
   }
