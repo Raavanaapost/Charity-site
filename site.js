@@ -3973,7 +3973,7 @@ window.RAAV_FEATURES = (function () {
       app.querySelectorAll(".tab").forEach(b => b.onclick = () => { draw(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
       app.querySelectorAll("[data-go-media]").forEach(b => b.onclick = () => { draw("media"); history.replaceState(null, "", "#media");
         const t = (b.dataset.goMedia === "photos" && app.querySelector(".photos")) || app.querySelector(".tab.t-media");
-        if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); });
+        if (t) { t.style.scrollMarginTop = "90px"; t.scrollIntoView({ block: "start" }); [400, 1200].forEach(ms => setTimeout(() => t.scrollIntoView({ block: "start" }), ms)); } });
       wireTale(app, taleOpen, v => { taleOpen = v; });
       wireGo(app);
       wireDonate(app, slugOf(p));
