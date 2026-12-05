@@ -1630,7 +1630,7 @@ async function viewTeacher(sub = "", id = ""){
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn small with-ico")}${link("/account", "Account", "btn ghost small")}</div></section>
+      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")}${link("/account", "Account", "btn ghost small")}</div></section>
     ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
@@ -2417,7 +2417,6 @@ function tStudents(pane, g, D, again){
     <div class="row between"><h2>Students</h2><div class="row">
       ${D.classes.length > 1 ? `<label class="sr" for="sf">Show class</label><select id="sf"><option value="all">All classes</option>${D.classes.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select>` : ""}
 </div></div>
-    <div class="row"><button class="btn with-ico add-stu" type="button" id="add-btn" ${D.classes.length ? "" : "disabled"}>${ADD_ICON}<span>Add a student</span></button></div>
     ${D.classes.length ? "" : `<p class="notice m0">Add a class first, then add students to it. ${link("/teacher/classes", "Add a class", "")}</p>`}
     <form id="add-form" class="add-form" hidden>
       <h3>Add a student</h3>
@@ -2447,8 +2446,8 @@ function tStudents(pane, g, D, again){
     document.getElementById("ns-email-l").textContent = adult ? "Student's email" : "Parent's email";
     document.getElementById("ns-hint").textContent = adult ? "You'll send a registration link. Adults fill in the form and agree for themselves." : `You'll send the parent a registration link. If the parent already uses ${BN} with this email, they can also approve it in the app. The child joins once the parent approves. Add a mobile number or an email.`; };
   form.querySelectorAll('input[name="ns-who"]').forEach(r => r.onchange = setWho);
-  document.getElementById("add-btn").onclick = () => { form.hidden = false; document.getElementById("ns-name").focus(); };
-  document.getElementById("ns-cancel").onclick = () => { form.reset(); setWho(); form.hidden = true; };
+  if (/[?&]add=1/.test(location.search) && D.classes.length) { form.hidden = false; form.scrollIntoView({ block: "start" }); document.getElementById("ns-name").focus({ preventScroll: true }); }
+  document.getElementById("ns-cancel").onclick = () => { form.reset(); setWho(); form.hidden = true; history.replaceState(null, "", location.pathname); };
   form.onsubmit = async e => {
     e.preventDefault(); const out = document.getElementById("ns-out"), adult = document.getElementById("ns-adult").checked;
     const phone = val("ns-phone") || null, email = val("ns-email") || null;
@@ -2707,15 +2706,16 @@ async function tClasses(pane, g, D, again){
   const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
   const openKey = id => "gs.cls.open." + id;
   pane.innerHTML = `<section class="card"><h2>Classes</h2>
-    <details id="add-class" class="add-class" ${wantAdd ? "open" : ""}><summary class="with-ico">${FOLDER_ADD}<span>Add a class</span></summary>
+    <details id="add-class" class="add-class no-sum" ${wantAdd ? "open" : ""}><summary class="sr">Add a class</summary><h3 class="m0">Add a class</h3>
       <form id="nc" style="margin-top:12px">
         <label for="nc-name">Class name<input id="nc-name" required minlength="2" maxlength="80" placeholder="Beginners"></label>
         <div class="two"><label for="nc-day">Day<select id="nc-day">${DAYS.map((d, i) => `<option value="${i}" ${i === 6 ? "selected" : ""}>${d}</option>`).join("")}</select></label>
           <label for="nc-time">Start time<input id="nc-time" type="time" required value="10:00"></label>
           <label for="nc-len">Length (minutes)<input id="nc-len" type="number" min="10" max="300" value="60" required></label></div>
         <label for="nc-url">Zoom, Meet or Teams link (optional). You can paste the whole invitation.<textarea id="nc-url" rows="2" maxlength="3000" placeholder="https://us05web.zoom.us/j/…"></textarea></label>
-        <div class="row"><button class="btn" type="submit">Add class</button><span class="hint" data-out role="status"></span></div></form></details>
+        <div class="row"><button class="btn" type="submit">Add class</button><button class="btn ghost" type="button" id="nc-cancel">Cancel</button><span class="hint" data-out role="status"></span></div></form></details>
     ${D.classes.length ? `<ul class="list">${D.classes.map(card).join("")}</ul>` : `<div class="empty">No classes yet. Add your first one above.</div>`}</section>`;
+  document.getElementById("nc-cancel").onclick = () => { document.getElementById("add-class").open = false; history.replaceState(null, "", location.pathname); };
   if (wantAdd) { const n = document.getElementById("nc-name"); if (n) { n.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } }
   document.getElementById("nc").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
