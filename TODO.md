@@ -56,7 +56,8 @@
 - [ ] If a school will not track hours, say so in the agreement (the school agrees not to track).
 - [ ] Give teachers the choice (flexibility): share hours with the school, or keep them private.
 - [ ] Add these points to the Teacher Agreement and the school agreement once decided.
-- [ ] A "class cancelled" button, so a cancelled class is not counted.
+- [x] "Class cancelled" on each class (Classes tab), so a cancelled class is not counted (Dec 5, 2026; needs supabase/stage21.sql applied).
+- [x] Hours per person (Dec 5, 2026): substitutes get the days they cover (the main teacher doesn't), assistants get the classes they help with, month-by-month detail; the hours box stays hidden until a first class has taken place.
 - [ ] Volunteer awards and appreciation (certificates, milestones such as 50 or 100 hours).
 
 ### Later

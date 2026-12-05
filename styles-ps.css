@@ -1057,3 +1057,14 @@ body.home .foot{display:none}
 .add-class:not([open]) summary.with-ico svg{color:var(--gold-l)}
 /* Dashboard: the To do list sits in the same dashed box as the Students section */
 .todo.boxed{border:1.5px dashed var(--line-2);border-radius:16px;padding:4px 16px}
+/* Teaching hours: month by month, and "Class cancelled" days on the Classes tab */
+.hr-months{display:flex;flex-direction:column;gap:4px}
+.hr-month summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hr-month summary::-webkit-details-marker{display:none}
+.hr-month summary span:first-child{font-weight:700}
+.hr-month[open] summary{border-bottom:0}
+.hr-month .hr-list{padding:0 0 8px 12px}
+.cx-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.cx-form label{flex:1 1 180px}
+.cx-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.cx-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}

@@ -1657,7 +1657,7 @@ async function tTeam(pane, g, D, again){
   if (error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
   const refs = Object.fromEntries((refsR.data || []).map(r => [r.staff_id, r]));
   const hoursOf = uid => { const r = data.find(x => x.user_id === uid && x.role === "teacher");
-    return teachTotals(D.classes.filter(k => k.teacher_id === uid), r && r.agreed_at ? new Date(r.agreed_at) : null, (hrsR.data || []).filter(h => h.teacher_id === uid)).month; };
+    return teachTotals(D.classes.filter(k => k.teacher_id === uid), r && r.agreed_at ? new Date(r.agreed_at) : null, (hrsR.data || []).filter(h => h.teacher_id === uid), uid).month; };
   const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
   const joined = teachers.filter(r => r.user_id && r.confirmed);
   const inviteText = r => `${g.teacher_name || g.name} invites you to join ${g.name} on ${BN} as ${r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher"}. Open this link to join: ${siteUrl("/staff/" + r.token)}`;
@@ -1742,51 +1742,97 @@ const fmtHours = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${
 const SHOW_TEACHER_HOURS_TO_SCHOOL = false;
 
 /* ---------- Teaching hours, worked out from the class timetable ----------
-   Each weekly class counts once its start time has passed, from the day the class was created
-   (or the day the teacher joined, if later). Extra time a teacher adds (rehearsals, events) is added on top. */
-function classSessions(k, from, to){
-  if (!(from < to)) return 0;
+   Hours belong to a person, not a school. Each weekly class counts once its start time has passed:
+   - for the class's teacher (the school owner when no teacher is set), from the day the class was made or they joined;
+   - not on a day marked "Class cancelled";
+   - not for the teacher on days a substitute covered; the substitute gets those days instead;
+   - for an assistant, every class they help with from the day they joined.
+   Extra time a teacher adds (rehearsals, events) is added on top. */
+function classDates(k, from, to){
+  const out = [];
+  if (!(from < to)) return out;
   const [hh, mm] = String(k.start_time || "00:00").split(":").map(Number);
   const d = new Date(from); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((k.day_of_week - d.getDay() + 7) % 7));
-  let n = 0;
   for (let guard = 0; guard < 600; guard++, d.setDate(d.getDate() + 7)) {
     const st = new Date(d); st.setHours(hh, mm || 0, 0, 0);
-    if (st > to) break; if (st >= from) n++;
+    if (st > to) break; if (st >= from) out.push(st);
   }
-  return n;
+  return out;
 }
 const periodStarts = () => { const n = new Date(); return { month: new Date(n.getFullYear(), n.getMonth(), 1), year: new Date(n.getFullYear(), 0, 1), all: new Date(2000, 0, 1) }; };
-/* minutes taught by one teacher over the three periods: { month, year, all, perClass: [{k, sessions, mins}] } */
-function teachTotals(classes, since, extra){
-  const now = new Date(), P = periodStarts(), out = { month: 0, year: 0, all: 0, perClass: [] };
-  classes.forEach(k => {
-    const start = new Date(Math.max(+new Date(k.created_at || 0), +(since || 0)));
-    const m = p => classSessions(k, new Date(Math.max(+start, +P[p])), now) * (k.duration_min || 60);
-    const all = m("all"); out.month += m("month"); out.year += m("year"); out.all += all;
-    out.perClass.push({ k, sessions: classSessions(k, start, now), mins: all });
+const staffWindow = s => [s.agreed_at ? new Date(s.agreed_at) : null, s.ends_on ? new Date(s.ends_on + "T23:59:59") : null];
+const inWindow = (s, d) => { const [a, b] = staffWindow(s); return !!a && d >= a && (!b || d <= b); };
+/* Every class one person taught. o = { uid, ownerId, classes, since, staff, cancelled } */
+function personLessons(o){
+  const now = new Date(), staff = o.staff || [], cut = new Set((o.cancelled || []).map(c => c.class_id + "|" + c.day));
+  const off = (k, d) => cut.has(k.id + "|" + ymd(d));
+  const subs = staff.filter(s => s.role === "substitute" && s.user_id && s.confirmed !== false && s.agreed_at);
+  const out = [];
+  (o.classes || []).forEach(k => {
+    const made = new Date(k.created_at || 0);
+    if ((k.teacher_id || o.ownerId) === o.uid) {
+      classDates(k, new Date(Math.max(+made, +(o.since || 0))), now).forEach(d => {
+        if (!off(k, d) && !subs.some(s => s.class_id === k.id && s.user_id !== o.uid && inWindow(s, d))) out.push({ k, at: d, role: "teacher" }); });
+    }
+    staff.filter(s => s.user_id === o.uid && s.class_id === k.id && s.confirmed !== false && s.agreed_at && (s.role === "substitute" || s.role === "assistant")).forEach(s => {
+      const [a, b] = staffWindow(s);
+      classDates(k, new Date(Math.max(+made, +a)), b && b < now ? b : now).forEach(d => { if (!off(k, d)) out.push({ k, at: d, role: s.role }); });
+    });
   });
-  (extra || []).forEach(h => { const d = new Date(h.day + "T00:00:00"); out.all += h.minutes; if (d >= P.year) out.year += h.minutes; if (d >= P.month) out.month += h.minutes; });
   return out;
+}
+/* Totals for this month, this year and in total, plus per class and month by month. */
+function hourTotals(lessons, extra){
+  const P = periodStarts(), out = { month: 0, year: 0, all: 0, perClass: [], months: [] };
+  const byClass = new Map(), byMonth = new Map();
+  const add = (at, mins, item) => {
+    out.all += mins; if (at >= P.year) out.year += mins; if (at >= P.month) out.month += mins;
+    const key = at.getFullYear() + "-" + String(at.getMonth() + 1).padStart(2, "0");
+    if (!byMonth.has(key)) byMonth.set(key, { key, at: new Date(at.getFullYear(), at.getMonth(), 1), mins: 0, n: 0, items: [] });
+    const m = byMonth.get(key); m.mins += mins; if (!item.extra) m.n++; m.items.push({ at, mins, ...item });
+  };
+  lessons.forEach(l => {
+    const mins = l.k.duration_min || 60, key = l.k.id + "|" + l.role;
+    if (!byClass.has(key)) byClass.set(key, { k: l.k, role: l.role, sessions: 0, mins: 0 });
+    const c = byClass.get(key); c.sessions++; c.mins += mins;
+    add(l.at, mins, { name: l.k.name, role: l.role });
+  });
+  (extra || []).forEach(h => add(new Date(h.day + "T00:00:00"), h.minutes, { name: h.note || "Extra time", extra: true }));
+  out.perClass = [...byClass.values()];
+  out.months = [...byMonth.values()].sort((a, b) => b.at - a.at);
+  out.months.forEach(m => m.items.sort((a, b) => a.at - b.at));
+  return out;
+}
+/* Kept for the owner's teacher list: the simple case of one teacher's own classes. */
+function teachTotals(classes, since, extra, uid){
+  return hourTotals(personLessons({ uid: uid || "x", ownerId: uid || "x", classes, since }), extra);
 }
 const hrs = m => { const h = Math.round(m / 6) / 10; return (Number.isInteger(h) ? h : h.toFixed(1)) + " h"; };   // 810 min -> "13.5 h"
 const hoursRow = (t, label) => `<div class="th-grid"><div><span>This month</span><strong>${hrs(t.month)}</strong></div><div><span>This year</span><strong>${hrs(t.year)}</strong></div><div><span>${label || "In total"}</span><strong>${hrs(t.all)}</strong></div></div>`;
+const ROLE_WORD = { substitute: "as substitute", assistant: "as assistant" };
+const perClassList = t => t.perClass.length ? `<ul class="hr-list">${t.perClass.map(p => `<li><span>${esc(p.k.name)}</span><span class="hint">${p.sessions} ${p.sessions === 1 ? "class" : "classes"} of ${fmtHours(p.k.duration_min || 60)}${ROLE_WORD[p.role] ? " " + ROLE_WORD[p.role] : ""}</span><strong>${hrs(p.mins)}</strong></li>`).join("")}</ul>` : "";
+/* Month by month; open a month to see each class and extra time. */
+const monthsList = t => !t.months.length ? "" : `<details class="hr-extra hr-months"><summary>See month by month</summary>
+  ${t.months.map(m => `<details class="hr-month"><summary><span>${m.at.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span><span class="hint">${m.n} ${m.n === 1 ? "class" : "classes"}</span><strong>${hrs(m.mins)}</strong></summary>
+    <ul class="hr-list">${m.items.map(i => `<li><span>${shortDate(i.at)}</span><span>${esc(i.name)}${ROLE_WORD[i.role] ? ` <span class="hint">${ROLE_WORD[i.role]}</span>` : ""}${i.extra ? ` <span class="hint">extra</span>` : ""}</span><strong>${fmtHours(i.mins)}</strong></li>`).join("")}</ul></details>`).join("")}</details>`;
+/* Reads that may not exist yet (several teachers and "Class cancelled" are switched on separately). */
+const softRows = r => (r && !r.error && r.data) || [];
 
-/* Hours tab. Teachers see their own hours; the school owner sees every teacher, for awards and thanks. */
+/* Hours tab. Each teacher sees their own hours. */
 async function tHours(pane, g, D, again){
   pane.innerHTML = LOADING;
   const owner = !g.staff;
-  const [{ data: classes }, hrsR, staffR] = await Promise.all([
+  const [{ data: classes }, hrsR, staffR, cancR] = await Promise.all([
     sb.from("classes").select("*").eq("group_id", g.id),
     sb.from("teaching_hours").select("*").eq("group_id", g.id).order("day", { ascending: false }),
-    owner ? sb.from("staff").select("name,user_id,role,class_id,agreed_at").eq("group_id", g.id) : Promise.resolve({ data: [] })]);
+    sb.from("staff").select("name,user_id,role,class_id,agreed_at,ends_on,confirmed").eq("group_id", g.id),
+    sb.from("class_cancellations").select("class_id,day")]);
   if (hrsR.error) { pane.innerHTML = `<p class="notice">This part is not switched on yet. Please try again later.</p>`; return; }
-  const cls = classes || [], extra = hrsR.data || [];
-  // who teaches what: the class's teacher, or the owner when none is set
+  const cls = classes || [], extra = hrsR.data || [], staff = softRows(staffR), cancelled = softRows(cancR);
   const people = owner
-    ? [{ id: g.owner_id, name: g.teacher_name || "You", since: null }, ...(staffR.data || []).filter(s => s.role === "teacher" && s.user_id).map(s => ({ id: s.user_id, name: s.name, since: s.agreed_at ? new Date(s.agreed_at) : null }))]
-    : [{ id: user.id, name: g.staff.name, since: null }];
-  const teachOf = uid => cls.filter(k => (k.teacher_id || g.owner_id) === uid);
-  const rows = people.map(p => ({ ...p, t: teachTotals(teachOf(p.id), p.since, extra.filter(h => h.teacher_id === p.id)) }));
+    ? [{ id: g.owner_id, name: g.teacher_name || "You", since: null }, ...staff.filter(s => s.role === "teacher" && s.user_id).map(s => ({ id: s.user_id, name: s.name, since: s.agreed_at ? new Date(s.agreed_at) : null }))]
+    : [{ id: user.id, name: g.staff.name, since: (t => t && t.agreed_at ? new Date(t.agreed_at) : null)(staff.find(s => s.user_id === user.id && s.role === "teacher")) }];
+  const rows = people.map(p => ({ ...p, t: hourTotals(personLessons({ uid: p.id, ownerId: g.owner_id, classes: cls, since: p.since, staff, cancelled }), extra.filter(h => h.teacher_id === p.id)) }));
   const me = rows.find(r => r.id === user.id) || rows[0];
   const dayOpts = Array.from({ length: 14 }, (_, i) => addDays(today0(), -i)).map((d, i) => `<option value="${ymd(d)}">${i === 0 ? "Today" : i === 1 ? "Yesterday" : shortDate(d)}</option>`).join("");
   const lenOpts = [30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === 60 ? "selected" : ""}>${fmtHours(m)}</option>`).join("");
@@ -1797,9 +1843,9 @@ async function tHours(pane, g, D, again){
       <div class="th-wrap"><table class="th-table"><thead><tr><th>Teacher</th><th>This month</th><th>This year</th><th>In total</th></tr></thead>
         <tbody>${rows.sort((a, b) => b.t.all - a.t.all).map(r => `<tr><td>${esc(r.id === user.id ? r.name + " (you)" : r.name)}</td><td>${hrs(r.t.month)}</td><td>${hrs(r.t.year)}</td><td><strong>${hrs(r.t.all)}</strong></td></tr>`).join("")}</tbody></table></div></section>` : ""}
     <section class="card stack"><h2 class="m0">Your teaching hours</h2>
-      ${hoursRow(me.t)}
-      ${me.t.perClass.length ? `<ul class="hr-list">${me.t.perClass.map(p => `<li><span>${esc(p.k.name)}</span><span class="hint">${p.sessions} ${p.sessions === 1 ? "class" : "classes"} of ${fmtHours(p.k.duration_min || 60)}</span><strong>${hrs(p.mins)}</strong></li>`).join("")}</ul>` : `<p class="muted m0">No classes are set to you yet.</p>`}
-      <p class="hint m0">Counted automatically from your class times. If a class was cancelled, it is still counted for now.</p></section>
+      ${me.t.all ? `${hoursRow(me.t)}${perClassList(me.t)}${monthsList(me.t)}
+      <p class="hint m0">Counted from your class times. Cancelled classes are not counted.</p>`
+      : `<p class="muted m0">Your hours will show here after your first class.</p>`}</section>
     <section class="card stack"><details class="hr-extra"><summary>Add extra time (rehearsal, event, workshop)</summary>
       <form id="hr-add" class="hr-form">
         <label>Day<select id="hr-day">${dayOpts}</select></label>
@@ -1823,21 +1869,35 @@ async function tHours(pane, g, D, again){
   });
 }
 
-/* Account page: a teacher's hours across every school they teach at. */
+/* Account page: a person's teaching hours across every school, as owner, teacher, substitute or assistant.
+   Stays hidden until at least one class has actually taken place. */
 async function accountHours(box){
   const [own, st] = await Promise.all([
     sb.from("groups").select("id,name,owner_id").eq("owner_id", user.id),
-    sb.from("staff").select("role,user_id,agreed_at,groups(id,name,owner_id)").eq("user_id", user.id).eq("role", "teacher")]);
-  const schools = [...(own.data || []).map(g => ({ g, since: null })), ...((st.error ? [] : st.data) || []).filter(r => r.groups).map(r => ({ g: r.groups, since: r.agreed_at ? new Date(r.agreed_at) : null }))];
-  if (!schools.length || !box.isConnected) return;
-  const ids = schools.map(x => x.g.id);
-  const [{ data: classes }, ex] = await Promise.all([sb.from("classes").select("*").in("group_id", ids), sb.from("teaching_hours").select("*").eq("teacher_id", user.id)]);
-  const parts = schools.map(({ g, since }) => ({ g, t: teachTotals((classes || []).filter(k => k.group_id === g.id && (k.teacher_id || g.owner_id) === user.id), since, ((ex && !ex.error && ex.data) || []).filter(h => h.group_id === g.id)) }));
-  const sum = parts.reduce((a, p) => ({ month: a.month + p.t.month, year: a.year + p.t.year, all: a.all + p.t.all }), { month: 0, year: 0, all: 0 });
+    sb.from("staff").select("role,user_id,class_id,agreed_at,ends_on,confirmed,groups(id,name,owner_id)").eq("user_id", user.id)]);
+  const mine = softRows(st).filter(r => r.groups);
+  const schools = new Map();
+  (own.data || []).forEach(g => schools.set(g.id, { g, since: null }));
+  mine.forEach(r => { if (!schools.has(r.groups.id)) schools.set(r.groups.id, { g: r.groups, since: null }); if (r.role === "teacher" && r.agreed_at) schools.get(r.groups.id).since = new Date(r.agreed_at); });
+  if (!schools.size || !box.isConnected) return;
+  const ids = [...schools.keys()];
+  const [{ data: classes }, ex, allStaff, cancR] = await Promise.all([
+    sb.from("classes").select("*").in("group_id", ids),
+    sb.from("teaching_hours").select("*").eq("teacher_id", user.id),
+    sb.from("staff").select("group_id,role,user_id,class_id,agreed_at,ends_on,confirmed").in("group_id", ids),
+    sb.from("class_cancellations").select("class_id,day")]);
+  const staffRows = softRows(allStaff).length ? softRows(allStaff) : mine.map(r => ({ ...r, group_id: r.groups.id }));
+  const parts = [...schools.values()].map(({ g, since }) => ({ g, t: hourTotals(personLessons({ uid: user.id, ownerId: g.owner_id, classes: (classes || []).filter(k => k.group_id === g.id), since,
+    staff: staffRows.filter(s => s.group_id === g.id), cancelled: softRows(cancR) }), softRows(ex).filter(h => h.group_id === g.id)) }));
+  const all = hourTotals([], []);
+  parts.forEach(p => { all.month += p.t.month; all.year += p.t.year; all.all += p.t.all; all.perClass.push(...p.t.perClass); p.t.months.forEach(m => { const x = all.months.find(y => y.key === m.key); if (x) { x.mins += m.mins; x.n += m.n; x.items.push(...m.items); } else all.months.push({ ...m, items: [...m.items] }); }); });
+  all.months.sort((a, b) => b.at - a.at); all.months.forEach(m => m.items.sort((a, b) => a.at - b.at));
+  if (!all.all || !box.isConnected) return;               // nothing taught yet: no box
   box.hidden = false;
-  box.innerHTML = `<span class="eyebrow">Teaching</span><h2 class="page-h nt-h">Your teaching hours</h2>${hoursRow(sum)}
-    ${parts.length > 1 ? `<ul class="hr-list">${parts.map(p => `<li><span>${esc(p.g.name)}</span><span></span><strong>${hrs(p.t.all)}</strong></li>`).join("")}</ul>` : ""}
-    <p class="hint m0">Counted automatically from your class times.</p>`;
+  box.innerHTML = `<span class="eyebrow">Teaching</span><h2 class="page-h nt-h">Your teaching hours</h2>${hoursRow(all)}
+    ${parts.length > 1 ? `<ul class="hr-list">${parts.filter(p => p.t.all).map(p => `<li><span>${esc(p.g.name)}</span><span></span><strong>${hrs(p.t.all)}</strong></li>`).join("")}</ul>` : perClassList(all)}
+    ${monthsList(all)}
+    <p class="hint m0">Counted from your class times. Cancelled classes are not counted.</p>`;
 }
 
 /* A teacher, assistant or substitute opens the school's invite link. */
@@ -2537,7 +2597,23 @@ async function tReport(pane, g, D, id, again){
 
 /* ---- Classes: practice, class board, who practised, settings ---- */
 async function tClasses(pane, g, D, again){
-  const { data: posts } = await sb.from("chat_messages").select("id,class_id,kind,body,created_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100);
+  const [{ data: posts }, cxR] = await Promise.all([
+    sb.from("chat_messages").select("id,class_id,kind,body,created_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100),
+    sb.from("class_cancellations").select("class_id,day").in("class_id", D.classes.map(k => k.id).concat(["00000000-0000-0000-0000-000000000000"]))]);
+  // "Class cancelled": the owner, or the class's own teacher, marks a day so it is not counted in teaching hours.
+  const cxOn = !cxR.error && !g.adminView, cxAll = cxR.data || [];
+  const cxBox = k => {
+    if (!cxOn || (g.staff && k.teacher_id !== user.id)) return "";
+    const mine = cxAll.filter(c => c.class_id === k.id).map(c => c.day).sort().reverse(), done = new Set(mine);
+    const from = new Date(Math.max(+new Date(k.created_at || 0), +addDays(today0(), -56))), to = addDays(today0(), 57);
+    const opts = classDates(k, from, to).map(d => ymd(d)).filter(d => !done.has(d)).reverse()
+      .map(d => `<option value="${d}">${shortDate(new Date(d + "T00:00:00"))}${d === ymd(today0()) ? " (today)" : d > ymd(today0()) ? " (coming)" : ""}</option>`).join("");
+    return `<details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.calendar}<span class="nd-t">Class cancelled</span>${mine.length ? `<span class="ov-n has">${mine.length}</span>` : ""}</summary><div class="nd-body">
+      <span class="hint">A cancelled class is not counted in teaching hours.</span>
+      <form data-f="cx" class="cx-form"><label for="cx-${k.id}">Which day<select id="cx-${k.id}">${opts}</select></label>
+        <button class="btn small" type="submit" ${opts ? "" : "disabled"}>Mark as cancelled</button><span class="hint" data-cxout role="status"></span></form>
+      ${mine.length ? `<ul class="cx-list">${mine.map(d => `<li><span>${shortDate(new Date(d + "T00:00:00"))} <span class="hint">cancelled</span></span><button class="btn tiny ghost" type="button" data-cxdel="${d}">Undo</button></li>`).join("")}</ul>` : ""}
+    </div></details>`; };
   const shown = []; D.classes.forEach(k => (posts || []).filter(p => p.class_id === k.id).slice(0, 4).forEach(p => shown.push(p.id)));
   const pfiles = await postFiles(shown);
   const t0 = today0();
@@ -2600,6 +2676,7 @@ async function tClasses(pane, g, D, again){
         <form data-f="link"><label for="ml-${k.id}">${url ? "Change the link" : "Meeting link or invitation"}<textarea id="ml-${k.id}" rows="2" maxlength="3000" placeholder="https://us05web.zoom.us/j/123456789?pwd=…">${esc(url)}</textarea></label>
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
+      ${cxBox(k)}
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
         <form data-f="edit" class="ce-form">
           <label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
@@ -2639,6 +2716,18 @@ async function tClasses(pane, g, D, again){
   pane.querySelectorAll("[data-allcls]").forEach(b => b.onclick = () => pane.querySelectorAll("details[data-open]").forEach(d => d.open = b.dataset.allcls === "1"));
   pane.querySelectorAll(".class-item[data-id]").forEach(li => {
     const id = li.dataset.id, k = D.classes.find(c => c.id === id);
+    const cxf = li.querySelector('[data-f="cx"]');
+    if (cxf) cxf.onsubmit = async e => {
+      e.preventDefault(); const day = cxf.querySelector("select").value, b = cxf.querySelector("button"); if (!day) return;
+      b.disabled = true;
+      const { error } = await sb.from("class_cancellations").insert({ class_id: id, day });
+      if (error) { b.disabled = false; cxf.querySelector("[data-cxout]").textContent = friendly(error); return; }
+      again();
+    };
+    li.querySelectorAll("[data-cxdel]").forEach(b => b.onclick = async () => {
+      const { error } = await sb.from("class_cancellations").delete().eq("class_id", id).eq("day", b.dataset.cxdel);
+      if (!error) again();
+    });
     li.querySelector('[data-f="task"]').onsubmit = async e => {
       e.preventDefault(); const out = e.target.querySelector("[data-out]"), demo = val("pt-demo-" + id);
       const { error } = await sb.from("practice_tasks").upsert({ class_id: id, week_start: ymd(weekStartFor(k.day_of_week)), title: val("pt-title-" + id), minutes: +val("pt-min-" + id), demo_url: demo || null }, { onConflict: "class_id,week_start" });
