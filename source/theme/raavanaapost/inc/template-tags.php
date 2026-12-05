@@ -767,7 +767,7 @@ function rp_soon_tag() {
 }
 
 /**
- * Raavanaa Villages on the front page (SURESH, 1 Dec 2026: "can we integrate this into RaavanaaPost").
+ * Raavanaa Kingdom on the front page (SURESH, 1 Dec 2026: "can we integrate this into RaavanaaPost").
  * One card per village; each opens the village's own page on raavanaa.org (its school, places, news and
  * projects, and Follow by signing in). The list is assets/data/villages.json. Switch: rp_villages_on in
  * source/content/live-settings.php (off = the section is not printed).
@@ -785,7 +785,7 @@ function rp_villages_section() {
 	$base = 'https://raavanaa.org/village';
 	$img  = get_template_directory_uri() . '/assets/img/villages/';
 	echo '<section class="rp-villages" aria-labelledby="rp-villages-title"><div class="rp-wrap">';
-	echo '<div class="rp-villages__head"><div><p class="rp-villages__kicker">' . esc_html__( 'Raavanaa Villages', 'raavanaapost' ) . '</p>';
+	echo '<div class="rp-villages__head"><div><p class="rp-villages__kicker">' . esc_html__( 'Raavanaa Kingdom', 'raavanaapost' ) . '</p>';
 	echo '<h2 class="rp-villages__title" id="rp-villages-title">' . esc_html__( 'Find your village', 'raavanaapost' ) . '</h2>';
 	echo '<p class="rp-villages__sub">' . esc_html__( 'Its school, temples, people, businesses and news, all in one place.', 'raavanaapost' ) . '</p></div>';
 	echo '<a class="rp-villages__all" href="' . esc_url( $base ) . '">' . esc_html__( 'All of Sri Lanka', 'raavanaapost' ) . '</a></div>';

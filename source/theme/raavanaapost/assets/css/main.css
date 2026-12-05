@@ -890,7 +890,7 @@ a:hover { color: var(--rp-orange); text-decoration: underline; text-underline-of
 	.rp-city { padding: 5px 11px; font-size: 13px; }
 }
 
-/* Raavanaa Villages on the front page (1 Dec 2026) */
+/* Raavanaa Kingdom on the front page (1 Dec 2026) */
 .rp-villages { background: var(--rp-green); color: #fff; margin-top: 40px; }
 .rp-villages > .rp-wrap { padding-top: 40px; padding-bottom: 44px; }
 .rp-villages__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }

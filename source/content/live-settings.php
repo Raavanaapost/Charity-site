@@ -45,6 +45,6 @@ update_option( 'show_on_front', 'posts' );
 
 WP_CLI::success( 'Live settings applied.' );
 
-// Raavanaa Villages section on the front page (1 Dec 2026). On this branch only (rp-villages): the village pages on
-// raavanaa.org are still draft-only, so do not publish this to the live site before Raavanaa Villages is released.
+// Raavanaa Kingdom section on the front page (1 Dec 2026). On this branch only (rp-villages): the village pages on
+// raavanaa.org are still draft-only, so do not publish this to the live site before Raavanaa Kingdom is released.
 set_theme_mod( 'rp_villages_on', true );

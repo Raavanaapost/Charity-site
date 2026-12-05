@@ -78,7 +78,7 @@ $rp_tiles  = rp_take( array( 'numberposts' => 4, 'category__not_in' => $rp_not )
 	<?php rp_most_read(); ?>
 </section>
 
-<?php rp_villages_section(); // Raavanaa Villages (1 Dec 2026); off unless rp_villages_on is set. ?>
+<?php rp_villages_section(); // Raavanaa Kingdom (1 Dec 2026); off unless rp_villages_on is set. ?>
 
 <?php
 $rp_needs = rp_take(

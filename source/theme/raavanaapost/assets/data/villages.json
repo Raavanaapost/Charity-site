@@ -1,5 +1,5 @@
 {
-  "_note": "Raavanaa Villages shown on the RaavanaaPost front page (1 Dec 2026). One entry per village page on raavanaa.org/village/<slug>. Pictures are free to reuse and always carry their credit; never children. Add a village here when its page is listed on raavanaa.org, then rebuild.",
+  "_note": "Raavanaa Kingdom shown on the RaavanaaPost front page (1 Dec 2026). One entry per village page on raavanaa.org/village/<slug>. Pictures are free to reuse and always carry their credit; never children. Add a village here when its page is listed on raavanaa.org, then rebuild.",
   "villages": [
     { "slug": "kannaki-gramam", "name": "Kannaki Gramam", "local": "கண்ணகி கிராமம்", "district": "Ampara", "division": "Alayadivembu", "image": "kannaki-gramam.jpg", "credit": "Photo: Yoursjt123, CC BY-SA 4.0" },
     { "slug": "pussellawa", "name": "Pussellawa", "local": "புசல்லாவை", "district": "Kandy", "division": "Udapalatha", "image": "pussellawa.jpg", "credit": "Photo: Michael Gunther, CC BY-SA 4.0" }
