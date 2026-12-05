@@ -1018,3 +1018,6 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 /* Students tab: "Add a student" looks like the Classes tab button */
 .add-stu{padding:0 20px}
 .add-stu svg{color:var(--gold-l)}
+/* Thaamarai wide logo on the front page */
+.gs2-logo img[src*="logo-wide"]{width:min(100%,640px)}
+@media (max-width:640px){.gs2-logo img[src*="logo-wide"]{width:min(100%,380px)}}

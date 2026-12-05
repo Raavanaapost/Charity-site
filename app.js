@@ -254,7 +254,7 @@ function viewHomeSchool(){
   <section class="gs2-hero gs3" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro gs3-in">
-        <h1 id="h-title" class="gs2-logo"><img src="/assets/th/logo.png" alt="${BN}. Practice makes perfect." width="760" height="542"></h1>
+        <h1 id="h-title" class="gs2-logo"><img src="/assets/th/logo-wide.png" alt="${BN}" width="1000" height="284"></h1>
         <p class="gs2-tag">Teachers and students, practising together every day</p>
         <div class="gs2-orn">${LOTUS}</div>
         <div class="gs3-school gs3-school-top">
@@ -280,7 +280,7 @@ function viewHomeSimple(){
   <section class="gs2-hero" aria-labelledby="h-title">
     <div class="wrap gs2-hero-in">
       <div class="gs2-intro">
-        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps5/logo.png" alt="Practysync. Practice makes perfect." width="760" height="640">` : `<img src="/assets/th/logo.png" alt="${BN}. Practice makes perfect." width="760" height="542">`}</h1>
+        <h1 id="h-title" class="gs2-logo">${PS ? `<img src="/assets/ps5/logo.png" alt="Practysync. Practice makes perfect." width="760" height="640">` : `<img src="/assets/th/logo-wide.png" alt="${BN}" width="1000" height="284">`}</h1>
         ${PS ? `<p class="gs2-tag ps-slogan"><span>One platform</span><span>Practice tracked</span><span>Routine built</span><span>Discipline grown</span></p>
         <div class="gs2-orn">${LOTUS}</div>`
         : `<p class="gs2-tag">A simple way to learn, practise and improve</p>
