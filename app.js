@@ -2211,6 +2211,52 @@ async function adminLog(pane){
   pane.appendChild(box);
 }
 
+/* Lead admin: what needs attention, and every account with its stage, summary and timeline. */
+async function adminWatch(pane){
+  const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
+  const [att, ppl] = await Promise.all([sb.rpc("admin_attention"), sb.rpc("admin_people")]);
+  if (!pane.isConnected) return;
+  const when = d => d ? new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const dayOnly = d => d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  const LV = { new: ["New", "new"], stuck: ["Stuck", "wait"], wait: ["Waiting", "wait"], odd: ["Check", "bad"], paused: ["Paused", "grey"] };
+  const box = document.createElement("section"); box.className = "card watch";
+  const items = att.data || [];
+  box.innerHTML = `<h2>Needs attention</h2>${att.error ? `<p class="notice m0">${esc(friendly(att.error))}</p>` : items.length
+    ? `<ul class="watch-list">${items.map(x => `<li><span class="pill ${(LV[x.level] || ["", "grey"])[1]}">${(LV[x.level] || [x.level])[0]}</span><span>${esc(x.what)}</span>${x.user_id ? `<button class="link-btn" type="button" data-goto="${x.user_id}">Open</button>` : ""}</li>`).join("")}</ul>`
+    : `<p class="muted m0">All good. Nothing needs you right now.</p>`}`;
+  pane.prepend(box);
+  const list = ppl.data || [];
+  const summary = x => {
+    const out = [`Signed up ${dayOnly(x.created_at)}.`];
+    if (!x.confirmed_at) out.push("Has not confirmed the email.");
+    if (x.schools) out.push(`Runs ${x.schools}: ${plural(x.classes, "class", "classes")}, ${plural(x.students, "student")}, ${x.practising} practised this week.`);
+    else if (x.stage === "No school yet") out.push("Registered as a teacher but has not set up a school.");
+    if (x.children) out.push(`Family account with ${plural(x.children, "student")}.`);
+    out.push(x.minutes_30d ? `Used the app on ${plural(x.days_30d, "day")} in the last 30 (${x.minutes_30d} min).` : "No app time recorded yet.");
+    if (x.last_seen || x.last_sign_in) out.push(`Last seen ${dayOnly(x.last_seen || x.last_sign_in)}.`);
+    return out.join(" ");
+  };
+  const STG = { "Students practising": "ok", "Students invited": "new", "Classes added": "new", "School set up": "new", "No school yet": "wait", "Email not confirmed": "wait", "Parent / student": "grey", "Signed up only": "grey" };
+  const sec = document.createElement("section"); sec.className = "card";
+  sec.innerHTML = `<h2>People (${list.length})</h2><p class="hint m0">Tap a name to see everything they've done. Only you can see this.</p>
+    <input class="pp-find" type="search" placeholder="Search name, email or school" aria-label="Search people">
+    <div class="pp-list">${list.map(x => `<details class="pp" data-u="${x.user_id}"><summary>
+      <span class="nd-chev" aria-hidden="true"></span>
+      <span class="pp-main"><strong>${esc(x.name || x.email)}</strong><span class="hint">${esc(x.email)}${x.phone ? " · " + esc(x.phone) : ""}</span></span>
+      <span class="pill ${STG[x.stage] || "grey"}">${esc(x.stage)}</span></summary>
+      <p class="pp-sum">${esc(summary(x))}</p><ol class="pp-tl"><li class="hint">Loading…</li></ol></details>`).join("")}</div>`;
+  box.after(sec);
+  sec.querySelectorAll("details.pp").forEach(d => d.addEventListener("toggle", async () => {
+    if (!d.open || d.dataset.loaded) return; d.dataset.loaded = "1";
+    const { data, error } = await sb.rpc("admin_person_timeline", { target: d.dataset.u });
+    d.querySelector(".pp-tl").innerHTML = error ? `<li class="notice">${esc(friendly(error))}</li>`
+      : (data || []).map(e => `<li><time>${esc(when(e.at))}</time><span>${esc(e.what)}</span></li>`).join("") || `<li class="hint">Nothing yet.</li>`;
+  }));
+  const find = sec.querySelector(".pp-find");
+  find.oninput = () => { const q = find.value.trim().toLowerCase(); sec.querySelectorAll("details.pp").forEach(d => { d.hidden = q && !d.textContent.toLowerCase().includes(q); }); };
+  box.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const d = sec.querySelector(`details.pp[data-u="${b.dataset.goto}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+}
+
 async function viewAdmin(){
   if (!onRoot()) { location.href = siteUrl("/admin"); return; }
   if (!user) return go("/signin?next=/admin");
@@ -2233,6 +2279,7 @@ async function viewAdmin(){
     <div id="pane" class="stack"></div>`;
   tApprove(document.getElementById("pane"), data || [], viewAdmin);
   if (!roles.fullAdmin) return;      // approvers stop here: they see the schools to approve, nothing else
+  adminWatch(document.getElementById("pane"));
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
@@ -2758,7 +2805,7 @@ async function viewSchoolRegister(){
     try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
     $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
       <p class="m0"><strong>${esc(user.email || "This account")}</strong> is a student or parent account.</p>
-      <p class="m0">To register a school, please sign out and register with a different email address.</p>
+      <p class="m0">A school needs its own email, separate from student and parent accounts. Please sign out and register the school with a different email.</p>
       <div class="row"><button class="btn" type="button" id="sr-out-btn">Sign out</button>${link("/practice", "Back to practice", "btn ghost")}</div></section>`;
     document.getElementById("sr-out-btn").onclick = () => document.getElementById("signout")?.click();
     return;
@@ -2781,19 +2828,19 @@ async function viewSchoolRegister(){
   const d = draft || {};
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
-    <p class="muted m0 sr-lead">Start with your details. Then you set up your school, classes and students.</p>
+    
     <form id="sr" novalidate>
       <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
       ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
       <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>`}
       <label for="sr-phone">Mobile number (optional)<input id="sr-phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
-        <span class="hint">Only ${BN} sees it, to reach you if something needs sorting out. It is not shown publicly.</span></label>
+        </label>
       ${user ? "" : `<div class="two"><label for="sr-pass">Make a new password for ${BN}<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">This is a new password, only for ${BN}. Do not use your email password. 8 or more characters.</span>`}
+      <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">8 or more characters.</span>`}
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
-      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Already a student or parent on ${BN}? Please use a different email for your school.</p>`}
+      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Use an email just for your school, not the one you use as a student or parent.</p>`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
   $("sr").onsubmit = async e => {
@@ -2863,6 +2910,10 @@ function viewNewGroup(more = false, me = null){
     roles.teacher = true; store.set("riyaz.group", data.id); go("/teacher/classes");
   };
 }
+
+// App activity: one ping a minute while the page is open and in front (signed-in accounts only). Only the lead admin sees it.
+setInterval(() => { if (user && document.visibilityState === "visible") sb.rpc("ping_activity").then(() => {}, () => {}); }, 60000);
+document.addEventListener("visibilitychange", () => { if (user && document.visibilityState === "visible") sb.rpc("ping_activity").then(() => {}, () => {}); });
 
 init();
 })();

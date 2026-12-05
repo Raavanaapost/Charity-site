@@ -980,6 +980,24 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .gs3-school-top{margin-top:4px;margin-bottom:14px;padding-top:0;padding-bottom:16px;border-top:0;border-bottom:1px solid rgba(15,157,176,.45)}
 .ce-form{display:grid;gap:10px;margin-top:10px}
 
+/* Admin: needs attention, people timelines */
+.watch-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.watch-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.watch-list li:last-child{border-bottom:0}
+.pill.bad{background:#fbe0dc;color:#8f1d12}
+.pp-find{margin:10px 0 4px}
+.pp-list{display:grid;gap:6px}
+.pp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffdf8}
+.pp summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.pp summary::-webkit-details-marker{display:none}
+.pp-main{display:grid;flex:1;min-width:0}
+.pp-main .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-sum{margin:10px 0 6px;font-size:.95rem}
+.pp-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid #aac9d8;display:grid;gap:6px}
+.pp-tl li{display:grid;grid-template-columns:minmax(0,9.5em) 1fr;gap:10px;font-size:.92rem}
+.pp-tl time{color:var(--muted,#476173);font-variant-numeric:tabular-nums}
+@media (max-width:480px){.pp-tl li{grid-template-columns:1fr;gap:0}}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
