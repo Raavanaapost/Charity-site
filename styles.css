@@ -1002,3 +1002,5 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .add-class:not([open]){border:0;padding:0;background:none}
 .add-class:not([open]) summary.with-ico{display:inline-flex;min-height:46px;padding:0 20px;border-radius:999px;background:var(--maroon);color:#fff7ea;font-weight:700}
 .add-class:not([open]) summary.with-ico svg{color:var(--gold-l)}
+/* Dashboard: the To do list sits in the same dashed box as the Students section */
+.todo.boxed{border:1.5px dashed var(--line-2);border-radius:16px;padding:4px 16px}

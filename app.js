@@ -2008,9 +2008,9 @@ function tOverview(pane, g, D, again){
       ${node("missed", ICO.clock, "Missed practice", missed, pRow, "Everyone has practised today.", `<div class="ps-bulk"><button class="btn small" type="button" data-all="notyet">${ICO.bell}<span>Remind all ${missed.length}</span></button></div>`)}
       ${node("remind", ICO.bell, "Send a reminder", remind, pRow, "No one has gone 3 days without practice.", `<p class="hint m0">No practice for 3 days or more.</p><div class="ps-bulk"><button class="btn small" type="button" data-all="remind">${ICO.bell}<span>Remind all ${remind.length}</span></button></div>`)}
       ${node("wait", ICO.door, "Waiting to join", pending, wRow, "No one is waiting.", "")}`
-      : `<div class="empty">${ICO.lotus}<p class="m0">When you add students, you'll see here who missed practice and who is waiting to join.</p>${link("/teacher/students", "Add students", "btn small")}</div>`}
+      : `<div class="empty">${link("/teacher/students", "Add students", "btn small")}</div>`}
     </section>
-    ${other.length ? `<section class="card"><h2>To do</h2><ul class="todo">${other.map(t => `<li class="${t.hot ? "hot" : ""}"><span>${esc(t.text)}</span>${t.btn}</li>`).join("")}</ul></section>` : ""}`;
+    ${other.length ? `<section class="card"><h2>To do</h2><ul class="todo boxed">${other.map(t => `<li class="${t.hot ? "hot" : ""}"><span>${esc(t.text)}</span>${t.btn}</li>`).join("")}</ul></section>` : ""}`;
     pane.querySelectorAll("details[data-ov]").forEach(d => d.addEventListener("toggle", () => store.set("gs.ov.open." + d.dataset.ov, d.open ? "1" : "0")));
     const find = id => D.studs.find(s => s.id === id);
     pane.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openMessage([find(b.dataset.note)], "note", g, D, draw));
