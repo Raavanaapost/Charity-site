@@ -27,6 +27,8 @@
 
 - [ ] Held (SURESH, 2026-12-05, not urgent): School Agreement for school owners instead of the Teacher Agreement at school registration; each agreement's "Also read" to list only the Privacy Policy; Privacy Policy lists all agreements.
 
+- [ ] Next batch (SURESH, 2026-12-05): public school page (what it shows, who can see it), together with applying supabase/stage21.sql (Class cancelled). Checked: a paused school's public page is already hidden (pausing sets approved = false).
+
 ## Next features
 - [x] Kid mode: parent PIN locks the app to one child's practice and notes (plugin: kidmode.js, notes in KIDMODE.md, branch kid-mode)
 - [x] Practice timer only runs while the practice screen is open (pauses when the student leaves)
