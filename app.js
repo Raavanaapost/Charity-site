@@ -2663,7 +2663,7 @@ document.addEventListener("click", e => {
 function groupForm(g = {}){
   return `
     <div class="two"><label for="gf-name">School name<input id="gf-name" required minlength="2" maxlength="80" value="${esc(g.name)}" placeholder="Priya's Bharatanatyam School"></label>
-    <label for="gf-teacher">Teacher name shown on the page<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
+    <label for="gf-teacher">School admin's name<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
     <div class="two"><label for="gf-art">Type of class<select id="gf-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${g.art_type === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
     <div class="loc-wrap"><label for="gf-loc">City or town<input id="gf-loc" maxlength="120" value="${esc(g.location)}" placeholder="Start typing, e.g. Chennai" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gf-loc-list"></label>
       <ul id="gf-loc-list" class="loc-list" role="listbox" hidden></ul></div></div>
@@ -2802,7 +2802,6 @@ function viewNewGroup(more = false, me = null){
       <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
       <span class="hint" id="slug-prev"></span></label>
       <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
-      <label class="check" for="gf-agree2"><input id="gf-agree2" type="checkbox" required><span>I will send registration links for children only to their parent or guardian, and I will enter first names only.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
       <div id="ng-out" role="status"></div></form></section>`;
   const name = document.getElementById("gf-name"), slug = document.getElementById("gf-slug"), prev = document.getElementById("slug-prev");
