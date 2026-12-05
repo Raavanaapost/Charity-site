@@ -2879,8 +2879,8 @@ async function viewSchoolRegister(){
       undo(); return fail("This email already has a " + BN + " account. Please use a different email for your school.", "sr-email");
     }
     btn.disabled = false;
-    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Check your email</span></h1>
-      <p class="m0">We sent an email to <strong>${esc(email)}</strong>.</p>
+    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Check your confirmation email</span></h1>
+      <p class="m0">We sent a confirmation email to <strong>${esc(email)}</strong>.</p>
       <p class="m0">Tap the link in it to confirm your email. Then you can set up your school straight away.</p>
       ${resendBtn(email, siteUrl("/school/new"))}</section>`;
   };
