@@ -1028,3 +1028,5 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .add-class.no-sum:not([open]){display:none}
 .add-class.no-sum>summary{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .add-class.no-sum{display:grid;gap:4px;padding:14px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+.gs3-reg{background:linear-gradient(180deg,#f7cf5e,#e6ae2e);color:#3a0f0a;box-shadow:0 6px 16px rgba(200,144,39,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+.gs3-reg:hover{background:linear-gradient(180deg,#ffd970,#eeb738)}
