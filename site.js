@@ -375,7 +375,7 @@ window.RAAV_FEATURES = (function () {
     // "Submit a need": an eye-catching button in the header of every page, beside the menu button, so the way to
     // start a project is always in sight (SURESH, 17 Nov 2026). Hidden while starting projects is switched off.
     const barWrap = document.querySelector(".bar .wrap");
-    if (barWrap && FEAT.vetting && !barWrap.querySelector(".bar-submit") && !/^(initiate|spark|portal|admin)$/.test(document.body.dataset.page || "")) {
+    if (barWrap && FEAT.vetting && !barWrap.querySelector(".bar-submit") && !/^(portal|admin)$/.test(document.body.dataset.page || "")  /* on every page, same header (SURESH 5 Dec) */) {
       const sb = document.createElement("a");
       sb.className = "bar-submit"; sb.href = "/initiate?way=need";  // straight to the form (SURESH 20 Nov 2026); /spark stays the how-it-works page
       sb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><b>Submit</b> <small>a need</small></span>';
