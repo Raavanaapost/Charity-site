@@ -85,3 +85,5 @@
 - [x] Stage18 applied Dec 4, 2026: practice recordings (per-school switch "recordings", off by default; 30 s default per class, up to 3 min; 3 a day; parent allows; kept 90 days) and PDF/picture attachments on teachers posts (switch "files", on).
 - [ ] Recordings older than 90 days are removed when the family or teacher next opens them; add a server clean-up job later.
 - [ ] Round 2: teachers attach video and audio; students add practice notes.
+- [x] Stage19 applied Dec 4, 2026 (SURESH): no admin approval to register; mobile optional. Admin can still Decline a person and Pause/Delete schools.
+- [ ] Later: tell the admin by email when a new school registers (needs a Brevo API key in Supabase secrets).

@@ -55,7 +55,7 @@ window.LEGAL = (function () {
         "<strong>Delete it.</strong> Ask your teacher to remove the student, or email " + mail + " and we will delete the account and everything tied to it within 30 days.",
         "<strong>Withdraw consent.</strong> A parent can withdraw consent at any time by emailing us or telling the teacher. The child's page is then removed.",
         "<strong>Complain.</strong> If you are unhappy with how we handle your information, tell us first. You can also contact the Office of the Privacy Commissioner of Canada or the privacy regulator where you live."]) +
-      "<h2>Keeping it safe</h2><p>All pages use an encrypted connection. The database itself enforces who can see what, so one family cannot open another family's data even by accident. Every new teacher is checked by an administrator before their registration links work. No system is perfectly secure; if something goes wrong that affects you, we will tell you.</p>" +
+      "<h2>Keeping it safe</h2><p>All pages use an encrypted connection. The database itself enforces who can see what, so one family cannot open another family's data even by accident. Every new teacher confirms their email address, and " + B + " can pause or remove any school at any time. No system is perfectly secure; if something goes wrong that affects you, we will tell you.</p>" +
       "<h2>Changes</h2><p>If we change this policy in a way that matters, such as collecting something new, we will tell account holders by email or in the app before the change takes effect.</p>";
   }
 
@@ -64,7 +64,7 @@ window.LEGAL = (function () {
       "<h2>Who I am</h2>" + ol([
         "The name, school and class details I give are true, and I am the person teaching these classes.",
         "I am 18 or older.",
-        "I understand that " + B + " checks each new teacher, and that my registration links work only after I am approved. " + B + " may ask me for more information and may refuse or remove any teacher account."], 1) +
+        "I understand that " + B + " may contact me, ask me for more information, and pause, refuse or remove any teacher account or school."], 1) +
       "<h2>The students I add</h2>" + ol([
         "I add only people who are really my students.",
         "For a student under 18, I send the registration link only to that child's parent or guardian, never to the child.",
@@ -103,7 +103,7 @@ window.LEGAL = (function () {
         "If I allow recordings, they are of my child's practice only, and I make sure no one else's private conversation is recorded.",
         "I do not put my child's surname, age, school, address or photo into " + B + "."], 6) +
       "<h2>What " + B + " is not</h2>" + ol([
-        B + " records practice. It does not teach the class, supervise my child, or check a teacher's qualifications beyond approving their account. The lessons and any fees are between me and the teacher.",
+        B + " records practice. It does not teach the class, supervise my child, or check a teacher's qualifications. The lessons and any fees are between me and the teacher.",
         "If I am worried about how a teacher behaves, I will tell " + B + " at " + mail + ". If a child may be in danger, I will contact the local authorities first."], 12);
   }
 

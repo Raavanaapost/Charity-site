@@ -2060,7 +2060,7 @@ function tApprove(pane, list, again){
   const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>
-        <span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
+        ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>` : `<span class="hint">No phone given</span>`}
         <span class="row ap-send">${waLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}${mailLink(x, x.status === "approved" ? personWelcomeMsg(x) : personConfirmMsg(x))}</span></div>
       ${x.status === "declined" && x.decline_note ? `<span class="hint">Reason (only admins see this): ${esc(x.decline_note)}</span>` : ""}
       <div class="ap-act">${x.status === "approved"
@@ -2724,25 +2724,25 @@ async function viewSchoolRegister(){
     const mine = await myApplication();
     if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : mine.data.status === "declined" ? applyDeclined() : applyWaiting(); }
     const meta = (user.user_metadata || {}).school_reg;
-    if ((draft && draft.go) || (meta && meta.name && meta.phone)) {  // just signed up (here, or from the confirm email in another browser): file the registration
+    if ((draft && draft.go) || (meta && meta.name)) {  // just signed up (here, or from the confirm email in another browser): file the registration
       try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
       const src = draft && draft.go ? { name: draft.owner, phone: draft.phone } : meta;
       draft = draft || { owner: src.name, phone: src.phone };
-      const r = await sb.from("applicants").insert({ name: src.name, phone: src.phone });
-      if (!r.error) return applyWaiting();
+      const r = await sb.from("applicants").insert({ name: src.name, phone: src.phone || null });
+      if (!r.error) return go("/teacher");
       draft.go = false; draft.err = friendly(r.error);
     }
   }
   const d = draft || {};
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
-    <p class="muted m0 sr-lead">Start with your details. ${BN} confirms every teacher before a school is set up.</p>
+    <p class="muted m0 sr-lead">Start with your details. Then you set up your school, classes and students.</p>
     <form id="sr" novalidate>
       <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
       ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
       <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>`}
-      <label for="sr-phone">Mobile number<input id="sr-phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
-        <span class="hint">${BN} may call or message this number to confirm you. It is not shown publicly.</span></label>
+      <label for="sr-phone">Mobile number (optional)<input id="sr-phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
+        <span class="hint">Only ${BN} sees it, to reach you if something needs sorting out. It is not shown publicly.</span></label>
       ${user ? "" : `<div class="two"><label for="sr-pass">Make a new password for ${BN}<input id="sr-pass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
       <label for="sr-pass2">Type it again<input id="sr-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label></div><span class="hint">This is a new password, only for ${BN}. Do not use your email password. 8 or more characters.</span>`}
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
@@ -2762,7 +2762,7 @@ async function viewSchoolRegister(){
       email = $("sr-email").value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.", "sr-email");
     }
-    if (!/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please type your mobile number, with the country code.", "sr-phone");
+    if (v.phone && !/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please check the mobile number, with the country code, or leave it empty.", "sr-phone");
     if (!user) {
       pass = $("sr-pass").value;
       if (pass.length < 8) return fail("Please choose a password with at least 8 characters.", "sr-pass");
@@ -2771,9 +2771,9 @@ async function viewSchoolRegister(){
     if (!$("sr-agree").checked) return fail("Please tick the box to agree.", "sr-agree");
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; out.innerHTML = "";
     if (user) {
-      const r = await sb.from("applicants").insert({ name: v.owner, phone: v.phone }); btn.disabled = false;
+      const r = await sb.from("applicants").insert({ name: v.owner, phone: v.phone || null }); btn.disabled = false;
       if (r.error) return fail(friendly(r.error));
-      return applyWaiting();
+      return go("/teacher");
     }
     // Keep the form, then create the account. Signing in redraws this page, which then files the registration.
     try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: true })); } catch (er) {}
@@ -2789,7 +2789,7 @@ async function viewSchoolRegister(){
     btn.disabled = false;
     $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Check your email</span></h1>
       <p class="m0">We sent an email to <strong>${esc(email)}</strong>.</p>
-      <p class="m0">Tap the link in it to confirm your email. That finishes your registration, and ${BN} will then confirm you.</p>
+      <p class="m0">Tap the link in it to confirm your email. Then you can set up your school straight away.</p>
       ${resendBtn(email, siteUrl("/school/new"))}</section>`;
   };
 }
@@ -2797,7 +2797,7 @@ async function viewSchoolRegister(){
 function viewNewGroup(more = false, me = null){
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Set up your school</span></h1>
-    ${me ? `<p class="m0 sr-as">You are confirmed. Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
+    ${me ? `<p class="m0 sr-as">Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
     <form id="ng">${groupForm(me ? { teacher_name: me.name } : {})}
       <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
       <span class="hint" id="slug-prev"></span></label>
