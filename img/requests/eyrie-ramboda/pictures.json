@@ -1,0 +1,68 @@
+{
+ "classroom-v1": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is an illustration of schoolchildren standing in a classroom."
+  },
+  "made": "2026-12-05"
+ },
+ "classroom-v2": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is an illustration showing schoolchildren with featureless faces inside a classroom."
+  },
+  "made": "2026-12-05"
+ },
+ "school-path-v1": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a stylized watercolor illustration of school children walking along a rural path."
+  },
+  "made": "2026-12-05"
+ },
+ "school-path-v2": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a stylized digital illustration of schoolchildren walking along a hillside path."
+  },
+  "made": "2026-12-05"
+ },
+ "long-walk-v1": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a watercolor illustration of school children walking along a winding mountain road in the rain."
+  },
+  "made": "2026-12-05"
+ },
+ "long-walk-v2": {
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a painted illustration depicting school children walking along a winding mountain road in the rain."
+  },
+  "made": "2026-12-05"
+ }
+}
