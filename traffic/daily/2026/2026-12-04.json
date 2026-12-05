@@ -1,0 +1,105 @@
+{
+  "day": "2026-12-04",
+  "from": "2026-12-04T00:00:00.000Z",
+  "to": "2026-12-05T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 10,
+    "visits": 6,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-12-04",
+      "views": 10,
+      "visits": 6,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 5,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.8
+    },
+    {
+      "key": "facebook",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 10,
+      "visits": 6
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 4
+    },
+    {
+      "key": "US",
+      "visits": 2
+    }
+  ],
+  "devices": [
+    {
+      "key": "computer",
+      "visits": 5
+    },
+    {
+      "key": "phone",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 2,
+      "views": 2
+    },
+    {
+      "key": 4,
+      "views": 2
+    },
+    {
+      "key": 5,
+      "views": 2
+    },
+    {
+      "key": 6,
+      "views": 3
+    },
+    {
+      "key": 15,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 5,
+      "views": 10
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "facebook.com",
+      "visits": 1
+    }
+  ]
+}
