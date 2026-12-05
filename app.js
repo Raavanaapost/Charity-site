@@ -2012,11 +2012,41 @@ function tOverview(pane, g, D, again){
 /* ---- Approvals (site admin only): approve new teachers so their page and links start working ---- */
 const PLAN_NAME = { free: "Free", trial: "Trial", paid: "Paid" };
 /* WhatsApp messages the admin sends to a school owner: before approving (to confirm who they are) and after (welcome and next steps). */
-const hello = x => "Vanakkam" + (x.teacher_name ? " " + String(x.teacher_name).trim().split(/\s+/)[0] : "") + " \uD83D\uDE4F";
-const personConfirmMsg = x => `Vanakkam ${String(x.name).trim().split(/\s+/)[0]} \uD83D\uDE4F\n\nThis is ${BN}. Thank you for registering. Before I confirm you, could I ask a few things about your classes? When is a good time to call?`;
-const personWelcomeMsg = x => `Vanakkam ${String(x.name).trim().split(/\s+/)[0]} \uD83D\uDE4F You are now confirmed on ${BN}. Welcome!\n\n*Your next steps*\n1. Sign in here with the email and password you registered with: ${siteUrl("/signin?next=/teacher")}\n2. Set up your school: its name, what you teach and your city.\n3. Add your classes: name, day and time.\n4. Add your students: type each name and send them their link by WhatsApp. For a child, send the link to the parent.\n\nYour students register from their link, then tap Start and Stop each day. You will see it on your dashboard.\n\nMessage me any time if something isn't clear.`;
-const confirmMsg = x => `${hello(x)}\n\nThis is ${BN}. Thank you for registering ${x.name}. Before I approve it, could I confirm a few details with you? When is a good time to call?`;
-const welcomeMsg = x => `${hello(x)} ${x.name} is now approved on ${BN}. Welcome!\n\n*Your next steps*\n1. Sign in at ${siteUrl("/")} (tap "I'm a Teacher").\n2. Add your classes: name, day and time.\n3. Add your students: type each name and send them their link by WhatsApp. For a child, send the link to the parent.\n4. Post this week's practice.\n\nYour students register from their link, then tap Start and Stop each day. You will see it on your dashboard.\n\nMessage me any time if something isn't clear.`;
+const hello = x => "Vanakkam" + (x.teacher_name ? " " + String(x.teacher_name).trim().split(/\s+/)[0] : "");
+const firstOf = x => String(x.name || "").trim().split(/\s+/)[0];
+// Structured welcome for WhatsApp (*bold*, _italic_). The email version drops the marks.
+const welcomeText = (who, school) => `*Welcome to ${BN}*
+Vanakkam ${who}. ${school ? `*${school}* is ready.` : "Your teacher account is ready."}
+
+*Sign in*
+${siteUrl("/signin?next=/teacher")}
+Use the email and password you registered with.
+
+*Your first steps*
+1. *${school ? "Check your school details" : "Set up your school"}*
+   Name, what you teach and your city
+2. *Add your classes*
+   Name, day and time
+3. *Invite your students*
+   Send each family their own link on WhatsApp
+
+*How students practise*
+- They tap *Start* when practice begins
+- They tap *Stop* when it ends
+- You see it on your dashboard
+
+Questions? Just reply to this message.
+_${BN} · Learn · Practise daily · Progress_`;
+const personConfirmMsg = x => `*${BN}*
+Vanakkam ${firstOf(x)}. Thank you for registering.
+
+Could I ask a few things about your classes? When is a good time to call?`;
+const personWelcomeMsg = x => welcomeText(firstOf(x), "");
+const confirmMsg = x => `*${BN}*
+${hello(x).replace(/\s*🙏/g, "")}. Thank you for registering *${x.name}*.
+
+Could I ask a few things about your classes? When is a good time to call?`;
+const welcomeMsg = x => welcomeText(hello(x).replace(/^Vanakkam\s*/, "").replace(/\s*🙏/g, ""), x.name);
 function tApprove(pane, list, again){
   const day = d => new Date(d).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" });
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -2056,7 +2086,7 @@ function tApprove(pane, list, again){
   // People who registered (name, email, mobile). Confirming a person lets them set up their school.
   const people = list.people || [], pWait = people.filter(x => x.status === "pending"), pDone = people.filter(x => x.status === "approved"), pNo = people.filter(x => x.status === "declined");
   const waLink = (x, msg) => x.phone ? `<a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(msg)}">${x.status === "approved" ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : "";
-  const mailLink = (x, msg) => x.email ? `<a class="btn ghost small ap-wa" href="mailto:${esc(x.email)}?subject=${encodeURIComponent(x.status === "approved" ? "You are confirmed on " + BN : "Your " + BN + " registration")}&body=${encodeURIComponent(msg.replace(/\*/g, ""))}">${x.status === "approved" ? "Send welcome by email" : "Email"}</a>` : "";
+  const mailLink = (x, msg) => x.email ? `<a class="btn ghost small ap-wa" href="mailto:${esc(x.email)}?subject=${encodeURIComponent(x.status === "approved" ? "Welcome to " + BN : "Your " + BN + " registration")}&body=${encodeURIComponent(msg.replace(/[*_]/g, ""))}">${x.status === "approved" ? "Send welcome by email" : "Email"}</a>` : "";
   const prow = x => `<li class="ap-row${x.status === "approved" ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.email || "")} · registered ${day(x.created_at)}${x.status === "approved" ? " · " + plural(x.schools, "school") : ""}</span>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gurushishya</title></head>
+<body style="margin:0;padding:0;background:#f6eedd;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6eedd;">
+<tr><td align="center" style="padding:28px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fffbf3;border:1px solid #e7cf9a;border-radius:16px;">
+    <tr><td align="center" style="padding:28px 24px 6px;">
+      <img src="https://kalaikoodam.raavanaa.org/assets/email-logo.png" width="200" alt="Gurushishya" style="display:block;width:200px;max-width:70%;height:auto;border:0;">
+    </td></tr>
+    <tr><td style="padding:0 32px;"><div style="height:2px;background:#d9b25c;line-height:2px;font-size:0;">&nbsp;</div></td></tr>
+    <tr><td style="padding:24px 32px 4px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;color:#5a0c0a;font-style:italic;font-weight:bold;">Welcome to Gurushishya</td></tr>
+    <tr><td style="padding:8px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3b1a14;"><p style="margin:0;">{{ if .Data.school_reg }}Vanakkam {{ .Data.name }}, thank you for registering your school. Please confirm your email address to get started.{{ else }}Thank you for joining. Please confirm your email address to finish setting up your account.{{ end }}</p></td></tr>
+    <tr><td align="center" style="padding:24px 32px 8px;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#6e0f0c" style="border-radius:999px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 34px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#fff5df;text-decoration:none;border-radius:999px;">Confirm my email</a>
+      </td></tr></table>
+    </td></tr>
+{{ if .Data.school_reg }}
+    <tr><td style="padding:22px 32px 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8efdc;border:1px solid #ead2a0;border-radius:12px;">
+        <tr><td style="padding:18px 20px 4px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:bold;font-size:19px;color:#5a0c0a;">Your school in four steps</td></tr>
+        <tr><td style="padding:10px 20px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr><td width="40" valign="top" style="padding:0 0 14px;"><div style="width:30px;height:30px;border-radius:15px;background:#6e0f0c;color:#fff5df;font-family:Georgia,serif;font-weight:bold;font-size:15px;line-height:30px;text-align:center;">1</div></td><td valign="top" style="padding:3px 0 14px;font-family:Arial,Helvetica,sans-serif;"><div style="font-size:15px;font-weight:bold;color:#3b1a14;">Confirm your email</div><div style="font-size:13px;line-height:1.5;color:#6a4a3c;">Tap the button above. You are signed in straight away.</div></td></tr>
+          <tr><td width="40" valign="top" style="padding:0 0 14px;"><div style="width:30px;height:30px;border-radius:15px;background:#6e0f0c;color:#fff5df;font-family:Georgia,serif;font-weight:bold;font-size:15px;line-height:30px;text-align:center;">2</div></td><td valign="top" style="padding:3px 0 14px;font-family:Arial,Helvetica,sans-serif;"><div style="font-size:15px;font-weight:bold;color:#3b1a14;">Set up your school</div><div style="font-size:13px;line-height:1.5;color:#6a4a3c;">Your school's name, what you teach and your city.</div></td></tr>
+          <tr><td width="40" valign="top" style="padding:0 0 14px;"><div style="width:30px;height:30px;border-radius:15px;background:#6e0f0c;color:#fff5df;font-family:Georgia,serif;font-weight:bold;font-size:15px;line-height:30px;text-align:center;">3</div></td><td valign="top" style="padding:3px 0 14px;font-family:Arial,Helvetica,sans-serif;"><div style="font-size:15px;font-weight:bold;color:#3b1a14;">Add your classes</div><div style="font-size:13px;line-height:1.5;color:#6a4a3c;">Name, day and time. You can edit them later.</div></td></tr>
+          <tr><td width="40" valign="top" style="padding:0 0 14px;"><div style="width:30px;height:30px;border-radius:15px;background:#6e0f0c;color:#fff5df;font-family:Georgia,serif;font-weight:bold;font-size:15px;line-height:30px;text-align:center;">4</div></td><td valign="top" style="padding:3px 0 14px;font-family:Arial,Helvetica,sans-serif;"><div style="font-size:15px;font-weight:bold;color:#3b1a14;">Invite your students</div><div style="font-size:13px;line-height:1.5;color:#6a4a3c;">Send each family their link by WhatsApp. Students tap Start and Stop each day, and you see it on your dashboard.</div></td></tr>
+        </table></td></tr>
+      </table>
+    </td></tr>
+{{ end }}
+    <tr><td style="padding:16px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6a4a3c;">If you did not sign up for Gurushishya, you can ignore this email. No account will be created.</td></tr>
+    <tr><td style="padding:14px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8a6a5c;word-break:break-all;">If the button does not open, copy this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#8a5a06;">{{ .ConfirmationURL }}</a></td></tr>
+    <tr><td style="padding:24px 32px 26px;"><div style="height:1px;background:#ead2a0;line-height:1px;font-size:0;">&nbsp;</div>
+      <p style="margin:14px 0 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14px;color:#8a5a06;text-align:center;">Learn &middot; Practise Daily &middot; Progress</p>
+      <p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8a6a5c;text-align:center;">Gurushishya &middot; kalaikoodam.raavanaa.org</p></td></tr>
+  </table>
+</td></tr></table>
+</body></html>
