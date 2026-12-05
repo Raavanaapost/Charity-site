@@ -64,8 +64,6 @@ function page(slug: string, title: string, state: "ready" | "closed" | "none") {
 <meta name="robots" content="noindex,nofollow"><title>Family album · ${esc(title)} · Raavanaa</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* Laptop fit (SURESH 29 Nov): computers 1024-1919px wide show the page as at 75% zoom, like style.css. */
-@supports (zoom:1){@media (min-width:1024px) and (max-width:1919px) and (hover:hover) and (pointer:fine){html{zoom:.75}}}
 
 :root{--bg:#f6efe2;--card:#fffaf2;--ink:#2b2520;--soft:#6d6157;--red:#b4402a;--line:#e7dccb;--gold:#b8862f;--green:#2f7d4f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
