@@ -3695,7 +3695,7 @@ window.RAAV_FEATURES = (function () {
     const im = (((p.impact_page || {}).drawings || {}).images || []); if (!im.length) return "";
     return `<h3 class="media-h">Drawings from the children</h3><div class="imp-draw media-draw">${im.map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>`;
   }
-  function drawShowHTML(p) {
+  function drawShowHTML(p, inMedia) {
     // SURESH 5 Dec 2026: the slide show turns through ALL the drawings; the titles take turns over them.
     const dr = (p.impact_page || {}).drawings || {}, first = (dr.slides || []).filter(x => x && x.image);
     if (!first.length) return "";
@@ -3704,6 +3704,7 @@ window.RAAV_FEATURES = (function () {
     return `<section class="imp-hero draw-show" data-draw-show aria-label="The children's drawings">
       ${sl.map((src, k) => `<img class="ih-img${k ? "" : " on"}" src="${esc(imgUrl(src, 900))}" alt="A child's drawing of the day"${k ? ` loading="lazy"` : ""}>`).join("")}
       <div class="ih-shade"></div>
+      ${inMedia ? "" : `<button type="button" class="ds-link" data-go-media="photos">See all photos ›</button>`}
       ${sl.map((_, k) => `<h3 class="ih-title ds-t${k ? "" : " on"}">${esc(titles[k % titles.length] || "")}</h3>`).join("")}
       ${sl.length > 1 ? `<p class="ih-dots ds-count" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
     </section>`;
@@ -3903,7 +3904,7 @@ window.RAAV_FEATURES = (function () {
       story: overviewHTML + (taleHTML || (overviewHTML ? "" : `<p class="empty">The story is on its way.</p>`)),
       updates: impactCardHTML + expectHTML(p) + (updates.length ? updates.map(u => `<article class="update"><div class="meta">${fmtDate(u.date)}${u.at ? ` · ${lkTime(u.at)}` : ""}</div><h3>${esc(u.title)}</h3>${u.image ? `<img class="update-img" src="${esc(u.image)}" alt="" loading="lazy">` : ""}<div>${md(u.body)}</div></article>`).join("") : `<p class="empty">No impact updates yet.</p>`) + (p.sample || FEAT.voices ? "" : commentsHTML(slugOf(p))),
       budget: `<div class="budget-tab">${budgetDetailHTML(p, site, true)}${(p.money && p.money.rule) || site.money_rule ? `<p class="note mny-rule-note"><b>If money is left over:</b> ${esc((p.money && p.money.rule) || site.money_rule)}</p>` : ""}${p.money ? `<p class="mny-link"><a class="btn ghost" href="/projects/${slugOf(p)}/money">See every rupee in and out</a></p>` : ""}${stageNum(p) === 1 && budgetOf(p).lines.length ? `<p class="note">These are estimates. Once the day has happened, the real costs are shown here.</p>` : stageNum(p) === 2 ? `<p class="note">Once the day has happened, a breakdown of where the money went is shown here.</p>` : ""}</div>`,
-      media: (photos.length || media.length || drawShowHTML(p) || drawGridHTML(p)) ? `${drawShowHTML(p)}${drawGridHTML(p)}${media.length ? `<div class="media">${media.map(m => { const e = embedFor(m.url); return e ? `<figure style="margin:0"><div class="embed"><iframe src="${esc(e)}" title="${esc(m.title)}" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>${m.title ? `<figcaption class="note" style="padding-top:6px">${esc(m.title)}</figcaption>` : ""}</figure>` : `<a class="media-link" href="${esc(m.url)}" target="_blank" rel="noopener">▶ ${esc(m.title || m.url)}</a>`; }).join("")}</div>` : ""}${photos.length ? `<div class="photos">${photos.map((ph, k) => `<figure><button data-src="${esc(imgUrl(ph.image, 1600))}" aria-label="Open picture"><div class="cover"><img src="${esc(imgUrl(ph.image, 600))}" alt="${esc(ph.caption)}" loading="lazy"></div></button>${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}` : `<p class="empty">${p.photos_private ? "To protect the children, we do not put their photos on this website. The day is told here in words, and the organisers and families keep the photos." : "No videos or pictures yet."}</p>`
+      media: (photos.length || media.length || drawShowHTML(p) || drawGridHTML(p)) ? `${drawShowHTML(p, true)}${drawGridHTML(p)}${media.length ? `<div class="media">${media.map(m => { const e = embedFor(m.url); return e ? `<figure style="margin:0"><div class="embed"><iframe src="${esc(e)}" title="${esc(m.title)}" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>${m.title ? `<figcaption class="note" style="padding-top:6px">${esc(m.title)}</figcaption>` : ""}</figure>` : `<a class="media-link" href="${esc(m.url)}" target="_blank" rel="noopener">▶ ${esc(m.title || m.url)}</a>`; }).join("")}</div>` : ""}${photos.length ? `<div class="photos">${photos.map((ph, k) => `<figure><button data-src="${esc(imgUrl(ph.image, 1600))}" aria-label="Open picture"><div class="cover"><img src="${esc(imgUrl(ph.image, 600))}" alt="${esc(ph.caption)}" loading="lazy"></div></button>${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}` : `<p class="empty">${p.photos_private ? "To protect the children, we do not put their photos on this website. The day is told here in words, and the organisers and families keep the photos." : "No videos or pictures yet."}</p>`
     };
 
     let taleOpen = false;
@@ -3971,7 +3972,8 @@ window.RAAV_FEATURES = (function () {
       wireForms(app);
       app.querySelectorAll(".tab").forEach(b => b.onclick = () => { draw(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
       app.querySelectorAll("[data-go-media]").forEach(b => b.onclick = () => { draw("media"); history.replaceState(null, "", "#media");
-        const t = app.querySelector(".tab.t-media"); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); });
+        const t = (b.dataset.goMedia === "photos" && app.querySelector(".photos")) || app.querySelector(".tab.t-media");
+        if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); });
       wireTale(app, taleOpen, v => { taleOpen = v; });
       wireGo(app);
       wireDonate(app, slugOf(p));

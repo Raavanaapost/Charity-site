@@ -3671,6 +3671,7 @@ html[lang="ta"] .all-chip b{font-family:"Noto Sans Tamil",var(--display),sans-se
 .imp-hero.draw-show{margin-bottom:6px}
 .draw-show .ds-count{gap:3px;flex-wrap:wrap;padding:0 18px}
 .draw-show .ds-count i{width:5px;height:5px}
+.draw-show .ds-link{position:absolute;right:12px;top:12px;z-index:2;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.92);color:#1f5a3a;font-family:var(--display);font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .media-h{margin:18px 0 8px;font-size:17px}
 .media-draw{margin-bottom:18px}
 .imp-quotes + .stage-journey, .imp-quotes + * {margin-top:16px}
