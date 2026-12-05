@@ -70,9 +70,6 @@ body[data-page="members"] .btn.ghost:hover{background:var(--sun-soft)}
 .member-foot{margin-top:20px;font-size:14px;color:var(--muted);text-align:center}
 
 /* Footer in the poster's deep green */
-body[data-page="members"] .foot-wave .w1{fill:#6f9a3e}
-body[data-page="members"] .foot-wave .w2,body[data-page="members"] .foot-main{fill:#1f4a28;background:#1f4a28}
-body[data-page="members"] .foot-bar{background:#173a1f}
 .member-page .member-foot{justify-self:center}
 @media (max-width:600px){.m-hero figcaption br{display:none}}
 /* My requests: each request the member sent, where it is, and its page */
