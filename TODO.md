@@ -89,3 +89,5 @@
 - [ ] Later: tell the admin by email when a new school registers (needs a Brevo API key in Supabase secrets).
 - [ ] Held (SURESH, Dec 5): "Class is starting" notification for online classes (banner + WhatsApp, then email via Brevo API, later phone push).
 - [ ] Undecided: Sign in with Google (with or without Supabase custom domain).
+- [x] Stage20 applied Dec 5, 2026: admin Needs attention, People timelines, app activity minutes.
+- [ ] Next: safety flags on chats and posts (step 3), then agreements wording for monitoring (step 4).

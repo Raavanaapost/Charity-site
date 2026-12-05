@@ -1,3 +1,4 @@
+-- APPLIED Dec 5, 2026.
 -- Stage 20: account timelines, "needs attention", and app activity (minutes active per day).
 -- Activity is recorded for signed-in accounts only (teachers, parents, adult students; children have no accounts).
 -- Only the lead admin can read any of it. Kept 12 months.
