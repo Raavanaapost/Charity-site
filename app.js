@@ -2403,7 +2403,8 @@ function tStudents(pane, g, D, again){
   pane.innerHTML = `<section class="card">
     <div class="row between"><h2>Students</h2><div class="row">
       ${D.classes.length > 1 ? `<label class="sr" for="sf">Show class</label><select id="sf"><option value="all">All classes</option>${D.classes.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select>` : ""}
-      <button class="btn small" type="button" id="add-btn" ${D.classes.length ? "" : "disabled"}>Add a student</button></div></div>
+</div></div>
+    <div class="row"><button class="btn with-ico add-stu" type="button" id="add-btn" ${D.classes.length ? "" : "disabled"}>${ADD_ICON}<span>Add a student</span></button></div>
     ${D.classes.length ? "" : `<p class="notice m0">Add a class first, then add students to it. ${link("/teacher/classes", "Add a class", "")}</p>`}
     <form id="add-form" class="add-form" hidden>
       <h3>Add a student</h3>
@@ -2484,7 +2485,7 @@ function tStudents(pane, g, D, again){
             <span class="hint sl-sub">${esc(k.name)}${w ? ` · ${w.n} of 6 days · ${fmtMins(w.m)}` : ""}</span></span></a>
           <span class="sl-side">${statusPill(s)}<span class="sl-acts">${nx && g.approved ? `<button class="btn tiny" type="button" data-inv="${s.id}">${nx.label}</button>` : ""}<button class="btn tiny ghost icon-only" type="button" data-mg="${s.id}" aria-label="Manage ${esc(s.first_name)}" title="Withdraw or delete">⋯</button></span></span></li>`; }).join("")}</ul>
       <p class="hint m0">Tick students to message or delete them together. Tap a name for their report, or ⋯ for one student.</p>`
-      : `<div class="empty">No students yet. Tap "Add a student" to start.</div>`;
+      : `<div class="empty">No students yet. Add your first one above.</div>`;
     list.querySelectorAll("[data-pick]").forEach(c => c.onchange = () => { c.checked ? picked.add(c.dataset.pick) : picked.delete(c.dataset.pick); selOut.innerHTML = ""; updBar(); });
     const sa = document.getElementById("sel-all");
     if (sa) sa.onchange = () => { list.querySelectorAll("[data-pick]").forEach(c => { c.checked = sa.checked; sa.checked ? picked.add(c.dataset.pick) : picked.delete(c.dataset.pick); }); selOut.innerHTML = ""; updBar(); };
