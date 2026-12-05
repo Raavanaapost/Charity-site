@@ -131,7 +131,7 @@ body[data-page="spark"] .bar{background:var(--surface)}
 .sp-way[data-way="submit"] .sp-start{color:#7a4f06}
 /* what happens next: four steps in a row (two on phones) */
 .sp-after{grid-column:1/-1}
-.sp-after-h{text-align:center;font-family:var(--serif);font-weight:600;font-style:italic;font-size:clamp(26px,calc(4vw*var(--vz,1)),34px);color:var(--green);margin:0 0 16px}
+.sp-after-h{text-align:center;font-family:var(--serif);font-weight:600;font-style:italic;font-size:clamp(26px,4vw,34px);color:var(--green);margin:0 0 16px}
 .sp-flow{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:f}
 .sp-flow li{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 14px;display:grid;gap:6px;justify-items:center;text-align:center}
 .sp-flow .sp-f-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#e3f1d2;color:#1f7a47}
@@ -158,7 +158,7 @@ body[data-page="spark"] .bar{background:var(--surface)}
 .sp-join-go{display:inline-block;margin-top:12px;color:#1f4d3a;font-family:var(--display);font-size:15px;text-decoration:none}
 .sp-join-go b{color:#b97a06}
 .sp-join{margin:34px 0 10px;padding:22px 18px;border-radius:20px;background:linear-gradient(135deg,#fbf6ea,#fffbf1);box-shadow:inset 0 0 0 1.5px #eadfc6;scroll-margin-top:110px}
-.sp-join h2{font-family:"Cinzel",serif;font-size:clamp(22px,calc(4.5vw*var(--vz,1)),30px);color:#1f4d3a;margin:0 0 6px}
+.sp-join h2{font-family:"Cinzel",serif;font-size:clamp(22px,4.5vw,30px);color:#1f4d3a;margin:0 0 6px}
 .sp-join-lede{margin:0 0 14px;color:var(--muted)}
 .sp-skills{border:0;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .sp-skills legend{font-family:var(--display);font-weight:700;margin-bottom:8px;padding:0}

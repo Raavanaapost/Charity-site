@@ -19,10 +19,10 @@ body[data-look="bridge"] .moment-hero{display:flex;flex-direction:column;gap:16p
 body[data-look="bridge"] .moment-text{position:static;padding:0;gap:.4em;order:-1}
 body[data-look="bridge"] .moment-sprout{display:block}
 body[data-look="bridge"] .moment-title{font-family:var(--serif);font-weight:900}
-body[data-look="bridge"] .mt-lead{color:var(--brand);font-size:clamp(24px,calc(5vw*var(--vz,1)),40px)}
-body[data-look="bridge"] .mt-key{color:var(--gold-deep);font-style:italic;font-size:clamp(40px,calc(9vw*var(--vz,1)),72px);text-shadow:none}
+body[data-look="bridge"] .mt-lead{color:var(--brand);font-size:clamp(24px,5vw,40px)}
+body[data-look="bridge"] .mt-key{color:var(--gold-deep);font-style:italic;font-size:clamp(40px,9vw,72px);text-shadow:none}
 body[data-look="bridge"] .mt-key::after{background:var(--sun);opacity:.8}
-body[data-look="bridge"] .moment-sub{color:var(--muted);text-shadow:none;font-weight:500;font-size:clamp(15px,calc(2vw*var(--vz,1)),18px)}
+body[data-look="bridge"] .moment-sub{color:var(--muted);text-shadow:none;font-weight:500;font-size:clamp(15px,2vw,18px)}
 body[data-look="bridge"] .moment-hero picture{display:block;border-radius:22px;overflow:hidden;box-shadow:0 0 0 2px var(--line),0 14px 30px -18px rgba(90,60,10,.45)}
 body[data-look="bridge"] .moment-hero img{aspect-ratio:941/395;object-fit:cover}
 

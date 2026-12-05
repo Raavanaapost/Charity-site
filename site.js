@@ -69,10 +69,6 @@ window.RAAV_FEATURES = (function () {
     ["#4f5d9a", "#22284a", "#ffb38a"], ["#2e6d5c", "#10302a", "#cde8a0"]
   ];
 
-  // Laptop fit (29 Nov): style.css zooms computer screens to 75%. Screen positions (getBoundingClientRect, mouse x/y, innerHeight)
-  // are then in screen px while style sizes are in page px; pageZoom() converts. 1 on phones and wherever there is no zoom.
-  const pageZoom = () => { const b = document.body; return b && b.offsetWidth ? (b.getBoundingClientRect().width / b.offsetWidth) || 1 : 1; };
-  const cssRect = el => { const r = el.getBoundingClientRect(), z = pageZoom(); return { top: r.top / z, bottom: r.bottom / z, left: r.left / z, right: r.right / z, width: r.width / z, height: r.height / z }; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-");
   const slugOf = p => p.slug ? slugify(p.slug) : slugify(p.title);
@@ -1180,8 +1176,8 @@ window.RAAV_FEATURES = (function () {
       popRow = row; row.classList.add("peek");
       pop.className = `hm-pop s${stageNum(p)} by-${by}`; pop.innerHTML = popHTML(p); pop.hidden = false;
       if (by === "tap") row.querySelector(".hm-i").setAttribute("aria-expanded", "true");
-      const br = cssRect(book), rr = cssRect(row), pw = pop.offsetWidth, ph = pop.offsetHeight, z = pageZoom(); if (x != null) x /= z;
-      const below = rr.bottom + ph + 12 < innerHeight / z || rr.top - ph - 8 < 70;
+      const br = book.getBoundingClientRect(), rr = row.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+      const below = rr.bottom + ph + 12 < innerHeight || rr.top - ph - 8 < 70;
       pop.style.top = Math.round((below ? rr.bottom + 6 : rr.top - ph - 6) - br.top) + "px";
       const want = by === "hover" && x != null ? x - br.left + 14 : rr.left - br.left + 12;
       pop.style.left = Math.round(Math.max(8, Math.min(want, br.width - pw - 8))) + "px";
@@ -1389,8 +1385,8 @@ window.RAAV_FEATURES = (function () {
       popRow = row; row.classList.add("peek");
       pop.className = `hm-pop s${stageNum(p)} by-${by}`; pop.innerHTML = popHTML(p); pop.hidden = false;
       if (by === "tap") row.querySelector(".hm-i").setAttribute("aria-expanded", "true");
-      const br = cssRect(book), rr = cssRect(row), pw = pop.offsetWidth, ph = pop.offsetHeight, z = pageZoom(); if (x != null) x /= z;
-      const below = rr.bottom + ph + 12 < innerHeight / z || rr.top - ph - 8 < 70;
+      const br = book.getBoundingClientRect(), rr = row.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+      const below = rr.bottom + ph + 12 < innerHeight || rr.top - ph - 8 < 70;
       pop.style.top = Math.round((below ? rr.bottom + 6 : rr.top - ph - 6) - br.top) + "px";
       const want = by === "hover" && x != null ? x - br.left + 14 : rr.left - br.left + 12;
       pop.style.left = Math.round(Math.max(8, Math.min(want, br.width - pw - 8))) + "px";
@@ -1419,7 +1415,7 @@ window.RAAV_FEATURES = (function () {
       placesBox.classList.toggle("open", placesOpen);
       const cities = chips.filter(b => b !== all);
       if (placesOpen) { more.hidden = false; more.innerHTML = 'Less <i aria-hidden="true">▴</i>'; more.setAttribute("aria-expanded", "true"); return; }
-      const gap = parseFloat(getComputedStyle(placesBox).columnGap) || 8, W = placesBox.clientWidth - 4, w = b => cssRect(b).width;
+      const gap = parseFloat(getComputedStyle(placesBox).columnGap) || 8, W = placesBox.clientWidth - 4, w = b => b.getBoundingClientRect().width;
       const total = chips.reduce((a, b) => a + w(b) + gap, -gap);
       if (total <= W) return;
       more.hidden = false; more.innerHTML = 'More <i aria-hidden="true">▾</i>'; more.setAttribute("aria-expanded", "false");
@@ -1906,7 +1902,7 @@ window.RAAV_FEATURES = (function () {
       dots.querySelectorAll(".sm-spot").forEach(d => d.classList.toggle("on", d === g));
       if (window.matchMedia("(max-width: 640px)").matches) { card.removeAttribute("style"); card.classList.add("sheet"); return; }
       card.classList.remove("sheet");
-      const r = cssRect(g.querySelector(".sm-dot")), f = cssRect(fig), w = card.offsetWidth, h = card.offsetHeight;
+      const r = g.querySelector(".sm-dot").getBoundingClientRect(), f = fig.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
       let left = r.right - f.left + 16; if (left + w > f.width - 8) left = r.left - f.left - w - 16; if (left < 8) left = 8;
       let top = r.top - f.top - 20; top = Math.max(8, Math.min(top, f.height - h - 8));
       card.style.left = left + "px"; card.style.top = top + "px";
@@ -2056,7 +2052,7 @@ window.RAAV_FEATURES = (function () {
       card.querySelector(".smap-x").onclick = () => hide(true);
       if (window.matchMedia("(max-width: 640px)").matches) { card.removeAttribute("style"); card.classList.add("sheet"); return; }
       card.classList.remove("sheet");
-      const r = cssRect(g.querySelector(".sm-dot")), f = cssRect(fig), w = card.offsetWidth, h = card.offsetHeight;
+      const r = g.querySelector(".sm-dot").getBoundingClientRect(), f = fig.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
       let left = r.right - f.left + 16; if (left + w > f.width - 8) left = r.left - f.left - w - 16; if (left < 8) left = 8;
       let top = r.top - f.top - 20; top = Math.max(8, Math.min(top, f.height - h - 8));
       card.style.left = left + "px"; card.style.top = top + "px";

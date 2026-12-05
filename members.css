@@ -21,7 +21,7 @@ body[data-page="members"] .bar::after{background:linear-gradient(90deg,var(--lea
 .m-ribbon::before,.m-ribbon::after{content:"";position:absolute;top:50%;width:26px;height:12px;margin-top:-6px;
   background:radial-gradient(ellipse at center,var(--gold) 0 45%,transparent 50%) 0 0/9px 12px repeat-x;opacity:.9}
 .m-ribbon::before{right:100%;margin-right:6px}.m-ribbon::after{left:100%;margin-left:6px}
-.m-title{font-family:var(--serif);font-weight:900;font-size:clamp(30px,calc(7vw*var(--vz,1)),48px);line-height:1.1;color:var(--brand);margin:0}
+.m-title{font-family:var(--serif);font-weight:900;font-size:clamp(30px,7vw,48px);line-height:1.1;color:var(--brand);margin:0}
 .m-title .org{color:var(--gold-deep);font-style:italic}
 .member-page .lede{font-size:17px;color:var(--muted);margin:0;max-width:56ch}
 
@@ -30,7 +30,7 @@ body[data-page="members"] .bar::after{background:linear-gradient(90deg,var(--lea
 .m-hero picture{display:block;width:100%;border-radius:22px;overflow:hidden;box-shadow:0 0 0 2px var(--line),0 14px 30px -18px rgba(90,60,10,.45)}
 .m-hero img{display:block;width:100%;height:auto;aspect-ratio:941/395;object-fit:cover}
 .m-hero.small img{aspect-ratio:941/240;object-position:50% 60%}
-.m-hero figcaption{font-family:var(--serif);font-style:italic;font-weight:800;font-size:clamp(18px,calc(4.4vw*var(--vz,1)),24px);line-height:1.35;color:var(--ink)}
+.m-hero figcaption{font-family:var(--serif);font-style:italic;font-weight:800;font-size:clamp(18px,4.4vw,24px);line-height:1.35;color:var(--ink)}
 .m-hero figcaption::after{content:"\2661";display:block;color:var(--gold);font-style:normal;font-size:20px;margin-top:4px}
 
 /* Cards: cream with a soft gold edge */
@@ -89,7 +89,7 @@ body[data-page="members"] .foot-bar{background:#173a1f}
 @media (min-width: 900px) {
   .member-page:has(#m-form) { padding-top: 14px; }
   .member-page:has(#m-form) .m-head { gap: 6px; }
-  .member-page:has(#m-form) .m-title { font-size: clamp(30px, calc(2.6vw*var(--vz,1)), 40px); max-width: none; }
+  .member-page:has(#m-form) .m-title { font-size: clamp(30px, 2.6vw, 40px); max-width: none; }
   .member-page:has(#m-form) .m-title br { display: none; }
   .member-page:has(#m-form) .lede { max-width: 80ch; }
   .member-page:has(#m-form) .lede { font-size: 16px; }
