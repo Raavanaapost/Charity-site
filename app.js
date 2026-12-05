@@ -2863,7 +2863,7 @@ async function viewSchoolRegister(){
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
-      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Use an email just for your school, not the one you use as a student or parent.</p>${plusTip("school")}`}
+      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p>`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
   if ($("sr-le-out")) $("sr-le-out").onclick = () => $("signout")?.click();
