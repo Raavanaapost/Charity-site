@@ -580,10 +580,38 @@ function rp_city_strip() {
 	echo '<p class="rp-cities__label">' . esc_html__( 'News by place', 'raavanaapost' ) . '</p>';
 	echo '<ul class="rp-cities__list" aria-label="' . esc_attr__( 'Places in our stories', 'raavanaapost' ) . '">';
 	echo '<li><span class="rp-city is-on" data-rp-city="">' . esc_html__( 'All places', 'raavanaapost' ) . '</span></li>';
-	foreach ( $cities as $city ) {
-		echo '<li><span class="rp-city" data-rp-city="' . esc_attr( sanitize_title( $city ) ) . '">' . $pin . esc_html( $city ) . '</span></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	/* Places that have a Raavanaa Kingdom village page open a small card (SURESH, 5 Dec 2026): the first
+	   step of joining the community side into RaavanaaPost. Same list and switch as rp_villages_section(). */
+	$kingdom = array();
+	if ( get_theme_mod( 'rp_villages_on', false ) ) {
+		$vfile = get_template_directory() . '/assets/data/villages.json';
+		$vdata = file_exists( $vfile ) ? json_decode( (string) file_get_contents( $vfile ), true ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		foreach ( ( is_array( $vdata ) && ! empty( $vdata['villages'] ) ? $vdata['villages'] : array() ) as $v ) {
+			foreach ( ( isset( $v['chips'] ) ? (array) $v['chips'] : array() ) as $chip ) {
+				$kingdom[ $chip ] = $v;
+			}
+		}
 	}
-	echo '</ul></div></div>';
+	$cards = '';
+	foreach ( $cities as $city ) {
+		$key = sanitize_title( $city );
+		if ( isset( $kingdom[ $key ] ) ) {
+			$v    = $kingdom[ $key ];
+			$url  = 'https://raavanaa.org/village/' . rawurlencode( $v['slug'] );
+			echo '<li><button type="button" class="rp-city rp-city--open" data-rp-city="' . esc_attr( $key ) . '" aria-expanded="false" aria-controls="rp-place-' . esc_attr( $key ) . '">' . $pin . esc_html( $city ) . '<svg class="rp-city__more" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 4l4 4 4-4"/></svg></button></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			$cards .= '<div class="rp-place" id="rp-place-' . esc_attr( $key ) . '" hidden><div class="rp-wrap rp-place__inner">'
+				. '<p class="rp-place__name"><b>' . esc_html( $v['name'] ) . '</b> <span>' . esc_html( $v['division'] . ', ' . $v['district'] ) . '</span></p>'
+				. '<p class="rp-place__lead">' . esc_html__( 'More than news. See this place in Raavanaa Kingdom.', 'raavanaapost' ) . '</p>'
+				. '<div class="rp-place__links">'
+				. '<a class="rp-place__link rp-place__link--main" href="' . esc_url( $url ) . '">' . esc_html__( 'Village page', 'raavanaapost' ) . '</a>'
+				. '<a class="rp-place__link" href="' . esc_url( $url . '#places' ) . '">' . esc_html__( 'School, temples and groups', 'raavanaapost' ) . '</a>'
+				. '<a class="rp-place__link" href="' . esc_url( $url . '#projects' ) . '">' . esc_html__( 'Raavanaa projects here', 'raavanaapost' ) . '</a>'
+				. '</div></div></div>';
+		} else {
+			echo '<li><span class="rp-city" data-rp-city="' . esc_attr( $key ) . '">' . $pin . esc_html( $city ) . '</span></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+	echo '</ul></div>' . $cards . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 function rp_latest_strip() {

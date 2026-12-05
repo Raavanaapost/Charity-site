@@ -227,4 +227,21 @@
 			});
 		}
 	}
+	/* Place chips with a Raavanaa Kingdom page open their card; one card at a time (5 Dec 2026). */
+	var openers = document.querySelectorAll('.rp-city--open');
+	Array.prototype.forEach.call(openers, function (btn) {
+		btn.addEventListener('click', function () {
+			var was = btn.getAttribute('aria-expanded') === 'true';
+			Array.prototype.forEach.call(openers, function (b) {
+				b.setAttribute('aria-expanded', 'false');
+				var c = document.getElementById(b.getAttribute('aria-controls'));
+				if (c) { c.hidden = true; }
+			});
+			if (!was) {
+				btn.setAttribute('aria-expanded', 'true');
+				var card = document.getElementById(btn.getAttribute('aria-controls'));
+				if (card) { card.hidden = false; }
+			}
+		});
+	});
 })();
