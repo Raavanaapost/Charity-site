@@ -3788,15 +3788,14 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
    Home's title + All projects sit on the left with the three stage circles on the right in ONE row, and the project
    pictures fill the rest of the first screen. Phones and tablets unchanged. */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  /* Header: smaller logo, one tidy row; on Home it uses the same edges as the page column below */
+  /* Header: smaller logo, one tidy row, same place on every page (SURESH 5 Dec) */
   header.bar .wrap{min-height:76px}
   header.bar .logo img{width:220px!important;height:57px!important}
   header.bar .nav{gap:22px}
   header.bar .nav a,header.bar .nav .nav-top{font-size:15px}
-  body[data-light][data-page="overview"] header.bar .wrap{max-width:1000px;padding-inline:33px}
 
   /* Home top: title left, circles right, one row */
-  body[data-light][data-page="overview"] #app{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center}
+  body[data-light][data-page="overview"] #app{max-width:min(1840px,94vw);padding-inline:clamp(28px,2.4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center}
   body[data-light][data-page="overview"] #app > *{grid-column:1/-1}
   body[data-light][data-page="overview"] #app > .intro{grid-column:1;grid-row:1;padding:6px 0 0;text-align:left}
   body[data-light][data-page="overview"] #app > .all-chip{grid-column:1;grid-row:2;margin:10px 0 0;align-self:start}
