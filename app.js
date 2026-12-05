@@ -98,6 +98,11 @@ document.addEventListener("click", async e => {
   const p = b.closest(".rs-line") || b.parentElement;
   p.textContent = error ? friendly(error) : "Sent again. Please check your inbox and the spam folder.";
 });
+// Catch common misspellings of big email providers before an account is made ("gmaul.com" -> "gmail.com").
+const EMAIL_FIX = { "gmaul.com":"gmail.com","gmial.com":"gmail.com","gmai.com":"gmail.com","gamil.com":"gmail.com","gnail.com":"gmail.com","gmail.co":"gmail.com","gmail.con":"gmail.com","gmail.cm":"gmail.com","gmaill.com":"gmail.com","gmal.com":"gmail.com","gmali.com":"gmail.com",
+  "hotmial.com":"hotmail.com","hotmal.com":"hotmail.com","hotmail.co":"hotmail.com","hotmail.con":"hotmail.com","yaho.com":"yahoo.com","yahooo.com":"yahoo.com","yahoo.co":"yahoo.com","yahoo.con":"yahoo.com",
+  "outlok.com":"outlook.com","outlook.co":"outlook.com","outllok.com":"outlook.com","iclod.com":"icloud.com","icloud.co":"icloud.com" };
+const emailTypo = e => { const m = String(e || "").toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/); return m && EMAIL_FIX[m[2]] ? `Did you mean ${m[1]}@${EMAIL_FIX[m[2]]}? Please check the email address.` : ""; };
 function safeNext(){ const n = new URLSearchParams(location.search).get("next") || ""; return /^\/[a-z0-9/_-]*$/i.test(n) && !n.startsWith("//") ? n : "/me"; }
 
 /* ---------- start ---------- */
@@ -522,6 +527,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
       e.preventDefault();
       const email = val("si-email"), pass = document.getElementById("si-pass").value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.");
+      if (emailTypo(email)) return fail(emailTypo(email));
       if ((mode === "password" || mode === "signup") && pass.length < 8) return fail(mode === "signup" ? "Please choose a password with at least 8 characters." : "Please type your password.");
       if (mode === "signup" && document.getElementById("si-pass2").value !== pass) { document.getElementById("si-pass2").focus(); return fail("The two passwords don't match. Please type them again."); }
       const mustAgree = mode === "signup" && !document.getElementById("si-agree-wrap").hidden;
@@ -913,6 +919,7 @@ async function viewRegister(token){
       if (!nv.name) return bad(adult ? "Please type your first name." : "Please type the student's first name.", "rf-name");
       if (!adult && nv.name.includes(" ")) return bad("Please type the first name only.", "rf-name");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv.email)) return bad("Please check the email address.", "rf-email");
+      if (emailTypo(nv.email)) return bad(emailTypo(nv.email), "rf-email");
       if (nv.phone && !/^\+?[0-9 ().-]{7,20}$/.test(nv.phone)) return bad("Please check the mobile number, or leave it empty.", "rf-phone");
       if (!nv.ok) return bad(adult ? "Please tick the box to agree." : "Please tick the box to give consent.", "rf-ok");
       const go2 = e.target.querySelector("button[type=submit]");
@@ -2990,6 +2997,7 @@ async function viewSchoolRegister(){
     if (!user) {
       email = $("sr-email").value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please check the email address.", "sr-email");
+      if (emailTypo(email)) return fail(emailTypo(email), "sr-email");
     }
     if (v.phone && !/^[+]?[0-9 ().-]{7,20}$/.test(v.phone)) return fail("Please check the mobile number, with the country code, or leave it empty.", "sr-phone");
     if (!user) {
