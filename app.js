@@ -421,7 +421,7 @@ async function viewGroup(slug){
     ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once ${BN} approves it.</p>` : ""}
     <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(ARTS[g.art_type]?.label)}</span></span>
       <h1>${esc(g.name)}</h1>
-      <p class="lead">With ${esc(g.teacher_name)}${g.location ? " · " + esc(g.location) : ""}${g.is_online ? " · Online classes" : ""}</p></section>
+      ${g.location || g.is_online ? `<p class="lead">${[g.location ? esc(g.location) : "", g.is_online ? "Online classes" : ""].filter(Boolean).join(" · ")}</p>` : ""}</section>
     ${g.bio ? `<section class="card"><h2>About</h2><p style="margin:0;white-space:pre-line;max-width:65ch">${esc(g.bio)}</p></section>` : ""}
     <section class="card"><h2>Timetable</h2>
       ${classes && classes.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Class</th><th>Day</th><th>Time</th><th>Length</th></tr></thead><tbody>
