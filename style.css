@@ -3610,6 +3610,8 @@ html[lang="ta"] .all-chip b{font-family:"Noto Sans Tamil",var(--display),sans-se
 .imp-hero .ih-dots i.on{background:#fff}
 .draw-show{background:#f6efe1}
 .imp-hero.draw-show{margin-bottom:6px}
+.draw-show .ds-count{gap:3px;flex-wrap:wrap;padding:0 18px}
+.draw-show .ds-count i{width:5px;height:5px}
 .media-h{margin:18px 0 8px;font-size:17px}
 .media-draw{margin-bottom:18px}
 .imp-quotes + .stage-journey, .imp-quotes + * {margin-top:16px}
