@@ -1,5 +1,5 @@
 /* "Send us your need" (/send, SURESH 28 Nov 2026): big doors first, then a short send box. Cream bridge look. */
-.send .moment-sub.ta{margin-top:-.2em;font-size:clamp(14px,1.8vw,16px)}
+.send .moment-sub.ta{margin-top:-.2em;font-size:clamp(14px,calc(1.8vw*var(--vz,1)),16px)}
 .send .ta{display:block;font-weight:500;color:var(--muted);font-size:.86em;line-height:1.35}
 .send .i-title .ta,.send .sd-next h2 .ta{display:block;font-family:inherit;font-size:.55em;font-weight:600;margin-top:2px}
 .send .i-submit .ta{display:inline;color:inherit;font-size:.75em;margin-left:6px;opacity:.9}
@@ -24,4 +24,4 @@
 .sd-next small.ta{display:block}
 .sd-long{margin:12px 0 0;font-size:14.5px}
 .sd-long a{font-weight:700;color:var(--brand,#1f5a2e)}
-.sd-title-ta{margin:.15em 0 0;font-family:"Noto Sans Tamil",var(--display,inherit);font-weight:700;color:var(--brand,#1f5a2e);font-size:clamp(19px,4vw,26px);line-height:1.3}
+.sd-title-ta{margin:.15em 0 0;font-family:"Noto Sans Tamil",var(--display,inherit);font-weight:700;color:var(--brand,#1f5a2e);font-size:clamp(19px,calc(4vw*var(--vz,1)),26px);line-height:1.3}
