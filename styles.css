@@ -1023,3 +1023,5 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 @media (max-width:640px){.gs2-logo img[src*="logo-wide"]{width:min(100%,380px)}}
 .appr{display:grid;gap:12px;border:2px solid var(--g,#c8902a)}
 .appr-row{display:grid;gap:8px}
+.gs2-logo img[src*="logo-full"]{width:min(100%,420px)}
+@media (max-width:640px){.gs2-logo img[src*="logo-full"]{width:min(100%,300px)}}
