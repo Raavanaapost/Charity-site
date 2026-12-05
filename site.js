@@ -3696,15 +3696,19 @@ window.RAAV_FEATURES = (function () {
     return `<h3 class="media-h">Drawings from the children</h3><div class="imp-draw media-draw">${im.map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>`;
   }
   function drawShowHTML(p) {
-    const dr = (p.impact_page || {}).drawings || {}, sl = (dr.slides || []).filter(x => x && x.image);
-    if (!sl.length) return "";
+    // SURESH 5 Dec 2026: the slide show turns through ALL the drawings; the titles take turns over them.
+    const dr = (p.impact_page || {}).drawings || {}, first = (dr.slides || []).filter(x => x && x.image);
+    if (!first.length) return "";
+    const seen = new Set(first.map(x => x.image)), titles = first.map(x => x.title || "").filter(Boolean);
+    const sl = [...first.map(x => x.image), ...(dr.images || []).filter(src => !seen.has(src))];
     return `<section class="imp-hero draw-show" data-draw-show aria-label="The children's drawings">
-      ${sl.map((x, k) => `<img class="ih-img${k ? "" : " on"}" src="${esc(imgUrl(x.image, 1200))}" alt="A child's drawing of the day"${k ? ` loading="lazy"` : ""}>`).join("")}
+      ${sl.map((src, k) => `<img class="ih-img${k ? "" : " on"}" src="${esc(imgUrl(src, 900))}" alt="A child's drawing of the day"${k ? ` loading="lazy"` : ""}>`).join("")}
       <div class="ih-shade"></div>
-      ${sl.map((x, k) => `<h3 class="ih-title ds-t${k ? "" : " on"}">${esc(x.title || "")}</h3>`).join("")}
-      ${sl.length > 1 ? `<p class="ih-dots" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
+      ${sl.map((_, k) => `<h3 class="ih-title ds-t${k ? "" : " on"}">${esc(titles[k % titles.length] || "")}</h3>`).join("")}
+      ${sl.length > 1 ? `<p class="ih-dots ds-count" aria-hidden="true">${sl.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</p>` : ""}
     </section>`;
   }
+
   // "In their words" (the parents' words from the videos) comes second, right under the drawings (SURESH 4 Dec 2026).
   function impWordsHTML(p) {
     const ip = p.impact_page || {}; if (!(ip.quotes || []).length) return "";
