@@ -87,3 +87,5 @@
 - [ ] Round 2: teachers attach video and audio; students add practice notes.
 - [x] Stage19 applied Dec 4, 2026 (SURESH): no admin approval to register; mobile optional. Admin can still Decline a person and Pause/Delete schools.
 - [ ] Later: tell the admin by email when a new school registers (needs a Brevo API key in Supabase secrets).
+- [ ] Held (SURESH, Dec 5): "Class is starting" notification for online classes (banner + WhatsApp, then email via Brevo API, later phone push).
+- [ ] Undecided: Sign in with Google (with or without Supabase custom domain).
