@@ -3569,7 +3569,15 @@ window.RAAV_FEATURES = (function () {
   function impWordsHTML(p) {
     const ip = p.impact_page || {}; if (!(ip.quotes || []).length) return "";
     return `<p class="imp-k" id="imp-words"><span>In their words</span>${ip.example ? `<span class="imp-ex">Example words</span>` : ""}</p>
-      <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>`;
+      <div class="imp-quotes">${ip.quotes.map((q, k) => `<blockquote class="imp-q${k ? "" : " first"}">${q.ta ? `<p class="imp-ta" lang="ta">“${esc(q.ta)}”</p>` : ""}${q.en ? `<p class="imp-en">“${esc(q.en)}”</p>` : ""}${q.who ? `<footer>${esc(q.who)}</footer>` : ""}</blockquote>`).join("")}</div>${impDrawFourHTML(p)}`;
+  }
+  // After the parents' words: 4 drawings + "More drawings and photos" to the Media tab (SURESH 5 Dec 2026).
+  function impDrawFourHTML(p) {
+    const dr = (p.impact_page || {}).drawings || {}, im = dr.images || []; if (!im.length) return "";
+    return `<p class="imp-k" id="imp-drawings"><span>${esc(dr.title || "Drawings from the children")}</span></p>
+      ${dr.note ? `<p class="imp-sub">${esc(dr.note)}</p>` : ""}
+      <div class="imp-draw">${((dr.pick || []).length ? dr.pick : im).slice(0, 4).map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
+      <p><button type="button" class="btn ghost imp-draw-all" data-go-media>More drawings and photos</button></p>`;
   }
   function impactTopHTML(p, site, i) {
     const ip = p.impact_page || {}, b = budgetOf(p), money = n => moneyOf(site, n, p), ex = !!ip.example;
@@ -3624,10 +3632,6 @@ window.RAAV_FEATURES = (function () {
       ${tiles.length || closed ? `${sec("Highlights at a glance", (ip.highlights || []).length ? exTag : "")}
       <div class="imp-tiles">${tiles.map(t => tileA(t, `<b>${esc(t.value)}</b><span>${esc(t.label)}</span>`)).join("")}${closed ? tileA({ go: "budget" }, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><b>Books closed</b><span>every rupee shown</span>`, " done") : ""}</div>` : ""}
       ${ip.coming && window.RAAV_FEATURES.coming ? `<p class="imp-coming">${esc(ip.coming)}</p>` : ""}
-      ${((ip.drawings || {}).images || []).length ? `${sec(ip.drawings.title || "Drawings from the children", "", "drawings")}
-      ${ip.drawings.note ? `<p class="imp-sub">${esc(ip.drawings.note)}</p>` : ""}
-      <div class="imp-draw">${((ip.drawings.pick || []).length ? ip.drawings.pick : ip.drawings.images).slice(0, 4).map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
-      <p><button type="button" class="btn ghost imp-draw-all" data-go-media>More drawings and photos</button></p>` : ""}
       ${thanksTo.length || ip.letter ? `${sec("Thank you", th.to || ip.letter ? exTag : "", "thanks")}
       <div class="imp-thanks">
         ${thanksTo.length ? `<h3>${esc(th.title || ((th.to || []).length ? "From the children, to the people who gave" : "Thank you to the people who gave"))}</h3>
@@ -3823,6 +3827,7 @@ window.RAAV_FEATURES = (function () {
         </div>`;
       wireForms(app);
       app.querySelectorAll(".tab").forEach(b => b.onclick = () => { draw(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
+      app.querySelectorAll("[data-draw-show]").forEach(sh => { const l = sh.querySelector(".ds-link"); if (l) { sh.style.cursor = "pointer"; sh.onclick = ev => { if (ev.target !== l) l.click(); }; } });
       app.querySelectorAll("[data-go-media]").forEach(b => b.onclick = () => { draw("media"); history.replaceState(null, "", "#media");
         const t = (b.dataset.goMedia === "photos" && app.querySelector(".photos")) || app.querySelector(".tab.t-media");
         if (t) { t.style.scrollMarginTop = "90px"; t.scrollIntoView({ block: "start" }); [400, 1200].forEach(ms => setTimeout(() => t.scrollIntoView({ block: "start" }), ms)); } });
