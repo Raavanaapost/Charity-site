@@ -838,6 +838,10 @@ const notWorking = () => { $app.innerHTML = `<section class="card narrow"><h1 cl
 /* ======================= REGISTRATION: one link from the teacher =======================
    The parent (or an adult student) fills in the student's first name, email and mobile,
    gives consent, signs in, and the student is joined. Old /consent and /join links land here too. */
+// "Don't have another email?" Gmail plus-address tip, shown only when tapped.
+const plusTip = (tag = "school") => `<details class="plus-tip"><summary>Don't have another email?</summary>
+  <p class="m0">If you use Gmail, add <strong>+${tag}</strong> before the @. For example, if your email is <strong>name@gmail.com</strong>, type <strong>name+${tag}@gmail.com</strong> (with the plus sign). It's a separate ${BN} account, but the emails still arrive in your same inbox.</p></details>`;
+
 async function viewRegister(token){
   if (!onRoot()) { location.href = siteUrl("/register/" + token); return; }
   $app.innerHTML = LOADING;
@@ -845,6 +849,15 @@ async function viewRegister(token){
   const k = data && data[0];
   if (!k) return notWorking();
   if (k.mine) return redirect("/practice");
+  // A school's email stays a school account: children and adult students join with a personal email.
+  if (user && roles.teacher && !roles.admin) {
+    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This is a school account</h1>
+      <p class="m0"><strong>${esc(user.email || "")}</strong> is used for a school on ${BN}. Please use your personal email ${k.is_adult ? "to join as a student" : "to register your child"}.</p>
+      ${plusTip(k.is_adult ? "student" : "family")}
+      <div class="row"><button class="btn" type="button" id="rg-out">Sign out and continue</button></div></section>`;
+    document.getElementById("rg-out").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/register/" + token); };
+    return;
+  }
   const adult = k.is_adult, KEY = "gs.reg." + token, first = k.first_name;
   const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
     <div><span class="eyebrow">${adult ? "Registration" : "Registration and consent"}</span>
@@ -2805,7 +2818,7 @@ async function viewSchoolRegister(){
     try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
     $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
       <p class="m0"><strong>${esc(user.email || "This account")}</strong> is a student or parent account.</p>
-      <p class="m0">A school needs its own email, separate from student and parent accounts. Please sign out and register the school with a different email.</p>
+      <p class="m0">A school needs its own email, separate from student and parent accounts. Please sign out and register the school with a different email.</p>${plusTip("school")}
       <div class="row"><button class="btn" type="button" id="sr-out-btn">Sign out</button>${link("/practice", "Back to practice", "btn ghost")}</div></section>`;
     document.getElementById("sr-out-btn").onclick = () => document.getElementById("signout")?.click();
     return;
@@ -2840,7 +2853,7 @@ async function viewSchoolRegister(){
       <label class="check" for="sr-agree"><input id="sr-agree" type="checkbox"><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn big" type="submit">Register</button></div>
       <div id="sr-out" role="status">${d.err ? `<div class="notice">${esc(d.err)}</div>` : ""}</div>
-      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Use an email just for your school, not the one you use as a student or parent.</p>`}
+      ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Use an email just for your school, not the one you use as a student or parent.</p>${plusTip("school")}`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
   $("sr").onsubmit = async e => {
