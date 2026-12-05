@@ -2510,7 +2510,14 @@ async function tClasses(pane, g, D, again){
         <form data-f="link"><label for="ml-${k.id}">${url ? "Change the link" : "Meeting link or invitation"}<textarea id="ml-${k.id}" rows="2" maxlength="3000" placeholder="https://us05web.zoom.us/j/123456789?pwd=…">${esc(url)}</textarea></label>
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
-      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Class settings</span></summary>
+      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
+        <form data-f="edit" class="ce-form">
+          <label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
+          <div class="two"><label for="ce-day-${k.id}">Day<select id="ce-day-${k.id}">${DAYS.map((d, i) => `<option value="${i}" ${i === k.day_of_week ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+            <label for="ce-time-${k.id}">Start time<input id="ce-time-${k.id}" type="time" required value="${String(k.start_time || "").slice(0, 5)}"></label>
+            <label for="ce-len-${k.id}">Length (minutes)<input id="ce-len-${k.id}" type="number" min="10" max="300" required value="${k.duration_min}"></label></div>
+          <div class="row"><button class="btn small" type="submit">Save changes</button><span class="hint" data-eout role="status"></span></div>
+        </form>
         ${feat(g, "recordings") ? `<label class="rec-len" for="rl-${k.id}">Longest practice recording<select id="rl-${k.id}" data-reclen>${REC_LENGTHS.map(([v, t]) => `<option value="${v}" ${(k.rec_max_sec || 30) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
         <div class="row" style="margin-top:10px"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
       </details></details></li>`;
@@ -2577,9 +2584,17 @@ async function tClasses(pane, g, D, again){
     if (rml) rml.onclick = async () => { if (!rml.dataset.sure) { rml.dataset.sure = "1"; rml.textContent = "Tap again to remove"; return; }
       const { error } = await sb.from("class_links").delete().eq("class_id", id); if (error) { li.querySelector("[data-lmsg]").textContent = friendly(error); return; } again(); };
     const cpl = li.querySelector("[data-copylink]"); if (cpl) cpl.onclick = e => copy(D.linkOf(id), e.currentTarget);
+    li.querySelector('[data-f="edit"]').onsubmit = async e => {
+      e.preventDefault(); const eo = e.target.querySelector("[data-eout]"), b = e.target.querySelector("button"); b.disabled = true;
+      const { error } = await sb.from("classes").update({ name: val("ce-name-" + id), day_of_week: +val("ce-day-" + id), start_time: val("ce-time-" + id), duration_min: +val("ce-len-" + id) }).eq("id", id);
+      b.disabled = false;
+      if (error) { eo.textContent = friendly(error); return; }
+      again();
+    };
     const del = li.querySelector("[data-del]");
     del.onclick = async () => {
-      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Tap again to remove this class, its students and their practice record"; return; }
+      const n = D.studs.filter(x => x.class_id === id).length;
+      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = n ? `Tap again to remove this class and its ${n} student${n === 1 ? "" : "s"} with their practice record` : "Tap again to remove this class"; return; }
       const { error } = await sb.from("classes").delete().eq("id", id);
       if (error) { li.querySelector("[data-msg]").textContent = friendly(error); return; }
       again();
