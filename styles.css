@@ -998,3 +998,7 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 @media (max-width:480px){.pp-tl li{grid-template-columns:1fr;gap:0}}
 .plus-tip summary{cursor:pointer;color:var(--maroon,#6e0f0c);font-weight:600;text-decoration:underline}
 .plus-tip p{margin-top:8px;font-size:.95rem}
+/* Classes page: "Add a class" is a plain button until tapped, then the form opens */
+.add-class:not([open]){border:0;padding:0;background:none}
+.add-class:not([open]) summary.with-ico{display:inline-flex;min-height:46px;padding:0 20px;border-radius:999px;background:var(--maroon);color:#fff7ea;font-weight:700}
+.add-class:not([open]) summary.with-ico svg{color:var(--gold-l)}

@@ -2612,7 +2612,7 @@ async function tClasses(pane, g, D, again){
         <div class="row" style="margin-top:10px"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
       </details></details></li>`;
   };
-  const wantAdd = /[?&]add=1/.test(location.search) || !D.classes.length;
+  const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
   const openKey = id => "gs.cls.open." + id;
   pane.innerHTML = `<section class="card"><h2>Classes</h2>
     <details id="add-class" class="add-class" ${wantAdd ? "open" : ""}><summary class="with-ico">${FOLDER_ADD}<span>Add a class</span></summary>
@@ -2839,9 +2839,19 @@ async function viewSchoolRegister(){
     }
   }
   const d = draft || {};
+  // An old or already-used confirmation link lands here with an error. Say so, instead of showing a blank form.
+  const le = linkError; linkError = "";
+  const leBox = !le ? "" : user
+    ? `<div class="notice stack" id="sr-le"><p class="m0"><strong>This confirmation link has already been used, or it is too old.</strong></p>
+        <p class="m0">You're signed in as <strong>${esc(user.email || "")}</strong>. If you meant a different account, sign out and sign in with that one.</p>
+        <div class="row"><button class="btn small" type="button" id="sr-le-out">Sign out</button></div></div>`
+    : `<div class="notice stack" id="sr-le"><p class="m0"><strong>This confirmation link has already been used, or it is too old.</strong> Each link works only once.</p>
+        <p class="m0">Already confirmed your email? ${link("/signin?next=/teacher", "Sign in here", "btn small")}</p>
+        <form id="sr-le-f" class="stack" novalidate><label for="sr-le-email">Not confirmed yet? Type your email and we'll send a new link.<input id="sr-le-email" type="email" autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>
+          <div class="row"><button class="btn small" type="submit">Send a new link</button></div><p class="hint m0" id="sr-le-msg" role="status"></p></form></div>`;
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
-    
+    ${leBox}
     <form id="sr" novalidate>
       <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
       ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
@@ -2856,6 +2866,16 @@ async function viewSchoolRegister(){
       ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p><p class="hint m0">Use an email just for your school, not the one you use as a student or parent.</p>${plusTip("school")}`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
+  if ($("sr-le-out")) $("sr-le-out").onclick = () => $("signout")?.click();
+  if ($("sr-le-f")) $("sr-le-f").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("sr-le-email").value.trim().toLowerCase(), msg = $("sr-le-msg"), b = e.target.querySelector("button");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg.textContent = "Please check the email address."; return $("sr-le-email").focus(); }
+    b.disabled = true;
+    const { error } = await sb.auth.resend({ type: "signup", email: em, options: { emailRedirectTo: siteUrl("/school/new") } });
+    b.disabled = false;
+    msg.textContent = error ? friendly(error) : "Done. If this email still needs confirming, a new link is on its way. Check your inbox and the spam folder. If it's already confirmed, just sign in.";
+  };
   $("sr").onsubmit = async e => {
     e.preventDefault();
     const clean = v => String(v || "").trim().replace(/\s+/g, " ");

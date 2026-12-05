@@ -1051,3 +1051,7 @@ body.home .foot{display:none}
 .si-card.student .si-t{color:#006878}
 .si-card.student{--si:#00889A;--si-ink:#fff}
 .si-card::before{content:"";display:block;height:5px;margin:-1px -1px 6px;background:var(--sweep);border-radius:6px}
+/* Classes page: "Add a class" is a plain button until tapped, then the form opens */
+.add-class:not([open]){border:0;padding:0;background:none}
+.add-class:not([open]) summary.with-ico{display:inline-flex;min-height:46px;padding:0 20px;border-radius:999px;background:var(--maroon);color:#fff7ea;font-weight:700}
+.add-class:not([open]) summary.with-ico svg{color:var(--gold-l)}
