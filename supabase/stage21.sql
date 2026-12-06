@@ -1,3 +1,4 @@
+-- APPLIED Dec 6, 2026 as part of stage23.sql.
 -- Stage 21: "Class cancelled" days.
 -- The school owner (or the class's teacher) marks a date as cancelled, so it is not counted in teaching hours.
 -- Nothing existing changes. Families in the class may read the dates (so a later "no class this week" note is possible),

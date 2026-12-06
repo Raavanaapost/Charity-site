@@ -71,7 +71,7 @@
 - [ ] Notification sender (scheduled summaries by email, then phone notifications). Settings screen is built (admins only for now).
 - [ ] Gurushishya email sender (own Gmail), to remove "Supabase Auth" and the 2-per-hour limit for password emails.
 - [ ] New front page with "Register your school" (preview at /?home=new).
-- [ ] Apply supabase/stage12.sql (several teachers, hours, references) — needs approval on screen.
+- [x] Apply supabase/stage12.sql (several teachers, hours, references): applied Dec 6 inside stage23.sql.
 - [ ] Admin access (Dec 2026): admins can read everything (view only) and every dashboard visit is recorded in "Admin activity". Review this with a lawyer, and keep the agreements in step whenever admin access changes.
 
 ### School sign-up (decided December 2, 2026)
@@ -101,3 +101,12 @@
 - [ ] Next: safety flags on chats and posts (step 3), then agreements wording for monitoring (step 4).
 - [x] Stage21 applied Dec 5, 2026: parent approves a child inside the app (matched by parent email); add-student form has under/over 18 first and parent first + last name.
 - [ ] Later: "Not my child" button for parents; student numbers.
+
+## Dec 6, 2026: class link and teacher approval (stage23.sql, applied)
+- [x] School invites teachers (Teachers tab, on for every school now) and picks who teaches each class.
+- [x] One class link per class (Students tab): WhatsApp, Email, Copy, New link (old one stops working).
+- [x] /c/<code>: parent signs in with a personal email, ticks existing children or adds new ones (or "Me, 18+"), consents, sends.
+- [x] Teacher (or owner) approves or declines under "Asking to join"; family sees "Waiting for the teacher".
+- [x] Invited teachers may also be parents on the same email; only school OWNER emails stay apart from families.
+- [ ] Parents' email and mobile are visible to the class's own teacher (needed to check a request). Decide if other teachers of the school should not see them.
+- [ ] Council #1 (otonus-hub council/gurushishya-01): waiting for ChatGPT's answer.

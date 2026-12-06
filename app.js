@@ -109,17 +109,18 @@ function safeNext(){ const n = new URLSearchParams(location.search).get("next") 
 async function loadRoles(){
   roles = { teacher:false, family:false, admin:false };
   if (!user) return;
-  const [g, s, a, kd, sf, tr, pend] = await Promise.all([
+  const [g, s, a, kd, sf, tr, pend, rq] = await Promise.all([
     sb.from("groups").select("id", { count:"exact", head:true }).eq("owner_id", user.id),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active"),
     sb.rpc("am_i_admin"),
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "active").eq("is_adult", false),
     sb.from("staff").select("id", { count:"exact", head:true }).eq("user_id", user.id),
     sb.rpc("admin_tier"),
-    sb.rpc("my_pending_children")
+    sb.rpc("my_pending_children"),
+    sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "requested")
   ]);
   // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
-  roles = { teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0 || ((pend.data || []).length > 0 && !((g.count || 0) > 0)), pending: (pend.data || []).length, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
+  roles = { owner: (g.count || 0) > 0, teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0 || (rq.count || 0) > 0 || ((pend.data || []).length > 0 && !((g.count || 0) > 0)), pending: (pend.data || []).length, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -170,7 +171,7 @@ document.addEventListener("click", e => {
 function setTheme(home){
   document.body.classList.toggle("home", home);
 }
-const isHome = () => onRoot() && !/^\/(g|join|staff|school|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
+const isHome = () => onRoot() && !/^\/(c|g|join|staff|school|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
 
 function route(){
   if (!sb) return;
@@ -183,6 +184,7 @@ function route(){
   if ((m = p.match(/^\/g\/([a-z0-9-]+)\/?$/))) return viewGroup(m[1]);
   if ((m = p.match(/^\/(?:register|join|consent)\/([a-f0-9]{24,64})\/?$/))) return viewRegister(m[1]);
   if ((m = p.match(/^\/buddy\/([a-f0-9]{24,64})\/?$/))) return viewBuddy(m[1]);
+  if ((m = p.match(/^\/c\/([a-z0-9]{8,16})\/?$/))) return viewClassJoin(m[1]);
   if (p === "/privacy" || p === "/privacy/") return viewLegal("privacy");
   if ((m = p.match(/^\/terms\/(teacher|parent|student)\/?$/))) return viewLegal(m[1]);
   if ((m = p.match(/^\/staff\/([a-f0-9]{24,64})\/?$/))) return viewJoin(m[1]);
@@ -857,7 +859,7 @@ async function viewRegister(token){
   if (!k) return notWorking();
   if (k.mine) return redirect("/practice");
   // A school's email stays a school account: children and adult students join with a personal email.
-  if (user && roles.teacher && !roles.admin) {
+  if (user && roles.owner && !roles.admin) {
     $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This is a school account</h1>
       <p class="m0"><strong>${esc(user.email || "")}</strong> is used for a school on ${BN}. Please use your personal email ${k.is_adult ? "to join as a student" : "to register your child"}.</p>
       ${plusTip(k.is_adult ? "student" : "family")}
@@ -1194,7 +1196,11 @@ async function viewDesk(tab = ""){
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   const enrols = (rows || []).filter(r => r.classes);
-  const { data: pend } = roles.teacher ? { data: [] } : await sb.rpc("my_pending_children");
+  const [{ data: pend }, { data: reqs }] = await Promise.all([roles.owner ? { data: [] } : sb.rpc("my_pending_children"),
+    sb.from("students").select("id,first_name,is_adult,classes(name,groups(name))").eq("guardian_id", user.id).eq("status", "requested").order("created_at")]);
+  const waitingCard = (reqs || []).length ? `<section class="card req-wait" data-kid-hide><h2>Waiting for the teacher</h2>
+    <ul class="req-list">${reqs.map(r => `<li><strong>${esc(r.is_adult ? "You" : r.first_name)}</strong> · ${esc(r.classes?.name || "")} at ${esc(r.classes?.groups?.name || "")}</li>`).join("")}</ul>
+    <p class="hint m0">The teacher will approve your request. Then the class shows up here.</p></section>` : "";
   const approvals = (pend || []).length ? `<section class="card appr" data-kid-hide><h2>Approval needed</h2>
     ${pend.map(c => `<div class="appr-row"><p class="m0"><strong>${esc(c.group_name)}</strong> wants to add <strong>${esc(c.first_name)}</strong> to <strong>${esc(c.class_name)}</strong> with ${esc(c.teacher_name)} (${DAYS[c.day_of_week]}s at ${fmtTime(c.start_time)}).</p>
       <p class="hint m0">By approving, you confirm you are ${esc(c.first_name)}'s parent or guardian and agree to the ${legalLink("parent", "Parent Consent")}.</p>
@@ -1205,8 +1211,8 @@ async function viewDesk(tab = ""){
     if (error) { b.disabled = false; out.textContent = friendly(error); return; }
     roles.family = true; roles.kids = true; roles.pending = Math.max(0, (roles.pending || 1) - 1); viewDesk(tab);
   });
-  if (!enrols.length) { $app.innerHTML = `${approvals}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
-    <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : "Your teacher will send you a link to join. Open it on this device to start practising."}</p></section>`; wireApprovals(); return; }
+  if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
+    <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : (reqs || []).length ? "Your class will open here once the teacher approves." : "Your teacher will send you a link to join. Open it on this device to start practising."}</p></section>`; wireApprovals(); return; }
   // One profile per first name; each profile can have several classes
   const people = [];
   enrols.forEach(r => { const key = r.first_name.trim().toLowerCase(); let p = people.find(x => x.key === key); if (!p) people.push(p = { key, name: r.first_name.trim(), enrols: [] }); p.enrols.push(r); });
@@ -1236,7 +1242,7 @@ async function viewDesk(tab = ""){
   const seenKey = "riyaz.seen." + cur.id, seen = store.get(seenKey) || "";
   const newPosts = posts.filter(p => p.created_at > seen).length, unread = unreadR.count || 0;
 
-  $app.innerHTML = `${approvals}
+  $app.innerHTML = `${approvals}${waitingCard}
     <section class="me-head">
       <div class="row" style="gap:12px;flex-wrap:nowrap">${avatar(person.name, 56)}
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
@@ -1377,7 +1383,8 @@ const STATUS = {
   invited: { label: "Waiting to register", cls: "wait" },
   active: { label: "Registered", cls: "ok" },
   declined: { label: "Parent said no", cls: "grey" },
-  withdrawn: { label: "Request withdrawn", cls: "grey" }
+  withdrawn: { label: "Request withdrawn", cls: "grey" },
+  requested: { label: "Asking to join", cls: "wait" }
 };
 const statusPill = s => `<span class="pill ${STATUS[s.status]?.cls || ""}">${STATUS[s.status]?.label || esc(s.status)}</span>`;
 const waDigits = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10) d = "1" + d; return d; };
@@ -1540,7 +1547,7 @@ const FEATURES = [
   ["buddies", "Practice buddies", true],
   ["chat", "Chat", true],
   ["kidmode", "Kid mode", true],
-  ["team", "Several teachers", false],
+  ["team", "Several teachers", true],
   ["recordings", "Practice recordings", false],
   ["files", "Files on homework and notes", true]
 ];
@@ -1645,7 +1652,7 @@ async function viewTeacher(sub = "", id = ""){
       <h2 class="m0">Getting started</h2>${g.approved ? "" : `<p class="m0 sr-wait"><span class="pill wait">Waiting for approval</span> ${BN} will approve your school, usually within a day. You can set up classes now.</p>`}
       <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li>
         <li class="${D.classes.length ? "done" : ""}"><b>2</b><span>${D.classes.length ? "Add your classes" : link("/teacher/classes?add=1", "Add your classes")}</span></li>
-        <li class="${D.studs.length ? "done" : ""}"><b>3</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Add your students and send their links") : "Add your students and send their links"}</span></li></ol></section>` : ""}
+        <li class="${D.studs.length ? "done" : ""}"><b>3</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Share your class link with families") : "Share your class link with families"}</span></li></ol></section>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
     <div id="pane" class="stack"></div>`;
   const cur = $app.querySelector('.tab[aria-current="page"]');
@@ -2041,6 +2048,8 @@ function tOverview(pane, g, D, again){
   const count = f => act.filter(s => inClass(s) && is(s, f)).length;
   const old = t => t && new Date(t) < addDays(new Date(), -3);
   const todo = [];
+  const asking = D.studs.filter(s => s.status === "requested").length;
+  if (asking) todo.push({ hot: true, text: `${asking} ${asking === 1 ? "request" : "requests"} to join your class`, btn: link("/teacher/students", "Review", "btn small") });
   if (D.unread) todo.push({ hot: true, text: `${D.unread} new message${D.unread === 1 ? "" : "s"} from students`, btn: link("/teacher/chat", "Open chat", "btn small") });
   if (!D.classes.length) todo.push({ text: "Add your first class", btn: link("/teacher/classes", "Add a class", "btn small") });
   else if (!D.studs.length) todo.push({ text: "Add your first student", btn: link("/teacher/students", "Add a student", "btn small") });
@@ -2446,6 +2455,8 @@ function tStudents(pane, g, D, again){
       <textarea id="sel-text" rows="3" maxlength="2000" required></textarea>
       <div class="row"><button class="btn small" type="submit">Send</button><button class="btn small ghost" type="button" id="sel-cancel">Cancel</button></div><div class="out" role="status"></div></form>
     <div id="s-list"></div></section>`;
+  pane.insertAdjacentHTML("afterbegin", requestsCard(D) + classLinksCard(g, D));
+  wireRequests(pane, D, again); wireClassLinks(pane, g, D, again);
   const form = document.getElementById("add-form"), list = document.getElementById("s-list");
   const setWho = () => { const adult = document.getElementById("ns-adult").checked;
     document.getElementById("ns-pname-wrap").hidden = adult;
@@ -2498,7 +2509,7 @@ function tStudents(pane, g, D, again){
     setTimeout(() => { comp.hidden = true; out.innerHTML = ""; }, 2500);
   };
   const draw = () => {
-    const rows = D.studs.filter(s => classFilter === "all" || s.class_id === classFilter);
+    const rows = D.studs.filter(s => s.status !== "requested" && (classFilter === "all" || s.class_id === classFilter));
     list.innerHTML = rows.length ? `<label class="sel-all" for="sel-all"><input type="checkbox" id="sel-all"> Select all${classFilter === "all" ? "" : " in this class"}</label><ul class="slist">${rows.map(s => { const k = D.classOf(s.class_id), w = s.status === "active" ? D.weekOf(s.id, k) : null, nx = nextStep(s);
         return `<li><input type="checkbox" data-pick="${s.id}" aria-label="Select ${esc(s.first_name)}" ${picked.has(s.id) ? "checked" : ""}>
           <a href="/teacher/students/${s.id}" data-link class="sl-main">${avatar(s.first_name, 36)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}${D.recNew && D.recNew[s.id] ? ` <span class="pill new">${D.recNew[s.id]} new recording${D.recNew[s.id] === 1 ? "" : "s"}</span>` : ""}
@@ -2514,6 +2525,118 @@ function tStudents(pane, g, D, again){
   };
   const sf = document.getElementById("sf"); if (sf) sf.onchange = () => { classFilter = sf.value; draw(); };
   draw();
+}
+
+/* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
+const classLinkUrl = k => siteUrl("/c/" + k.join_code);
+const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, sign in with your personal email and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nI will approve your request.`;
+function requestsCard(D){
+  const rq = D.studs.filter(s => s.status === "requested"); if (!rq.length) return "";
+  return `<section class="card req-card"><h2>Asking to join <span class="count">${rq.length}</span></h2>
+    <ul class="req-list">${rq.map(s => `<li class="req-row"><div class="req-who">${avatar(s.first_name, 36)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult, joining for themselves</span>` : ""}
+        <span class="hint sl-sub">${esc(D.classOf(s.class_id).name)} · ${s.is_adult ? esc(s.contact_email || "") : `parent: ${esc(s.contact_name || "")}${s.contact_email ? ` (${esc(s.contact_email)})` : ""}`} · ${timeAgo(s.created_at)}</span></span></div>
+      <div class="row req-acts"><button class="btn small" type="button" data-rq-ok="${s.id}">Approve</button><button class="btn small ghost" type="button" data-rq-no="${s.id}">Decline</button><span class="hint" role="status"></span></div></li>`).join("")}</ul>
+    <p class="hint m0">Only approve people you know. Decline anyone you don't recognise; they are not told why.</p></section>`;
+}
+function wireRequests(box, D, again){
+  box.querySelectorAll("[data-rq-ok],[data-rq-no]").forEach(b => b.onclick = async () => {
+    const ok = !!b.dataset.rqOk, id = b.dataset.rqOk || b.dataset.rqNo, out = b.parentElement.querySelector("[role=status]");
+    b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+    const { error } = await sb.rpc("answer_join", { student: id, approve: ok });
+    if (error) { b.parentElement.querySelectorAll("button").forEach(x => x.disabled = false); out.textContent = friendly(error); return; }
+    again();
+  });
+}
+function classLinksCard(g, D){
+  if (!D.classes.length || !g.approved || g.adminView) return "";
+  const teacher = g.staff ? g.staff.name : g.teacher_name;
+  return `<section class="card cl-card"><h2>Invite with your class link</h2>
+    <p class="muted m0">Send one link to your class group on WhatsApp or by email. Families add their children and you approve them here.</p>
+    <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
+        <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
+      <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(classLinkText(g, k, teacher))}">WhatsApp</a>
+        <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Join " + k.name + " on " + BN)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
+        <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
+        <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div></li>`).join("")}</ul>
+    <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
+}
+function wireClassLinks(box, g, D, again){
+  box.querySelectorAll("[data-cl-copy]").forEach(b => b.onclick = async () => { const k = D.classOf(b.dataset.clCopy), out = b.parentElement.querySelector("[role=status]");
+    try { await navigator.clipboard.writeText(classLinkUrl(k)); out.textContent = "Copied"; } catch (e) { out.textContent = classLinkUrl(k); } });
+  box.querySelectorAll("[data-cl-new]").forEach(b => b.onclick = async () => { const out = b.parentElement.querySelector("[role=status]");
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: old link stops"; return; }
+    b.disabled = true; const { error } = await sb.rpc("new_class_link", { class: b.dataset.clNew });
+    if (error) { b.disabled = false; out.textContent = friendly(error); return; }
+    again(); });
+}
+
+/* The class link page: /c/<code>. Shows the class, then (signed in) who is joining and the consent. */
+async function viewClassJoin(code){
+  if (!onRoot()) { location.href = siteUrl("/c/" + code); return; }
+  $app.innerHTML = LOADING;
+  const { data } = await sb.rpc("class_link_info", { code });
+  const k = data && data[0];
+  if (!k) { $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This link is not working</h1><p class="muted m0">The class link may have been changed. Please ask the teacher for the new one.</p></section>`; return; }
+  document.title = "Join " + k.class_name + " · " + BN;
+  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
+    <div><span class="eyebrow">Join a class</span><h1 class="page-h">${esc(k.class_name)}</h1>
+    <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}</p></div></div>`;
+  if (!user) {
+    $app.innerHTML = `<section class="card narrow reg stack">${head}
+      <p class="m0">To join, sign in or create an account with <strong>your personal email</strong>. Parents: use one email for all your children, in every school.</p>
+      <div class="row">${link("/signin?next=/c/" + code, "Sign in or create an account", "btn")}</div></section>`;
+    return;
+  }
+  if (roles.owner && !roles.admin) {
+    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice"><strong>${esc(user.email || "")}</strong> is a school account. Please use your personal email for your children or yourself.</div>
+      ${plusTip("family")}<div class="row"><button class="btn" type="button" id="cj-out">Sign out and continue</button></div></section>`;
+    document.getElementById("cj-out").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/c/" + code); };
+    return;
+  }
+  // Children already in this family (any class, any school), so the same child keeps one profile.
+  const { data: mine } = await sb.from("students").select("first_name,is_adult,status").eq("guardian_id", user.id).in("status", ["active", "requested"]);
+  const kids = [...new Map((mine || []).filter(r => !r.is_adult).map(r => [r.first_name.trim().toLowerCase(), r.first_name.trim()])).values()];
+  $app.innerHTML = `<section class="card narrow reg stack">${head}
+    <p class="cj-who m0">Signed in as <strong>${esc(user.email || "")}</strong>. Not you? <button class="linkish" type="button" id="cj-switch">Use another email</button></p>
+    <form id="cj-form" class="stack" novalidate>
+      <fieldset class="choice"><legend>Who is joining?</legend>
+        ${kids.map((n, i) => `<label class="check" for="cj-k${i}"><input type="checkbox" id="cj-k${i}" data-kid="${esc(n)}">${esc(n)}</label>`).join("")}
+        <div id="cj-new" class="stack" style="gap:8px"></div>
+        <button class="btn small ghost" type="button" id="cj-add">+ Add ${kids.length ? "another" : "a"} child</button>
+        <label class="check" for="cj-me"><input type="checkbox" id="cj-me">Me (I am 18 or over)</label></fieldset>
+      <label for="cj-me-name" id="cj-me-wrap" hidden>Your first name<input id="cj-me-name" maxlength="40" autocomplete="given-name"></label>
+      <label for="cj-pname" id="cj-pwrap">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
+      <label class="check" for="cj-agree"><input type="checkbox" id="cj-agree"><span id="cj-agree-t"></span></label>
+      <div class="row"><button class="btn" type="submit">Send to the teacher</button></div>
+      <div id="cj-out" role="status"></div></form></section>`;
+  const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
+  let nNew = 0;
+  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's first name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
+  if (!kids.length) addNew();
+  document.getElementById("cj-add").onclick = addNew;
+  const names = () => [...f.querySelectorAll("[data-kid]:checked")].map(c => c.dataset.kid).concat([...f.querySelectorAll("[data-new]")].map(i => i.value.trim()).filter(Boolean));
+  const sync = () => { const me = document.getElementById("cj-me").checked, any = names().length;
+    document.getElementById("cj-me-wrap").hidden = !me; document.getElementById("cj-pwrap").hidden = !any && me;
+    document.getElementById("cj-agree-t").innerHTML = !any && me ? `I agree to the ${legalLink("student", "Student Agreement")}.`
+      : `I am the parent or guardian of the child${any > 1 ? "ren" : ""} I am adding${me ? ", and I agree for myself too," : ""} and I agree to the ${legalLink("parent", "Parent Consent")}${me ? ` and the ${legalLink("student", "Student Agreement")}` : ""}.`; };
+  f.addEventListener("input", sync); f.addEventListener("change", sync); sync();
+  document.getElementById("cj-switch").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/signin?next=/c/" + code); };
+  f.onsubmit = async e => {
+    e.preventDefault(); out.innerHTML = "";
+    const list = names(), me = document.getElementById("cj-me").checked ? val("cj-me-name") : "";
+    const bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
+    if (!list.length && !document.getElementById("cj-me").checked) return bad("Please choose or add who is joining.");
+    if (document.getElementById("cj-me").checked && !me) return bad("Please type your first name.");
+    if (list.some(n => /\s/.test(n))) return bad("Please type the first name only (no last name).");
+    if (list.length && val("cj-pname").length < 2) return bad("Please type your name.");
+    if (!document.getElementById("cj-agree").checked) return bad("Please tick the box to give consent.");
+    const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: val("cj-pname"), agree: true });
+    if (error) { b.disabled = false; return bad(friendly(error)); }
+    roles.family = true;
+    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok"><strong>Sent.</strong> ${esc(k.teacher_name)} will approve your request. Then the class shows up in ${BN}.</div>
+      <div class="row">${link("/practice", "Go to my page", "btn")}</div></section>`;
+  };
 }
 
 /* ---- One student's report ---- */

@@ -1034,6 +1034,21 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 /* Header on phones: name only, both buttons on one line */
 @media (max-width:520px){.top{gap:8px}.b-gs .brand-word{height:36px}#topnav{flex-wrap:nowrap;gap:6px;min-width:0}.top #topnav .btn{min-height:36px;padding:0 11px;font-size:.82rem;white-space:nowrap}}
 @media (max-width:380px){.b-gs .brand-word{height:30px}.top #topnav .btn{padding:0 9px;font-size:.78rem}}
+/* Class link and join requests (stage 23) */
+.req-list,.cl-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.req-row,.cl-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line,#cddae1)}
+.req-row:first-child,.cl-row:first-child{border-top:0}
+.req-who{display:flex;gap:10px;align-items:center;min-width:0}
+.req-who > span{min-width:0}
+.req-card{border:2px solid var(--gold,#129db0)}
+.cl-row > div:first-child{min-width:0}
+.cl-url{display:block;font-size:.8rem;color:var(--muted,#476165);word-break:break-all}
+.cl-acts{gap:6px}
+.cj-who{font-size:.92rem}
+.linkish{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.req-wait .req-list li{padding:2px 0}
+.req-who .sl-sub{white-space:normal;overflow-wrap:anywhere}
+.req-row{align-items:flex-start}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

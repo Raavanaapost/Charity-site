@@ -1,3 +1,4 @@
+-- APPLIED Dec 6, 2026 as part of stage23.sql.
 -- Stage 12: a school with several teachers (stage 10, corrected), teaching hours, and teacher references.
 -- Applied as one change. Nothing existing is removed; one-teacher schools work exactly as before.
 
