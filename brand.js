@@ -1,5 +1,5 @@
 /* Which brand and look this address shows. One app, several faces:
-   - Thaamarai, formerly Gurushishya (kalaikoodam.raavanaa.org); the old Gurushishya pictures stay in /assets (gs-*)
+   - Gurushishya (kalaikoodam.raavanaa.org)
    - Practysync (any address with "practysync" in it): the maroon and gold "classic" look with the Practysync logo
    - Practysync "blue": the earlier navy and teal look, kept as a saved design. Add ?look=blue to see it, ?look=classic to go back.
    For testing, add ?brand=ps or ?brand=gs to any address. Choices are remembered until the tab is closed.
@@ -9,7 +9,7 @@
   var forced = get(/[?&]brand=(ps|gs)\b/, "brand"), look = get(/[?&]look=(classic|blue)\b/, "look");
   var B = window.BRAND;
   var id = forced || (B && B.id) || (/practysync/i.test(location.hostname) ? "ps" : "gs");
-  B = window.BRAND = id === "ps" ? { id: "ps", name: "Practysync", look: look === "blue" ? "blue" : "classic" } : { id: "gs", name: "Thaamarai", look: "" };
+  B = window.BRAND = id === "ps" ? { id: "ps", name: "Practysync", look: look === "blue" ? "blue" : "classic" } : { id: "gs", name: "Gurushishya", look: "" };
   var d = document, ps = B.id === "ps", blue = B.look === "blue";
   d.documentElement.setAttribute("data-brand", B.id);
   if (B.look) d.documentElement.setAttribute("data-look", B.look);
