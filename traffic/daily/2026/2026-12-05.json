@@ -1,0 +1,127 @@
+{
+  "day": "2026-12-05",
+  "from": "2026-12-05T00:00:00.000Z",
+  "to": "2026-12-06T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 27,
+    "visits": 11,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-12-05",
+      "views": 27,
+      "visits": 11,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 10,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 10,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 9,
+      "visits": 9
+    },
+    {
+      "key": "/about",
+      "views": 3,
+      "visits": 1
+    },
+    {
+      "key": "/projects",
+      "views": 2,
+      "visits": 1
+    },
+    {
+      "key": "/members",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/contact",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/initiated",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 9
+    },
+    {
+      "key": "LK",
+      "visits": 2
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 9
+    },
+    {
+      "key": "computer",
+      "visits": 2
+    }
+  ],
+  "hours": [
+    {
+      "key": 1,
+      "views": 2
+    },
+    {
+      "key": 2,
+      "views": 4
+    },
+    {
+      "key": 3,
+      "views": 18
+    },
+    {
+      "key": 4,
+      "views": 1
+    },
+    {
+      "key": 11,
+      "views": 1
+    },
+    {
+      "key": 12,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 6,
+      "views": 27
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
