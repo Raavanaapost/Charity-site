@@ -578,6 +578,7 @@
           ${s.openVouch ? openVouchHTML(s) : simpleFlow(s) && s.requestType !== "referred" ? "" : vouchHTML(s)}
           ${simpleFlow(s) ? "" : flowHTML(s, F, cur)}
           ${visitFeedbackHTML(s)}
+          ${deleteHTML(s)}
           <section class="pt-card">
             <h2>Team notes <span class="pt-count">${s.notes.length}</span></h2>
             <ul class="pt-notes">${s.notes.map(n => `<li><span class="pt-av">${esc(initials(n.by))}</span><div><b>${esc(n.by)}</b> <time>${ago(n.at)}</time><p>${esc(n.text)}</p></div></li>`).join("") || `<li class="pt-empty">No notes yet.</li>`}</ul>
@@ -585,6 +586,26 @@
           </section>
         </div>
       </div>`;
+  }
+  // Delete a test request for good (SURESH 7 Dec 2026). Admins only; never once it is a project. Press twice.
+  function deleteHTML(s) {
+    if (!/admin/i.test(D.user.role || "") || s.status === "project" || s.project || s.projectSlug) return "";
+    return `<section class="pt-card pt-delete"><h2>Test or spam?</h2>
+      <p class="pt-sub">Delete it for good, with its notes and files. Real requests that don't fit: use Not suitable instead.</p>
+      <button type="button" class="pt-btn ghost danger" data-delete-req>Delete this request</button></section>`;
+  }
+  function wireDelete(s) {
+    const b = app.querySelector("[data-delete-req]"); if (!b) return;
+    b.onclick = async () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Press again to delete ${s.id} for good`; return; }
+      b.disabled = true;
+      if (LIVE) {
+        try { await api(`/api/portal/suggestions/${encodeURIComponent(s.id)}`, { method: "DELETE" }); }
+        catch (e) { b.disabled = false; toast(e.message || "Could not delete it."); return; }
+      }
+      D.suggestions = D.suggestions.filter(x => x.id !== s.id);
+      location.hash = "#/suggestions"; toast(`${s.id} deleted${LIVE ? "" : " (demo)"}`);
+    };
   }
   // ---------- From request to Initiated: six steps ----------
   // 1 Take it · 2 First call (collect the details the short form doesn't ask) · 3 Visit and verify
@@ -899,7 +920,7 @@
   }
   function wireDetail(id) {
     const s = D.suggestions.find(x => x.id === id); if (!s) return;
-    wireOnboard(s); wireFlow(s); wireReview(s);
+    wireOnboard(s); wireFlow(s); wireReview(s); wireDelete(s);
     const cp = app.querySelector("[data-champ]");
     if (cp) cp.onchange = () => { const c = chById(Number(cp.value)); save(s, { champion: c ? c.id : null }, c ? `${c.name} (${c.district}) will visit.` : "No Champion chosen now.", "Saved"); };
     const sel = app.querySelector("[data-assign]");
