@@ -3,6 +3,7 @@
 //   GET   /api/portal/suggestions                 all suggestions with their notes
 //   PATCH /api/portal/suggestions/:ref            change status, who looks after it, visit date, visit checklist (+ optional note)
 //   POST  /api/portal/suggestions/:ref/notes      add a team note
+//   DELETE /api/portal/suggestions/:ref           admin only: delete a test request for good (not one that is a project)
 //   GET   /api/portal/pledges                     people who asked to give ("I'd like to give")
 //   PATCH /api/portal/pledges/:ref                mark one replied, received or closed (+ a team note)
 //   GET    /api/portal/access                     people who can open the portal (Team & logins)
@@ -718,6 +719,20 @@ export default async (req: Request, context: Context) => {
       if (!budget.length || !(q.expect || []).length) return json({ error: "Add the budget and what the organisers hope for first." }, 400);
       const slug = await makeProject(db, row.id, { email: me.email, name: me.name }, "portal");
       return json({ ok: true, slug });
+    }
+
+    // Delete a test request for good (SURESH 7 Dec 2026: "We have to delete all the tests."). Admins only, and never one
+    // that is already a project. Its notes, vouches and files go with it; the action is kept in the audit log.
+    if (!parts[2] && req.method === "DELETE") {
+      if (!me.admin) return json({ error: "Only an admin can delete a request." }, 403);
+      const [r] = await db.sql<Record<string, any>>`SELECT ref, title, status, project_slug FROM suggestions WHERE id = ${row.id}`;
+      if (r.status === "project" || r.project_slug) return json({ error: "This request is already a project. It cannot be deleted here." }, 400);
+      const files = (await db.sql<{ file_key: string; parts: number }>`SELECT file_key, parts FROM suggestion_files WHERE suggestion_id = ${row.id}`) as { file_key: string; parts: number }[];
+      const store = evidenceStore(context);
+      for (const f of files) for (let n = 0; n < Math.max(1, f.parts || 1); n++) await store.delete(`${f.file_key}/${n}`).catch(() => {});
+      await db.sql`DELETE FROM suggestions WHERE id = ${row.id}`;
+      await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'suggestion.deleted', ${ref}, ${JSON.stringify({ title: r.title, files: files.length })}::jsonb)`;
+      return json({ ok: true, deleted: ref });
     }
 
     if (parts[2] === "notes" && req.method === "POST") {
