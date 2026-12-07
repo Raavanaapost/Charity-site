@@ -11,6 +11,6 @@ Only totals are kept: no IP address, cookie, name or exact place. WhatsApp hides
 
 | Week | Visits | Pages | Led to something | Shares | Top source | Top campaign |
 |---|---:|---:|---:|---:|---|---|
-| [2026-W49](weekly/2026-W49.md) | 35 | 101 | 7 | 0 | Direct or WhatsApp (unknown) |  |
+| [2026-W49](weekly/2026-W49.md) | 40 | 107 | 7 | 0 | Direct or WhatsApp (unknown) |  |
 | [2026-W48](weekly/2026-W48.md) | 267 | 476 | 5 | 5 | Direct or WhatsApp (unknown) | room |
 | [2026-W47](weekly/2026-W47.md) | 80 | 225 | 4 | 0 | Direct or WhatsApp (unknown) | test-claude |
