@@ -110,3 +110,10 @@
 - [x] Invited teachers may also be parents on the same email; only school OWNER emails stay apart from families.
 - [ ] Parents' email and mobile are visible to the class's own teacher (needed to check a request). Decide if other teachers of the school should not see them.
 - [ ] Council #1 (otonus-hub council/gurushishya-01): waiting for ChatGPT's answer.
+
+## Later: automations in n8n (otonus.app.n8n.cloud, trial started Dec 7, 2026)
+- [ ] New school alert to SURESH (WhatsApp or email) when a school registers.
+- [ ] Welcome email through Brevo when a teacher or parent joins.
+- [ ] Nudge the teacher when a join request waits more than 2 days.
+- Rule: Supabase and Brevo keys go in n8n Credentials (pasted by SURESH), never in chat; only counts and school names leave the app.
+- Decide by about Dec 19 whether to keep the paid n8n plan (14-day trial).
