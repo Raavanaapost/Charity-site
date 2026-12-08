@@ -115,5 +115,12 @@
 - [ ] New school alert to SURESH (WhatsApp or email) when a school registers.
 - [ ] Welcome email through Brevo when a teacher or parent joins.
 - [ ] Nudge the teacher when a join request waits more than 2 days.
+- [ ] Daily health check (errors, stuck sign-ups) and misuse watch (many students in a day, many strangers on one link).
+- [ ] Weekly class report for teachers (AI summary: who practised, who went quiet).
+- [ ] Class reminder to families before class (skip cancelled days).
+- [ ] Parent practice nudge after 3 quiet days (can switch off) and weekly AI progress note.
+- [ ] Welcome email series for new schools; monthly AI report for SURESH.
+- Could be built with n8n OR inside the app (Supabase scheduled jobs + Brevo + Claude scheduled tasks); decide before the n8n trial ends.
+- AI items send only first names and practice minutes, never emails or notes.
 - Rule: Supabase and Brevo keys go in n8n Credentials (pasted by SURESH), never in chat; only counts and school names leave the app.
 - Decide by about Dec 19 whether to keep the paid n8n plan (14-day trial).
