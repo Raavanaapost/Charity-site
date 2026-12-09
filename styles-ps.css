@@ -1049,6 +1049,14 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .req-wait .req-list li{padding:2px 0}
 .req-who .sl-sub{white-space:normal;overflow-wrap:anywhere}
 .req-row{align-items:flex-start}
+/* Dec 8: Add a class + Add a student on one line, both icons the same gold */
+.dash-tools{flex-wrap:nowrap;gap:8px}
+.dash-tools .with-ico{padding:0 16px;white-space:nowrap}
+.dash-tools .with-ico svg{color:var(--gold-l);width:20px;height:20px}
+@media (max-width:420px){.dash-tools{display:grid;grid-template-columns:1fr 1fr}.dash-tools .with-ico{padding:0 10px;font-size:.9rem;justify-content:center;gap:6px}.dash-tools .with-ico svg{width:18px;height:18px}}
+.tm-fresh{border:2px solid var(--gold,#129db0)}
+.tm-msg{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--card,#fffdf8);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 0}
+label .hint{display:block;font-weight:400}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

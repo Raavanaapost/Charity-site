@@ -13,6 +13,7 @@ const ARTS = {
   vocal:{label:"Vocal",dot:"#c4651a"}, karlakattai:{label:"Karlakattai",dot:"#7a1424"}, yoga:{label:"Yoga",dot:"#5a9e4b"},
   art:{label:"Art",dot:"#f2a43a"}, other:{label:"Other",dot:"#6a7194"}
 };
+const artLabel = g => (g && g.art_type === "other" && g.art_other) ? g.art_other : ((ARTS[g && g.art_type] || {}).label || "");
 /* Line icons for the front page (stroke = currentColor) */
 const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
 const IC = {
@@ -215,6 +216,7 @@ function renderNav(){
       if (roles.teacher || (!roles.family && !roles.admin)) items.push(link("/teacher", "Dashboard", "btn small ghost"));
     }
     if (roles.admin && !roles.teacher) items.push(link("/admin", "Admin", "btn small ghost"));
+    items.push(`<a href="/account" data-link class="btn small ghost icon" aria-label="Account" title="Account"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></a>`);
     items.push(`<button class="btn small ghost icon" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>`);
   } else {
     items.push(link("/signin", "Sign in", "btn small ghost"));
@@ -401,7 +403,7 @@ async function viewHome(layout = 1){
     const list = data.filter(g => !fam || fam.types.includes(g.art_type));
     box.innerHTML = list.length ? list.map(g => `
       <a class="card" style="text-decoration:none" href="${groupUrl(g.slug)}" ${C.rootDomain ? "" : "data-link"}>
-        <span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(ARTS[g.art_type]?.label)}</span></span>
+        <span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(artLabel(g))}</span></span>
         <h3>${esc(g.name)}</h3>
         <span class="muted">${esc(g.teacher_name)} · ${g.is_online ? "Online" : ""}${g.is_online && g.location ? " and " : ""}${esc(g.location || "")}</span>
       </a>`).join("")
@@ -412,7 +414,7 @@ async function viewHome(layout = 1){
     pick = b.dataset.fam; draw();
     document.getElementById("classes").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
-  const res = await sb.from("groups").select("slug,name,art_type,teacher_name,location,is_online").eq("approved", true).order("name");
+  const res = await sb.from("groups").select("slug,name,art_type,art_other,teacher_name,location,is_online").eq("approved", true).order("name");
   if (res.error) { box.innerHTML = `<p class="notice">${esc(friendly(res.error))}</p>`; return; }
   data = res.data || []; draw();
 }
@@ -427,7 +429,7 @@ async function viewGroup(slug){
   const mine = user && user.id === g.owner_id;
   $app.innerHTML = `
     ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once ${BN} approves it.</p>` : ""}
-    <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(ARTS[g.art_type]?.label)}</span></span>
+    <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(artLabel(g))}</span></span>
       <h1>${esc(g.name)}</h1>
       ${g.location || g.is_online ? `<p class="lead">${[g.location ? esc(g.location) : "", g.is_online ? "Online classes" : ""].filter(Boolean).join(" · ")}</p>` : ""}</section>
     ${g.bio ? `<section class="card"><h2>About</h2><p style="margin:0;white-space:pre-line;max-width:65ch">${esc(g.bio)}</p></section>` : ""}
@@ -1548,6 +1550,7 @@ const FEATURES = [
   ["chat", "Chat", true],
   ["kidmode", "Kid mode", true],
   ["team", "Several teachers", true],
+  ["hours", "Teaching hours (for schools that pay by the hour)", false],
   ["recordings", "Practice recordings", false],
   ["files", "Files on homework and notes", true]
 ];
@@ -1631,9 +1634,9 @@ async function viewTeacher(sub = "", id = ""){
   D.waitingTeachers = approvals.filter(x => !x.approved && !x.suspended_at && !x.deleted_at).length + approvals.people.filter(x => x.status === "pending").length;
   const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
   const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
-  const hoursOn = feat(g, "team") && !st.error;    // teaching hours go with "Several teachers"
+  const hoursOn = feat(g, "team") && feat(g, "hours") && !st.error;    // teaching hours: off unless switched on for the school
   const baseTabs = g.staff ? [...tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page"), ...(hoursOn ? [["/teacher/hours", "Hours"]] : [])]
-    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ["/teacher/hours", "Hours"], ...tt.slice(3)] : tt;
+    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ...(hoursOn ? [["/teacher/hours", "Hours"]] : []), ...tt.slice(3)] : tt;
   if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "hours" && !hoursOn) || (sub === "chat" && !chatOn)) return go("/teacher");
   const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
@@ -1644,15 +1647,16 @@ async function viewTeacher(sub = "", id = ""){
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")}${link("/account", "Account", "btn ghost small")}</div></section>
+      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")}</div></section>
     ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
     ${!g.staff && !g.adminView && sub === "" && (!D.classes.length || !D.studs.length || !g.approved) ? `<section class="card sr-todo">
       <h2 class="m0">Getting started</h2>${g.approved ? "" : `<p class="m0 sr-wait"><span class="pill wait">Waiting for approval</span> ${BN} will approve your school, usually within a day. You can set up classes now.</p>`}
       <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li>
-        <li class="${D.classes.length ? "done" : ""}"><b>2</b><span>${D.classes.length ? "Add your classes" : link("/teacher/classes?add=1", "Add your classes")}</span></li>
-        <li class="${D.studs.length ? "done" : ""}"><b>3</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Share your class link with families") : "Share your class link with families"}</span></li></ol></section>` : ""}
+        ${feat(g, "team") ? `<li class="${D.classes.length ? "done" : ""}"><b>2</b><span>${D.classes.length ? "Add your teachers" : link("/teacher/team", "Add your teachers")} <span class="hint">(skip if you teach every class yourself)</span></span></li>` : ""}
+        <li class="${D.classes.length ? "done" : ""}"><b>${feat(g, "team") ? 3 : 2}</b><span>${D.classes.length ? "Add your classes and pick who teaches each" : link("/teacher/classes?add=1", "Add your classes and pick who teaches each")}</span></li>
+        <li class="${D.studs.length ? "done" : ""}"><b>${feat(g, "team") ? 4 : 3}</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Share your class link with families") : "Share your class link with families"}</span></li></ol></section>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
     <div id="pane" class="stack"></div>`;
   const cur = $app.querySelector('.tab[aria-current="page"]');
@@ -1687,15 +1691,23 @@ async function tTeam(pane, g, D, again){
     return teachTotals(D.classes.filter(k => k.teacher_id === uid), r && r.agreed_at ? new Date(r.agreed_at) : null, (hrsR.data || []).filter(h => h.teacher_id === uid), uid).month; };
   const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
   const joined = teachers.filter(r => r.user_id && r.confirmed);
-  const inviteText = r => `${g.teacher_name || g.name} invites you to join ${g.name} on ${BN} as ${r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher"}. Open this link to join: ${siteUrl("/staff/" + r.token)}`;
+  const roleWord = r => r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher";
+  const inviteText = r => `Hello ${r.name},\n\n${g.teacher_name || g.name} has added you as ${roleWord(r)} at ${g.name} on ${BN}.\n\nPlease open this link to confirm you teach at ${g.name}:\n${siteUrl("/staff/" + r.token)}\n\nSign in with your personal email. After you join, you will see your classes and class times there.\n\nThank you,\n${g.name}`;
+  const inviteMail = r => `mailto:?subject=${encodeURIComponent("Please confirm you teach at " + g.name)}&body=${encodeURIComponent(inviteText(r))}`;
+  const justAdded = staff0 => { const id = (tTeam.last || ""); tTeam.last = ""; return staff0.find(r => r.id === id && !r.user_id); };
   const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
       <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
-      ${r.user_id ? (r.confirmed ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Joined, not confirmed</span><button class="btn small" type="button" data-conf="${r.id}">Confirm</button>`) : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
+      ${r.user_id ? (r.confirmed ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Joined, not confirmed</span><button class="btn small" type="button" data-conf="${r.id}">Confirm</button>`) : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><a class="btn ghost small" href="${inviteMail(r)}">Email</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
       <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button>
       ${r.user_id ? `<span class="hint tm-mail">${r.confirmed ? "Signed in as" : "Joined with"} <strong>${esc(emailOf[r.id] || "an account")}</strong>${r.confirmed ? "" : ". Confirm only if this is the right person."}</span>` : ""}
       ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id && SHOW_TEACHER_HOURS_TO_SCHOOL ? hoursOf(r.user_id) : null) : ""}</li>`;
   const tomorrow = ymd(addDays(today0(), 1));
+  const fresh = justAdded(staff);
   pane.innerHTML = `
+    ${fresh ? `<section class="card stack tm-fresh"><h2 class="m0">Now send ${esc(fresh.name)} the invite</h2>
+      <p class="m0 muted">They open the link, sign in with their personal email and confirm. Then you tap Confirm here and pick their classes.</p>
+      <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="${wa(inviteText(fresh))}">Send on WhatsApp</a><a class="btn ghost" href="${inviteMail(fresh)}">Send by email</a></div>
+      <details class="tm-prev"><summary>See the message</summary><pre class="tm-msg">${esc(inviteText(fresh))}</pre></details></section>` : ""}
     <section class="card stack"><h2 class="m0">Teachers</h2>
       <form id="tm-add" class="tm-form"><label class="sr" for="tm-name">Teacher's name</label><input id="tm-name" maxlength="60" placeholder="Teacher's name" autocomplete="off" required>
         <button class="btn" type="submit">Add teacher</button></form>
@@ -1716,7 +1728,8 @@ async function tTeam(pane, g, D, again){
   const clean = v => String(v || "").trim().replace(/\s+/g, " ");
   document.getElementById("tm-add").onsubmit = async e => { e.preventDefault();
     const name = clean(document.getElementById("tm-name").value); if (name.length < 2) return;
-    const { error } = await sb.from("staff").insert({ group_id: g.id, role: "teacher", name }); if (error) return fail(error); again(); };
+    const { data: nr, error } = await sb.from("staff").insert({ group_id: g.id, role: "teacher", name }).select("id").single(); if (error) return fail(error);
+    tTeam.last = nr && nr.id; again(); };
   const hf = document.getElementById("tm-help");
   if (hf) {
     const role = document.getElementById("th-role"), until = document.querySelector(".tm-until");
@@ -2168,7 +2181,7 @@ function tApprove(pane, list, again){
   const row = x => `<li class="ap-row${x.approved ? "" : " ap-wait"}">
       <div class="ap-main"><strong>${esc(x.name)}</strong>
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
-        <span class="hint">${esc((ARTS[x.art_type] || {}).label || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
+        <span class="hint">${esc(artLabel(x) || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
         ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
           <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
@@ -2834,11 +2847,17 @@ async function tClasses(pane, g, D, again){
       </details></details></li>`;
   };
   const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
+  // Teachers who have joined and been confirmed can be picked for a new class (owner only; "Me" = the owner).
+  const tj = (!g.staff && !g.adminView && feat(g, "team")) ? ((await sb.from("staff").select("name,user_id,confirmed,role").eq("group_id", g.id).eq("role", "teacher")).data || []) : [];
+  const tJoined = tj.filter(r => r.user_id && r.confirmed), tWaiting = tj.filter(r => !(r.user_id && r.confirmed));
+  const teacherPick = feat(g, "team") && !g.staff ? `<label for="nc-teacher">Teacher<select id="nc-teacher"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${tJoined.map(r => `<option value="${r.user_id}">${esc(r.name)}</option>`).join("")}</select>
+      <span class="hint">${tWaiting.length ? `${esc(tWaiting.map(r => r.name).join(", "))} will show here once they accept the invite and you confirm them. ` : ""}${link("/teacher/team", "+ Invite a teacher")}</span></label>` : "";
   const openKey = id => "gs.cls.open." + id;
   pane.innerHTML = `<section class="card"><h2>Classes</h2>
     <details id="add-class" class="add-class no-sum" ${wantAdd ? "open" : ""}><summary class="sr">Add a class</summary><h3 class="m0">Add a class</h3>
       <form id="nc" style="margin-top:12px">
         <label for="nc-name">Class name<input id="nc-name" required minlength="2" maxlength="80" placeholder="Beginners"></label>
+        ${teacherPick}
         <div class="two"><label for="nc-day">Day<select id="nc-day">${DAYS.map((d, i) => `<option value="${i}" ${i === 6 ? "selected" : ""}>${d}</option>`).join("")}</select></label>
           <label for="nc-time">Start time<input id="nc-time" type="time" required value="10:00"></label>
           <label for="nc-len">Length (minutes)<input id="nc-len" type="number" min="10" max="300" value="60" required></label></div>
@@ -2849,7 +2868,8 @@ async function tClasses(pane, g, D, again){
   if (wantAdd) { const n = document.getElementById("nc-name"); if (n) { n.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } }
   document.getElementById("nc").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
-    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len") }).select().single();
+    const tsel = document.getElementById("nc-teacher");
+    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tsel && tsel.value ? { teacher_id: tsel.value } : {}) }).select().single();
     const ncu = meetingLink(val("nc-url"));
     if (!error && ncu) await sb.from("class_links").upsert({ class_id: k.id, meeting_url: ncu });
     b.disabled = false;
@@ -3003,13 +3023,15 @@ function groupForm(g = {}){
   return `
     <div class="two"><label for="gf-name">School name<input id="gf-name" required minlength="2" maxlength="80" value="${esc(g.name)}" placeholder="Priya's Bharatanatyam School"></label>
     <label for="gf-teacher">School admin's name<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
-    <div class="two"><label for="gf-art">Type of class<select id="gf-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${g.art_type === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
+    <div class="two"><div class="stack" style="gap:8px"><label for="gf-art">Type of class<select id="gf-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${g.art_type === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
+      <label for="gf-other" id="gf-other-w" ${g.art_type === "other" ? "" : "hidden"}>Please type it<input id="gf-other" maxlength="40" value="${esc(g.art_other || "")}" placeholder="For example: Silambam, Kolattam, Tabla"></label></div>
     <div class="loc-wrap"><label for="gf-loc">City or town<input id="gf-loc" maxlength="120" value="${esc(g.location)}" placeholder="Start typing, e.g. Chennai" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gf-loc-list"></label>
       <ul id="gf-loc-list" class="loc-list" role="listbox" hidden></ul></div></div>
     <label class="check" for="gf-online"><input id="gf-online" type="checkbox" ${g.is_online ? "checked" : ""}>Classes are offered online</label>
-    <label for="gf-bio">About your school<textarea id="gf-bio" maxlength="1500" placeholder="Your training, style, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
+    <label for="gf-bio">About your school (optional)<span class="hint">Any language is fine, Tamil too. You can add more later.</span><textarea id="gf-bio" maxlength="1500" placeholder="For example: who teaches, what students learn, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
 }
-const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), art_type: val("gf-art"), location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
+const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), art_type: val("gf-art"), art_other: val("gf-art") === "other" ? (val("gf-other") || null) : null, location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
+document.addEventListener("change", e => { if (e.target.id === "gf-art") { const w = document.getElementById("gf-other-w"); if (w) { w.hidden = e.target.value !== "other"; if (!w.hidden) document.getElementById("gf-other").focus(); } } });
 
 /* ---------- Register your school: one page (account + school), then a "waiting for approval" screen ----------
    The form is kept in this tab while the account is being created, because signing in redraws the page. */
@@ -3159,20 +3181,25 @@ function viewNewGroup(more = false, me = null){
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Set up your school</span></h1>
     ${me ? `<p class="m0 sr-as">Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
     <form id="ng">${groupForm(me ? { teacher_name: me.name } : {})}
-      <label for="gf-slug">Web address<input id="gf-slug" required pattern="[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]" maxlength="40">
-      <span class="hint" id="slug-prev"></span></label>
+      <p class="hint m0" id="slug-prev"></p>
       <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
       <div id="ng-out" role="status"></div></form></section>`;
-  const name = document.getElementById("gf-name"), slug = document.getElementById("gf-slug"), prev = document.getElementById("slug-prev");
-  let touched = false;
-  const show = () => prev.textContent = "Your page: " + bare(groupUrl(slug.value || "your-name"));
-  name.oninput = () => { if (!touched) slug.value = slugify(name.value); show(); };
-  slug.oninput = () => { touched = true; slug.value = slugify(slug.value); show(); };
-  show();
+  // The web address is made from the school name (people found the box confusing). A school page is made for them;
+  // they can change it any time under "My page".
+  const name = document.getElementById("gf-name"), prev = document.getElementById("slug-prev");
+  const base = () => { let x = slugify(name.value); if (x.length < 3) x = (x + "-school").replace(/^-/, ""); return x.slice(0, 40).replace(/-+$/, ""); };
+  const show = () => prev.textContent = name.value.trim().length > 1 ? "We'll make a page for your school at " + bare(groupUrl(base())) + ". You can add to it later under My page." : "";
+  name.addEventListener("input", show); show();
   document.getElementById("ng").onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
-    const { data, error } = await sb.from("groups").insert({ ...groupValues(), slug: slug.value, owner_id: user.id, agreed_at: new Date().toISOString() }).select().single();
+    if (val("gf-art") === "other" && !val("gf-other")) { b.disabled = false; document.getElementById("ng-out").innerHTML = `<div class="notice">Please type the type of class.</div>`; document.getElementById("gf-other").focus(); return; }
+    let data, error;
+    for (let i = 1; i <= 6; i++) {   // name taken? try name-2, name-3 …
+      const s = i === 1 ? base() : (base().slice(0, 36).replace(/-+$/, "") + "-" + (i === 6 ? Math.random().toString(36).slice(2, 6) : i));
+      ({ data, error } = await sb.from("groups").insert({ ...groupValues(), slug: s, owner_id: user.id, agreed_at: new Date().toISOString() }).select().single());
+      if (!error || !/duplicate key|groups_slug_key/i.test(error.message || "")) break;
+    }
     b.disabled = false;
     if (error) { document.getElementById("ng-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
     roles.teacher = true; store.set("riyaz.group", data.id); go("/teacher/classes");
