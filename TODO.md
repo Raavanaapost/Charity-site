@@ -124,3 +124,12 @@
 - AI items send only first names and practice minutes, never emails or notes.
 - Rule: Supabase and Brevo keys go in n8n Credentials (pasted by SURESH), never in chat; only counts and school names leave the app.
 - Decide by about Dec 19 whether to keep the paid n8n plan (14-day trial).
+
+## SURESH's walkthrough feedback, Dec 8, 2026 (decide, then build when he says)
+- [ ] School form: "Other" art type has no box to type it. Show "Please type it" when Other is picked.
+- [ ] "About" box: keep simple. Label "About your school (optional, any language, Tamil is fine). You can add more later." Documents later.
+- [ ] "Web address" confuses people. Make it automatically from the school name, show "Your school page: …" and create a small profile page from a template the school can edit later.
+- [ ] Dashboard buttons: Add a class + Add a student on one line, both icons gold; move Account to the header menu (top right).
+- [ ] Teacher invite: right after adding, send by WhatsApp or email with a nice template ("Please confirm you teach at <school>").
+- [ ] Hours tab confused him. Hide it by default (only for schools that pay teachers by the hour; switch on in settings).
+- [ ] Order: school → teachers list → Add a class with a Teacher drop-down (Me / teachers already added / + invite a new one) and the class day and time. The teacher signs in and sees the class and time, then shares the class link.
