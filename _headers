@@ -4,3 +4,11 @@
 # If a picture is replaced under the same file name, add or raise ?v= where it is used (as the logo does), or phones may show the old one for a day.
 /img/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Community sites: samples are not public yet, keep them out of search engines (10 Dec 2026).
+/o
+  X-Robots-Tag: noindex
+/o/*
+  X-Robots-Tag: noindex
+/orgsites.json
+  X-Robots-Tag: noindex
