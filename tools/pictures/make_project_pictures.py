@@ -20,9 +20,9 @@ PICTURES = {
     "kannaki-christmas-new-year-pongal": "Christmas and New Year night in a small Tamil village in eastern Sri Lanka: a simple whitewashed village church with a palm-thatched hall beside it, "
         "a large glowing paper Christmas star lantern hanging from a coconut palm, strings of warm fairy lights between the palms, a small decorated Christmas tree, wrapped gifts and a table with treats under the lights, "
         "and bright New Year fireworks bursting in gold, red and green over the paddy fields under a deep blue starry sky.",
-    "kannaki-sigiriya-polonnaruwa-trip": "The great Sigiriya rock fortress in Sri Lanka rising from green jungle at sunrise, with the ancient water gardens and pools in front, "
-        "and a cheerful bright yellow and green school bus parked by the road, ready for a day trip, a few ancient Polonnaruwa stone ruins and a stupa softly in the distance, "
-        "white egrets flying across a glowing sky.",
+    "kannaki-sigiriya-polonnaruwa-trip": "The great Sigiriya rock fortress in Sri Lanka rising from green jungle at sunrise, seen across the ancient water gardens with their still pools, stone steps and flowering frangipani trees, "
+        "the giant lion paws at the foot of the rock, an ancient white stupa and Polonnaruwa stone ruins softly in the far distance, "
+        "white egrets flying across a glowing golden sky, a sense of wonder and adventure. No vehicles.",
     "thunukkai-learning-help": "A quiet study corner in a simple village house in northern Sri Lanka at dusk: a small wooden table by an open window, neat stacks of school exercise books and textbooks, "
         "an open notebook with a pen, a glowing kerosene study lamp, a school bag hanging on a chair, a small potted plant, "
         "and through the window palmyra palm trees and a bright evening star over the fields, a feeling of hope and ambition.",
