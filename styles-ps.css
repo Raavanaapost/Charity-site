@@ -1057,6 +1057,33 @@ form.hr-form{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .tm-fresh{border:2px solid var(--gold,#129db0)}
 .tm-msg{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--card,#fffdf8);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 0}
 label .hint{display:block;font-weight:400}
+/* Practice Race (stage 25) */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#buddies:has(.pr){border:2px solid var(--gold,#129db0)}
+.pr{display:flex;flex-direction:column;gap:14px}
+.pr-head .eyebrow{color:#0a4874}
+.pr-head h2{font-size:1.6rem}
+.pr-days{background:#cfdbe8;color:#3a5264;white-space:nowrap}
+.pr-banner{display:flex;align-items:center;gap:10px;background:var(--maroon,#02265d);color:#eff4fa;border-radius:14px;padding:12px 14px;line-height:1.35}
+.pr-banner svg{color:#7db6d3;flex:none}
+.pr-lanes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.pr-lane.me{background:#e3ebf4;border-radius:12px;padding:8px 10px;margin:0 -10px}
+.pr-who{font-size:.95rem;margin-bottom:6px}
+.pr-track{position:relative;height:30px}
+.pr-line{position:absolute;left:0;right:28px;top:14px;height:3px;background:repeating-linear-gradient(90deg,#1cc5dc 0 8px,transparent 8px 14px)}
+.pr-fill{position:absolute;left:0;top:12px;height:7px;border-radius:4px;background:var(--gold,#129db0);width:calc((100% - 28px) * var(--p))}
+.pr-runner{position:absolute;top:0;left:calc((100% - 28px) * var(--p) - 15px);width:30px;height:30px;border-radius:15px;color:#ffffff;font-weight:700;font-size:.75rem;display:flex;align-items:center;justify-content:center;transition:left .6s ease}
+.pr-runner.lead{box-shadow:0 0 0 3px #7db6d3}
+.pr-lotus{position:absolute;right:0;top:2px;width:26px;height:26px;fill:#9fc9de;stroke:var(--gold,#129db0);stroke-width:2;stroke-linejoin:round}
+.pr-catch{display:flex;flex-direction:column;gap:2px;border-top:1px dashed #1cc5dc;padding-top:12px;font-size:1.02rem}
+.pr-go{width:100%;justify-content:center}
+.pr-cheer{display:flex;flex-direction:column;gap:8px}
+.pr-cheer select{max-width:220px}
+.pr-c{font-weight:600}
+.pr-got{list-style:none;margin:0;padding:10px 12px;background:#eaf3e6;border-radius:12px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.pr-sub{font-size:1.1rem;margin-top:6px}
+.bd-names{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.bd-names li{display:flex;align-items:center;gap:6px;background:#f6f9fc;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 3px}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

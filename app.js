@@ -635,21 +635,64 @@ function viewSignIn(){
 }
 /* ---------- Practice buddies (adult students only) ---------- */
 const BUDDY_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M15.5 14.2c3.4-.6 6.5 1.9 6.5 5.3"/></svg>`;
+const CHEERS = { well_done: "Well done", beating: "You're beating me!", practise_today: "Let's practise today" };
+const LOTUS_FIN = `<svg class="pr-lotus" viewBox="0 0 48 30" aria-hidden="true"><path d="M24 2c5 6 5 14 0 21-5-7-5-15 0-21zM24 23c-8 0-14-4-18-11 8 0 14 4 18 11zm0 0c8 0 14-4 18-11-8 0-14 4-18 11z"/></svg>`;
+const CROWN = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/></svg>`;
+/* Practice Race (stage25.sql): buddies race through the week, Monday to Sunday; the lotus is the week's goal. */
 async function buddyCard(box, cur, g){
-  const { data, error } = await sb.rpc("buddy_list", { student: cur.id, today: ymd(today0()) });
-  if (error || !box.isConnected) return;
-  const rows = data || [], others = rows.filter(r => !r.me);
-  const row = r => `<li class="bd-row${r.me ? " me" : ""}">${avatar(r.first_name, 40)}
-      <div class="bd-main"><div class="row between"><strong>${r.me ? "You" : esc(r.first_name)}</strong><span class="hint">${r.days} of 7 days · ${fmtMins(r.minutes)}</span></div>
-        <div class="bd-bar" aria-hidden="true"><span style="width:${Math.round(Math.min(7, r.days) / 7 * 100)}%"></span></div></div>
-      ${r.done_today ? `<span class="pill ok">Today ✓</span>` : `<span class="pill grey">Not yet</span>`}
-      ${r.me ? "" : `<button class="bd-x" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.first_name)} as a buddy" title="Remove">×</button>`}</li>`;
+  const today = ymd(today0());
+  const [list, race, cheers] = await Promise.all([sb.rpc("buddy_list", { student: cur.id, today }), sb.rpc("buddy_race", { student: cur.id, today }), sb.rpc("my_cheers", { student: cur.id })]);
+  if (list.error || !box.isConnected) return;
+  const rows = list.data || [], others = rows.filter(r => !r.me);
   box.hidden = false;
-  box.innerHTML = `<div class="row between"><h2>Practice buddies</h2><button class="btn small with-ico" type="button" id="bd-inv">${BUDDY_ICON}<span>Invite</span></button></div>
-    ${others.length ? `<ul class="bd-list">${rows.map(row).join("")}</ul><p class="hint m0">Last 7 days. Buddies see only your first name and these numbers.</p>`
-      : `<p class="muted m0">Practise alongside a classmate. Invite another adult student from ${esc(g.name || "your school")} and you will each see how many days and minutes the other has practised.</p>`}
+  const raceOn = !race.error && others.length;
+  const R = (race.data || []).map(r => ({ ...r, name: r.me ? "You" : r.first_name })).sort((a, b) => b.minutes - a.minutes || (a.me ? -1 : 1));
+  const goal = 210, top = Math.max(goal, ...R.map(r => r.minutes)), pos = m => Math.max(0, Math.min(1, m / top));
+  const dow = (today0().getDay() + 6) % 7, left = 6 - dow;
+  const lead = R[0], second = R[1];
+  let banner = "";
+  if (raceOn) {
+    if (!lead || lead.minutes === 0) banner = "New week, new race! Who will practise first?";
+    else if (second && second.minutes === lead.minutes) banner = "A tie at the top! Who will practise today?";
+    else banner = `<strong>${lead.me ? "You are" : esc(lead.name) + " is"} in front</strong>, ${fmtMins(lead.minutes - (second ? second.minutes : 0))} ahead!`;
+  }
+  const meI = R.findIndex(r => r.me), me = R[meI], above = meI > 0 ? R[meI - 1] : null;
+  let catchLine = "", catchSub = "";
+  if (raceOn && me) {
+    if (above && above.minutes > me.minutes) { catchLine = `${fmtMins(above.minutes - me.minutes)} to catch ${esc(above.name)}!`; catchSub = me.today_done ? "Nice work today. A bit more and you're past them." : "One practice today could do it."; }
+    else if (above) { catchLine = `Level with ${esc(above.name)}!`; catchSub = "Practise today to move ahead."; }
+    else if (second) { catchLine = second.minutes === me.minutes ? "Level at the top!" : `Keep going, ${esc(second.name)} is ${fmtMins(me.minutes - second.minutes)} behind.`; catchSub = me.minutes >= goal ? "You reached the lotus this week!" : `${fmtMins(Math.max(0, goal - me.minutes))} more to reach the lotus.`; }
+  }
+  const lane = r => `<li class="pr-lane${r.me ? " me" : ""}"><div class="row between pr-who"><strong>${esc(r.me ? "You (" + cur.first_name + ")" : r.name)}</strong><span class="hint">${fmtMins(r.minutes)}${r.today_done ? " · today ✓" : ""}</span></div>
+      <div class="pr-track" style="--p:${pos(r.minutes).toFixed(3)}"><span class="pr-line"></span><span class="pr-fill"></span>
+        <span class="pr-runner${r === lead && lead.minutes > 0 && !(second && second.minutes === lead.minutes) ? " lead" : ""}" style="background:${r.me ? "#2f4f8a" : avColor(r.name)}">${r.me ? "You" : esc(r.name.charAt(0).toUpperCase())}</span>${LOTUS_FIN}</div></li>`;
+  const got = (cheers.data || []);
+  const buddySel = R.filter(r => !r.me && r.sid);
+  box.innerHTML = `${raceOn ? `<div class="pr">
+      <div class="row between pr-head"><div><span class="eyebrow">This week</span><h2 class="m0">Practice Race</h2></div><span class="pill pr-days">${left === 0 ? "Last day!" : (left + 1) + " days left"}</span></div>
+      ${got.length ? `<ul class="pr-got">${got.slice(0, 3).map(c => `<li><strong>${esc(c.from_name)}</strong> cheered you: “${esc(CHEERS[c.kind] || "")}” <span class="hint">${timeAgo(c.at)}</span></li>`).join("")}</ul>` : ""}
+      <div class="pr-banner">${CROWN}<span>${banner}</span></div>
+      <ul class="pr-lanes">${R.map(lane).join("")}</ul>
+      ${catchLine ? `<div class="pr-catch"><strong>${catchLine}</strong><span class="hint">${catchSub}</span></div>` : ""}
+      <button class="btn pr-go" type="button" id="pr-go">Start practice</button>
+      ${buddySel.length ? `<div class="pr-cheer"><span class="hint">Cheer ${buddySel.length === 1 ? esc(buddySel[0].name) : "a buddy"}</span>
+        ${buddySel.length > 1 ? `<label class="sr-only" for="pr-to">Buddy</label><select id="pr-to">${buddySel.map(r => `<option value="${r.sid}">${esc(r.name)}</option>`).join("")}</select>` : ""}
+        <div class="chips">${Object.entries(CHEERS).map(([k, t]) => `<button class="chip pr-c" type="button" data-cheer="${k}">${esc(t)}</button>`).join("")}</div><span class="hint" id="pr-cout" role="status"></span></div>` : ""}
+      <p class="hint m0">The lotus is the week's goal, ${fmtMins(goal)} (30 min a day). A fresh race every Monday. Up to 3 hours a day count. Only your buddies see this.</p>
+    </div>` : ""}
+    <div class="row between"><h2${raceOn ? ' class="pr-sub"' : ""}>${raceOn ? "Your buddies" : "Practice buddies"}</h2><button class="btn small with-ico" type="button" id="bd-inv">${BUDDY_ICON}<span>Invite</span></button></div>
+    ${others.length ? `<ul class="bd-names">${others.map(r => `<li>${avatar(r.first_name, 28)}<span>${esc(r.first_name)}</span><button class="bd-x" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.first_name)} as a buddy" title="Remove">×</button></li>`).join("")}</ul>`
+      : `<p class="muted m0">Practise alongside a classmate. Invite another adult student from ${esc(g.name || "your school")}, and you can race each other through the week in the Practice Race.</p>`}
     <div id="bd-out" role="status"></div>`;
   const out = box.querySelector("#bd-out");
+  const goBtn = box.querySelector("#pr-go");
+  if (goBtn) goBtn.onclick = () => { const s = document.getElementById("go"); if (s) { s.scrollIntoView({ behavior: "smooth", block: "center" }); if (!s.hidden && !s.disabled) s.focus(); } };
+  box.querySelectorAll("[data-cheer]").forEach(b => b.onclick = async () => {
+    const to = box.querySelector("#pr-to")?.value || (buddySel[0] && buddySel[0].sid), o = box.querySelector("#pr-cout");
+    b.disabled = true;
+    const { error: err } = await sb.rpc("send_cheer", { student: cur.id, buddy_student: to, kind: b.dataset.cheer });
+    b.disabled = false; o.textContent = err ? friendly(err) : "Sent!";
+  });
   box.querySelector("#bd-inv").onclick = async e => {
     const btn = e.currentTarget; btn.disabled = true;   // keep the button: e.currentTarget is empty after an await
     const { data: tok, error: err } = await sb.rpc("buddy_invite", { student: cur.id });
