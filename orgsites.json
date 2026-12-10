@@ -1,0 +1,142 @@
+{
+  "_about": "Free websites for Tamil community organisations (SURESH 10 Dec 2026). One entry = one group's site at /o/<key>. Public facts only (charity registers, council pages); never a home address, personal phone or personal email. sample:true = made by Raavanaa from public information and not yet claimed by the group: the page says so and is not indexed. Items marked add:true are left for the group to fill in.",
+  "chundikuli-stjohns-canada": {
+    "sample": true,
+    "name": "St. John's and Chundikuli Alumni Association in Canada",
+    "name_ta": "",
+    "short": "SJC & CGC Alumni Canada",
+    "kind": "Old students' association",
+    "place": "Toronto, Ontario, Canada",
+    "accent": "#9b1c1c",
+    "accent2": "#1d1d1d",
+    "initials": "SC",
+    "tagline": "Old boys and old girls of St. John's College and Chundikuli Girls' College, Jaffna, together in Canada.",
+    "about": [
+      "We are the Canadian alumni association of two sister schools in Jaffna: St. John's College and Chundikuli Girls' College.",
+      "We bring past pupils in Canada together, welcome newcomers from home, and keep the link with our schools alive."
+    ],
+    "facts": [
+      {"k": "Based in", "v": "Toronto"},
+      {"k": "Schools", "v": "St. John's College · Chundikuli Girls' College"},
+      {"k": "Sister body", "v": "CSJPPA, United Kingdom"},
+      {"k": "Members", "v": "Add your number", "add": true}
+    ],
+    "work": [
+      {"t": "Alumni network", "d": "Past pupils across Canada meet, help each other and welcome newcomers."},
+      {"t": "Eagle Nite", "d": "Our social evening for alumni, families and friends (Eagle Nite 2024)."},
+      {"t": "Back home", "d": "Support for our two schools in Jaffna, with our sister association in the UK."}
+    ],
+    "events": [
+      {"when": "Next Eagle Nite", "t": "Eagle Nite", "d": "Date and place: add them here and members get them on their phones.", "add": true}
+    ],
+    "needs": [
+      {"type": "partner", "t": "Join hands with other Jaffna school alumni in the Greater Toronto Area", "d": "Shared events and one calendar, so dates don't clash."}
+    ],
+    "sources": ["Sri Lanka Ministry of Foreign Affairs news page (Eagle Nite 2024)"]
+  },
+  "vaughan-tamils-heritage": {
+    "sample": true,
+    "name": "Vaughan Tamils' Heritage and Cultural Organization",
+    "name_ta": "",
+    "short": "VTHCO",
+    "kind": "Community and cultural organization",
+    "place": "Vaughan, Ontario, Canada",
+    "accent": "#b3541e",
+    "accent2": "#1f4d3a",
+    "initials": "VT",
+    "tagline": "Celebrating Tamil heritage in Vaughan with our City, our schools and our neighbours.",
+    "about": [
+      "We are the Tamil community and cultural organization of Vaughan.",
+      "Every January we co-host the City of Vaughan's Tamil Heritage Month and Thai Pongal celebration at Vaughan City Hall, and we hold a Tamil Heritage Month gala with York Region schools."
+    ],
+    "facts": [
+      {"k": "Based in", "v": "Vaughan"},
+      {"k": "Pongal at City Hall", "v": "Every year since 2023"},
+      {"k": "Works with", "v": "City of Vaughan · York Region District School Board"},
+      {"k": "Members", "v": "Add your number", "add": true}
+    ],
+    "work": [
+      {"t": "Thai Pongal at City Hall", "d": "Greetings from the Mayor, dance and music, and a traditional Tamil dinner, open to everyone."},
+      {"t": "Tamil Heritage Month gala", "d": "With the York Region District School Board, for students and families."},
+      {"t": "Culture all year", "d": "Bringing Tamil families in Vaughan together."}
+    ],
+    "events": [
+      {"when": "January 2027", "t": "Tamil Heritage Month and Thai Pongal", "d": "Vaughan City Hall, 2141 Major Mackenzie Drive. Exact date: add it here when the City confirms.", "add": true}
+    ],
+    "needs": [
+      {"type": "need", "t": "Volunteers and performers for Thai Pongal", "d": "Dancers, singers, helpers for the dinner. People can say \"I can help\" right here."}
+    ],
+    "sources": ["vaughan.ca event and news pages, 2023 to 2026", "York Region District School Board"]
+  },
+  "chavakachcheri-hindu-college-uk": {
+    "sample": true,
+    "name": "Chavakachcheri Hindu College Old Students & Teachers Association, UK",
+    "name_ta": "சாவகச்சேரி இந்துக் கல்லூரி",
+    "short": "CHC OSTA UK",
+    "kind": "Old students' and teachers' association · UK charity 1190722",
+    "place": "London, United Kingdom",
+    "accent": "#7a1f2b",
+    "accent2": "#c99a2e",
+    "initials": "CH",
+    "tagline": "Former students and teachers in the UK, standing behind the school that taught us in Chavakachcheri.",
+    "about": [
+      "We are the UK association of former students and teachers of Chavakachcheri Hindu College, Jaffna. We have been a registered charity in England and Wales since 2020.",
+      "We help the school with its basic needs, support children from low-income families with school meals, uniforms and tuition, and help with sports and other facilities."
+    ],
+    "facts": [
+      {"k": "Charity number", "v": "1190722"},
+      {"k": "Registered", "v": "August 2020"},
+      {"k": "Our school", "v": "Chavakachcheri Hindu College, Jaffna"},
+      {"k": "Members", "v": "Add your number", "add": true}
+    ],
+    "work": [
+      {"t": "School meals", "d": "Meals for children who would otherwise come to school hungry."},
+      {"t": "Uniforms and tuition", "d": "Clothing and tuition support for students from low-income families."},
+      {"t": "Scholarships and sport", "d": "Scholarships, sports equipment and facilities for the school."}
+    ],
+    "events": [
+      {"when": "Next event", "t": "Annual get-together and fundraiser", "d": "Add the date and place here.", "add": true}
+    ],
+    "needs": [
+      {"type": "need", "t": "Sponsor a student's meals for a term", "d": "Old students anywhere in the world can join in. The money stays with the association."},
+      {"type": "partner", "t": "Work with other Thenmaradchi school associations", "d": "Joint projects for schools in the same area."}
+    ],
+    "sources": ["Charity Commission for England and Wales, charity 1190722"]
+  },
+  "merseyside-tamil-school": {
+    "sample": true,
+    "name": "Merseyside Tamil School",
+    "name_ta": "மெர்சிசைட் தமிழ்ப் பள்ளி",
+    "short": "Merseyside Tamil School",
+    "kind": "Tamil supplementary school · UK charity 1101808",
+    "place": "Liverpool, United Kingdom",
+    "accent": "#1f5d8a",
+    "accent2": "#c99a2e",
+    "initials": "MT",
+    "tagline": "Tamil language, music, dance and heritage for the children of Merseyside, since 2004.",
+    "about": [
+      "Merseyside Tamil School teaches the children of the Merseyside Tamil community their language and heritage. We are a registered charity in England and Wales since 2004.",
+      "Children learn Tamil language, Carnatic music, dance, history and IT, and take part in cultural and social activities through the year."
+    ],
+    "facts": [
+      {"k": "Charity number", "v": "1101808"},
+      {"k": "Teaching since", "v": "2004"},
+      {"k": "Subjects", "v": "Tamil · Carnatic music · Dance · History · IT"},
+      {"k": "Class times", "v": "Add them here", "add": true}
+    ],
+    "work": [
+      {"t": "Tamil language", "d": "Reading, writing and speaking, from beginners up."},
+      {"t": "Music and dance", "d": "Carnatic music and dance classes."},
+      {"t": "History and IT", "d": "Our heritage, and the skills children need today."}
+    ],
+    "events": [
+      {"when": "Every weekend", "t": "Weekend classes", "d": "Add the day, time and place so parents can find you.", "add": true},
+      {"when": "Next event", "t": "Annual day or prize giving", "d": "Add the date here.", "add": true}
+    ],
+    "needs": [
+      {"type": "offer", "t": "New families welcome", "d": "Parents can ask for a place for their child with one form on this site."},
+      {"type": "partner", "t": "Share books and exam plans with other North West Tamil schools", "d": "Manchester and nearby schools on one shared calendar."}
+    ],
+    "sources": ["Charity Commission for England and Wales, charity 1101808"]
+  }
+}
