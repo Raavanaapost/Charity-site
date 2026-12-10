@@ -1,0 +1,138 @@
+{
+  "day": "2026-12-09",
+  "from": "2026-12-09T00:00:00.000Z",
+  "to": "2026-12-10T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 27,
+    "visits": 12,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 0
+  },
+  "daily": [
+    {
+      "day": "2026-12-09",
+      "views": 27,
+      "visits": 12,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 12,
+      "acted": 0,
+      "shares": 0,
+      "pages": 2.3
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/initiated",
+      "views": 5,
+      "visits": 2
+    },
+    {
+      "key": "/overview",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/projects/kannaki-christmas-new-year-pongal",
+      "views": 4,
+      "visits": 3
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 4,
+      "visits": 3
+    },
+    {
+      "key": "/projects/prefect-uniforms-for-students-in-valaippadu",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/projects",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/projects/casuarina-beach-day",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/kannaki-exercise-books-2027",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/kannaki-sigiriya-polonnaruwa-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "US",
+      "visits": 10
+    },
+    {
+      "key": "CA",
+      "visits": 1
+    },
+    {
+      "key": "NO",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "computer",
+      "visits": 12
+    }
+  ],
+  "hours": [
+    {
+      "key": 11,
+      "views": 1
+    },
+    {
+      "key": 12,
+      "views": 1
+    },
+    {
+      "key": 13,
+      "views": 15
+    },
+    {
+      "key": 14,
+      "views": 5
+    },
+    {
+      "key": 18,
+      "views": 5
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 3,
+      "views": 27
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
