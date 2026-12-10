@@ -1,0 +1,28 @@
+# Real place photos from Wikimedia Commons (free licences) for trip projects. Runs when tools/pictures/place-run.txt
+# changes on the project-pictures branch; saves candidates + credits back on that branch. [skip netlify]: nothing published.
+name: Place photos
+on:
+  push:
+    branches: [project-pictures]
+    paths: ["tools/pictures/place-run.txt", "tools/pictures/fetch_place_photos.py"]
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/pictures/fetch_place_photos.py
+      - name: Save them on this branch
+        if: always()
+        run: |
+          git config user.name "raavanaa-picture-robot"
+          git config user.email "actions@users.noreply.github.com"
+          git pull --rebase origin project-pictures || true
+          git add tools/pictures/place-candidates
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Place photo candidates from Wikimedia Commons [skip netlify]"
+          git push origin HEAD:project-pictures
