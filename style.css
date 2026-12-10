@@ -3818,3 +3818,11 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   body[data-light][data-page="overview"] #app{max-width:1200px;padding-inline:28px;margin-inline:auto}
   body header.bar .wrap{min-height:76px}
 }
+
+/* Line up 2 (SURESH 10 Dec 2026, "About us not aligned"): on computers the About us text (and the Privacy and
+   How it works pages that share its layout) sits in a centred reading column, like the Projects list and the
+   Submit a need form, instead of hugging the left edge with an empty right half. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .wrap > .intro.about-page{max-width:820px;margin-inline:auto}
+  .about-page .story{max-width:none}
+}
