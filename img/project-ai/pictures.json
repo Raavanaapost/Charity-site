@@ -1,0 +1,74 @@
+{
+ "alaiyadivembu-thai-pongal-1": {
+  "prompt": "Thai Pongal morning in a Tamil village in eastern Sri Lanka: a decorated clay Pongal pot boiling over with white milk rice on a small wood fire between three stones, turmeric plants tied around its neck, tall sugarcane stalks standing on either side, a large colourful rice-flour kolam drawn on the swept sandy ground in front, bananas and coconuts on a banana leaf, mango-leaf thoranam hanging over a palm-thatched house, paddy fields and a big golden sun rising behind.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "A scenic illustration depicting a traditional Pongal festival celebration outdoors near a thatched hut and green fields."
+  },
+  "made": "2026-12-10"
+ },
+ "alaiyadivembu-thai-pongal-2": {
+  "prompt": "Thai Pongal morning in a Tamil village in eastern Sri Lanka: a decorated clay Pongal pot boiling over with white milk rice on a small wood fire between three stones, turmeric plants tied around its neck, tall sugarcane stalks standing on either side, a large colourful rice-flour kolam drawn on the swept sandy ground in front, bananas and coconuts on a banana leaf, mango-leaf thoranam hanging over a palm-thatched house, paddy fields and a big golden sun rising behind.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 2,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "The image is a watercolor illustration depicting a rural Pongal celebration scene with traditional offerings and no people."
+  },
+  "made": "2026-12-10"
+ },
+ "kannaki-christmas-new-year-pongal-1": {
+  "prompt": "Christmas and New Year night in a small Tamil village in eastern Sri Lanka: a simple whitewashed village church with a palm-thatched hall beside it, a large glowing paper Christmas star lantern hanging from a coconut palm, strings of warm fairy lights between the palms, a small decorated Christmas tree, wrapped gifts and a table with treats under the lights, and bright New Year fireworks bursting in gold, red and green over the paddy fields under a deep blue starry sky.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "A tropical village celebration featuring a church, hut, decorated Christmas tree, and fireworks under a starry night sky."
+  },
+  "made": "2026-12-10"
+ },
+ "kannaki-christmas-new-year-pongal-2": {
+  "prompt": "Christmas and New Year night in a small Tamil village in eastern Sri Lanka: a simple whitewashed village church with a palm-thatched hall beside it, a large glowing paper Christmas star lantern hanging from a coconut palm, strings of warm fairy lights between the palms, a small decorated Christmas tree, wrapped gifts and a table with treats under the lights, and bright New Year fireworks bursting in gold, red and green over the paddy fields under a deep blue starry sky.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 2,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "The image depicts an outdoor Christmas celebration in a rural tropical landscape with no people, faces, or text."
+  },
+  "made": "2026-12-10"
+ },
+ "thunukkai-learning-help-1": {
+  "prompt": "A quiet study corner in a simple village house in northern Sri Lanka at dusk: a small wooden table by an open window, neat stacks of school exercise books and textbooks, an open notebook with a pen, a glowing kerosene study lamp, a school bag hanging on a chair, a small potted plant, and through the window palmyra palm trees and a bright evening star over the fields, a feeling of hope and ambition.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "A cozy rustic room features a study desk positioned before an open window looking out at a tranquil landscape."
+  },
+  "made": "2026-12-10"
+ },
+ "thunukkai-learning-help-2": {
+  "prompt": "A quiet study corner in a simple village house in northern Sri Lanka at dusk: a small wooden table by an open window, neat stacks of school exercise books and textbooks, an open notebook with a pen, a glowing kerosene study lamp, a school bag hanging on a chair, a small potted plant, and through the window palmyra palm trees and a bright evening star over the fields, a feeling of hope and ambition.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 2,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "The image depicts a serene study desk positioned in front of an open window overlooking a rural landscape at sunset."
+  },
+  "made": "2026-12-10"
+ }
+}
