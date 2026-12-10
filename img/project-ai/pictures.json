@@ -70,5 +70,29 @@
    "note": "The image depicts a serene study desk positioned in front of an open window overlooking a rural landscape at sunset."
   },
   "made": "2026-12-10"
+ },
+ "kannaki-sigiriya-polonnaruwa-trip-1": {
+  "prompt": "The great Sigiriya rock fortress in Sri Lanka rising from green jungle at sunrise, seen across the ancient water gardens with their still pools, stone steps and flowering frangipani trees, the giant lion paws at the foot of the rock, an ancient white stupa and Polonnaruwa stone ruins softly in the far distance, white egrets flying across a glowing golden sky, a sense of wonder and adventure. No vehicles.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 1,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "A scenic watercolor depiction of the ancient Sigiriya rock fortress with tiered pools, lush vegetation, and birds flying in a sunrise sky."
+  },
+  "made": "2026-12-10"
+ },
+ "kannaki-sigiriya-polonnaruwa-trip-2": {
+  "prompt": "The great Sigiriya rock fortress in Sri Lanka rising from green jungle at sunrise, seen across the ancient water gardens with their still pools, stone steps and flowering frangipani trees, the giant lion paws at the foot of the rock, an ancient white stupa and Polonnaruwa stone ruins softly in the far distance, white egrets flying across a glowing golden sky, a sense of wonder and adventure. No vehicles.",
+  "model": "gemini-3.1-flash-image",
+  "tries": 2,
+  "check": {
+   "any_face": false,
+   "any_person_or_figure": false,
+   "any_text_or_logo": false,
+   "note": "A watercolor landscape depicts the iconic Sigiriya rock fortress and ancient gardens under a warm sunset sky."
+  },
+  "made": "2026-12-10"
  }
 }
