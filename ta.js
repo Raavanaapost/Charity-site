@@ -293,6 +293,7 @@
 "Relive the whole day": "அந்த நாளை மீண்டும் வாழுங்கள்",
 "Show less": "குறைவாகக் காட்டு",
 "Let's take this to 100%.": "இதை 100% ஆக்குவோம்.",
+"Help her keep learning.": "அவர் தொடர்ந்து படிக்க உதவுங்கள்.",
 "See what's left to reach 100%": "100% அடைய இன்னும் என்ன தேவை எனப் பாருங்கள்",
 "Fold it away": "மூடுக",
 "Every child deserves a day of joy. Here are two ways to make one.": "ஒவ்வொரு குழந்தைக்கும் ஒரு மகிழ்ச்சியான நாள் வேண்டும். அதை உருவாக்க இரண்டு வழிகள் இதோ.",
