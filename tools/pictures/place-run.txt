@@ -1,5 +1,2 @@
-sigiriya|Sigiriya rock fortress
-sigiriya-gardens|Sigiriya water gardens
-polonnaruwa|Polonnaruwa Vatadage
-gal-vihara|Gal Vihara Polonnaruwa
-dambulla|Dambulla cave temple
+sigiriya-aerial|Sigiriya aerial
+sigiriya-drone|Sigiriya drone view
