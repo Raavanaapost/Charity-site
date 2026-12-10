@@ -2229,7 +2229,7 @@ window.RAAV_FEATURES = (function () {
     const raw = ringArcs(p).reduce((t, x) => t + Math.min(1, x.done), 0) * slice;
     return `<div class="panel activating go100 ${cls}" data-pct="${pct}" data-raw="${raw}">
         <p class="go-kicker">Activating</p>
-        <h2 class="go-title">Help ${kids ? kids[0] + " children" : "these children"} laugh. <span>Let's take this to 100%.</span></h2>
+        <h2 class="go-title">${p.go_title ? esc(p.go_title) : `Help ${kids ? kids[0] + " children" : "these children"} laugh.`} <span>Let's take this to 100%.</span></h2>
         <div class="ring-row">
           ${ring}
           <ul class="ring-steps">${steps.map(x => { const d = x.done; return `<li class="${d >= 1 ? "done" : d > 0 ? "part" : ""}"><i style="background:${x.c}"></i><span>${esc(x.name)}${x.name === "Funded" && !FEAT.pledge ? whoFunded(p) : ""}</span><b>${x.icon && d > 0 ? `${Math.round(d * 100)}% ${STEP_ICON[x.icon]}` : d >= 1 ? "✓" : x.pctLabel && d > 0 ? Math.round(d * 100) + "%" : "–"}</b></li>`; }).join("")}</ul>
