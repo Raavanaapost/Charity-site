@@ -3807,3 +3807,14 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   /* Pictures: fill what is left of the first screen */
   body[data-light][data-page="overview"] #app > .mosaic{margin-top:18px;grid-template-rows:repeat(2,clamp(140px,calc((100vh - 290px)/2),230px))}
 }
+
+/* Line up 1 (SURESH 10 Dec 2026, "header not aligned as other pages"): on computers every page uses ONE column,
+   1200px wide and centred. The header (logo left, menu and Submit a need right), the page itself and the footer all
+   share those edges, so the header sits in exactly the same place on every page, Home included. Phones unchanged. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  body .wrap,
+  body header.bar .wrap,
+  body footer .wrap,
+  body[data-light][data-page="overview"] #app{max-width:1200px;padding-inline:28px;margin-inline:auto}
+  body header.bar .wrap{min-height:76px}
+}
