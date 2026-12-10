@@ -1071,8 +1071,8 @@ label .hint{display:block;font-weight:400}
 .pr-track{position:relative;height:30px}
 .pr-line{position:absolute;left:0;right:28px;top:14px;height:3px;background:repeating-linear-gradient(90deg,#d9b25c 0 8px,transparent 8px 14px)}
 .pr-fill{position:absolute;left:0;top:12px;height:7px;border-radius:4px;background:var(--gold,#c8902a);width:calc((100% - 28px) * var(--p))}
-.pr-runner{position:absolute;top:0;left:calc((100% - 28px) * var(--p) - 15px);width:30px;height:30px;border-radius:15px;color:#fff;font-weight:700;font-size:.75rem;display:flex;align-items:center;justify-content:center;transition:left .6s ease}
-.pr-runner.lead{box-shadow:0 0 0 3px #f0c060}
+.pr-runner{position:absolute;top:4px;left:max(0px, calc((100% - 28px) * var(--p) - 11px));width:22px;height:22px;margin:0;padding:0;border-radius:50%;color:#fff;font-weight:700;font-size:.62rem;line-height:1;display:flex;align-items:center;justify-content:center;transition:left .6s ease}
+.pr-runner.pr-lead{box-shadow:0 0 0 2px #f0c060}
 .pr-lotus{position:absolute;right:0;top:2px;width:26px;height:26px;fill:#f3d48a;stroke:var(--gold,#c8902a);stroke-width:2;stroke-linejoin:round}
 .pr-catch{display:flex;flex-direction:column;gap:2px;border-top:1px dashed #d9b25c;padding-top:12px;font-size:1.02rem}
 .pr-go{width:100%;justify-content:center}

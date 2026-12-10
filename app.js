@@ -665,7 +665,7 @@ async function buddyCard(box, cur, g){
   }
   const lane = r => `<li class="pr-lane${r.me ? " me" : ""}"><div class="row between pr-who"><strong>${esc(r.me ? "You (" + cur.first_name + ")" : r.name)}</strong><span class="hint">${fmtMins(r.minutes)}${r.today_done ? " · today ✓" : ""}</span></div>
       <div class="pr-track" style="--p:${pos(r.minutes).toFixed(3)}"><span class="pr-line"></span><span class="pr-fill"></span>
-        <span class="pr-runner${r === lead && lead.minutes > 0 && !(second && second.minutes === lead.minutes) ? " lead" : ""}" style="background:${r.me ? "#2f4f8a" : avColor(r.name)}">${r.me ? "You" : esc(r.name.charAt(0).toUpperCase())}</span>${LOTUS_FIN}</div></li>`;
+        <span class="pr-runner${r === lead && lead.minutes > 0 && !(second && second.minutes === lead.minutes) ? " pr-lead" : ""}" style="background:${r.me ? "#2f4f8a" : avColor(r.name)}">${r.me ? "You" : esc(r.name.charAt(0).toUpperCase())}</span>${LOTUS_FIN}</div></li>`;
   const got = (cheers.data || []);
   const buddySel = R.filter(r => !r.me && r.sid);
   box.innerHTML = `${raceOn ? `<div class="pr">
