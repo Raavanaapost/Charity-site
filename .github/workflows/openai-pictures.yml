@@ -1,0 +1,35 @@
+# ChatGPT (OpenAI) versions of the project cover pictures, to compare with Gemini's. Runs when
+# tools/pictures/openai-run.txt changes on the project-pictures branch; saves them back on that branch.
+# Commits carry [skip netlify] so nothing is published. Needs OPENAI_API_KEY (+ GEMINI_API_KEY for the face/text check).
+name: ChatGPT pictures
+on:
+  push:
+    branches: [project-pictures]
+    paths: ["tools/pictures/openai-run.txt", "tools/pictures/make_openai_pictures.py"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Make the pictures
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 tools/pictures/make_openai_pictures.py $(cat tools/pictures/openai-run.txt 2>/dev/null)
+      - name: Save them on this branch
+        if: always()
+        run: |
+          git config user.name "raavanaa-picture-robot"
+          git config user.email "actions@users.noreply.github.com"
+          git pull --rebase origin project-pictures || true
+          git add img/project-ai/openai 2>/dev/null || true
+          if git diff --cached --quiet; then echo "No new pictures."; exit 0; fi
+          git commit -m "ChatGPT pictures for project pages [skip netlify]"
+          git push origin HEAD:project-pictures
