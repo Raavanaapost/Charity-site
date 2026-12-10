@@ -807,7 +807,7 @@ window.RAAV_FEATURES = (function () {
         <img class="mb-mark sb-mark" src="/img/spark-mark.svg" alt="" width="96" height="96">
         <span class="sb-rot" data-sb-rot>${SPARK_SAYS.map((x, i) => `<span class="sb-slide c${i % 5 + 1}${i ? "" : " on"}"${i ? ' aria-hidden="true"' : ""}><span class="mt-title sb-title"><span>${x[0]}</span> <b>${x[1]}</b></span><span class="mt-ribbon sb-ribbon">${x[2]}</span></span>`).join("")}</span>
       </a>
-      ${pics.length ? `<div class="sb-stack" data-sb-stack>${pics.map(({ p, n }, j) => `<a class="sb-frame s${n} ${j < 3 ? "p" + j : "off"}" href="/projects/${slugOf(p)}" data-t="${esc(p.title)}"${j ? ' tabindex="-1" aria-hidden="true"' : ""}><img src="${esc(isDrawn(p.cover) ? p.cover : "/img/project-hills.svg")}" alt="" width="300" height="225"${j > 2 ? ' loading="lazy"' : ""}><span>${STAGE_LABEL[n - 1]}</span></a>`).join("")}</div>
+      ${pics.length ? `<div class="sb-stack" data-sb-stack>${pics.map(({ p, n }, j) => `<a class="sb-frame s${n} ${j < 3 ? "p" + j : "off"}" href="/projects/${slugOf(p)}" data-t="${esc(p.title)}"${j ? ' tabindex="-1" aria-hidden="true"' : ""}><img src="${esc(isDrawn(p.cover) ? imgUrl(p.cover, 600) : "/img/project-hills.svg")}" alt="" width="300" height="225"${j > 2 ? ' loading="lazy"' : ""}><span>${STAGE_LABEL[n - 1]}</span></a>`).join("")}</div>
       <p class="sb-cap" data-sb-cap>${esc(pics[0].p.title)}</p>` : ""}
       <p class="mb-say sb-says" data-sb-says>${SPARK_SAYS.map((x, i) => `<span class="c${i % 5 + 1}${i ? "" : " on"}">${x[3]}</span>`).join("")}</p>
       <p class="sb-anyone">${FEAT.group ? "Anyone can start a project: one person or a whole group." : "Anyone can start one. Share it, and follow every step when you sign in."}</p>
@@ -1093,7 +1093,7 @@ window.RAAV_FEATURES = (function () {
     const share = await load("/share.json").catch(() => null);
     const safe = p => { const sh = (share && share.projects && share.projects[slugOf(p)]) || {};
       return { title: (TA_PATH && sh.title_ta) || sh.title || p.title,
-        art: sh.art || (/\.svg$/i.test(p.cover || "") ? p.cover : "/img/project-hills.svg"),
+        art: sh.art || (/\.svg$/i.test(p.cover || "") ? p.cover : /^\/img\/project-ai\//.test(p.cover || "") ? imgUrl(p.cover, 160) : "/img/project-hills.svg"),
         reach: (TA_PATH && sh.reach_ta) || sh.reach || (/TBD/i.test(p.reach || "") ? "" : p.reach || "") }; };
     const TABS = [[1, "Initiated"], [2, "Activated"], [3, "Impact"], [0, "All"]];
     const count = n => n ? projects.filter(p => stageNum(p) === n).length : projects.length;
@@ -1254,7 +1254,7 @@ window.RAAV_FEATURES = (function () {
     const share = await load("/share.json").catch(() => null);
     const safe = p => { const sh = (share && share.projects && share.projects[slugOf(p)]) || {};
       return { title: (TA_PATH && sh.title_ta) || sh.title || p.title,
-        art: sh.art || (/\.svg$/i.test(p.cover || "") ? p.cover : "/img/project-hills.svg"),
+        art: sh.art || (/\.svg$/i.test(p.cover || "") ? p.cover : /^\/img\/project-ai\//.test(p.cover || "") ? imgUrl(p.cover, 160) : "/img/project-hills.svg"),
         reach: (TA_PATH && sh.reach_ta) || sh.reach || (/TBD/i.test(p.reach || "") ? "" : p.reach || "") }; };
     // SURESH 18 Nov 2026: no stage tabs (each row already shows its stage in its colour); instead one row of
     // place chips from the projects we have, newest listed first, that filter the list, with "All" at the end.
@@ -4581,7 +4581,7 @@ window.RAAV_FEATURES = (function () {
     const url = withPct(`${location.origin}/projects/${slug}?from=room`, slug);
     const shareText = roomShareText(p, { tr, day: p.money && p.money.day, left: b.goal ? Math.max(0, b.goal - before - amt) : 0, pct: pctNow, money: n => moneyOf(site, n, p).replace(/&amp;/g, "&") });
     document.title = `Your room: ${p.title} · ${site.name}`;
-    const drawing = /\.svg(\?|$)/i.test(p.cover || "") ? p.cover : "/img/project-hills.svg";
+    const drawing = /\.svg(\?|$)/i.test(p.cover || "") ? p.cover : /^\/img\/project-ai\//.test(p.cover || "") ? imgUrl(p.cover, 900) : "/img/project-hills.svg";
     const exp = (p.expectations || []).filter(x => x && x.text);
     const tabs = [
       ["story", "Story", `<div class="room-story">${p.quote ? `<p class="pull">“${esc(p.quote)}”</p>` : ""}${md(String(p.story || p.summary || "").replace(/^##\s*Summary\s*\n+/i, ""))}</div>`],
