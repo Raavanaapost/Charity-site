@@ -1,6 +1,116 @@
 {
  "projects": [
   {
+   "title": "A day of joy for the Maha Arivagam pre-school children",
+   "slug": "maha-arivagam-joy-trip-2026",
+   "review": true,
+   "hidden": false,
+   "featured": false,
+   "theme": "Trips & Events",
+   "status": "Planning",
+   "city": "Kilinochchi",
+   "location": "Poonakary, Kilinochchi",
+   "organization": "Raavanaa",
+   "submitted_by": "Maha Arivagam pre-school",
+   "started": "December 2026",
+   "listed": "2026-12-11",
+   "reach": "Between fifty and a hundred pre-school children",
+   "verified": true,
+   "verified_label": "Being reviewed by Raavanaa",
+   "goal": 0,
+   "funders": [],
+   "budget": [],
+   "currency": "Rs ",
+   "budget_text": "To be confirmed",
+   "date_text": "One of 23, 26 or 27 December 2026 (to be confirmed)",
+   "date_set": false,
+   "booked": false,
+   "volunteers": false,
+   "cover": "/img/projects/maha-arivagam/cover.jpg",
+   "glance": [
+    {
+     "k": "Who",
+     "v": "Children of the Maha Arivagam pre-school (50 to 100)"
+    },
+    {
+     "k": "When",
+     "v": "One day: 23, 26 or 27 December 2026"
+    },
+    {
+     "k": "How far",
+     "v": "About 80 km"
+    },
+    {
+     "k": "Where to",
+     "v": "To be confirmed"
+    },
+    {
+     "k": "Cost",
+     "v": "To be confirmed"
+    }
+   ],
+   "media": [],
+   "photos": [],
+   "steps": [],
+   "impact": [],
+   "updates": [],
+   "vouched": [],
+   "people": {
+    "requested_by": "Maha Arivagam pre-school",
+    "requested_on": "2026-12-11"
+   },
+   "go_title": "Help the pre-school children have a day of joy",
+   "_note": "From live request S-1018 (11 Dec 2026, Submit a need, sent in Tamil, no files, no contact name; Gemini check failed: credits used up). review:true = draft only. Cover = photo from the pre-school's 12 Oct trip already on the live Impact page (yogapuram-preschool-day). Tamil by Claude, not checked by a Tamil speaker.",
+   "tagline": "The little ones of Maha Arivagam pre-school are asking for one more happy day out together before the year ends.",
+   "summary": "Maha Arivagam pre-school has asked for a joy trip for its children: one day out, about 80 km away, on 23, 26 or 27 December 2026. Between 50 and 100 children would go. Where they go, who travels with them and the cost are still to be confirmed.",
+   "story": "## The need\n\nOn 11 December 2026, Maha Arivagam pre-school asked Raavanaa for a **joy trip** (*magizhvu suttrula*) for its pre-school children. The request gives three possible dates, **23, 26 or 27 December 2026**; they will go on one of them. The place they have in mind is **about 80 km** away.\n\nBetween **50 and 100 children** would take part. The request was sent from **Poonakary, Kilinochchi**.\n\n## The plan\n\nOne day out together: a bus there and back, food and snacks, and time to play. The place, the timings and who travels with the children will be planned with the pre-school.\n\n## The impact it will make\n\nFor small children, a day out with their friends and teachers is something they talk about for months. It brings families together, gives the children new things to see, and tells a small pre-school that people far away care about its children.\n\n*Still to be confirmed: where they will go and which date, how many children and adults travel, the cost (bus, food), the name and phone of the person in charge, and whether this is the same Maha Arivagam pre-school that went to the Black Bridge on 12 October.*",
+   "expectations": [
+    {
+     "text": "The children enjoy a happy day out together",
+     "result": "",
+     "note": ""
+    },
+    {
+     "text": "Everyone travels safely there and back",
+     "result": "",
+     "note": ""
+    },
+    {
+     "text": "Parents and teachers share the day with the children",
+     "result": "",
+     "note": ""
+    }
+   ],
+   "ta": {
+    "title": "மகா அறிவக முன்பள்ளி மாணவர்களின் மகிழ்வு சுற்றுலா",
+    "tagline": "ஆண்டு முடிவதற்குள் இன்னொரு மகிழ்ச்சியான நாளை ஒன்றாகக் கழிக்க மகா அறிவக முன்பள்ளிச் சிறார்கள் கேட்கிறார்கள்.",
+    "summary": "மகா அறிவக முன்பள்ளி தனது சிறார்களுக்கு ஒரு மகிழ்வு சுற்றுலாவைக் கேட்டுள்ளது: 2026 டிசம்பர் 23, 26 அல்லது 27 இல் ஒரு நாள், ஏறத்தாழ 80 கிலோமீற்றர் தூரம். 50 முதல் 100 சிறார்கள் செல்வார்கள். எங்கு செல்வது, உடன் யார் செல்வது, செலவு என்பவை இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.",
+    "reach": "ஐம்பது முதல் நூறு முன்பள்ளிச் சிறார்கள்",
+    "location": "பூநகரி, கிளிநொச்சி",
+    "budget_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
+    "date_text": "2026 டிசம்பர் 23, 26 அல்லது 27 இல் ஒரு நாள் (உறுதிப்படுத்தப்பட வேண்டும்)",
+    "verified_label": "ராவணாவால் பரிசீலிக்கப்படுகிறது",
+    "story": "## தேவை\n\n2026 டிசம்பர் 11 அன்று, மகா அறிவக முன்பள்ளி தனது சிறார்களுக்கு ஒரு **மகிழ்வு சுற்றுலா** வேண்டும் என்று ராவணாவிடம் கேட்டுள்ளது. **2026 டிசம்பர் 23, 26, 27** ஆகிய மூன்று நாட்களில் ஒரு நாள் செல்ல உள்ளனர். செல்ல விரும்பும் இடம் **ஏறத்தாழ 80 கிலோமீற்றர்** தூரத்தில் உள்ளது.\n\n**50 முதல் 100 சிறார்கள்** பங்குபெறுவார்கள். கோரிக்கை **பூநகரி, கிளிநொச்சியிலிருந்து** அனுப்பப்பட்டது.\n\n## திட்டம்\n\nஒன்றாக ஒரு நாள் வெளியே: சென்று வர பேருந்து, உணவும் சிற்றுண்டியும், விளையாட நேரம். இடம், நேரம், சிறார்களுடன் யார் செல்வது என்பவை முன்பள்ளியுடன் சேர்ந்து திட்டமிடப்படும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nசிறு பிள்ளைகளுக்கு, நண்பர்களுடனும் ஆசிரியர்களுடனும் கழிக்கும் ஒரு நாள் மாதக்கணக்கில் பேசும் நினைவாகும். அது குடும்பங்களை ஒன்றுசேர்க்கும், புதியவற்றைக் காட்டும், தொலைவில் உள்ளவர்களும் இந்தச் சிறிய முன்பள்ளியின் பிள்ளைகளில் அக்கறை கொண்டுள்ளனர் என்று சொல்லும்.\n\n*இன்னும் உறுதிப்படுத்த வேண்டியவை: செல்லும் இடமும் திகதியும், செல்லும் சிறார், பெரியவர் எண்ணிக்கை, செலவு (பேருந்து, உணவு), பொறுப்பாளரின் பெயரும் தொலைபேசியும், ஒக்டோபர் 12 அன்று கறுத்தப்பாலத்துக்குச் சென்ற அதே மகா அறிவக முன்பள்ளியா என்பது.*",
+    "expectations": [
+     {
+      "text": "சிறார்கள் ஒன்றாக ஒரு மகிழ்ச்சியான நாளைக் கழிப்பார்கள்",
+      "result": "",
+      "note": ""
+     },
+     {
+      "text": "அனைவரும் பாதுகாப்பாகச் சென்று திரும்புவார்கள்",
+      "result": "",
+      "note": ""
+     },
+     {
+      "text": "பெற்றோரும் ஆசிரியர்களும் சிறார்களுடன் அந்த நாளைப் பகிர்வார்கள்",
+      "result": "",
+      "note": ""
+     }
+    ]
+   }
+  },
+  {
    "title": "Thai Pongal Celebration for Children in Alaiyadivembu",
    "slug": "alaiyadivembu-thai-pongal",
    "hidden": false,
@@ -237,7 +347,32 @@
    "volunteers": false,
    "cover": "/img/projects/sigiriya-trip/sigiriya-aerial.jpg",
    "media": [],
-   "photos": [{"image": "/img/projects/sigiriya-trip/sigiriya-aerial.jpg", "caption": "Sigiriya rock fortress from the air. Photo: Dronepicr, CC BY 3.0, Wikimedia Commons"}, {"image": "/img/projects/sigiriya-trip/sigiriya.jpg", "caption": "Sigiriya rock fortress from Pidurangala. Photo: Chamixth, CC BY-SA 4.0, Wikimedia Commons"}, {"image": "/img/projects/sigiriya-trip/sigiriya-gardens.jpg", "caption": "Sigiriya rock from the water gardens. Photo: Michael Gunther, CC BY-SA 4.0, Wikimedia Commons"}, {"image": "/img/projects/sigiriya-trip/dambulla.jpg", "caption": "The Dambulla cave temple under its great rock. Photo: Philip Nalangan, CC BY 4.0, Wikimedia Commons"}, {"image": "/img/projects/sigiriya-trip/polonnaruwa-vatadage.jpg", "caption": "The Vatadage, ancient city of Polonnaruwa. Photo: Josep Renalias, CC BY 4.0, Wikimedia Commons"}, {"image": "/img/projects/sigiriya-trip/gal-vihara.jpg", "caption": "The rock-cut Buddha at Gal Vihara, Polonnaruwa. Photo: Balou46, CC BY-SA 3.0, Wikimedia Commons"}],
+   "photos": [
+    {
+     "image": "/img/projects/sigiriya-trip/sigiriya-aerial.jpg",
+     "caption": "Sigiriya rock fortress from the air. Photo: Dronepicr, CC BY 3.0, Wikimedia Commons"
+    },
+    {
+     "image": "/img/projects/sigiriya-trip/sigiriya.jpg",
+     "caption": "Sigiriya rock fortress from Pidurangala. Photo: Chamixth, CC BY-SA 4.0, Wikimedia Commons"
+    },
+    {
+     "image": "/img/projects/sigiriya-trip/sigiriya-gardens.jpg",
+     "caption": "Sigiriya rock from the water gardens. Photo: Michael Gunther, CC BY-SA 4.0, Wikimedia Commons"
+    },
+    {
+     "image": "/img/projects/sigiriya-trip/dambulla.jpg",
+     "caption": "The Dambulla cave temple under its great rock. Photo: Philip Nalangan, CC BY 4.0, Wikimedia Commons"
+    },
+    {
+     "image": "/img/projects/sigiriya-trip/polonnaruwa-vatadage.jpg",
+     "caption": "The Vatadage, ancient city of Polonnaruwa. Photo: Josep Renalias, CC BY 4.0, Wikimedia Commons"
+    },
+    {
+     "image": "/img/projects/sigiriya-trip/gal-vihara.jpg",
+     "caption": "The rock-cut Buddha at Gal Vihara, Polonnaruwa. Photo: Balou46, CC BY-SA 3.0, Wikimedia Commons"
+    }
+   ],
    "steps": [],
    "impact": [],
    "updates": [],
