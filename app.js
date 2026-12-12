@@ -1342,6 +1342,7 @@ async function viewDesk(tab = ""){
         <div class="ring-text"><span class="clock" id="clock">0:00</span><span class="hint light" id="goal-txt">of ${goal} min</span></div>
       </div>
       <div class="row center"><button class="btn big start" type="button" id="go">Start</button><button class="btn ghost light small" type="button" id="cancel" hidden>Cancel</button></div>
+      ${feat(g, "recordings") ? `<div class="row center"><button class="btn ghost light small rec-quick" type="button" id="go-rec">${ICO.mic || ""}<span>Record</span></button></div>` : ""}
       <div id="p-out" role="status"></div>
     </section>
     <section class="card">
@@ -1358,6 +1359,23 @@ async function viewDesk(tab = ""){
 
   if (document.getElementById("buddies")) buddyCard(document.getElementById("buddies"), cur, g);
   if (document.getElementById("rec")) recordCard(document.getElementById("rec"), cur, k, g, person, !!kid);
+  // Record button on the timer: uses the same recorder (and the same parent permission) as the "Record your practice" card.
+  const goRec = document.getElementById("go-rec"), recBox = document.getElementById("rec");
+  if (goRec && recBox) {
+    const lab = goRec.querySelector("span");
+    new MutationObserver(() => {
+      const rg = recBox.querySelector("#rec-go"), on = !!(rg && rg.classList.contains("on"));
+      goRec.classList.toggle("on", on); lab.textContent = on ? "Stop recording" : "Record";
+      const take = recBox.querySelector("#rec-take");
+      if (!on && take && !take.hidden && !take.dataset.shown) { take.dataset.shown = "1"; recBox.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }).observe(recBox, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden"] });
+    goRec.onclick = () => {
+      const rg = recBox.querySelector("#rec-go");
+      if (!rg) { recBox.scrollIntoView({ behavior: "smooth", block: "center" }); recBox.classList.remove("flash"); void recBox.offsetWidth; recBox.classList.add("flash"); return; }
+      window.__recAt = Date.now();          // the microphone prompt must not pause the practice timer
+      rg.click();
+    };
+  }
   wireApprovals();
   const out = document.getElementById("p-out"), goBtn = document.getElementById("go"), cancel = document.getElementById("cancel");
   const ring = document.getElementById("ring"), clock = document.getElementById("clock"), goalTxt = document.getElementById("goal-txt");
@@ -1417,7 +1435,8 @@ async function viewDesk(tab = ""){
   cancel.onclick = () => { if (!cancel.dataset.sure) { cancel.dataset.sure = "1"; cancel.textContent = "Tap again to cancel"; return; }
     T = null; write(null); clearInterval(tick); out.innerHTML = ""; cancel.dataset.sure = ""; cancel.textContent = "Cancel"; try { wake?.release(); } catch (e) {} paint(); };
   // Leaving the screen pauses the timer
-  const away = () => { if (!clock.isConnected) { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", away); window.removeEventListener("pagehide", away); return; } pause(); };
+  const away = () => { if (Date.now() - (window.__recAt || 0) < 8000 && document.visibilityState === "visible") return;   // microphone prompt, not leaving
+    if (!clock.isConnected) { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", away); window.removeEventListener("pagehide", away); return; } pause(); };
   const onVis = () => { if (document.visibilityState === "hidden") away(); };
   document.addEventListener("visibilitychange", onVis); window.addEventListener("blur", away); window.addEventListener("pagehide", away);
   if (T && T.start) { keepAwake(); liveTimer(TK); run(); } else paint();   // still running: came back from notes or chat

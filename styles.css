@@ -737,7 +737,8 @@ table.fam td{overflow-wrap:anywhere}
 .seg{display:inline-flex;border:1.5px solid var(--gold);border-radius:999px;overflow:hidden;background:var(--card)}
 .seg-b{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;font-weight:800;font-size:.92rem;text-decoration:none;color:var(--ink)}
 .seg-b.on{background:var(--maroon);color:#fff5df}
-@media (max-width:400px){.seg-b{padding:0 11px}}
+@media (max-width:400px){.seg-b{padding:0 9px;font-size:.85rem}.seg{flex-shrink:0}}
+@media (max-width:370px){.seg-b{padding:0 7px;font-size:.8rem}}
 
 /* setup title and small icons on buttons */
 .setup-h{display:flex;align-items:center;gap:12px;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(1.9rem,7.5vw,2.8rem);line-height:1.05;color:var(--maroon)}
@@ -1136,3 +1137,12 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .si-card.student .si-new{display:none}
 .si-card.teacher .si-t{font-size:clamp(1.05rem,5.3vw,2.3rem)}
 .si-h .si-t{white-space:normal;min-width:0}
+
+/* Record button on the practice timer */
+.rec-quick{display:inline-flex;align-items:center;gap:8px;margin-top:8px}
+.rec-quick svg{width:18px;height:18px}
+.rec-quick.on{background:#b3122e;border-color:#b3122e;color:#fff;animation:recPulse 1.4s ease-in-out infinite}
+@keyframes recPulse{50%{box-shadow:0 0 0 6px rgba(179,18,46,.25)}}
+.rec-card.flash{animation:recFlash 1.2s ease}
+@keyframes recFlash{30%{box-shadow:0 0 0 4px var(--gold,#c08a2e)}}
+@media (prefers-reduced-motion:reduce){.rec-quick.on,.rec-card.flash{animation:none}}
