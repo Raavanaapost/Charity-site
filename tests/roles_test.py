@@ -1,8 +1,8 @@
 """One-email, every-role tests for Gurushishya, run on a private copy of the live database
-(same tables, access rules, functions and triggers; made-up people only)."""
+(same tables, access rules, functions and triggers; made-up people only).
 How to run: build a local Postgres copy of the live schema (tables, constraints, policies, functions with
 their grants, triggers; auth.uid() reads request.jwt.claim.sub), name it "rt", then: python3 tests/roles_test.py
-It runs inside one transaction and rolls back, so it leaves nothing behind. Never point it at the live database.
+It runs inside one transaction and rolls back, so it leaves nothing behind. Never point it at the live database."""
 import psycopg2, uuid, sys, datetime
 
 conn = psycopg2.connect(host="/var/run/postgresql", port=5499, dbname="rt", user="postgres")
