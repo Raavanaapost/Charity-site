@@ -1164,3 +1164,7 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .ws-compact .ws-hero.art{height:auto;aspect-ratio:1024/430;background-size:cover;background-position:center top;background-color:#f6ead2}
 .has-art .ws-eb{display:none}
 .has-art .ws-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Workshop sign-up: the poster's tree and temple arch, barely seen behind the page */
+body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;filter:saturate(.8)}
+@media (min-width:900px){body.ws-art::before{background-position:50% 12%}}

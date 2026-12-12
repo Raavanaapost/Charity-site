@@ -175,6 +175,7 @@ function setTheme(home){
 const isHome = () => onRoot() && !/^\/(c|g|join|staff|school|consent|register|signin|me|teacher|practice|admin|account|privacy|terms)(\/|$)/.test(location.pathname);
 
 function route(){
+  document.body.classList.remove("ws-art");   // the workshop backdrop belongs to its sign-up page only
   if (!sb) return;
   if (KM?.active() && !KM.guard()) return;
   clearInterval(poll); setTheme(isHome()); document.title = "" + BN + "";
@@ -2730,6 +2731,9 @@ function workshopSignup(code, k, fullNote){
     im.onload = () => { const h = document.getElementById("ws-hero"), s = document.getElementById("ws-sheet"); if (!h || !s) return;
       h.style.backgroundImage = `url("${hu}")`; h.classList.add("art"); h.setAttribute("aria-label", k.class_name); s.classList.add("has-art"); };
     im.src = hu;
+    const bu = hu.replace(/hero\.jpg$/, "backdrop.jpg"), bm = new Image();   // the poster's tree and temple arch, barely there behind the page
+    bm.onload = () => { if (!document.getElementById("ws-sheet")) return; document.body.style.setProperty("--ws-bg", `url("${bu}")`); document.body.classList.add("ws-art"); };
+    bm.src = bu;
   }
   const orgImg = document.getElementById("ws-orgs-img");   // organizers' logos, only if this workshop's page folder has them
   if (orgImg) { const show = () => { orgImg.parentNode.hidden = false; };
