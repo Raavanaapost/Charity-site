@@ -121,7 +121,7 @@ async function loadRoles(){
     sb.from("students").select("id", { count:"exact", head:true }).eq("guardian_id", user.id).eq("status", "requested")
   ]);
   // kids: this account is a parent (it has at least one child), so the switch says "Family", not "Student"
-  roles = { owner: (g.count || 0) > 0, teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0 || (rq.count || 0) > 0 || ((pend.data || []).length > 0 && !((g.count || 0) > 0)), pending: (pend.data || []).length, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
+  roles = { owner: (g.count || 0) > 0, teacher: (g.count || 0) > 0 || (sf.count || 0) > 0, family: (s.count || 0) > 0 || (rq.count || 0) > 0 || (pend.data || []).length > 0, pending: (pend.data || []).length, admin: a.data === true, fullAdmin: tr.data === 1, kids: (kd.count || 0) > 0 };   // fullAdmin: sees everything; other admins only approve schools
 }
 async function init(){
   if (!C.supabaseUrl || !C.supabaseAnonKey || !window.supabase) return viewSetup();
@@ -903,15 +903,6 @@ async function viewRegister(token){
   const k = data && data[0];
   if (!k) return notWorking();
   if (k.mine) return redirect("/practice");
-  // A school's email stays a school account: children and adult students join with a personal email.
-  if (user && roles.owner && !roles.admin) {
-    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This is a school account</h1>
-      <p class="m0"><strong>${esc(user.email || "")}</strong> is used for a school on ${BN}. Please use your personal email ${k.is_adult ? "to join as a student" : "to register your child"}.</p>
-      ${plusTip(k.is_adult ? "student" : "family")}
-      <div class="row"><button class="btn" type="button" id="rg-out">Sign out and continue</button></div></section>`;
-    document.getElementById("rg-out").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/register/" + token); };
-    return;
-  }
   const adult = k.is_adult, KEY = "gs.reg." + token, first = k.first_name;
   const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
     <div><span class="eyebrow">${adult ? "Registration" : "Registration and consent"}</span>
@@ -1245,7 +1236,7 @@ async function viewDesk(tab = ""){
     .sort((a, b) => a.classes.on_date.localeCompare(b.classes.on_date));
   const wsCard = wsMine.length ? `<section class="card ws-mine" data-kid-hide><h2>Your workshops</h2><ul class="req-list">${wsMine.map(r => `<li><strong>${esc(r.classes.name)}</strong> · ${esc(r.is_adult ? "You" : r.first_name)}
       <span class="hint sl-sub">${wsWhen(r.classes)}${r.classes.place ? " · " + esc(r.classes.place) : ""} · ${esc(r.classes.groups?.name || "")}</span></li>`).join("")}</ul></section>` : "";
-  const [{ data: pend }, { data: reqs }] = await Promise.all([roles.owner ? { data: [] } : sb.rpc("my_pending_children"),
+  const [{ data: pend }, { data: reqs }] = await Promise.all([sb.rpc("my_pending_children"),
     sb.from("students").select("id,first_name,is_adult,classes(name,groups(name))").eq("guardian_id", user.id).eq("status", "requested").order("created_at")]);
   const waitingCard = (reqs || []).length ? `<section class="card req-wait" data-kid-hide><h2>Waiting for the teacher</h2>
     <ul class="req-list">${reqs.map(r => `<li><strong>${esc(r.is_adult ? "You" : r.first_name)}</strong> · ${esc(r.classes?.name || "")} at ${esc(r.classes?.groups?.name || "")}</li>`).join("")}</ul>
@@ -2799,12 +2790,6 @@ async function viewClassJoin(code){
     $app.innerHTML = `<section class="card narrow reg stack">${head}
       <p class="m0">To join, sign in or create an account with <strong>your personal email</strong>. Parents: use one email for all your children, in every school.</p>
       <div class="row">${link("/signin?next=/c/" + code, "Sign in or create an account", "btn")}</div></section>`;
-    return;
-  }
-  if (roles.owner && !roles.admin) {
-    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice"><strong>${esc(user.email || "")}</strong> is a school account. Please use your personal email for your children or yourself.</div>
-      ${plusTip("family")}<div class="row"><button class="btn" type="button" id="cj-out">Sign out and continue</button></div></section>`;
-    document.getElementById("cj-out").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/c/" + code); };
     return;
   }
   // Children already in this family (any class, any school), so the same child keeps one profile.

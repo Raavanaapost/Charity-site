@@ -1,0 +1,213 @@
+"""One-email, every-role tests for Gurushishya, run on a private copy of the live database
+(same tables, access rules, functions and triggers; made-up people only)."""
+How to run: build a local Postgres copy of the live schema (tables, constraints, policies, functions with
+their grants, triggers; auth.uid() reads request.jwt.claim.sub), name it "rt", then: python3 tests/roles_test.py
+It runs inside one transaction and rolls back, so it leaves nothing behind. Never point it at the live database.
+import psycopg2, uuid, sys, datetime
+
+conn = psycopg2.connect(host="/var/run/postgresql", port=5499, dbname="rt", user="postgres")
+conn.autocommit = True
+cur = conn.cursor()
+RESULTS = []
+
+def U(name): return str(uuid.uuid5(uuid.NAMESPACE_DNS, name))
+PEOPLE = {
+    "multi":  ("multi.role@test.example", "Arun (one email, every role)"),
+    "ownerB": ("owner.b@test.example", "Owner of School B"),
+    "ownerC": ("owner.c@test.example", "Owner of School C"),
+    "teachT": ("teacher.t@test.example", "Teacher T (no school of their own)"),
+    "parentO": ("other.parent@test.example", "Another parent"),
+}
+
+def reset():
+    cur.execute("""do $$ declare r record; begin
+      for r in select tablename from pg_tables where schemaname='public' loop execute 'truncate public.'||quote_ident(r.tablename)||' cascade'; end loop;
+      truncate private.admins cascade; truncate auth.users cascade; end $$;""")
+    for k, (em, nm) in PEOPLE.items():
+        cur.execute("insert into auth.users(id,email,email_confirmed_at) values (%s,%s,now())", (U(k), em))
+
+def act(who):
+    """Run the next statements as this signed-in person (like the app does), or as a visitor (None)."""
+    cur.execute("reset role")
+    if who is None:
+        cur.execute("select set_config('request.jwt.claim.sub','',false), set_config('request.jwt.claim.role','anon',false)")
+        cur.execute("set role anon")
+    else:
+        cur.execute("select set_config('request.jwt.claim.sub',%s,false), set_config('request.jwt.claim.role','authenticated',false)", (U(who),))
+        cur.execute("set role authenticated")
+
+def q(sql, args=()):
+    cur.execute(sql, args)
+    try: return cur.fetchall()
+    except psycopg2.ProgrammingError: return None
+
+def tryq(sql, args=()):
+    cur.execute("savepoint s")
+    try:
+        r = q(sql, args); cur.execute("release savepoint s"); return True, r
+    except psycopg2.Error as e:
+        cur.execute("rollback to savepoint s"); return False, (e.pgerror or str(e)).split("\n")[0].replace("ERROR:  ", "")
+
+def check(area, name, ok, detail=""):
+    RESULTS.append((area, name, bool(ok), detail))
+
+def expect_ok(area, name, sql, args=()):
+    ok, r = tryq(sql, args); check(area, name, ok, "" if ok else f"refused: {r}"); return r if ok else None
+
+def expect_refused(area, name, sql, args=()):
+    ok, r = tryq(sql, args); check(area, name, not ok, f"was allowed (should be refused)" if ok else f"refused as expected: {r}"); return r
+
+def count(sql, args=()):
+    return q(sql, args)[0][0]
+
+cur.execute("begin")
+reset()
+
+# ---------- Set up: three schools ----------
+def start_school(who, name, slug):
+    act(who)
+    q("insert into applicants(user_id,name,status,agreed_at) values (auth.uid(),%s,'pending',now())", (name,))
+    gid = q("insert into groups(owner_id,slug,name,art_type,teacher_name,agreed_at) values (auth.uid(),%s,%s,'yoga',%s,now()) returning id, approved",
+            (slug, name, PEOPLE[who][1]))[0]
+    return gid
+
+A = "School A"
+act("multi")
+ok, r = tryq("insert into applicants(user_id,name,status,agreed_at) values (auth.uid(),'Arun','pending',now())")
+check("1 School owner", "Registers as a school (auto-approved)", ok and count("select count(*) from applicants where user_id=auth.uid() and status='approved'") == 1, "" if ok else r)
+gA = expect_ok("1 School owner", "Creates own school A", "insert into groups(owner_id,slug,name,art_type,teacher_name,agreed_at) values (auth.uid(),'school-a','School A','yoga','Arun',now()) returning id, approved")
+check("1 School owner", "School A is approved straight away", gA and gA[0][1], str(gA))
+gA = gA[0][0]
+cA1 = expect_ok("1 School owner", "Adds a class in own school", "insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'A1 Yoga',6,'10:00',60,'codeA1xx') returning id", (gA,))[0][0]
+expect_ok("1 School owner", "Adds a second class", "insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'A2 Yoga',0,'10:00',60,'codeA2xx') returning id", (gA,))
+sA = expect_ok("1 School owner", "Adds a student (parent invite) to own class", "insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Kavi',false,'other.parent@test.example') returning id, consent_token", (cA1,))[0]
+
+gB = start_school("ownerB", "School B", "school-b")[0]
+act("ownerB")
+cB1 = q("insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'B1 Dance',2,'17:00',60,'codeB1xx') returning id", (gB,))[0][0]
+cB2 = q("insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'B2 Dance',3,'17:00',60,'codeB2xx') returning id", (gB,))[0][0]
+sB2 = q("insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Nila',false,'other.parent@test.example') returning id", (cB2,))[0][0]
+gC = start_school("ownerC", "School C", "school-c")[0]
+act("ownerC")
+cC1 = q("insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'C1 Veena',4,'18:00',60,'codeC1xx') returning id", (gC,))[0][0]
+cW = q("insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code,kind,on_date,seats) values (%s,'C Workshop',0,'07:30',180,'codeCWxx','workshop',current_date+5,20) returning id", (gC,))[0][0]
+
+# ---------- 2: Teacher in another school ----------
+act("ownerB")
+tok = uuid.uuid4().hex
+stB = q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Arun',%s,true) returning id", (gB, tok))[0][0]
+q("update classes set teacher_staff=%s where id=%s", (stB, cB1))
+act("multi")
+expect_ok("2 Teacher in School B", "Accepts School B's teacher invite", "select staff_accept(%s)", (tok,))
+check("2 Teacher in School B", "Sees School B in the school list", count("select count(*) from groups where id=%s", (gB,)) == 1)
+check("2 Teacher in School B", "Is the teacher of class B1", count("select count(*) from classes where id=%s and teacher_id=auth.uid()", (cB1,)) == 1)
+act("ownerB"); q("insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Mira',false,'x@test.example')", (cB1,))
+act("multi")
+check("2 Teacher in School B", "Sees the students in B1 (their class)", count("select count(*) from students where class_id=%s", (cB1,)) == 1)
+check("2 Teacher in School B", "Cannot see students in B2 (not their class)", count("select count(*) from students where class_id=%s", (cB2,)) == 0)
+expect_refused("2 Teacher in School B", "Cannot change School B's details (only the owner can)", "update groups set name='Hacked' where id=%s returning id", (gB,)) if False else None
+n = q("update groups set name='Hacked' where id=%s returning id", (gB,))
+check("2 Teacher in School B", "Cannot change School B's details (only the owner can)", len(n) == 0)
+n = q("insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) select %s,'Sneaky',1,'10:00',60,'sneaky12' where false returning id", (gB,))
+expect_refused("2 Teacher in School B", "Cannot add classes to School B", "insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'Sneaky',1,'10:00',60,'sneaky12')", (gB,))
+expect_refused("2 Teacher in School B", "Cannot invite other teachers to School B", "insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Friend',%s,true)", (gB, uuid.uuid4().hex))
+expect_ok("2 Teacher in School B", "Adds a student to their own class B1", "insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Ravi',false,'y@test.example')", (cB1,))
+expect_refused("2 Teacher in School B", "Cannot add a student to B2", "insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Ravi',false,'y@test.example')", (cB2,))
+act("ownerB")
+check("2 Teacher in School B", "School B owner still sees all of School B", count("select count(*) from students s join classes k on k.id=s.class_id where k.group_id=%s", (gB,)) == 3)
+check("2 Teacher in School B", "School B owner cannot see School A's students", count("select count(*) from students where class_id=%s", (cA1,)) == 0)
+
+# ---------- 3: Student in another school ----------
+act("multi")
+expect_ok("3 Adult student in School C", "Asks to join class C1 as an adult student (class link)", "select request_join('codeC1xx', '{}', 'Arun', '', true)")
+act("ownerC")
+req = q("select id from students where class_id=%s and status='requested' and is_adult", (cC1,))
+if req:
+    expect_ok("3 Adult student in School C", "School C approves the request", "select answer_join(%s, true)", (req[0][0],))
+act("multi")
+me_c = q("select id from students where class_id=%s and guardian_id=auth.uid() and is_adult and status='active'", (cC1,))
+check("3 Adult student in School C", "Is now an active student in C1", bool(me_c))
+if me_c:
+    expect_ok("3 Adult student in School C", "Logs own practice", "select add_practice(%s, 30, current_date)", (me_c[0][0],))
+check("3 Adult student in School C", "Cannot see other students in C1", count("select count(*) from students where class_id=%s and guardian_id is distinct from auth.uid()", (cC1,)) == 0)
+# alternative path: teacher-added adult with invite link
+act("ownerC")
+inv = q("insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Arun',true,'multi.role@test.example') returning id, join_token", (cC1,))[0]
+act("multi")
+expect_ok("3 Adult student in School C", "Or: accepts a teacher's adult invite link", "select accept_invite(%s, true)", (inv[1],))
+
+# ---------- 4: Parent in other schools ----------
+act("multi")
+expect_ok("4 Parent", "Asks to join class C1 for a child (class link)", "select request_join('codeC1xx', array['Tara'], '', 'Arun Kumar', true)")
+act("ownerC")
+req = q("select id from students where class_id=%s and status='requested' and not is_adult", (cC1,))
+if req: q("select answer_join(%s, true)", (req[0][0],))
+act("multi")
+kid = q("select id from students where class_id=%s and guardian_id=auth.uid() and not is_adult and status='active'", (cC1,))
+check("4 Parent", "Child Tara is active in C1 after approval", bool(kid))
+if kid:
+    expect_ok("4 Parent", "Logs the child's practice", "select add_practice(%s, 20, current_date)", (kid[0][0],))
+act("ownerB"); kb = q("insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Tara',false,'multi.role@test.example') returning id", (cB2,))[0][0]
+act("multi")
+check("4 Parent", "Sees the School B request for their child (B2) to approve in the app", count("select count(*) from my_pending_children()") >= 1)
+expect_ok("4 Parent", "Approves their child in School B class B2 (where they also teach B1)", "select approve_child(%s)", (kb,))
+check("4 Parent", "As a parent in B2, sees only their own child there", count("select count(*) from students where class_id=%s", (cB2,)) == 1)
+act("ownerA") if False else None
+act("ownerC"); kc = q("insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Veni',false,'multi.role@test.example') returning id, consent_token", (cC1,))[0]
+act("multi")
+expect_ok("4 Parent", "Or: registers a child through the teacher's invite link", "select register_student(%s,'Veni','multi.role@test.example',null,true)", (kc[1],))
+# parent in own school
+act("multi")
+own = expect_ok("4 Parent", "Adds own child to a class in their own School A", "insert into students(class_id,first_name,is_adult,contact_email) values (%s,'Anbu',false,'multi.role@test.example') returning id", (cA1,))
+if own:
+    expect_ok("4 Parent", "Approves own child in own school (app)", "select approve_child(%s)", (own[0][0],))
+act(None)
+expect_ok("4 Parent", "Signs up self and child for School C workshop (no account)", "select workshop_signup('codeCWxx','Arun Kumar','multi.role@test.example',null,true,array['Tara'],true)")
+
+# ---------- 5: Privacy between all of them ----------
+act("multi")
+check("5 Privacy", "Arun cannot see School C's other students' practice", count("select count(*) from practice_logs pl join students s on s.id=pl.student_id where s.class_id=%s and s.guardian_id is distinct from auth.uid()", (cC1,)) == 0)
+check("5 Privacy", "Arun cannot see Nila (another family in B2)", count("select count(*) from students where id=%s", (sB2,)) == 0)
+ok, r = tryq("select add_practice(%s, 10, current_date)", (sB2,))
+check("5 Privacy", "Arun cannot log practice for another family's child", not ok, r if not ok else "was allowed")
+act("parentO")
+check("5 Privacy", "Another parent cannot see Arun's children", count("select count(*) from students where guardian_id=%s", (U("multi"),)) == 0)
+check("5 Privacy", "Another parent cannot see School A's student list", count("select count(*) from students where class_id=%s", (cA1,)) == 0)
+act("ownerC")
+check("5 Privacy", "School C sees Arun only as their student/parent in C, nothing from A or B", count("select count(*) from students where guardian_id=%s and class_id not in (select id from classes where group_id=%s)", (U("multi"), gC)) == 0)
+check("5 Privacy", "School C cannot see School B's classes' students", count("select count(*) from students where class_id in (%s,%s)", (cB1, cB2)) == 0)
+act(None)
+check("5 Privacy", "A visitor sees no students at all", count("select count(*) from students") == 0)
+
+# ---------- 6: Teacher with no school of their own ----------
+act("ownerB"); tok2 = uuid.uuid4().hex; st2 = q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Teacher T',%s,true) returning id", (gB, tok2))[0][0]
+q("update classes set teacher_staff=%s where id=%s", (st2, cB2))
+act("teachT")
+expect_ok("6 Teacher T (no own school)", "Joins School B as a teacher", "select staff_accept(%s)", (tok2,))
+expect_ok("6 Teacher T (no own school)", "Is also a parent in School C (class link)", "select request_join('codeC1xx', array['Ila'], '', 'Teacher T', true)")
+expect_ok("6 Teacher T (no own school)", "And an adult student in School C", "select request_join('codeC1xx', '{}', 'T', '', true)")
+
+# ---------- 7: Removing a role ----------
+act("ownerB"); q("delete from staff where id=%s", (stB,))
+act("multi")
+check("7 Removing a role", "After School B removes Arun as teacher, B1 students are hidden", count("select count(*) from students where class_id=%s", (cB1,)) == 0)
+check("7 Removing a role", "...but Arun still sees their own child in B2", count("select count(*) from students where class_id=%s and guardian_id=auth.uid()", (cB2,)) == 1)
+check("7 Removing a role", "...and still owns School A", count("select count(*) from groups where owner_id=auth.uid()") == 1)
+act("ownerB"); tok3 = uuid.uuid4().hex; q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Arun',%s,true)", (gB, tok3))
+act("multi")
+expect_refused("7 Removing a role", "Cannot accept a teacher invite to their own School A", "select staff_accept(%s)", (tok3,)) if False else None
+act("multi"); q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Self',%s,true)", (gA, "s" * 30))
+expect_refused("7 Removing a role", "Cannot accept a teacher invite to their own School A (they already run it)", "select staff_accept(%s)", ("s" * 30,))
+
+cur.execute("reset role"); cur.execute("rollback")
+
+# ---------- Report ----------
+areas = []
+for a, n, ok, d in RESULTS:
+    if a not in areas: areas.append(a)
+passed = sum(1 for r in RESULTS if r[2]); print(f"{passed}/{len(RESULTS)} passed\n")
+for a in areas:
+    print(a)
+    for aa, n, ok, d in RESULTS:
+        if aa == a: print(f"  {'PASS' if ok else 'FAIL'}  {n}" + (f"  ({d})" if d and not ok else ""))
+import json; json.dump(RESULTS, open("results.json", "w"))
