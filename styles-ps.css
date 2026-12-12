@@ -1170,6 +1170,13 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;filter:saturate(.8)}
 @media (min-width:900px){body.ws-art::before{background-position:50% 12%}}
 
+/* Public school page: upcoming workshops */
+.pub-ws{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pub-ws li{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.pub-ws li:last-child{border-bottom:0}
+.pub-ws div{display:grid;gap:2px;min-width:0}
+.pub-ws span{color:var(--muted);font-size:.95rem}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

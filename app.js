@@ -433,7 +433,11 @@ async function viewGroup(slug){
   const { data: g } = await sb.from("groups").select("*").eq("slug", slug).maybeSingle();
   if (!g) { $app.innerHTML = `<section class="hero"><h1>Page not found</h1><p class="lead">This class page isn't available. It may not be approved yet.</p>${link("/","See all classes","btn ghost")}</section>`; return; }
   document.title = g.name + " · " + BN + "";
-  const { data: classes } = await sb.from("classes").select("name,day_of_week,start_time,duration_min").eq("group_id", g.id).order("day_of_week").order("start_time");
+  const { data: all } = await sb.from("classes").select("name,day_of_week,start_time,duration_min,kind,on_date,end_date,place,join_code").eq("group_id", g.id).order("day_of_week").order("start_time");
+  // Weekly classes go in the timetable; workshops (one-off events) get their own list with a Register link, until they are over.
+  const today = new Date().toISOString().slice(0, 10);
+  const classes = (all || []).filter(k => k.kind !== "workshop");
+  const shops = (all || []).filter(k => k.kind === "workshop" && (k.end_date || k.on_date || "") >= today).sort((a, b) => (a.on_date || "").localeCompare(b.on_date || ""));
   const mine = user && user.id === g.owner_id;
   $app.innerHTML = `
     ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once ${BN} approves it.</p>` : ""}
@@ -441,6 +445,7 @@ async function viewGroup(slug){
       <h1>${esc(g.name)}</h1>
       ${g.location || g.is_online ? `<p class="lead">${[g.location ? esc(g.location) : "", g.is_online ? "Online classes" : ""].filter(Boolean).join(" · ")}</p>` : ""}</section>
     ${g.bio ? `<section class="card"><h2>About</h2><p style="margin:0;white-space:pre-line;max-width:65ch">${esc(g.bio)}</p></section>` : ""}
+    ${shops.length ? `<section class="card"><h2>Workshops</h2><ul class="pub-ws">${shops.map(k => `<li><div><strong>${esc(k.name)}</strong><span>${wsWhen(k)}${k.place ? ` · ${esc(k.place)}` : ""}</span></div>${k.join_code ? link("/c/" + k.join_code, "Register", "btn small") : ""}</li>`).join("")}</ul></section>` : ""}
     <section class="card"><h2>Timetable</h2>
       ${classes && classes.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Class</th><th>Day</th><th>Time</th><th>Length</th></tr></thead><tbody>
         ${classes.map(k => `<tr><td>${esc(k.name)}</td><td>${DAYS[k.day_of_week]}</td><td>${fmtTime(k.start_time)}</td><td>${k.duration_min} min</td></tr>`).join("")}
