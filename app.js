@@ -2723,7 +2723,11 @@ function workshopSignup(code, k, fullNote){
       </form>
       <p class="hint m0 ws-foot">No account needed. ${esc(k.group_name)} will confirm your place.${more ? " " : ""}${page ? more : ""}</p>
       ${page ? "" : more}
+      ${page ? `<div class="ws-orgs" hidden><span class="hint">Organized by</span><img id="ws-orgs-img" src="${esc(new URL(page).pathname.replace(/\/?$/, "/"))}organizers.png" alt="Organizers"></div>` : ""}
     </div></section>`;
+  const orgImg = document.getElementById("ws-orgs-img");   // organizers' logos, only if this workshop's page folder has them
+  if (orgImg) { const show = () => { orgImg.parentNode.hidden = false; };
+    if (orgImg.complete && orgImg.naturalWidth) show(); else { orgImg.onload = show; orgImg.onerror = () => orgImg.parentNode.remove(); } }
   const f = document.getElementById("wsf"), out = document.getElementById("wsf-out"), kb = document.getElementById("wsf-kidbox");
   if (user && user.email) document.getElementById("wsf-email").value = user.email;
   let nk = 1;

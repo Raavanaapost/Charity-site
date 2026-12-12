@@ -1155,6 +1155,12 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .pw-eye:hover{color:var(--maroon)}
 .pw-eye:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
+/* Workshop sign-up: organizers' logos */
+.ws-orgs{display:grid;gap:4px;justify-items:center;border-top:1px solid var(--line);padding-top:10px}
+.ws-orgs[hidden]{display:none}
+.ws-orgs .hint{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.ws-orgs img{width:100%;max-width:440px;height:auto;border-radius:10px;background:#fafbfc}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;
