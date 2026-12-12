@@ -1129,3 +1129,10 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .ws-compact .ws-foot{font-size:.85rem;text-align:center}
 .ws-more summary{cursor:pointer;color:var(--accent,#7a1512);font-weight:600}
 .ws-mailall{margin-left:8px;vertical-align:middle}
+
+/* Sign-in: registering a school stays one tap away */
+.si-new{margin:14px 0 0;text-align:center;font-size:.95rem;position:relative}
+.si-new a{font-weight:700}
+.si-card.student .si-new{display:none}
+.si-card.teacher .si-t{font-size:clamp(1.05rem,5.3vw,2.3rem)}
+.si-h .si-t{white-space:normal;min-width:0}

@@ -181,6 +181,7 @@ function route(){
   renderNav(); scrollTo(0,0);
   const p = location.pathname, hs = hostSlug();
   let m;
+  if (user) { const sd = /^\/teacher/.test(p) ? "t" : /^\/practice/.test(p) ? "s" : ""; if (sd) try { localStorage.setItem("gs-side", sd); } catch (e) {} }
   if (hs && (p === "/" || p === "")) return viewGroup(hs);
   if ((m = p.match(/^\/g\/([a-z0-9-]+)\/?$/))) return viewGroup(m[1]);
   if ((m = p.match(/^\/(?:register|join|consent)\/([a-f0-9]{24,64})\/?$/))) return viewRegister(m[1]);
@@ -193,7 +194,7 @@ function route(){
   if (p === "/signin") return viewSignIn();
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
-  if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher");
+  if (p === "/me") return redirect(homeSide());
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
   if ((m = p.match(/^\/teacher(?:\/(students|classes|workshops|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
@@ -244,9 +245,15 @@ const GS_WAYS = [
   ["Progress", "Teachers and families see the improvement, week by week.",
     `<path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M17.5 5H21v3.5"/>`]
 ];
+/* Where a signed-in person lands: the side they used last if they have both (like Google Classroom), else their only side. */
+function homeSide(){
+  let last = ""; try { last = localStorage.getItem("gs-side") || ""; } catch (e) {}
+  if (roles.teacher && roles.family) return last === "s" ? "/practice" : "/teacher";
+  return roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher";
+}
 function viewHomePS(){
   document.title = "Practysync · Practice makes perfect";
-  if (user) return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher");
+  if (user) return redirect(homeSide());
   $app.innerHTML = `<section class="ps-home" aria-labelledby="h-title">
     <h1 id="h-title" class="ps-logo"><img src="/assets/ps/logo.png" alt="Practysync. Practice makes perfect." width="720" height="556"></h1>
     <p class="ps-lead">Teachers set the practice. Students tap Start.</p>
@@ -272,7 +279,7 @@ function viewHomeSchool(){
           ${link("/school/new", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
         </div>
         <div class="gs3-ctas">
-          ${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a Teacher</span>${IC.chev}`, "gs2-btn maroon")}
+          ${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a School or Teacher</span>${IC.chev}`, "gs2-btn maroon")}
           ${link(studentHref, `${IC.student}<span>I'm a Student or Parent</span>${IC.chev}`, "gs2-btn ivory")}
         </div>
         <p class="gs3-hint">New student? Open the link your teacher sent you.</p>
@@ -599,13 +606,14 @@ function viewSignIn(){
   }
   $app.innerHTML = `<section class="card narrow si-card ${kind}" id="si-card"><span class="si-wash" id="si-wash" aria-hidden="true"></span>
     <div class="si-tabs" role="tablist" aria-label="Who is signing in"><span class="si-pill" aria-hidden="true"></span>
-      <button type="button" role="tab" class="si-tab" data-k="teacher">${T_ICO}<span>Teacher</span></button>
+      <button type="button" role="tab" class="si-tab" data-k="teacher">${T_ICO}<span>School / Teacher</span></button>
       <button type="button" role="tab" class="si-tab" data-k="student">${S_ICO}<span>Student / Parent</span></button></div>
-    <h1 class="page-h si-h" id="si-h"></h1>${b.html}</section>`;
+    <h1 class="page-h si-h" id="si-h"></h1>${b.html}
+    <p class="si-new">New school or class? ${link("/school/new", "Register your school")}</p></section>`;
   const card = document.getElementById("si-card"), h = document.getElementById("si-h");
   let mode = "password";
-  const title = () => mode === "signup" ? (kind === "student" ? "Create Student" : "Create Teacher")
-    : mode === "forgot" ? "Reset password" : kind === "student" ? "Student / Parent sign in" : "Teacher sign in";
+  const title = () => mode === "signup" ? (kind === "student" ? "Create Student" : "Create account")
+    : mode === "forgot" ? "Reset password" : kind === "student" ? "Student / Parent sign in" : "School / Teacher sign in";
   const letters = t => t.split(" ").map((w, wi, all) => { const off = all.slice(0, wi).join(" ").length;
     return `<span class="si-w">${[...w].map((c, i) => `<span class="si-l" style="--i:${off + i}">${esc(c)}</span>`).join("")}</span>`; }).join(" ");
   const paint = animate => {
