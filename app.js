@@ -1719,16 +1719,12 @@ async function viewTeacher(sub = "", id = ""){
     ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
-    ${!g.staff && !g.adminView && sub === "" && (!D.classes.length || !D.studs.length || !g.approved || !(g.bio || "").trim()) ? (() => {
-      const pageDone = !!(g.bio || "").trim(), steps = [
-        [true, "Register your school"],
-        [pageDone, pageDone ? "Fill in your school page" : link("/teacher/page", "Fill in your school page") + ` <span class="hint">(about your school, then share its link)</span>`],
-        ...(feat(g, "team") ? [[D.classes.length, `${D.classes.length ? "Add your teachers" : link("/teacher/team", "Add your teachers")} <span class="hint">(skip if you teach every class yourself)</span>`]] : []),
-        [D.classes.length, D.classes.length ? "Add your classes and pick who teaches each" : link("/teacher/classes?add=1", "Add your classes and pick who teaches each")],
-        [D.studs.length, D.classes.length && !D.studs.length ? link("/teacher/students", "Share your class link with families") : "Share your class link with families"]];
-      return `<section class="card sr-todo">
+    ${!g.staff && !g.adminView && sub === "" && (!D.classes.length || !D.studs.length || !g.approved) ? `<section class="card sr-todo">
       <h2 class="m0">Getting started</h2>${g.approved ? "" : `<p class="m0 sr-wait"><span class="pill wait">Waiting for approval</span> ${BN} will approve your school, usually within a day. You can set up classes now.</p>`}
-      <ol class="sr-steps">${steps.map(([d, h], i) => `<li class="${d ? "done" : ""}"><b>${i + 1}</b><span>${h}</span></li>`).join("")}</ol></section>`; })() : ""}
+      <ol class="sr-steps"><li class="done"><b>1</b><span>Register your school</span></li>
+        ${feat(g, "team") ? `<li class="${D.classes.length ? "done" : ""}"><b>2</b><span>${D.classes.length ? "Add your teachers" : link("/teacher/team", "Add your teachers")} <span class="hint">(skip if you teach every class yourself)</span></span></li>` : ""}
+        <li class="${D.classes.length ? "done" : ""}"><b>${feat(g, "team") ? 3 : 2}</b><span>${D.classes.length ? "Add your classes and pick who teaches each" : link("/teacher/classes?add=1", "Add your classes and pick who teaches each")}</span></li>
+        <li class="${D.studs.length ? "done" : ""}"><b>${feat(g, "team") ? 4 : 3}</b><span>${D.classes.length && !D.studs.length ? link("/teacher/students", "Share your class link with families") : "Share your class link with families"}</span></li></ol></section>` : ""}
     ${tabsNav(tabs.map(([h, t]) => [h, t, h === "/teacher/chat" ? D.unread : h === "/teacher/approve" ? D.waitingTeachers : 0]), active, "Dashboard menu")}
     <div id="pane" class="stack"></div>`;
   const cur = $app.querySelector('.tab[aria-current="page"]');
