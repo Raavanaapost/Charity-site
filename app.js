@@ -2726,6 +2726,9 @@ function workshopSignup(code, k, fullNote){
     b.disabled = false;
     if (error) return bad(friendly(error));
     const who = [me ? "you" : "", ...kids].filter(Boolean);
+    // A workshop can have its own details page on this site (a link to /w/... in its details): go there after signing up.
+    const page = (det.match(/https?:\/\/[^\s]+\/w\/[a-z0-9-]+\/?/i) || [])[0];
+    if (page) { location.href = location.origin + new URL(page).pathname + (n ? "#registered" : "#already"); return; }
     f.outerHTML = `<div class="notice ok stack" style="gap:6px"><strong>${n ? "Thank you, you're on the list." : "You're already signed up."}</strong>
       <span>${n ? `We sent your sign-up for ${esc(who.join(", "))} to ${esc(k.group_name)}. They will confirm your place.` : `${esc(k.group_name)} already has your sign-up.`}</span>
       <span class="hint">${wsWhen(k)}${k.place ? " · " + esc(k.place) : ""}</span></div>`;
