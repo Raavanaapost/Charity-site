@@ -2679,30 +2679,32 @@ async function tWorkshops(pane, g, D, again){
 function workshopSignup(code, k, fullNote){
   document.title = k.class_name + " · " + k.group_name;
   const det = String(k.details || "");
-  $app.innerHTML = `<section class="ws-page">
+  const page = (det.match(/https?:\/\/[^\s]+\/w\/[a-z0-9-]+\/?/i) || [])[0];
+  const more = page ? `<a href="${esc(location.origin + new URL(page).pathname)}">Workshop details</a>`
+    : det ? `<details class="ws-more"><summary>Workshop details</summary><p class="ws-details m0">${esc(det)}</p></details>` : "";
+  $app.innerHTML = `<section class="ws-page ws-compact">
     <div class="ws-hero" role="img" aria-label="A carved stone temple courtyard at sunrise"></div>
     <div class="card ws-sheet stack">
-      <span class="eyebrow">Workshop · ${esc(k.group_name)}</span>
+      <div><span class="eyebrow">Workshop · ${esc(k.group_name)}</span>
       <h1 class="page-h">${esc(k.class_name)}</h1>
-      <p class="ws-facts m0"><strong>${wsWhen(k)}</strong> · ${wsLen(k.duration_min)}${k.place ? `<br>${esc(k.place)}` : ""}${k.teacher_name ? `<br>With ${esc(k.teacher_name)}` : ""}</p>
+      <p class="ws-facts m0"><strong>${wsWhen(k)}</strong>${k.place ? ` · ${esc(k.place)}` : ""}</p></div>
       ${fullNote}
       <form id="wsf" class="stack ws-signup" novalidate>
-        <h2 class="m0">Sign up</h2>
-        <div class="two"><label for="wsf-name">Your name<input id="wsf-name" autocomplete="name" maxlength="80" required></label>
-          <label for="wsf-email">Email<input id="wsf-email" type="email" autocomplete="email" maxlength="120" required></label></div>
-        <label for="wsf-phone">Mobile <span class="hint">(optional)</span><input id="wsf-phone" type="tel" autocomplete="tel" maxlength="20"></label>
-        <fieldset class="choice"><legend>Who is coming?</legend>
+        <label for="wsf-name">Your name<input id="wsf-name" autocomplete="name" maxlength="80" required></label>
+        <label for="wsf-email">Email<input id="wsf-email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label for="wsf-phone"><span>Mobile <span class="hint">(optional)</span></span><input id="wsf-phone" type="tel" autocomplete="tel" maxlength="20"></label>
+        <fieldset class="choice ws-who"><legend>Who is coming?</legend>
           <label class="check" for="wsf-me"><input type="checkbox" id="wsf-me" checked>Me</label>
-          <label class="check" for="wsf-kids"><input type="checkbox" id="wsf-kids">My child or children (under 18)</label></fieldset>
+          <label class="check" for="wsf-kids"><input type="checkbox" id="wsf-kids">My child (under 18)</label></fieldset>
         <div id="wsf-kidbox" class="stack" hidden style="gap:8px">
           <label for="wsf-k0">Child's name<input id="wsf-k0" data-kid maxlength="40" autocomplete="off"></label>
           <button class="btn small ghost" type="button" id="wsf-add" style="width:max-content">+ Add another child</button></div>
         <label class="check" for="wsf-agree"><input type="checkbox" id="wsf-agree"><span id="wsf-agree-t"></span></label>
-        <button class="btn" type="submit">Send my sign-up</button>
+        <button class="btn" type="submit">Register</button>
         <div id="wsf-out" role="status"></div>
-        <p class="hint m0">${esc(k.group_name)} will confirm your place. No account or password needed.</p>
       </form>
-      ${det ? `<div class="ws-about"><h2>About the workshop</h2><p class="ws-details m0">${esc(det)}</p></div>` : ""}
+      <p class="hint m0 ws-foot">No account needed. ${esc(k.group_name)} will confirm your place.${more ? " " : ""}${page ? more : ""}</p>
+      ${page ? "" : more}
     </div></section>`;
   const f = document.getElementById("wsf"), out = document.getElementById("wsf-out"), kb = document.getElementById("wsf-kidbox");
   if (user && user.email) document.getElementById("wsf-email").value = user.email;
@@ -2727,7 +2729,6 @@ function workshopSignup(code, k, fullNote){
     if (error) return bad(friendly(error));
     const who = [me ? "you" : "", ...kids].filter(Boolean);
     // A workshop can have its own details page on this site (a link to /w/... in its details): go there after signing up.
-    const page = (det.match(/https?:\/\/[^\s]+\/w\/[a-z0-9-]+\/?/i) || [])[0];
     if (page) { location.href = location.origin + new URL(page).pathname + (n ? "#registered" : "#already"); return; }
     f.outerHTML = `<div class="notice ok stack" style="gap:6px"><strong>${n ? "Thank you, you're on the list." : "You're already signed up."}</strong>
       <span>${n ? `We sent your sign-up for ${esc(who.join(", "))} to ${esc(k.group_name)}. They will confirm your place.` : `${esc(k.group_name)} already has your sign-up.`}</span>

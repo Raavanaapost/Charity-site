@@ -1114,4 +1114,18 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .ws-signup{background:#fffbf3;border:2px solid var(--gold,#c8902a);border-radius:18px;padding:16px}
 .ws-signup h2{font-size:1.4rem}
 .ws-about h2{font-size:1.25rem;margin:0 0 6px}
+/* Workshop sign-up fits one phone screen */
+.ws-compact .ws-hero{height:clamp(72px,19vw,200px)}
+.ws-compact .ws-signup label .hint{display:inline;margin:0}
+.ws-compact .ws-sheet{gap:12px;padding-top:14px}
+.ws-compact .page-h{font-size:clamp(1.25rem,5.2vw,1.8rem);line-height:1.2;margin:2px 0 4px}
+.ws-compact .ws-facts{font-size:.95rem}
+.ws-compact .ws-signup{padding:12px 14px;gap:9px}
+.ws-compact .ws-signup label{font-size:.92rem}
+.ws-compact .ws-signup input:not([type=checkbox]){min-height:42px;padding-block:6px}
+.ws-compact .ws-who{display:flex;flex-wrap:wrap;gap:4px 18px;border:0;padding:0;margin:0}
+.ws-compact .ws-who legend{font-size:.92rem;padding:0;margin-bottom:2px;width:100%}
+.ws-compact .check{font-size:.9rem;line-height:1.35}
+.ws-compact .ws-foot{font-size:.85rem;text-align:center}
+.ws-more summary{cursor:pointer;color:var(--accent,#7a1512);font-weight:600}
 .ws-mailall{margin-left:8px;vertical-align:middle}
