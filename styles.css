@@ -1159,3 +1159,8 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .ws-orgs[hidden]{display:none}
 .ws-orgs .hint{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
 .ws-orgs img{width:100%;max-width:440px;height:auto;border-radius:10px;background:#fcfcfa}
+
+/* Workshop sign-up: the workshop's own poster art as the header */
+.ws-compact .ws-hero.art{height:auto;aspect-ratio:1024/430;background-size:cover;background-position:center top;background-color:#f6ead2}
+.has-art .ws-eb{display:none}
+.has-art .ws-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

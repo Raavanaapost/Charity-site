@@ -1161,6 +1161,11 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .ws-orgs .hint{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
 .ws-orgs img{width:100%;max-width:440px;height:auto;border-radius:10px;background:#fafbfc}
 
+/* Workshop sign-up: the workshop's own poster art as the header */
+.ws-compact .ws-hero.art{height:auto;aspect-ratio:1024/430;background-size:cover;background-position:center top;background-color:#dae3ee}
+.has-art .ws-eb{display:none}
+.has-art .ws-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

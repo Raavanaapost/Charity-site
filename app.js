@@ -2701,11 +2701,11 @@ function workshopSignup(code, k, fullNote){
   const more = page ? `<a href="${esc(location.origin + new URL(page).pathname)}">Workshop details</a>`
     : det ? `<details class="ws-more"><summary>Workshop details</summary><p class="ws-details m0">${esc(det)}</p></details>` : "";
   $app.innerHTML = `<section class="ws-page ws-compact">
-    <div class="ws-hero" role="img" aria-label="A carved stone temple courtyard at sunrise"></div>
-    <div class="card ws-sheet stack">
+    <div class="ws-hero" id="ws-hero" role="img" aria-label="A carved stone temple courtyard at sunrise"></div>
+    <div class="card ws-sheet stack" id="ws-sheet">
       ${page ? `<div class="ws-orgs" hidden><span class="hint">Organized by</span><img id="ws-orgs-img" src="${esc(new URL(page).pathname.replace(/\/?$/, "/"))}organizers.png" alt="Organizers"></div>` : ""}
-      <div><span class="eyebrow">Workshop · ${esc(k.group_name)}</span>
-      <h1 class="page-h">${esc(k.class_name)}</h1>
+      <div><span class="eyebrow ws-eb">Workshop · ${esc(k.group_name)}</span>
+      <h1 class="page-h ws-h1">${esc(k.class_name)}</h1>
       <p class="ws-facts m0"><strong>${wsWhen(k)}</strong>${k.place ? ` · ${esc(k.place)}` : ""}</p></div>
       ${fullNote}
       <form id="wsf" class="stack ws-signup" novalidate>
@@ -2725,6 +2725,12 @@ function workshopSignup(code, k, fullNote){
       <p class="hint m0 ws-foot">No account needed. ${esc(k.group_name)} will confirm your place.${more ? " " : ""}${page ? more : ""}</p>
       ${page ? "" : more}
     </div></section>`;
+  if (page) {   // this workshop's own header art (its poster's title, tree and temple arch), if its page folder has one
+    const hu = new URL(page).pathname.replace(/\/?$/, "/") + "hero.jpg", im = new Image();
+    im.onload = () => { const h = document.getElementById("ws-hero"), s = document.getElementById("ws-sheet"); if (!h || !s) return;
+      h.style.backgroundImage = `url("${hu}")`; h.classList.add("art"); h.setAttribute("aria-label", k.class_name); s.classList.add("has-art"); };
+    im.src = hu;
+  }
   const orgImg = document.getElementById("ws-orgs-img");   // organizers' logos, only if this workshop's page folder has them
   if (orgImg) { const show = () => { orgImg.parentNode.hidden = false; };
     if (orgImg.complete && orgImg.naturalWidth) show(); else { orgImg.onload = show; orgImg.onerror = () => orgImg.parentNode.remove(); } }
