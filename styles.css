@@ -1083,3 +1083,26 @@ label .hint{display:block;font-weight:400}
 .pr-sub{font-size:1.1rem;margin-top:6px}
 .bd-names{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .bd-names li{display:flex;align-items:center;gap:6px;background:#fffbf3;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 3px}
+/* Workshops (stage 27) */
+.ws-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ws-item{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fffbf3}
+.ws-item.past{opacity:.8}
+.ws-head{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;cursor:pointer;list-style:none;background:#fbf0dc}
+.ws-head::-webkit-details-marker{display:none}
+.ws-head h3{margin:0 0 2px;font-size:1.15rem}
+.ws-chev{flex:none;width:0;height:0;margin-top:9px;border-left:6px solid var(--maroon,#6e0f0c);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .2s}
+details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
+.ws-head .ci-when{display:block}
+.ws-add{display:flex;flex-direction:column;gap:12px}
+.ws-in{padding:4px 14px 14px;gap:14px}
+.ws-details{white-space:pre-wrap;line-height:1.5}
+.ws-share{display:flex;flex-direction:column;gap:6px}
+.ws-ask{color:var(--maroon,#6e0f0c)}
+.ws-req{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ws-who{margin-top:6px}
+.ws-edit summary,.ws-past summary{cursor:pointer;font-weight:600;color:var(--maroon,#6e0f0c)}
+.ws-edit[open] summary{margin-bottom:10px}
+#ws-add > summary{list-style:none;width:max-content}
+#ws-add > summary::-webkit-details-marker{display:none}
+#ws-add[open] > summary{display:none}
+.ws-mine .req-list li{padding:4px 0}

@@ -195,7 +195,7 @@ function route(){
   if (p === "/admin" || p === "/admin/") return viewAdmin();
   if (p === "/me") return redirect(roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher");
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
-  if ((m = p.match(/^\/teacher(?:\/(students|classes|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
+  if ((m = p.match(/^\/teacher(?:\/(students|classes|workshops|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
   if (p === "/v1") return viewHome(1);
   return viewHomeSimple();
@@ -1237,10 +1237,14 @@ async function viewDesk(tab = ""){
   if (!user) return go("/signin?next=/practice");
   $app.innerHTML = LOADING;
   const { data: rows, error } = await sb.from("students")
-    .select("id,first_name,is_adult,class_id,rec_ok_at,classes(id,name,day_of_week,start_time,duration_min,rec_max_sec,groups(name,teacher_name,features))")
+    .select("id,first_name,is_adult,class_id,rec_ok_at,classes(id,name,kind,on_date,end_date,place,day_of_week,start_time,duration_min,rec_max_sec,groups(name,teacher_name,features))")
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
-  const enrols = (rows || []).filter(r => r.classes);
+  const enrols = (rows || []).filter(r => r.classes && r.classes.kind !== "workshop");
+  const todayY = ymd(today0()), wsMine = (rows || []).filter(r => r.classes && r.classes.kind === "workshop" && (r.classes.end_date || r.classes.on_date) >= todayY)
+    .sort((a, b) => a.classes.on_date.localeCompare(b.classes.on_date));
+  const wsCard = wsMine.length ? `<section class="card ws-mine" data-kid-hide><h2>Your workshops</h2><ul class="req-list">${wsMine.map(r => `<li><strong>${esc(r.classes.name)}</strong> · ${esc(r.is_adult ? "You" : r.first_name)}
+      <span class="hint sl-sub">${wsWhen(r.classes)}${r.classes.place ? " · " + esc(r.classes.place) : ""} · ${esc(r.classes.groups?.name || "")}</span></li>`).join("")}</ul></section>` : "";
   const [{ data: pend }, { data: reqs }] = await Promise.all([roles.owner ? { data: [] } : sb.rpc("my_pending_children"),
     sb.from("students").select("id,first_name,is_adult,classes(name,groups(name))").eq("guardian_id", user.id).eq("status", "requested").order("created_at")]);
   const waitingCard = (reqs || []).length ? `<section class="card req-wait" data-kid-hide><h2>Waiting for the teacher</h2>
@@ -1256,7 +1260,7 @@ async function viewDesk(tab = ""){
     if (error) { b.disabled = false; out.textContent = friendly(error); return; }
     roles.family = true; roles.kids = true; roles.pending = Math.max(0, (roles.pending || 1) - 1); viewDesk(tab);
   });
-  if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
+  if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}${wsCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
     <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : (reqs || []).length ? "Your class will open here once the teacher approves." : "Your teacher will send you a link to join. Open it on this device to start practising."}</p></section>`; wireApprovals(); return; }
   // One profile per first name; each profile can have several classes
   const people = [];
@@ -1287,7 +1291,7 @@ async function viewDesk(tab = ""){
   const seenKey = "riyaz.seen." + cur.id, seen = store.get(seenKey) || "";
   const newPosts = posts.filter(p => p.created_at > seen).length, unread = unreadR.count || 0;
 
-  $app.innerHTML = `${approvals}${waitingCard}
+  $app.innerHTML = `${approvals}${waitingCard}${wsCard}
     <section class="me-head">
       <div class="row" style="gap:12px;flex-wrap:nowrap">${avatar(person.name, 56)}
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
@@ -1530,17 +1534,20 @@ function openManage(s, g, D, again, after){
 async function loadGroup(g){
   const none = { data: [] };
   const { data: classes } = await sb.from("classes").select("*").eq("group_id", g.id).order("day_of_week").order("start_time");
-  const cl = (classes || []).filter(k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id)), cids = cl.map(k => k.id);
-  const [links, studs, tasks, unread, recNew] = await Promise.all([
+  const mineK = k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id);
+  const allK = (classes || []).filter(mineK), cl = allK.filter(k => k.kind !== "workshop"), cids = cl.map(k => k.id);
+  const wsK = allK.filter(k => k.kind === "workshop").sort((a, b) => (a.on_date || "").localeCompare(b.on_date || ""));
+  const [links, studs, tasks, unread, recNew, wst] = await Promise.all([
     cids.length ? sb.from("class_links").select("*").in("class_id", cids) : none,
     cids.length ? sb.from("students").select("*").in("class_id", cids).order("first_name") : none,
     cids.length ? sb.from("practice_tasks").select("*").in("class_id", cids).lte("week_start", ymd(today0())).order("week_start", { ascending: false }) : none,
     sb.from("chat_messages").select("id", { count: "exact", head: true }).eq("group_id", g.id).eq("kind", "chat").eq("from_teacher", false).is("read_at", null),
-    feat(g, "recordings") ? sb.from("recordings").select("student_id").eq("group_id", g.id).is("heard_at", null) : none
+    feat(g, "recordings") ? sb.from("recordings").select("student_id").eq("group_id", g.id).is("heard_at", null) : none,
+    wsK.length ? sb.from("students").select("*").in("class_id", wsK.map(k => k.id)).order("created_at") : none
   ]);
   const st = studs.data || [], act = st.filter(s => s.status === "active").map(s => s.id);
   const logs = act.length ? ((await sb.from("practice_logs").select("student_id,day,minutes,sessions").in("student_id", act).gte("day", ymd(addDays(today0(), -63)))).data || []) : [];
-  const D = { classes: cl, links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0, recNew: {} };
+  const D = { classes: cl, workshops: wsK, wstuds: wst.data || [], links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0, recNew: {} };
   (recNew.data || []).forEach(r => { D.recNew[r.student_id] = (D.recNew[r.student_id] || 0) + 1; });
   D.classOf = id => cl.find(k => k.id === id) || { name: "", day_of_week: 0, start_time: "00:00", duration_min: 60 };
   D.linkOf = id => D.links.find(l => l.class_id === id)?.meeting_url || "";
@@ -1636,7 +1643,7 @@ async function dropOldRecordings(list){
 }
 async function recUrl(path){ const { data } = await sb.storage.from("recordings").createSignedUrl(path, 3600); return data && data.signedUrl; }
 
-const TTABS = [["/teacher", "Overview"], ["/teacher/students", "Students"], ["/teacher/classes", "Classes"], ["/teacher/chat", "Chat"], ["/teacher/page", "My page"]];
+const TTABS = [["/teacher", "Overview"], ["/teacher/students", "Students"], ["/teacher/classes", "Classes"], ["/teacher/workshops", "Workshops"], ["/teacher/chat", "Chat"], ["/teacher/page", "My page"]];
 async function viewTeacher(sub = "", id = ""){
   if (!onRoot()) { location.href = siteUrl("/teacher"); return; }
   if (!user) return go("/signin?next=/teacher");
@@ -1676,10 +1683,10 @@ async function viewTeacher(sub = "", id = ""){
   const approvals = adm.data || []; approvals.people = appl.data || [];
   D.waitingTeachers = approvals.filter(x => !x.approved && !x.suspended_at && !x.deleted_at).length + approvals.people.filter(x => x.status === "pending").length;
   const chatOn = feat(g, "chat"), teamOn = feat(g, "team") && !st.error;   // Teachers tab: switched on for the school and stage10.sql applied
-  const tt = TTABS.filter(([h]) => chatOn || h !== "/teacher/chat");
+  const tt = TTABS.filter(([h]) => (chatOn || h !== "/teacher/chat") && (h !== "/teacher/workshops" || !g.staff || D.workshops.length));
   const hoursOn = feat(g, "team") && feat(g, "hours") && !st.error;    // teaching hours: off unless switched on for the school
   const baseTabs = g.staff ? [...tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page"), ...(hoursOn ? [["/teacher/hours", "Hours"]] : [])]
-    : teamOn ? [...tt.slice(0, 3), ["/teacher/team", "Teachers"], ...(hoursOn ? [["/teacher/hours", "Hours"]] : []), ...tt.slice(3)] : tt;
+    : teamOn ? [...tt.slice(0, 4), ["/teacher/team", "Teachers"], ...(hoursOn ? [["/teacher/hours", "Hours"]] : []), ...tt.slice(4)] : tt;
   if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "hours" && !hoursOn) || (sub === "chat" && !chatOn)) return go("/teacher");
   const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
@@ -1710,6 +1717,7 @@ async function viewTeacher(sub = "", id = ""){
   if (sub === "students" && id) return tReport(pane, g, D, id, again);
   if (sub === "students") return tStudents(pane, g, D, again);
   if (sub === "classes") return tClasses(pane, g, D, again);
+  if (sub === "workshops") return tWorkshops(pane, g, D, again);
   if (sub === "chat") return tChat(pane, g, D, id);
   if (sub === "page") return tPage(pane, g, again);
   if (sub === "team") return tTeam(pane, g, D, again);
@@ -2106,8 +2114,9 @@ function tOverview(pane, g, D, again){
   const count = f => act.filter(s => inClass(s) && is(s, f)).length;
   const old = t => t && new Date(t) < addDays(new Date(), -3);
   const todo = [];
-  const asking = D.studs.filter(s => s.status === "requested").length;
+  const asking = D.studs.filter(s => s.status === "requested").length, wsAsk = (D.wstuds || []).filter(s => s.status === "requested").length;
   if (asking) todo.push({ hot: true, text: `${asking} ${asking === 1 ? "request" : "requests"} to join your class`, btn: link("/teacher/students", "Review", "btn small") });
+  if (wsAsk) todo.push({ hot: true, text: `${wsAsk} ${wsAsk === 1 ? "request" : "requests"} for a workshop`, btn: link("/teacher/workshops", "Review", "btn small") });
   if (D.unread) todo.push({ hot: true, text: `${D.unread} new message${D.unread === 1 ? "" : "s"} from students`, btn: link("/teacher/chat", "Open chat", "btn small") });
   if (!D.classes.length) todo.push({ text: "Add your first class", btn: link("/teacher/classes", "Add a class", "btn small") });
   else if (!D.studs.length) todo.push({ text: "Add your first student", btn: link("/teacher/students", "Add a student", "btn small") });
@@ -2585,6 +2594,87 @@ function tStudents(pane, g, D, again){
   draw();
 }
 
+/* ---- Workshops (stage27.sql): one-off events beside the weekly classes ---- */
+const ymdDate = y => new Date(y + "T00:00:00");
+const wsWhen = k => { const a = ymdDate(k.on_date), b = k.end_date && k.end_date !== k.on_date ? ymdDate(k.end_date) : null;
+  return shortDate(a) + (b ? " to " + shortDate(b) : "") + " · " + fmtTime(k.start_time); };
+const wsLen = m => m >= 60 ? (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`) : `${m} min`;
+const wsText = (g, k, teacher) => `${g.name}: ${k.name}${teacher ? " with " + teacher : ""}\n${wsWhen(k)}${k.place ? ", " + k.place : ""}\n\nTo sign up on ${BN}, open this link, sign in with your personal email and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nWe will confirm your place.`;
+async function tWorkshops(pane, g, D, again){
+  const own = !g.staff && !g.adminView;
+  const tj = own && feat(g, "team") ? ((await sb.from("staff").select("id,name,user_id,confirmed,role").eq("group_id", g.id).eq("role", "teacher").order("created_at")).data || []) : [];
+  const tName = k => { const t = tj.find(r => r.id === k.teacher_staff) || tj.find(r => r.user_id && r.user_id === k.teacher_id); return t ? t.name : (g.staff ? g.staff.name : g.teacher_name); };
+  const todayY = ymd(today0());
+  const up = D.workshops.filter(k => (k.end_date || k.on_date) >= todayY), past = D.workshops.filter(k => (k.end_date || k.on_date) < todayY).reverse();
+  const form = (k = {}) => { const p = k.id ? "we" : "nw";
+    return `<form id="${p}-${k.id || "new"}" class="stack ws-form" data-ws="${k.id || ""}" novalidate>
+      <label for="${p}-name-${k.id || 0}">Workshop name<input id="${p}-name-${k.id || 0}" data-f="name" required minlength="2" maxlength="80" value="${esc(k.name || "")}" placeholder="For example: Silambam weekend workshop"></label>
+      <div class="two"><label>Date<input type="date" data-f="on_date" required value="${k.on_date || ""}"></label>
+        <label>Last day <span class="hint">(only if it runs several days)</span><input type="date" data-f="end_date" value="${k.end_date || ""}"></label></div>
+      <div class="two"><label>Starts at<input type="time" data-f="start_time" required value="${(k.start_time || "10:00").slice(0, 5)}"></label>
+        <label>How long<select data-f="duration_min">${[60, 90, 120, 180, 240, 300, 360, 480].map(m => `<option value="${m}" ${(k.duration_min || 120) === m ? "selected" : ""}>${wsLen(m)}</option>`).join("")}</select></label></div>
+      <label>Place<input data-f="place" maxlength="160" value="${esc(k.place || "")}" placeholder="Hall address, or Online"></label>
+      <label>Details <span class="hint">(optional; any language)</span><textarea data-f="details" maxlength="2000" placeholder="What people will learn, what to bring, who it is for, fee if any.">${esc(k.details || "")}</textarea></label>
+      <div class="two"><label>Places <span class="hint">(optional; leave empty for no limit)</span><input type="number" data-f="seats" min="1" max="1000" value="${k.seats || ""}"></label>
+        ${tj.length ? `<label>Teacher<select data-f="teacher"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${tj.map(r => `<option value="${r.id}" ${k.teacher_staff === r.id ? "selected" : ""}>${esc(r.name)}${teacherState(r)}</option>`).join("")}</select></label>` : "<span></span>"}</div>
+      <div class="row"><button class="btn" type="submit">${k.id ? "Save changes" : "Add workshop"}</button>${k.id ? `<button class="btn ghost" type="button" data-wdel="${k.id}">Delete workshop</button>` : ""}<span class="hint" data-out role="status"></span></div></form>`; };
+  const card = (k, isPast) => {
+    const ss = D.wstuds.filter(s => s.class_id === k.id), act = ss.filter(s => s.status === "active"), rq = ss.filter(s => s.status === "requested");
+    const t = tName(k);
+    return `<li class="ws-item${isPast ? " past" : ""}"><details class="ci-body" ${!isPast && (rq.length || up.length === 1) ? "open" : ""}>
+      <summary class="ws-head"><span class="ws-chev" aria-hidden="true"></span>
+        <div class="ci-title"><h3>${esc(k.name)}</h3><span class="ci-when">${wsWhen(k)} · ${wsLen(k.duration_min)}${k.place ? " · " + esc(k.place) : ""}</span>
+        <span class="ci-when">${t ? "Teacher: " + esc(t) + " · " : ""}<strong>${act.length}${k.seats ? " of " + k.seats : ""}</strong> signed up${rq.length ? ` · <strong class="ws-ask">${rq.length} asking</strong>` : ""}</span></div></summary>
+      <div class="stack ws-in">
+        ${k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}
+        ${!isPast ? `<div class="ws-share"><strong>Sign-up link</strong><span class="cl-url">${esc(classLinkUrl(k))}</span>
+          <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(wsText(g, k, t))}">WhatsApp</a>
+          <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent(k.name + " · " + g.name)}&body=${encodeURIComponent(wsText(g, k, t))}">Email</a>
+          <button class="btn small ghost" type="button" data-wcopy="${k.id}">Copy link</button><button class="btn small ghost" type="button" data-wnew="${k.id}">New link</button><span class="hint" role="status"></span></div></div>` : ""}
+        ${rq.length ? `<div class="req-card ws-req"><h4 class="m0">Asking to join</h4><ul class="req-list">${rq.map(s => `<li class="req-row"><div class="req-who">${avatar(s.first_name, 32)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}
+            <span class="hint sl-sub">${s.is_adult ? esc(s.contact_email || "") : `parent: ${esc(s.contact_name || "")}${s.contact_email ? ` (${esc(s.contact_email)})` : ""}`} · ${timeAgo(s.created_at)}</span></span></div>
+          <div class="row req-acts"><button class="btn small" type="button" data-rq-ok="${s.id}">Approve</button><button class="btn small ghost" type="button" data-rq-no="${s.id}">Decline</button><span class="hint" role="status"></span></div></li>`).join("")}</ul></div>` : ""}
+        <div><h4 class="m0">Signed up${act.length ? ` (${act.length})` : ""}</h4>${act.length ? `<ul class="bd-names ws-who">${act.map(s => `<li>${avatar(s.first_name, 26)}<span>${esc(s.first_name)}${s.is_adult ? "" : ` <span class="hint">· ${esc(s.contact_name || "parent")}</span>`}</span></li>`).join("")}</ul>` : `<p class="muted m0">Nobody yet. Share the sign-up link.</p>`}</div>
+        ${own ? `<details class="ws-edit"><summary>Edit or delete</summary>${form(k)}</details>` : ""}
+      </div></details></li>`; };
+  pane.innerHTML = `<section class="card stack"><div class="row between"><h2 class="m0">Workshops</h2></div>
+      <p class="muted m0">One-off events: a date, a place and a sign-up link. People sign up with the link and you approve them, the same way as classes.</p>
+      ${own ? `<details id="ws-add" class="ws-add" ${!D.workshops.length || /[?&]add=1/.test(location.search) ? "open" : ""}><summary class="btn with-ico">${FOLDER_ADD}<span>Add a workshop</span></summary><h3 class="m0">Add a workshop</h3>${form()}</details>` : ""}
+      ${up.length ? `<ul class="ws-list">${up.map(k => card(k, false)).join("")}</ul>` : D.workshops.length ? "" : `<p class="muted m0">No workshops yet.</p>`}
+      ${past.length ? `<details class="ws-past"><summary>Past workshops (${past.length})</summary><ul class="ws-list">${past.map(k => card(k, true)).join("")}</ul></details>` : ""}
+    </section>`;
+  wireRequests(pane, D, again);
+  pane.querySelectorAll("form.ws-form").forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const out = f.querySelector("[data-out]"), b = f.querySelector("button[type=submit]"), v = n => (f.querySelector(`[data-f="${n}"]`) || {}).value || "";
+    if (v("name").trim().length < 2) { out.textContent = "Please type the workshop name."; return; }
+    if (!v("on_date")) { out.textContent = "Please pick the date."; return; }
+    if (v("end_date") && v("end_date") < v("on_date")) { out.textContent = "The last day can't be before the first day."; return; }
+    const tr = tj.find(r => r.id === v("teacher"));
+    const row = { name: v("name").trim(), kind: "workshop", on_date: v("on_date"), end_date: v("end_date") && v("end_date") !== v("on_date") ? v("end_date") : null,
+      day_of_week: ymdDate(v("on_date")).getDay(), start_time: v("start_time") || "10:00", duration_min: +v("duration_min") || 120,
+      place: v("place").trim() || null, details: v("details").trim() || null, seats: v("seats") ? Math.max(1, Math.min(1000, +v("seats"))) : null,
+      ...(tj.length ? { teacher_staff: tr ? tr.id : null, teacher_id: tr && tr.user_id ? tr.user_id : null } : {}) };
+    b.disabled = true;
+    const { error } = f.dataset.ws ? await sb.from("classes").update(row).eq("id", f.dataset.ws) : await sb.from("classes").insert({ ...row, group_id: g.id });
+    b.disabled = false;
+    if (error) { out.textContent = friendly(error); return; }
+    if (/[?&]add=1/.test(location.search)) history.replaceState(history.state, "", location.pathname);
+    again();
+  });
+  pane.querySelectorAll("[data-wdel]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: delete it and its sign-ups"; return; }
+    const { error } = await sb.from("classes").delete().eq("id", b.dataset.wdel);
+    if (error) { b.parentElement.querySelector("[data-out]").textContent = friendly(error); return; }
+    again();
+  });
+  pane.querySelectorAll("[data-wcopy]").forEach(b => b.onclick = async () => { const k = D.workshops.find(x => x.id === b.dataset.wcopy), o = b.parentElement.querySelector("[role=status]");
+    try { await navigator.clipboard.writeText(classLinkUrl(k)); o.textContent = "Copied"; } catch (e) { o.textContent = classLinkUrl(k); } });
+  pane.querySelectorAll("[data-wnew]").forEach(b => b.onclick = async () => { const o = b.parentElement.querySelector("[role=status]");
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: old link stops"; return; }
+    b.disabled = true; const { error } = await sb.rpc("new_class_link", { class: b.dataset.wnew });
+    if (error) { b.disabled = false; o.textContent = friendly(error); return; } again(); });
+}
+
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
 const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, sign in with your personal email and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nI will approve your request.`;
@@ -2636,9 +2726,13 @@ async function viewClassJoin(code){
   const k = data && data[0];
   if (!k) { $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This link is not working</h1><p class="muted m0">The class link may have been changed. Please ask the teacher for the new one.</p></section>`; return; }
   document.title = "Join " + k.class_name + " · " + BN;
+  const isWs = k.kind === "workshop";
   const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
-    <div><span class="eyebrow">Join a class</span><h1 class="page-h">${esc(k.class_name)}</h1>
-    <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}</p></div></div>`;
+    <div><span class="eyebrow">${isWs ? "Workshop" : "Join a class"}</span><h1 class="page-h">${esc(k.class_name)}</h1>
+    <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${isWs ? wsWhen(k) + " · " + wsLen(k.duration_min) + (k.place ? " · " + esc(k.place) : "") : `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`}</p></div></div>
+    ${isWs && k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}`;
+  const fullNote = k.is_full ? `<div class="notice">All places are taken. You can still ask; the school will tell you if a place opens.</div>` : "";
+  if (k.is_over) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This workshop has finished. Ask ${esc(k.teacher_name)} about the next one.</div></section>`; return; }
   if (!user) {
     $app.innerHTML = `<section class="card narrow reg stack">${head}
       <p class="m0">To join, sign in or create an account with <strong>your personal email</strong>. Parents: use one email for all your children, in every school.</p>
@@ -2655,7 +2749,7 @@ async function viewClassJoin(code){
   const { data: mine } = await sb.from("students").select("first_name,is_adult,status").eq("guardian_id", user.id).in("status", ["active", "requested"]);
   const kids = [...new Map((mine || []).filter(r => !r.is_adult).map(r => [r.first_name.trim().toLowerCase(), r.first_name.trim()])).values()];
   $app.innerHTML = `<section class="card narrow reg stack">${head}
-    <p class="cj-who m0">Signed in as <strong>${esc(user.email || "")}</strong>. Not you? <button class="linkish" type="button" id="cj-switch">Use another email</button></p>
+    ${fullNote}<p class="cj-who m0">Signed in as <strong>${esc(user.email || "")}</strong>. Not you? <button class="linkish" type="button" id="cj-switch">Use another email</button></p>
     <form id="cj-form" class="stack" novalidate>
       <fieldset class="choice"><legend>Who is joining?</legend>
         ${kids.map((n, i) => `<label class="check" for="cj-k${i}"><input type="checkbox" id="cj-k${i}" data-kid="${esc(n)}">${esc(n)}</label>`).join("")}
