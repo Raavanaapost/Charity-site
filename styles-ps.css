@@ -1148,6 +1148,13 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 @keyframes recFlash{30%{box-shadow:0 0 0 4px var(--gold,#1697a8)}}
 @media (prefers-reduced-motion:reduce){.rec-quick.on,.rec-card.flash{animation:none}}
 
+/* Show-password eye */
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{width:100%;padding-right:48px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:10px;padding:0;min-height:0}
+.pw-eye:hover{color:var(--maroon)}
+.pw-eye:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

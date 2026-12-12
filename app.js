@@ -3423,5 +3423,21 @@ function viewNewGroup(more = false, me = null){
 setInterval(() => { if (user && document.visibilityState === "visible") sb.rpc("ping_activity").then(() => {}, () => {}); }, 60000);
 document.addEventListener("visibilitychange", () => { if (user && document.visibilityState === "visible") sb.rpc("ping_activity").then(() => {}, () => {}); });
 
+/* Show-password eye on every password box (like Google and Microsoft sign-in). */
+const EYE_ON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10.5 7 10.5 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.4 8.5 1.5 12 1.5 12s4 7 10.5 7a9.6 9.6 0 0 0 4.7-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
+function addEyes(){
+  document.querySelectorAll('input[type="password"]:not([data-eye])').forEach(i => {
+    i.dataset.eye = "1";
+    const w = document.createElement("span"); w.className = "pw-wrap";
+    i.parentNode.insertBefore(w, i); w.appendChild(i);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.setAttribute("aria-label", "Show password"); b.innerHTML = EYE_ON;
+    b.onclick = e => { e.preventDefault(); const show = i.type === "password"; i.type = show ? "text" : "password";
+      b.setAttribute("aria-label", show ? "Hide password" : "Show password"); b.innerHTML = show ? EYE_OFF : EYE_ON; i.focus(); };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(addEyes).observe(document.body, { childList: true, subtree: true });
+
 init();
 })();
