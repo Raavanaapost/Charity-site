@@ -1106,3 +1106,12 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 #ws-add > summary::-webkit-details-marker{display:none}
 #ws-add[open] > summary{display:none}
 .ws-mine .req-list li{padding:4px 0}
+/* Workshop sign-up page (stage 28) */
+.ws-page{max-width:760px;margin:0 auto}
+.ws-hero{height:clamp(160px,34vw,280px);border-radius:22px 22px 0 0;background:#d9a861 url("/assets/ws/hero-temple.jpg") right 30%/cover no-repeat}
+.ws-sheet{border-radius:0 0 22px 22px;margin-top:0}
+.ws-facts{font-size:1.05rem;line-height:1.5}
+.ws-signup{background:#fffbf3;border:2px solid var(--gold,#c8902a);border-radius:18px;padding:16px}
+.ws-signup h2{font-size:1.4rem}
+.ws-about h2{font-size:1.25rem;margin:0 0 6px}
+.ws-mailall{margin-left:8px;vertical-align:middle}

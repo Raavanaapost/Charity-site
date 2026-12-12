@@ -2634,7 +2634,7 @@ async function tWorkshops(pane, g, D, again){
         ${rq.length ? `<div class="req-card ws-req"><h4 class="m0">Asking to join</h4><ul class="req-list">${rq.map(s => `<li class="req-row"><div class="req-who">${avatar(s.first_name, 32)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}
             <span class="hint sl-sub">${s.is_adult ? esc(s.contact_email || "") : `parent: ${esc(s.contact_name || "")}${s.contact_email ? ` (${esc(s.contact_email)})` : ""}`} · ${timeAgo(s.created_at)}</span></span></div>
           <div class="row req-acts"><button class="btn small" type="button" data-rq-ok="${s.id}">Approve</button><button class="btn small ghost" type="button" data-rq-no="${s.id}">Decline</button><span class="hint" role="status"></span></div></li>`).join("")}</ul></div>` : ""}
-        <div><h4 class="m0">Signed up${act.length ? ` (${act.length})` : ""}</h4>${act.length ? `<ul class="bd-names ws-who">${act.map(s => `<li>${avatar(s.first_name, 26)}<span>${esc(s.first_name)}${s.is_adult ? "" : ` <span class="hint">· ${esc(s.contact_name || "parent")}</span>`}</span></li>`).join("")}</ul>` : `<p class="muted m0">Nobody yet. Share the sign-up link.</p>`}</div>
+        <div><h4 class="m0">Signed up${act.length ? ` (${act.length})` : ""}${act.some(s => s.contact_email) ? ` <a class="btn small ghost ws-mailall" href="mailto:?bcc=${encodeURIComponent([...new Set(act.map(s => s.contact_email).filter(Boolean))].join(","))}&subject=${encodeURIComponent(k.name)}">Email everyone</a>` : ""}</h4>${act.length ? `<ul class="bd-names ws-who">${act.map(s => `<li>${avatar(s.first_name, 26)}<span>${esc(s.first_name)}${s.is_adult ? "" : ` <span class="hint">· ${esc(s.contact_name || "parent")}</span>`}</span></li>`).join("")}</ul>` : `<p class="muted m0">Nobody yet. Share the sign-up link.</p>`}</div>
         ${own ? `<details class="ws-edit"><summary>Edit or delete</summary>${form(k)}</details>` : ""}
       </div></details></li>`; };
   pane.innerHTML = `<section class="card stack"><div class="row between"><h2 class="m0">Workshops</h2></div>
@@ -2673,6 +2673,63 @@ async function tWorkshops(pane, g, D, again){
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: old link stops"; return; }
     b.disabled = true; const { error } = await sb.rpc("new_class_link", { class: b.dataset.wnew });
     if (error) { b.disabled = false; o.textContent = friendly(error); return; } again(); });
+}
+
+/* Workshop sign-up page: no account needed (stage28.sql). Form first, then the details. */
+function workshopSignup(code, k, fullNote){
+  document.title = k.class_name + " · " + k.group_name;
+  const det = String(k.details || "");
+  $app.innerHTML = `<section class="ws-page">
+    <div class="ws-hero" role="img" aria-label="A carved stone temple courtyard at sunrise"></div>
+    <div class="card ws-sheet stack">
+      <span class="eyebrow">Workshop · ${esc(k.group_name)}</span>
+      <h1 class="page-h">${esc(k.class_name)}</h1>
+      <p class="ws-facts m0"><strong>${wsWhen(k)}</strong> · ${wsLen(k.duration_min)}${k.place ? `<br>${esc(k.place)}` : ""}${k.teacher_name ? `<br>With ${esc(k.teacher_name)}` : ""}</p>
+      ${fullNote}
+      <form id="wsf" class="stack ws-signup" novalidate>
+        <h2 class="m0">Sign up</h2>
+        <div class="two"><label for="wsf-name">Your name<input id="wsf-name" autocomplete="name" maxlength="80" required></label>
+          <label for="wsf-email">Email<input id="wsf-email" type="email" autocomplete="email" maxlength="120" required></label></div>
+        <label for="wsf-phone">Mobile <span class="hint">(optional)</span><input id="wsf-phone" type="tel" autocomplete="tel" maxlength="20"></label>
+        <fieldset class="choice"><legend>Who is coming?</legend>
+          <label class="check" for="wsf-me"><input type="checkbox" id="wsf-me" checked>Me</label>
+          <label class="check" for="wsf-kids"><input type="checkbox" id="wsf-kids">My child or children (under 18)</label></fieldset>
+        <div id="wsf-kidbox" class="stack" hidden style="gap:8px">
+          <label for="wsf-k0">Child's name<input id="wsf-k0" data-kid maxlength="40" autocomplete="off"></label>
+          <button class="btn small ghost" type="button" id="wsf-add" style="width:max-content">+ Add another child</button></div>
+        <label class="check" for="wsf-agree"><input type="checkbox" id="wsf-agree"><span id="wsf-agree-t"></span></label>
+        <button class="btn" type="submit">Send my sign-up</button>
+        <div id="wsf-out" role="status"></div>
+        <p class="hint m0">${esc(k.group_name)} will confirm your place. No account or password needed.</p>
+      </form>
+      ${det ? `<div class="ws-about"><h2>About the workshop</h2><p class="ws-details m0">${esc(det)}</p></div>` : ""}
+    </div></section>`;
+  const f = document.getElementById("wsf"), out = document.getElementById("wsf-out"), kb = document.getElementById("wsf-kidbox");
+  if (user && user.email) document.getElementById("wsf-email").value = user.email;
+  let nk = 1;
+  document.getElementById("wsf-add").onclick = () => { const i = nk++; document.getElementById("wsf-add").insertAdjacentHTML("beforebegin", `<label for="wsf-k${i}">Child's name<input id="wsf-k${i}" data-kid maxlength="40" autocomplete="off"></label>`); document.getElementById("wsf-k" + i).focus(); };
+  const sync = () => { const kids = document.getElementById("wsf-kids").checked; kb.hidden = !kids;
+    document.getElementById("wsf-agree-t").innerHTML = kids ? `I am the parent or guardian of the children I am signing up, and I agree to the ${legalLink("parent", "Parent Consent")}.` : `I agree to the ${legalLink("student", "Student Agreement")}.`; };
+  f.addEventListener("change", sync); sync();
+  f.onsubmit = async e => {
+    e.preventDefault(); out.innerHTML = "";
+    const bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
+    const name = val("wsf-name"), email = val("wsf-email").toLowerCase(), me = document.getElementById("wsf-me").checked, wantKids = document.getElementById("wsf-kids").checked;
+    const kids = wantKids ? [...f.querySelectorAll("[data-kid]")].map(i => i.value.trim()).filter(Boolean) : [];
+    if (name.length < 2) return bad("Please type your name.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad("Please check the email address.");
+    if (emailTypo(email)) return bad(emailTypo(email));
+    if (!me && !kids.length) return bad(wantKids ? "Please type your child's name." : "Please choose who is coming.");
+    if (!document.getElementById("wsf-agree").checked) return bad("Please tick the box to agree.");
+    const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    const { data: n, error } = await sb.rpc("workshop_signup", { code, full_name: name, email, phone: val("wsf-phone") || null, me, kids, agree: true });
+    b.disabled = false;
+    if (error) return bad(friendly(error));
+    const who = [me ? "you" : "", ...kids].filter(Boolean);
+    f.outerHTML = `<div class="notice ok stack" style="gap:6px"><strong>${n ? "Thank you, you're on the list." : "You're already signed up."}</strong>
+      <span>${n ? `We sent your sign-up for ${esc(who.join(", "))} to ${esc(k.group_name)}. They will confirm your place.` : `${esc(k.group_name)} already has your sign-up.`}</span>
+      <span class="hint">${wsWhen(k)}${k.place ? " · " + esc(k.place) : ""}</span></div>`;
+  };
 }
 
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
@@ -2733,6 +2790,7 @@ async function viewClassJoin(code){
     ${isWs && k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}`;
   const fullNote = k.is_full ? `<div class="notice">All places are taken. You can still ask; the school will tell you if a place opens.</div>` : "";
   if (k.is_over) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This workshop has finished. Ask ${esc(k.teacher_name)} about the next one.</div></section>`; return; }
+  if (isWs) return workshopSignup(code, k, fullNote);
   if (!user) {
     $app.innerHTML = `<section class="card narrow reg stack">${head}
       <p class="m0">To join, sign in or create an account with <strong>your personal email</strong>. Parents: use one email for all your children, in every school.</p>
