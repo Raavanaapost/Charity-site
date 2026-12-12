@@ -1155,7 +1155,7 @@ details[open] > .ws-head .ws-chev{transform:rotate(90deg)}
 .pw-eye:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 /* Workshop sign-up: organizers' logos */
-.ws-orgs{display:grid;gap:4px;justify-items:center;border-top:1px solid var(--line);padding-top:10px}
+.ws-orgs{display:grid;gap:4px;justify-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
 .ws-orgs[hidden]{display:none}
 .ws-orgs .hint{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
 .ws-orgs img{width:100%;max-width:440px;height:auto;border-radius:10px;background:#fcfcfa}

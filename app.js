@@ -2703,6 +2703,7 @@ function workshopSignup(code, k, fullNote){
   $app.innerHTML = `<section class="ws-page ws-compact">
     <div class="ws-hero" role="img" aria-label="A carved stone temple courtyard at sunrise"></div>
     <div class="card ws-sheet stack">
+      ${page ? `<div class="ws-orgs" hidden><span class="hint">Organized by</span><img id="ws-orgs-img" src="${esc(new URL(page).pathname.replace(/\/?$/, "/"))}organizers.png" alt="Organizers"></div>` : ""}
       <div><span class="eyebrow">Workshop · ${esc(k.group_name)}</span>
       <h1 class="page-h">${esc(k.class_name)}</h1>
       <p class="ws-facts m0"><strong>${wsWhen(k)}</strong>${k.place ? ` · ${esc(k.place)}` : ""}</p></div>
@@ -2723,7 +2724,6 @@ function workshopSignup(code, k, fullNote){
       </form>
       <p class="hint m0 ws-foot">No account needed. ${esc(k.group_name)} will confirm your place.${more ? " " : ""}${page ? more : ""}</p>
       ${page ? "" : more}
-      ${page ? `<div class="ws-orgs" hidden><span class="hint">Organized by</span><img id="ws-orgs-img" src="${esc(new URL(page).pathname.replace(/\/?$/, "/"))}organizers.png" alt="Organizers"></div>` : ""}
     </div></section>`;
   const orgImg = document.getElementById("ws-orgs-img");   // organizers' logos, only if this workshop's page folder has them
   if (orgImg) { const show = () => { orgImg.parentNode.hidden = false; };
