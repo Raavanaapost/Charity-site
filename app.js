@@ -1758,8 +1758,8 @@ async function tTeam(pane, g, D, again){
       <div id="tm-out" role="status"></div></section>
     ${D.classes.length ? `<section class="card stack"><h2 class="m0">Who teaches each class</h2>
       <ul class="tm-list">${D.classes.map(k => `<li class="tm-row"><label class="tm-who" for="tc-${k.id}"><strong>${esc(k.name)}</strong></label>
-        <select id="tc-${k.id}" data-class="${k.id}" class="tm-sel"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${joined.map(r => `<option value="${r.user_id}" ${k.teacher_id === r.user_id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></li>`).join("")}</ul>
-      ${joined.length ? "" : `<p class="muted m0">A teacher shows here after they join and you confirm them.</p>`}</section>
+        <select id="tc-${k.id}" data-class="${k.id}" class="tm-sel"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${teachers.map(r => `<option value="${r.id}" ${k.teacher_staff === r.id || (!k.teacher_staff && k.teacher_id && k.teacher_id === r.user_id) ? "selected" : ""}>${esc(r.name)}${teacherState(r)}</option>`).join("")}</select></li>`).join("")}</ul>
+      <p class="hint m0">You can pick a teacher you have invited. The class becomes theirs once they accept the invite and you confirm them.</p></section>
     <section class="card stack"><h2 class="m0">Assistants and substitutes</h2>
       <form id="tm-help" class="tm-form wrap"><label class="sr" for="th-name">Name</label><input id="th-name" maxlength="60" placeholder="Name" autocomplete="off" required>
         <label class="sr" for="th-class">Class</label><select id="th-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select>
@@ -1802,10 +1802,12 @@ async function tTeam(pane, g, D, again){
   pane.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const r = staff.find(x => x.id === b.dataset.copy);
     try { await navigator.clipboard.writeText(siteUrl("/staff/" + r.token)); b.textContent = "Copied"; } catch (e) { out.innerHTML = `<div class="notice">${esc(siteUrl("/staff/" + r.token))}</div>`; } });
   pane.querySelectorAll("[data-class]").forEach(sel => sel.onchange = async () => {
-    const { error } = await sb.from("classes").update({ teacher_id: sel.value || null }).eq("id", sel.dataset.class); if (error) return fail(error);
+    const r = teachers.find(x => x.id === sel.value);
+    const { error } = await sb.from("classes").update({ teacher_staff: r ? r.id : null, teacher_id: r && r.user_id ? r.user_id : null }).eq("id", sel.dataset.class); if (error) return fail(error);
     sel.classList.add("saved"); setTimeout(() => sel.classList.remove("saved"), 1200); });
 }
 
+const teacherState = r => r.user_id ? (r.confirmed ? "" : " (joined, confirm in Teachers)") : " (invite sent)";
 /* Reference check for one teacher (school owner only), and their teaching hours this month. */
 function refBox(r, ref, mins){
   ref = ref || {};
@@ -2831,7 +2833,7 @@ async function tClasses(pane, g, D, again){
       <details class="ci-body" data-open="${k.id}" ${clsOpen(k.id) ? "open" : ""}>
       <summary class="ci-head ci-sum">
         <span class="ci-chev" aria-hidden="true"></span><span class="ci-ico" aria-hidden="true">${ICO.folder}${ICO.folderOpen}</span>
-        <div class="ci-title"><h3>${esc(k.name)}</h3><span class="ci-when">${DAYS[k.day_of_week]}s · ${fmtTime(k.start_time)} · ${act.length} student${act.length === 1 ? "" : "s"}${classToday ? ` · <strong>today${startsIn(k) ? ", " + startsIn(k) : ""}</strong>` : ""}</span></div></summary>
+        <div class="ci-title"><h3>${esc(k.name)}</h3><span class="ci-when">${tj.length ? (() => { const t = tj.find(r => r.id === k.teacher_staff) || tj.find(r => r.user_id && r.user_id === k.teacher_id); return "Teacher: " + esc(t ? t.name : (g.teacher_name || "me")) + " · "; })() : ""}${DAYS[k.day_of_week]}s · ${fmtTime(k.start_time)} · ${act.length} student${act.length === 1 ? "" : "s"}${classToday ? ` · <strong>today${startsIn(k) ? ", " + startsIn(k) : ""}</strong>` : ""}</span></div></summary>
       <div class="ci-dash">
         <div class="ci-stats">
           <div class="ci-stat">${ICO.people}<b>${act.length}</b><span>student${act.length === 1 ? "" : "s"}${waiting ? ` · ${waiting} waiting` : ""}</span></div>
@@ -2891,10 +2893,9 @@ async function tClasses(pane, g, D, again){
   };
   const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
   // Teachers who have joined and been confirmed can be picked for a new class (owner only; "Me" = the owner).
-  const tj = (!g.staff && !g.adminView && feat(g, "team")) ? ((await sb.from("staff").select("name,user_id,confirmed,role").eq("group_id", g.id).eq("role", "teacher")).data || []) : [];
-  const tJoined = tj.filter(r => r.user_id && r.confirmed), tWaiting = tj.filter(r => !(r.user_id && r.confirmed));
-  const teacherPick = feat(g, "team") && !g.staff ? `<label for="nc-teacher">Teacher<select id="nc-teacher"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${tJoined.map(r => `<option value="${r.user_id}">${esc(r.name)}</option>`).join("")}</select>
-      <span class="hint">${tWaiting.length ? `${esc(tWaiting.map(r => r.name).join(", "))} will show here once they accept the invite and you confirm them. ` : ""}${link("/teacher/team", "+ Invite a teacher")}</span></label>` : "";
+  const tj = (!g.staff && !g.adminView && feat(g, "team")) ? ((await sb.from("staff").select("id,name,user_id,confirmed,role").eq("group_id", g.id).eq("role", "teacher").order("created_at")).data || []) : [];
+  const teacherPick = feat(g, "team") && !g.staff ? `<label for="nc-teacher">Teacher<select id="nc-teacher"><option value="">${esc(g.teacher_name || "Me")} (me)</option>${tj.map(r => `<option value="${r.id}">${esc(r.name)}${teacherState(r)}</option>`).join("")}</select>
+      <span class="hint">${tj.length ? "You can pick a teacher you have invited; the class becomes theirs once they join. " : ""}${link("/teacher/team", "+ Invite a teacher")}</span></label>` : "";
   const openKey = id => "gs.cls.open." + id;
   pane.innerHTML = `<section class="card"><h2>Classes</h2>
     <details id="add-class" class="add-class no-sum" ${wantAdd ? "open" : ""}><summary class="sr">Add a class</summary><h3 class="m0">Add a class</h3>
@@ -2911,12 +2912,13 @@ async function tClasses(pane, g, D, again){
   if (wantAdd) { const n = document.getElementById("nc-name"); if (n) { n.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } }
   document.getElementById("nc").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
-    const tsel = document.getElementById("nc-teacher");
-    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tsel && tsel.value ? { teacher_id: tsel.value } : {}) }).select().single();
+    const tsel = document.getElementById("nc-teacher"), tr = tsel && tj.find(x => x.id === tsel.value);
+    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tr ? { teacher_staff: tr.id, teacher_id: tr.user_id || null } : {}) }).select().single();
     const ncu = meetingLink(val("nc-url"));
     if (!error && ncu) await sb.from("class_links").upsert({ class_id: k.id, meeting_url: ncu });
     b.disabled = false;
     if (error) { out.textContent = friendly(error); return; }
+    if (/[?&]add=1/.test(location.search)) history.replaceState(history.state, "", location.pathname);
     again();
   };
   pane.querySelectorAll("details[data-open]").forEach(d => d.addEventListener("toggle", () => store.set(openKey(d.dataset.open), d.open ? "1" : "0")));
