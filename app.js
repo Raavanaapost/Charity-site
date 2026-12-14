@@ -1031,6 +1031,27 @@ const avatar = (n, size = 44) => `<span class="avatar" style="background:${avCol
 const fmtMins = m => m >= 60 ? `${Math.floor(m/60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : `${m} min`;
 const timeAgo = t => { const d = new Date(t), s = (Date.now() - d) / 1000; if (s < 60) return "just now"; if (s < 3600) return Math.floor(s/60) + " min ago"; if (s < 86400) return Math.floor(s/3600) + " h ago"; if (s < 7*86400) return d.toLocaleDateString(undefined,{weekday:"short"}); return d.toLocaleDateString(undefined,{day:"numeric",month:"short"}); };
 const POST_KINDS = { homework: { label: "Homework", cls: "hw" }, class_note: { label: "Class notes", cls: "cn" }, post: { label: "Announcement", cls: "an" } };
+/* Editing a post or chat message (stage 30). The save carries the version the screen showed (edited_at, or
+   created_at if never edited); if someone else changed it meanwhile, the server refuses and we redraw. */
+const EDIT_MINUTES = 15;
+const editedTag = m => m.edited_at ? " · Edited" : "";
+const canEditChat = m => m.sender_id === user?.id && Date.now() - new Date(m.created_at) < EDIT_MINUTES * 60000;
+function editInPlace(p, m, after){
+  if (!p || p.querySelector("form")) return;
+  const old = p.innerHTML;
+  p.innerHTML = `<form class="edit-form"><label class="sr" for="ed-${m.id}">Edit</label><textarea id="ed-${m.id}" rows="3" maxlength="2000" required></textarea>
+    <div class="row"><button class="btn small" type="submit">Save</button><button class="btn small ghost" type="button" data-cancel>Cancel</button><span class="hint" role="status" data-eo></span></div></form>`;
+  const f = p.querySelector("form"), ta = f.querySelector("textarea"), eo = f.querySelector("[data-eo]");
+  ta.value = m.body; ta.focus();
+  f.querySelector("[data-cancel]").onclick = () => { p.innerHTML = old; };
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!ta.value.trim()) return; const b = f.querySelector("button"); b.disabled = true; eo.textContent = "";
+    const { error } = await sb.rpc("edit_post", { msg: m.id, new_body: ta.value, seen: m.edited_at || m.created_at });
+    b.disabled = false;
+    if (error) { eo.textContent = friendly(error); if (/Someone else changed/.test(error.message || "")) setTimeout(after, 2500); return; }
+    after();
+  };
+}
 function bestStreak(done, classDay, days = 56){
   let best = 0, run = 0;
   for (let i = days; i >= 0; i--) { const d = addDays(today0(), -i); if (d.getDay() === classDay) continue; if (done.has(ymd(d))) { run++; best = Math.max(best, run); } else run = 0; }
@@ -1041,15 +1062,21 @@ const tabsNav = (items, active, label) => `<nav class="tabs" aria-label="${label
 
 /* Chat thread used by teachers and families */
 async function chatThread(el, s, asTeacher, otherName){
+  let shown = [];
   const draw = async () => {
     if (!el.isConnected) { clearInterval(poll); return; }
-    const { data } = await sb.from("chat_messages").select("id,body,from_teacher,created_at,read_at").eq("student_id", s.id).eq("kind", "chat").order("created_at");
+    const { data } = await sb.from("chat_messages").select("id,body,from_teacher,sender_id,created_at,edited_at,read_at").eq("student_id", s.id).eq("kind", "chat").order("created_at");
+    if (el.querySelector(".chat-list .edit-form")) return;   // don't redraw while a message is being edited
+    shown = data || [];
     const list = el.querySelector(".chat-list"), atEnd = !list || list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
     const msgs = data || [];
     const html = msgs.length ? msgs.map(m => { const mine = m.from_teacher === asTeacher;
-      return `<div class="bubble ${mine ? "me" : "them"}"><p>${esc(m.body)}</p><span>${mine ? "You" : esc(otherName)} · ${timeAgo(m.created_at)}${mine && m.read_at ? " · Seen" : ""}</span></div>`; }).join("")
+      return `<div class="bubble ${mine ? "me" : "them"}" data-mid="${m.id}"><p>${esc(m.body)}</p><span>${mine ? "You" : esc(otherName)} · ${timeAgo(m.created_at)}${editedTag(m)}${mine && m.read_at ? " · Seen" : ""}${asTeacher && canEditChat(m) ? ` <button class="link-btn" type="button" data-editmsg="${m.id}">Edit</button>` : ""}</span></div>`; }).join("")
       : `<div class="empty">No messages yet. Say hello!</div>`;
-    if (list) { list.innerHTML = html; if (atEnd) list.scrollTop = list.scrollHeight; }
+    if (list) { list.innerHTML = html; if (atEnd) list.scrollTop = list.scrollHeight;
+      list.querySelectorAll("[data-editmsg]").forEach(b => b.onclick = () => { const m = shown.find(x => x.id === b.dataset.editmsg);
+        if (!canEditChat(m)) { b.replaceWith(" · editing time is over"); return; }
+        editInPlace(b.closest(".bubble").querySelector("p"), m, draw); }); }
     if (msgs.some(m => m.from_teacher !== asTeacher && !m.read_at)) await sb.rpc("mark_chat_read", { student: s.id, as_teacher: asTeacher });
   };
   el.innerHTML = `<div class="chat"><div class="chat-list" aria-live="polite">${LOADING}</div>
@@ -1285,7 +1312,7 @@ async function viewDesk(tab = ""){
     sb.from("practice_logs").select("student_id,day,minutes,sessions").in("student_id", ids).gte("day", ymd(addDays(today0(), -70))),
     sb.from("practice_tasks").select("*").eq("class_id", k.id).lte("week_start", ymd(today0())).order("week_start", { ascending: false }).limit(1),
     sb.from("class_links").select("meeting_url").eq("class_id", k.id),
-    sb.from("chat_messages").select("id,kind,body,created_at").eq("class_id", k.id).is("student_id", null).order("created_at", { ascending: false }).limit(50),
+    sb.from("chat_messages").select("id,kind,body,created_at,edited_at").eq("class_id", k.id).is("student_id", null).order("created_at", { ascending: false }).limit(50),
     sb.from("chat_messages").select("id", { count: "exact", head: true }).eq("student_id", cur.id).eq("from_teacher", true).is("read_at", null)
   ]);
   const logs = logsR.data || [], task = (taskR.data || [])[0], url = (linkR.data || [])[0]?.meeting_url, posts = postsR.data || [];
@@ -1319,7 +1346,7 @@ async function viewDesk(tab = ""){
   const pfiles = feat(g, "files") && (tab === "notes" || !tab) ? await postFiles(posts.slice(0, tab === "notes" ? 50 : 10).map(p => p.id)) : {};
   if (tab === "notes") {
     pane.innerHTML = `<div class="stack" style="gap:12px">${posts.length ? posts.map(p => `<article class="post ${POST_KINDS[p.kind].cls}${p.created_at > seen ? " new" : ""}">
-          <div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)}${p.created_at > seen ? " · New" : ""}</span></div>
+          <div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)}${editedTag(p)}${p.created_at > seen ? " · New" : ""}</span></div>
           <p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</article>`).join("") : `<div class="empty">Nothing here yet. Your teacher's homework and class notes will appear here.</div>`}</div>`;
     if (posts[0]) store.set(seenKey, posts[0].created_at);
     return;
@@ -2987,7 +3014,7 @@ async function tReport(pane, g, D, id, again){
 /* ---- Classes: practice, class board, who practised, settings ---- */
 async function tClasses(pane, g, D, again){
   const [{ data: posts }, cxR] = await Promise.all([
-    sb.from("chat_messages").select("id,class_id,kind,body,created_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100),
+    sb.from("chat_messages").select("id,class_id,kind,body,sender_id,created_at,edited_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100),
     sb.from("class_cancellations").select("class_id,day").in("class_id", D.classes.map(k => k.id).concat(["00000000-0000-0000-0000-000000000000"]))]);
   // "Class cancelled": the owner, or the class's own teacher, marks a day so it is not counted in teaching hours.
   const cxOn = !cxR.error && !g.adminView, cxAll = cxR.data || [];
@@ -3046,7 +3073,7 @@ async function tClasses(pane, g, D, again){
           <p class="hint m0">Please don't attach photos of students.</p>` : ""}
           <div class="row"><button class="btn small" type="submit">Post</button><span class="hint" data-out role="status"></span></div>
         </form>
-        ${kp.length ? `<ul class="posts">${kp.map(p => `<li><div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)} <button class="link-btn" type="button" data-delpost="${p.id}">Delete</button></span></div><p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</li>`).join("")}</ul>` : ""}
+        ${kp.length ? `<ul class="posts">${kp.map(p => `<li><div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)}${editedTag(p)}${g.adminView ? "" : ` <button class="link-btn edit" type="button" data-editpost="${p.id}">Edit</button>`} <button class="link-btn" type="button" data-delpost="${p.id}">Delete</button></span></div><p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</li>`).join("")}</ul>` : ""}
       </div></details>
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">${classToday ? "How last week went" : "Who practised this week"}</span></summary><div class="nd-body"><span class="hint">Minutes each day</span>
         ${act.length ? `<div class="scroll"><table class="chart"><thead><tr><th>Student</th>${days.map(d => `<th scope="col">${SHORT[d.getDay()].slice(0, 2)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
@@ -3144,6 +3171,8 @@ async function tClasses(pane, g, D, again){
       if (file) { const err = await attachFile(file, id, mid); if (err) { b.disabled = false; out.textContent = "Posted, but the file didn't upload: " + err; return; } }
       again();
     };
+    li.querySelectorAll("[data-editpost]").forEach(b => b.onclick = () => {
+      const p = (posts || []).find(x => x.id === b.dataset.editpost); if (p) editInPlace(b.closest("li").querySelector(":scope > p"), p, again); });
     li.querySelectorAll("[data-delpost]").forEach(b => b.onclick = async () => {
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete"; return; }
       const fl = pfiles[b.dataset.delpost] || []; if (fl.length) await sb.storage.from("class-files").remove(fl.map(f => f.path));

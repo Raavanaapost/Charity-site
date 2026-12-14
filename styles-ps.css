@@ -1176,6 +1176,12 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .pub-ws li:last-child{border-bottom:0}
 .pub-ws div{display:grid;gap:2px;min-width:0}
 .pub-ws span{color:var(--muted);font-size:.95rem}
+/* Editing posts and chat messages (stage 30) */
+.link-btn.edit{color:var(--maroon)}
+.edit-form{margin-top:6px}
+.edit-form textarea{width:100%}
+.bubble .edit-form .btn{font-size:.8rem}
+.bubble .link-btn{font-size:.75rem;color:inherit;padding-left:6px}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

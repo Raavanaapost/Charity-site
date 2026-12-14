@@ -3,7 +3,7 @@
    The wording comes from the "Privacy and Agreements" draft. It is not legal advice; have a lawyer read it before a public launch.
    Change LEGAL_UPDATED whenever the wording changes. */
 window.LEGAL = (function () {
-  var UPDATED = "December 4, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
+  var UPDATED = "December 13, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
   var mail = '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>";
   var ul = function (a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; };
   var ol = function (a, start) { return '<ol start="' + (start || 1) + '">' + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; };
@@ -38,6 +38,7 @@ window.LEGAL = (function () {
         "<strong>A teacher</strong> sees the first names, practice records and messages of their own students, and the contact email and mobile of the parent who registered.",
         "<strong>Practice recordings</strong> can be heard only by the student's family, the class's teacher and " + B + "'s lead administrator. The family or the teacher can delete a recording at any time.",
         "<strong>Files on homework and notes</strong> can be opened only by the teacher and the students and families in that class.",
+        "<strong>Edited posts and messages</strong> show the word Edited. When a teacher edits homework, class notes, an announcement or a chat message, " + B + " keeps the earlier wording so a complaint can be checked. Only the school owner and " + B + "'s lead administrator can see it. A teacher can edit a chat message only for 15 minutes after sending it.",
         "<strong>Practice buddies</strong> see each other's first name and practice numbers. This is for adult students only and either one can end it.",
         "<strong>" + B + "'s lead administrator</strong> can see everything held in " + B + ", including practice records, homework, chat messages and teacher notes, and looks only to keep children safe and to help when something goes wrong. Every time a school's dashboard is opened this way, it is recorded. <strong>Other administrators</strong> only approve new schools: they see a school's name, its owner's email and phone number, and nothing about students or families. No administrator can see passwords.",
         "<strong>Nobody else.</strong> Student pages are never public and are not listed in search engines."]) +
@@ -50,7 +51,7 @@ window.LEGAL = (function () {
         ["Photon (Komoot)", "Suggests city names when a teacher types their city", "Germany"]]) +
       "<p>We may also share information if the law requires it, or to protect a child from harm.</p>" +
       "<h2>Children</h2><p>A child cannot create a " + B + " account. A parent or guardian registers for them through the teacher's link and gives consent. We treat every student who is not marked as an adult this way, not only children under 13. A parent can see everything " + B + " holds about their child by signing in, and can withdraw consent at any time (see below).</p>" +
-      "<h2>How long we keep information</h2><p>We keep information while the account or the class is in use. When a teacher removes a student, or an account is deleted, that student's practice records, recordings and messages are deleted with it. Practice recordings are deleted automatically after 90 days. Files on a post are deleted with the post. We delete accounts and student records that have not been used for " + KEEP + ", after a reminder email.</p>" +
+      "<h2>How long we keep information</h2><p>We keep information while the account or the class is in use. When a teacher removes a student, or an account is deleted, that student's practice records, recordings and messages are deleted with it. Practice recordings are deleted automatically after 90 days. Files on a post, and the earlier wording of an edited post, are deleted with the post. We delete accounts and student records that have not been used for " + KEEP + ", after a reminder email.</p>" +
       "<h2>Your choices</h2>" + ul([
         "<strong>See or correct it.</strong> Sign in to see it. Ask your teacher or email us to correct a name or contact detail.",
         "<strong>Delete it.</strong> Ask your teacher to remove the student, or email " + mail + " and we will delete the account and everything tied to it within 30 days.",
@@ -74,6 +75,7 @@ window.LEGAL = (function () {
       "<h2>How I use it</h2>" + ol([
         "I use " + B + " only for teaching: setting practice, homework, class notes, reminders and class information.",
         "I keep messages respectful, professional and about the class. With a child student, my messages go to the parent's account.",
+        "When I edit a post or message, " + B + " keeps the earlier wording, and my school owner and " + B + "'s lead administrator can see it.",
         "I do not use " + B + " to advertise unrelated products, to collect money, or to send anything unlawful, hateful, sexual or frightening.",
         "If I add an online class link, I am responsible for running that class safely, and for telling families before any recording is made."], 8) +
       "<h2>Looking after information</h2>" + ol([

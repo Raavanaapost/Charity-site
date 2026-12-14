@@ -133,3 +133,7 @@
 - [x] Teacher invite: right after adding, send by WhatsApp or email with a nice template ("Please confirm you teach at <school>").
 - [x] Hours tab confused him. Hide it by default (only for schools that pay teachers by the hour; switch on in settings).
 - [x] Order: school → teachers list → Add a class with a Teacher drop-down (Me / teachers already added / + invite a new one) and the class day and time. The teacher signs in and sees the class and time, then shares the class link.
+
+## Editing posts (SURESH, 13 Dec 2026)
+- [ ] Teachers edit class posts (homework, class notes, announcements) at any time, and their own chat messages for 15 minutes. "Edited" shows; parents are not notified again; the earlier wording is kept for the school owner and lead admin only. Built on branch `edit-posts`: database `supabase/stage30.sql`, tests `tests/edit_test.py` (35/35 on a local copy). Publish order: apply stage30, then merge into `abhyasa`.
+- [ ] Later, to decide: parents editing their own chat messages; editing or swapping a post's attachment; whether deleting a post should also keep its wording (today a delete removes it with its history).
