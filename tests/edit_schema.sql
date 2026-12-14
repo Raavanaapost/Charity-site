@@ -48,3 +48,6 @@ grant usage on schema public, auth, private to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 grant execute on all functions in schema private, auth to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
+create table public.admin_log (id uuid primary key default gen_random_uuid(), admin_id uuid references auth.users(id) on delete cascade, action text not null check (char_length(action) <= 60), group_id uuid references public.groups(id) on delete set null, at timestamptz default now(), note text check (char_length(note) <= 200));
+alter table public.admin_log enable row level security;
+create policy "admins read the log" on public.admin_log for select using (private.is_full_admin());
