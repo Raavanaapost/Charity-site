@@ -156,7 +156,7 @@ var PAGE = "meipadam-5", URL_ = "https://gurushishya.ai/w/meipadam/thanks/";
 var ADULTS = ["Susila","Chandrakaran","Arthi K.","Priyalatha","Indu","Hema","Gopi","Raj","Logeswary (Rani)","Aparna","Deepak","Siva","Satheejan",
   "Karnan M.","Sujatha K.","Karuna","Raje","Letchum","Subramanian S.","Sridharan A.","Ragu","Rani","Anu","Arhun","Gowry","Niles","Athuri","Anish",
   "Sudharshan","Akhila","Sujatha","Latha","Nisha","Jayanthi","Joanna","Uma A."];
-var YOUNG = 13, TOTAL = 49;
+var YOUNG = 0, TOTAL = 49;   // YOUNG: set the number once the organisers confirm which names are children
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function $(id){return document.getElementById(id);}
 
@@ -172,7 +172,7 @@ $("copy").onclick = function(){ var b=this; (navigator.clipboard ? navigator.cli
 // Who joined
 $("who-n").textContent = TOTAL;
 $("names").innerHTML = ADULTS.map(function(n){return "<li>"+esc(n)+"</li>";}).join("");
-$("young").textContent = YOUNG ? "…and " + YOUNG + " young participants." : "";
+$("young").textContent = YOUNG ? "…and " + YOUNG + " young participants." : "…and our young participants.";
 $("peek").textContent = TOTAL + " people joined us. Tap to see the names.";
 $("who").addEventListener("toggle", function(){ $("peek").hidden = this.open; });
 
