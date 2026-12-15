@@ -36,6 +36,7 @@ while ( have_posts() ) :
 			<?php if ( has_excerpt() ) : ?>
 				<p class="rp-article__standfirst"><?php echo esc_html( get_the_excerpt() ); ?></p>
 			<?php endif; ?>
+			<?php rp_village_band(); ?>
 		</header>
 
 		<?php if ( has_post_thumbnail() ) : ?>

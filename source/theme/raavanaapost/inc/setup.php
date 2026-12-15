@@ -229,6 +229,34 @@ add_action(
 	}
 );
 
+/* Raavanaa Kingdom: a "Villages" item after Home in the top menu, while rp_villages_on (SURESH, 15 Dec 2026). */
+add_filter(
+	'wp_nav_menu_objects',
+	function ( $items, $args ) {
+		if ( ! isset( $args->theme_location ) || 'primary' !== $args->theme_location || ! rp_villages_list() ) {
+			return $items;
+		}
+		$v = (object) array(
+			'ID' => -15, 'db_id' => -15, 'menu_item_parent' => 0, 'object_id' => -15, 'object' => 'custom', 'type' => 'custom',
+			'type_label' => 'Custom Link', 'title' => __( 'Villages', 'raavanaapost' ), 'url' => 'https://raavanaa.org/village',
+			'target' => '', 'attr_title' => '', 'description' => '', 'classes' => array( 'rp-nav__villages' ), 'xfn' => '',
+			'current' => false, 'current_item_ancestor' => false, 'current_item_parent' => false, 'post_parent' => 0, 'menu_order' => 0,
+			'post_type' => 'nav_menu_item', 'status' => 'publish',
+		);
+		$v = new WP_Post( $v );
+		$out = array();
+		foreach ( array_values( $items ) as $i => $item ) {
+			$out[] = $item;
+			if ( 0 === $i ) {
+				$out[] = $v;
+			}
+		}
+		return $out;
+	},
+	10,
+	2
+);
+
 /* Each section in the top menu gets its small icon above the name. */
 add_filter(
 	'nav_menu_item_title',
@@ -237,6 +265,9 @@ add_filter(
 			return $title;
 		}
 		$key = untrailingslashit( $item->url ) === untrailingslashit( home_url( '/' ) ) ? 'home' : '';
+		if ( ! $key && 'https://raavanaa.org/village' === untrailingslashit( $item->url ) ) {
+			$key = 'villages';
+		}
 		if ( ! $key && 'category' === $item->object ) {
 			$term = get_term( (int) $item->object_id, 'category' );
 			$key  = ( $term && ! is_wp_error( $term ) ) ? $term->slug : '';

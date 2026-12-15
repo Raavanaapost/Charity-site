@@ -501,6 +501,9 @@ foreach ( $stories as $s ) {
 	if ( ! empty( $s['project'] ) && isset( $projects[ $s['project'] ] ) ) {
 		update_post_meta( $id, 'rp_project', wp_slash( wp_json_encode( $projects[ $s['project'] ] ) ) );
 	}
+	if ( ! empty( $s['project'] ) ) {
+		update_post_meta( $id, 'rp_project_slug', $s['project'] ); // finds the story's Raavanaa Kingdom village page
+	}
 	if ( ! empty( $s['thumb_id'] ) ) {
 		set_post_thumbnail( $id, $s['thumb_id'] );
 	} elseif ( ! empty( $s['thumb'] ) ) {

@@ -924,3 +924,28 @@ button.rp-city { font-family: inherit; cursor: pointer; min-height: 34px; }
 .rp-village__local { font-size: 16px; color: #7a5200; }
 .rp-village__go { margin-top: 8px; font-weight: 700; color: var(--rp-green); text-decoration: underline; text-underline-offset: 3px; }
 .rp-village__credit { margin-top: 6px; font-size: 11px; color: var(--rp-muted); }
+
+/* Raavanaa Kingdom village band on stories + cards without a picture (15 Dec 2026). */
+.rp-vband { display: flex; align-items: center; gap: 14px; margin: 14px 0 18px; padding: 12px 16px; border-radius: 16px; background: var(--rp-green); color: #fff; text-decoration: none; border: 2px solid var(--rp-gold-light); }
+.rp-vband:hover { background: #163a2b; color: #fff; }
+.rp-vband__icon { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--rp-gold-light); color: var(--rp-green); }
+.rp-vband__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rp-vband__kicker { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rp-gold-light); }
+.rp-vband__name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.rp-vband__name span { font-weight: 500; font-size: 16px; color: var(--rp-mint); }
+.rp-vband__sub { font-size: 13px; color: var(--rp-mint); }
+.rp-vband__go { font-size: 32px; line-height: 1; color: var(--rp-gold-light); }
+.rp-village__noimg { display: grid; place-items: center; height: 170px; background: radial-gradient(circle at 30% 20%, #2c6b50, var(--rp-green)); color: var(--rp-gold-light); font-size: 30px; text-align: center; padding: 0 12px; }
+.rp-nav__villages a { color: var(--rp-green); font-weight: 700; }
+.rp-vband, .rp-vband * { font-family: var(--rp-text); }
+.rp-vband .rp-vband__name { color: #fff; font-size: 21px; font-weight: 800; }
+.rp-vband .rp-vband__kicker { color: var(--rp-gold-light); letter-spacing: .08em; }
+.rp-vband .rp-vband__sub, .rp-vband .rp-vband__name span { color: var(--rp-mint); }
+.rp-vband .rp-vband__sub { line-height: 1.35; }
+/* Phone: villages slide sideways instead of seven tall cards (15 Dec 2026). */
+@media (max-width: 700px) {
+	.rp-villages__list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; margin-right: -20px; padding-right: 20px; }
+	.rp-villages__list > li { flex: 0 0 72%; scroll-snap-align: start; }
+	.rp-village img, .rp-village__noimg { height: 120px; }
+	.rp-village__noimg { font-size: 24px; }
+}

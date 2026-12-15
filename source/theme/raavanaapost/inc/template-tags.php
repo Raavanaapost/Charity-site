@@ -491,6 +491,10 @@ function rp_nav_fallback( $args = array() ) {
 		is_front_page() ? ' aria-current="page"' : '',
 		esc_html__( 'Home', 'raavanaapost' )
 	);
+	if ( rp_villages_list() ) {
+		// Raavanaa Kingdom: browse every village page on raavanaa.org (SURESH, 15 Dec 2026).
+		echo '<li class="rp-nav__villages"><a href="https://raavanaa.org/village">' . esc_html__( 'Villages', 'raavanaapost' ) . '</a></li>';
+	}
 	foreach ( $cats as $cat ) {
 		$current = is_category( $cat->term_id );
 		printf(
@@ -583,13 +587,9 @@ function rp_city_strip() {
 	/* Places that have a Raavanaa Kingdom village page open a small card (SURESH, 5 Dec 2026): the first
 	   step of joining the community side into RaavanaaPost. Same list and switch as rp_villages_section(). */
 	$kingdom = array();
-	if ( get_theme_mod( 'rp_villages_on', false ) ) {
-		$vfile = get_template_directory() . '/assets/data/villages.json';
-		$vdata = file_exists( $vfile ) ? json_decode( (string) file_get_contents( $vfile ), true ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		foreach ( ( is_array( $vdata ) && ! empty( $vdata['villages'] ) ? $vdata['villages'] : array() ) as $v ) {
-			foreach ( ( isset( $v['chips'] ) ? (array) $v['chips'] : array() ) as $chip ) {
-				$kingdom[ $chip ] = $v;
-			}
+	foreach ( rp_villages_list() as $v ) {
+		foreach ( ( isset( $v['chips'] ) ? (array) $v['chips'] : array() ) as $chip ) {
+			$kingdom[ $chip ] = $v;
 		}
 	}
 	$cards = '';
@@ -751,6 +751,7 @@ function rp_pagination( $query = null, $base_url = '' ) {
 function rp_menu_icon( $key ) {
 	$icons = array(
 		'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v12h4.5v-6h4v6h4.5V9"/>',
+		'villages' => '<path d="M2.5 21h19"/><path d="M4 21v-8l4-3 4 3v8"/><path d="M12 21V9l4-3 4 3v12"/><path d="M7 21v-3h2v3M15 13h2M15 16.5h2"/>',
 		'community-needs' => '<path d="M12 8.2c-1-2-4.5-1.7-4.5.7 0 1.8 2.3 3.2 4.5 5 2.2-1.8 4.5-3.2 4.5-5 0-2.4-3.5-2.7-4.5-.7z"/><path d="M2.5 18.5h3l4 2h7l4.8-3.8c.8-.7.2-1.9-.9-1.6l-4.4 1.4h-4"/>',
 		'real-impact' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 		'sri-lanka' => '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -795,6 +796,71 @@ function rp_soon_tag() {
 }
 
 /**
+ * Raavanaa Kingdom village list (assets/data/villages.json), or empty when rp_villages_on is off.
+ */
+function rp_villages_list() {
+	static $list = null;
+	if ( null !== $list ) {
+		return $list;
+	}
+	$list = array();
+	if ( ! get_theme_mod( 'rp_villages_on', false ) ) {
+		return $list;
+	}
+	$file = get_template_directory() . '/assets/data/villages.json';
+	$data = file_exists( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+	foreach ( ( is_array( $data ) && ! empty( $data['villages'] ) ? $data['villages'] : array() ) as $v ) {
+		if ( ! empty( $v['slug'] ) && ! empty( $v['name'] ) ) {
+			$list[] = $v;
+		}
+	}
+	return $list;
+}
+
+/**
+ * The village page a story belongs to: first by its raavanaa.org project (villages.json "projects"),
+ * else by its place (the part before the comma matches a village's "chips").
+ */
+function rp_village_for_post( $post = null ) {
+	$post = get_post( $post );
+	if ( ! $post ) {
+		return null;
+	}
+	$slug  = (string) get_post_meta( $post->ID, 'rp_project_slug', true );
+	$place = sanitize_title( trim( strtok( (string) get_post_meta( $post->ID, 'rp_place', true ), ',' ) ) );
+	foreach ( rp_villages_list() as $v ) {
+		if ( '' !== $slug && in_array( $slug, (array) ( $v['projects'] ?? array() ), true ) ) {
+			return $v;
+		}
+	}
+	foreach ( rp_villages_list() as $v ) {
+		if ( '' !== $place && in_array( $place, (array) ( $v['chips'] ?? array() ), true ) ) {
+			return $v;
+		}
+	}
+	return null;
+}
+
+/**
+ * Green "Raavanaa Kingdom" band on a story that links to its village page on raavanaa.org
+ * (SURESH, 15 Dec 2026: link the villages from RaavanaaPost as well).
+ */
+function rp_village_band( $post = null ) {
+	$v = rp_village_for_post( $post );
+	if ( ! $v ) {
+		return;
+	}
+	$url   = 'https://raavanaa.org/village/' . rawurlencode( $v['slug'] );
+	$where = trim( ( $v['division'] ?? '' ) . ', ' . ( $v['district'] ?? '' ), ', ' );
+	echo '<a class="rp-vband" href="' . esc_url( $url ) . '">'
+		. '<span class="rp-vband__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/></svg></span>'
+		. '<span class="rp-vband__text"><span class="rp-vband__kicker">' . esc_html__( 'Raavanaa Kingdom · village page', 'raavanaapost' ) . '</span>'
+		. '<span class="rp-vband__name">' . esc_html( $v['name'] ) . ( ! empty( $v['local'] ) ? ' <span lang="ta">' . esc_html( $v['local'] ) . '</span>' : '' ) . '</span>'
+		. '<span class="rp-vband__sub">' . esc_html( $where ) . ' · ' . esc_html__( 'its school, kovils, news and projects', 'raavanaapost' ) . '</span></span>'
+		. '<span class="rp-vband__go" aria-hidden="true">&rsaquo;</span></a>';
+}
+
+/**
  * Raavanaa Kingdom on the front page (SURESH, 1 Dec 2026: "can we integrate this into RaavanaaPost").
  * One card per village; each opens the village's own page on raavanaa.org (its school, places, news and
  * projects, and Follow by signing in). The list is assets/data/villages.json. Switch: rp_villages_on in
@@ -804,9 +870,7 @@ function rp_villages_section() {
 	if ( ! get_theme_mod( 'rp_villages_on', false ) ) {
 		return;
 	}
-	$file = get_template_directory() . '/assets/data/villages.json';
-	$data = file_exists( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
-	$list = is_array( $data ) && ! empty( $data['villages'] ) ? $data['villages'] : array();
+	$list = rp_villages_list();
 	if ( ! $list ) {
 		return;
 	}
@@ -825,6 +889,8 @@ function rp_villages_section() {
 		echo '<li><a class="rp-village" href="' . esc_url( $base . '/' . rawurlencode( $v['slug'] ) ) . '">';
 		if ( ! empty( $v['image'] ) ) {
 			echo '<img src="' . esc_url( $img . $v['image'] ) . '" alt="" loading="lazy" width="960" height="720">';
+		} else {
+			echo '<span class="rp-village__noimg" aria-hidden="true"><b' . ( ! empty( $v['local'] ) ? ' lang="ta">' . esc_html( $v['local'] ) : '>' . esc_html( $v['name'] ) ) . '</b></span>';
 		}
 		echo '<span class="rp-village__body"><span class="rp-village__place">' . esc_html( trim( ( $v['district'] ?? '' ) . ' › ' . ( $v['division'] ?? '' ), ' ›' ) ) . '</span>';
 		echo '<span class="rp-village__name">' . esc_html( $v['name'] ) . '</span>';

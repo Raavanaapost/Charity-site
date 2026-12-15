@@ -1,7 +1,12 @@
 {
-  "_note": "Raavanaa Kingdom shown on the RaavanaaPost front page (1 Dec 2026). One entry per village page on raavanaa.org/village/<slug>. Pictures are free to reuse and always carry their credit; never children. Add a village here when its page is listed on raavanaa.org, then rebuild.",
+  "_note": "Raavanaa Kingdom on RaavanaaPost (1 Dec 2026; all project villages 15 Dec 2026). One entry per village page on raavanaa.org/village/<slug>. 'projects' = raavanaa.org project slugs in that village (same as villages.project_slugs on raavanaa.org): a story about one of them gets a 'village page' band. 'chips' = place-chip keys (sanitize_title of the story place before the comma). Pictures are free to reuse and always carry their credit; never children. Rebuild after a change.",
   "villages": [
-    { "slug": "kannaki-gramam", "chips": ["kannaki-village","kannaki-gramam","kannakipuram"], "name": "Kannaki Gramam", "local": "கண்ணகி கிராமம்", "district": "Ampara", "division": "Alayadivembu", "image": "kannaki-gramam.jpg", "credit": "Photo: Yoursjt123, CC BY-SA 4.0" },
-    { "slug": "pussellawa", "chips": ["pussellawa"], "name": "Pussellawa", "local": "புசல்லாவை", "district": "Kandy", "division": "Udapalatha", "image": "pussellawa.jpg", "credit": "Photo: Michael Gunther, CC BY-SA 4.0" }
+    { "slug": "kannaki-gramam", "chips": ["kannaki-village","kannaki-gramam","kannakipuram"], "projects": ["kannaki-sigiriya-polonnaruwa-trip","kannaki-christmas-new-year-pongal","kannaki-exercise-books-2027"], "name": "Kannaki Gramam", "local": "கண்ணகி கிராமம்", "district": "Ampara", "division": "Alayadivembu", "image": "kannaki-gramam.jpg", "credit": "Photo: Yoursjt123, CC BY-SA 4.0" },
+    { "slug": "pussellawa", "chips": ["pussellawa"], "projects": ["pussellawa-kids-trip","pussellawa-kandy-trip"], "name": "Pussellawa", "local": "புசல்லாவை", "district": "Kandy", "division": "Udapalatha", "image": "pussellawa.jpg", "credit": "Photo: Michael Gunther, CC BY-SA 4.0" },
+    { "slug": "poonakary", "chips": ["poonakary","pooneryn","valaippadu"], "projects": ["prefect-uniforms-for-students-in-valaippadu","maha-arivagam-joy-trip-2026"], "name": "Poonakary", "local": "பூநகரி", "district": "Kilinochchi", "division": "Poonakary" },
+    { "slug": "alayadivembu", "chips": ["alayadivembu","alaiyadivembu"], "projects": ["alaiyadivembu-thai-pongal"], "name": "Alayadivembu", "local": "ஆலையடிவேம்பு", "district": "Ampara", "division": "Alayadivembu", "image": "kannaki-gramam.jpg", "credit": "Photo: Yoursjt123, CC BY-SA 4.0" },
+    { "slug": "attabage", "chips": ["attabage","atabage"], "projects": ["attabage-child-development-centre"], "name": "Attabage", "local": "", "district": "Kandy", "division": "Udapalatha" },
+    { "slug": "ramboda", "chips": ["ramboda"], "projects": ["eyrie-ramboda-study-trip"], "name": "Ramboda", "local": "இறம்பொடை", "district": "Nuwara Eliya", "division": "Kotmale" },
+    { "slug": "analaitivu", "chips": ["analaitivu","analaithivu"], "projects": [], "name": "Analaitivu", "local": "அனலைதீவு", "district": "Jaffna", "division": "Island North (Kayts)" }
   ]
 }
