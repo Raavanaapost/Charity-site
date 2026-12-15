@@ -43,6 +43,12 @@ async function fetchLogo(u: string): Promise<string> {
   } catch { return ""; }
 }
 
+// The place's own website, when a link is one: not a social page, video, map, encyclopedia, news or government page.
+const ownWebsite = (u: string): string => {
+  try { const h = new URL(u).hostname.replace(/^www\./, "");
+    return /(facebook|instagram|youtube|youtu\.be|tiktok|twitter|x\.com|wikipedia|wikimapia|google|maps|news|press|\.gov|gov\.|blogspot|wordpress\.com)/i.test(h) ? "" : h;
+  } catch { return ""; }
+};
 const out = (s: Row, team: boolean) => ({ key: s.key, status: s.status, logo: s.logo || "", ...s.data, private: s.status !== "public", team });
 
 export default async (req: Request) => {
@@ -70,6 +76,9 @@ export default async (req: Request) => {
   if (parts[0] === "make") {
     const l = ((await db.sql<Row>`SELECT l.*, v.slug AS vslug, v.name AS vname, v.district FROM village_links l JOIN villages v ON v.id = l.village_id WHERE l.id = ${Number(body.link_id)}`) as Row[])[0];
     if (!l) return json({ ok: false, error: "No such place." }, 404);
+    // SURESH 15 Dec 2026: a place that already has its own website gets no Raavanaa page; its card links to that site.
+    const own = ownWebsite(l.url);
+    if (own && !body.force) return json({ ok: false, own_website: l.url, error: `They already have their own website (${own}). Their card links there, so no Raavanaa page is needed.` }, 409);
     const have = ((await db.sql<Row>`SELECT key FROM place_sites WHERE link_id = ${l.id} LIMIT 1`) as Row[])[0];
     if (have) return json({ ok: true, key: have.key, message: "It already has a site." });
     const key = `${l.vslug}-${slugify(l.name)}`.slice(0, 80);
