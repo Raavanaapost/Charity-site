@@ -27,7 +27,7 @@
     ["Western", ["Colombo", "Gampaha", "Kalutara"]],
     ["Southern", ["Galle", "Hambantota", "Matara"]]
   ];
-  var ORDER = ["school", "old-students", "preschool", "temple", "church", "mosque", "association", "sports", "business", "website", "news", "government", "other"];
+  var ORDER = ["school", "old-students", "preschool", "temple", "church", "mosque", "association", "sports", "person", "business", "website", "news", "government", "other"];
   // Simple line drawings for places without a picture (one per kind).
   var ico = function (d) { return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
   var DRAW = {
@@ -144,11 +144,13 @@
           return l.url ? '<a class="vk-card vk-place" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + pic + text + "</a>" : '<div class="vk-card vk-place">' + pic + text + "</div>";
         }).join("") : '<p class="vk-fine">No places yet.</p>') +
           (open === "link" ? '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
-            '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Old students, 1998 batch"></label>' +
-            '<label>Its public page (Facebook page or website)<input name="url" maxlength="300" placeholder="https://"></label>' +
-            '<label>Anything to add<input name="note" maxlength="300"></label><button class="vk-btn">Send to the team</button></form>'
-            : '<button type="button" class="vk-add" data-open="link">' + (me.signedIn ? "Add a school batch, temple, church, group or business" : "Sign in to add a school batch, temple, group or business") + "</button>") +
-          '<p class="vk-fine">The team checks every suggestion before it shows.</p>';
+            '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Hindu National College old students, 1998 batch"></label>' +
+            '<label>Its page (Facebook, Instagram, YouTube or website)<input name="url" maxlength="300" placeholder="https://"></label>' +
+            '<label>Anything to add<input name="note" maxlength="300" placeholder="No phone numbers or emails, please"></label>' +
+            '<label class="vk-consent" data-consent hidden><input type="checkbox" name="consent"> This is my own page, and I agree to it being shown on this village page.</label>' +
+            '<button class="vk-btn">Send to the team</button></form>'
+            : '<button type="button" class="vk-add" data-open="link">' + (me.signedIn ? "Add your page: Tamil school, old students, kovil, church, group, or your own page" : "Sign in to add your page: Tamil school, old students, kovil, church or group") + "</button>") +
+          '<p class="vk-fine">Tamil places and groups from ' + esc(v.name) + ', and people from here who add their own page. Each one is checked, then the team adds it.</p>';
       } else if (tab === "news") {
         room = (me.reporter ? (open === "news" ? '<form class="vk-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="6" maxlength="4000"></textarea></label><button class="vk-btn">Send to the team</button></form>'
           : '<button type="button" class="vk-btn" data-open="news">Send news from ' + esc(v.name) + "</button>") : "") +
@@ -175,9 +177,13 @@
       var f = main.querySelector("[data-follow]");
       if (f) f.onclick = function () { api("/api/villages/" + enc(slug) + "/follow", "POST", { on: !D.me.following }).then(function (x) { D.me.following = x.following; D.village.followers = x.followers; draw(); }).catch(function (e) { msg = e.message; draw(); }); };
       main.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { if (!D.me.signedIn) { location.href = signin; return; } open = b.dataset.open; msg = ""; draw(); }; });
-      var send = function (form, path) { form.onsubmit = function (e) { e.preventDefault(); var body = {}; new FormData(form).forEach(function (val, key) { body[key] = val; });
+      var send = function (form, path) { form.onsubmit = function (e) { e.preventDefault(); var body = {}; new FormData(form).forEach(function (val, key) { body[key] = val; }); if (form.consent) body.consent = form.consent.checked;
         api("/api/villages/" + enc(slug) + path, "POST", body).then(function (x) { open = ""; msg = x.message; draw(); }).catch(function (er) { msg = er.message; draw(); }); }; };
-      var lf = main.querySelector("[data-linkform]"); if (lf) send(lf, "/links");
+      var lf = main.querySelector("[data-linkform]"); if (lf) { send(lf, "/links");
+        // "Person from here" = the person's own page: ask for their consent tick.
+        var ks = lf.querySelector("select[name=kind]"), cb = lf.querySelector("[data-consent]");
+        var tick = function () { cb.hidden = ks.value !== "person"; cb.querySelector("input").required = ks.value === "person"; };
+        ks.onchange = tick; tick(); }
       var nf = main.querySelector("[data-newsform]"); if (nf) send(nf, "/news");
     };
     var h = location.hash.replace("#", ""); tab = TABS.some(function (t) { return t[0] === h; }) ? h : "square"; open = ""; msg = "";

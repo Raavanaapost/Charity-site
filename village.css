@@ -87,3 +87,6 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-pic.draw svg{width:52px;height:52px}
 .vk-ptext{display:grid;gap:5px;padding:2px 0}
 .vk-pcredit{font-size:11px;color:var(--vk-faint)}
+.vk-form label.vk-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.vk-form label.vk-consent input{width:auto;margin-top:3px}
+.vk-form label.vk-consent[hidden]{display:none}
