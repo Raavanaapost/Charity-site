@@ -23,7 +23,7 @@
 </header>
 <nav class="vk-crumbs" id="vk-crumbs" aria-label="Where you are"></nav>
 <main id="village" class="vk-main"><noscript><p>Please turn on JavaScript to see the villages.</p></noscript></main>
-<!-- ?layout=boxes = the dashboard-boxes try (not picked). ?layout=before = the earlier tabbed page (Square, Places, News, Projects), kept so SURESH can compare (15 Dec 2026). -->
-<script>(function(){var q=location.search,old=/[?&]layout=before\b/.test(q),box=/[?&]layout=boxes\b/.test(q);if(old)document.body.classList.add("vk-old");var s=document.createElement("script");s.src=old?"/village-tabs.js?v=1":box?"/village-boxes.js?v=1":"/village.js?v=9";document.body.appendChild(s);})();</script>
+<!-- Main = tabs + news feed (SURESH 15 Dec). ?layout=one = one-page try, ?layout=boxes = the dashboard-boxes try (not picked). ?layout=before = the earlier tabbed page (Square, Places, News, Projects), kept so SURESH can compare (15 Dec 2026). -->
+<script>(function(){var q=location.search,old=/[?&]layout=before\b/.test(q),box=/[?&]layout=boxes\b/.test(q),one=/[?&]layout=one\b/.test(q);if(!box&&!one)document.body.classList.add("vk-old");var s=document.createElement("script");s.src=old?"/village-tabs.js?v=1":box?"/village-boxes.js?v=1":one?"/village-one.js?v=1":"/village.js?v=10";document.body.appendChild(s);})();</script>
 </body>
 </html>
