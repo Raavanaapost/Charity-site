@@ -116,7 +116,8 @@ $stories = array(
 	array(
 		'key'     => 'KN2',
 		'project' => 'kannaki-christmas-new-year-pongal',
-		'title'   => 'Christmas, New Year and Pongal: a celebration for Kannaki village',
+		'slug'    => 'christmas-new-year-and-pongal-a-celebration-for-kannaki-village',
+		'title'   => 'Christmas and New Year: a celebration for Kannaki village',
 		'art'     => 'kannaki-celebration',
 		'cats'    => array( 'community-needs', 'sri-lanka' ),
 		'place'   => 'Kannaki village, Ampara',
@@ -127,7 +128,7 @@ $stories = array(
 		'views'   => 10,
 		'body'    => n_p( 'Kannaki village is in the Alayadiwembu division of Ampara District. The students and parents here live with severe disadvantage, without basic educational, economic and infrastructure facilities, and with no opportunities for recreation.' )
 			. n_h( 'The plan' )
-			. n_p( 'A celebration for the students and their parents, around 200 people, timed around Christmas 2026, the New Year 2027 and Thai Pongal.' )
+			. n_p( 'A celebration for the students and their parents, around 200 people, timed around Christmas 2026 and the New Year 2027. Thai Pongal in the Alaiyadivembu area has its own request: <a href="https://raavanaa.org/projects/alaiyadivembu-thai-pongal">Thai Pongal Celebration for Children in Alaiyadivembu</a>.' )
 			. n_h( 'The impact it will make' )
 			. n_p( 'Moments of joy shared by students and parents can lift their spirits and make a happier setting for the children\'s education, helping them move forward towards a better future.' )
 			. n_h( 'Still to confirm' )
