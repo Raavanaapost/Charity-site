@@ -69,6 +69,8 @@
   <details><summary>Already in the menu (not listed above)</summary><p class="p" id="menu"></p></details>
 </main>
 <script>
+// Inside the team portal (portal#/drafts) the portal already shows the title, so the logo and heading step aside.
+if (/[?&]in=portal/.test(location.search)) document.write('<style>.logo,h1{display:none}main{padding-top:4px}</style>');
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const kindOf = s => /^Draft|review/i.test(s) ? "draft" : /^Live/.test(s) ? "live" : /Switched off|Hidden/.test(s) ? "off" : /^Team/.test(s) ? "team" : /Claude|Mock/.test(s) ? "claude" : "";
