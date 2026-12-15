@@ -3752,10 +3752,20 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   body header.bar .wrap{min-height:76px}
 }
 
-/* Line up 2 (SURESH 10 Dec 2026, "About us not aligned"): on computers the About us text (and the Privacy and
-   How it works pages that share its layout) sits in a centred reading column, like the Projects list and the
-   Submit a need form, instead of hugging the left edge with an empty right half. */
+
+
+/* Line up 3 (SURESH 15 Dec 2026, "still the header and footer is not aligned"): on computers the page content uses the
+   SAME 1200px column as the header and footer, so the logo's left edge and the Submit a need button's right edge line up
+   with the content below on every page. Projects list, Submit a need form and the Sign in page no longer sit in a
+   narrower box of their own; About us starts at the logo's edge (lines kept short enough to read). Phones unchanged. */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  .wrap > .intro.about-page{max-width:820px;margin-inline:auto}
-  .about-page .story{max-width:none}
+  body[data-page] main#app.wrap,
+  body[data-page] main.wrap{max-width:1200px;padding-inline:28px;margin-inline:auto}
+  body[data-page="projects"] main#app.wrap{max-width:1200px}
+  body[data-page="projects"] .home-finder .finder-search{max-width:none;width:100%}
+  body[data-page="projects"] .pj-book{max-width:none;margin-inline:0}
+  body[data-page="initiate"] main .initiate{max-width:none;margin-inline:0}
+  body[data-page="initiate"] main .initiate-card{margin-inline:0}
+  .wrap > .intro.about-page{max-width:none;margin-inline:0}
+  .about-page .story{max-width:74ch}
 }
