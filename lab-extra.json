@@ -28,8 +28,9 @@
    "group": "Special links",
    "url": "/mcp",
    "title": "Raavanaa AI connector (MCP)",
-   "note": "The address AI assistants (Muse, Gemini, ChatGPT, Claude) connect to. Not a page for people.",
-   "status": "Live, not in menu"
+   "note": "The address AI assistants (Muse, Gemini, ChatGPT, Claude) connect to. Not a page for people. Built on the draft (10 Dec), waiting for \"post\".",
+   "status": "Draft only",
+   "live": false
   },
   {
    "group": "Villages and place sites",
