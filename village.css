@@ -166,3 +166,20 @@ body:not(.vk-old) .vk-hero h1{font-size:26px}
 .vk-tpanel{display:grid;gap:6px;padding:8px;border-radius:14px;background:#fffbeb;border:1px solid var(--vk-gold-soft)}
 .vk-tpanel .vk-fine{margin:0 4px}
 @media (max-width:360px){.vk-tiles{grid-template-columns:repeat(2,1fr)}}
+/* Projects as highlighted pictures + icon openers (SURESH 15 Dec 2026). */
+.vk-ppics{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+.vk-ppics.n1{grid-template-columns:1fr}.vk-ppics.n2{grid-template-columns:1fr 1fr}
+.vk-ppic{position:relative;display:block;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--vk-green);border:2px solid var(--vk-gold);text-decoration:none;color:#fff}
+.vk-ppics.n1 .vk-ppic{aspect-ratio:16/9}
+.vk-ppic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vk-ppic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,30,20,.88))}
+.vk-ppic .vk-chip{position:absolute;top:6px;left:6px;z-index:1;font-size:9.5px;padding:2px 7px}
+.vk-ppic b{position:absolute;left:7px;right:7px;bottom:7px;z-index:1;font-size:12.5px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.vk-icons{display:flex;justify-content:center;gap:22px;padding:4px 0}
+.vk-ibtn{display:grid;justify-items:center;gap:4px;background:none;border:0;cursor:pointer;padding:0;min-width:64px}
+.vk-iic{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--vk-green);color:var(--vk-gold);box-shadow:0 2px 6px rgba(15,61,42,.25)}
+.vk-iic svg{width:30px;height:30px}
+.vk-iic em{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--vk-gold);color:var(--vk-green);font:700 11px/20px Inter,sans-serif;font-style:normal;padding:0 5px}
+.vk-ibtn small{font-size:12px;font-weight:600;color:var(--vk-green)}
+.vk-ibtn.on .vk-iic{background:var(--vk-gold);color:var(--vk-green)}
+.vk-ipanel{display:grid;gap:10px;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--vk-line)}
