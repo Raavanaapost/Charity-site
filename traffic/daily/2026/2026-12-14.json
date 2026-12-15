@@ -1,0 +1,104 @@
+{
+  "day": "2026-12-14",
+  "from": "2026-12-14T00:00:00.000Z",
+  "to": "2026-12-15T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 7,
+    "visits": 2,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 1
+  },
+  "daily": [
+    {
+      "day": "2026-12-14",
+      "views": 7,
+      "visits": 2,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 4
+    },
+    {
+      "key": "other",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 3
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 4,
+      "visits": 2
+    },
+    {
+      "key": "/initiated",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 1
+    },
+    {
+      "key": "LK",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "app",
+      "visits": 1
+    },
+    {
+      "key": "computer",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 3,
+      "views": 7
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 1,
+      "views": 7
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "ntp.msn.com",
+      "visits": 1
+    }
+  ]
+}
