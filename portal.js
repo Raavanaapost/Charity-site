@@ -966,7 +966,7 @@
   // (school, old students, temples, churches, associations), checks links people suggest, adds trusted local reporters,
   // and approves the news they send. Nothing is public until it is listed, shown or approved here.
   let VILS = null, vilOpen = "";
-  const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other" };
+  const VKINDS = { school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque", association: "Association", sports: "Sports club", person: "Person from here", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other" };
   const vKindOpts = (sel = "") => Object.entries(VKINDS).map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${l}</option>`).join("");
   // ----- Organisations (Inaippu): load the research list, answer claims and correct/remove requests -----
   let ORGS = null, ORGLOAD = "";
@@ -1022,7 +1022,7 @@
           <div class="pt-actions-row"><button type="button" class="pt-btn" data-vnews="${n.id}:approved">Approve: put it on the page</button><button type="button" class="pt-btn ghost" data-vnews="${n.id}:hidden">Don't use</button></div></article>`).join("")}</section>` : ""}
       ${waitLinks.length ? `<h2>Links people suggested</h2><section class="pt-champs">${waitLinks.map(l => `
         <article class="pt-card pt-champ"><div><h3>${esc(l.name)} <small>· ${esc(VKINDS[l.kind] || "Other")} · ${esc(l.village)}</small></h3>
-          <p class="pt-champ-meta">${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a>` : "No link given"}${l.note ? ` · ${esc(l.note)}` : ""} · from ${esc(l.added_by)}</p></div>
+          <p class="pt-champ-meta">${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a>` : "No link given"}${l.note ? ` · ${esc(l.note)}` : ""} · from ${esc(l.added_by)}</p>${l.robot ? `<p class="pt-champ-meta"><b>${l.robot_ok === false ? "Robot: problem" : "Robot: checked"}</b> · ${esc(l.robot)}</p>` : ""}${l.own_page ? `<p class="pt-champ-meta">The person's own page. They ticked consent. Show the name and link only.</p>` : ""}</div>
           <div class="pt-actions-row"><button type="button" class="pt-btn" data-vlink="${l.id}:shown">Show on the page</button><button type="button" class="pt-btn ghost" data-vlink="${l.id}:hidden">Don't use</button></div></article>`).join("")}</section>` : ""}
       <h2>Villages</h2>
       <section class="pt-champs">${VILS.villages.map(v => `
