@@ -3,3 +3,6 @@
 # copy that package as it is instead of bundling it (25 Nov 2026).
 [functions."share-card"]
   external_node_modules = ["@resvg/resvg-js"]
+# The links page /lab (15 Dec 2026): /api/lab reads the site's own route list and pages.
+[functions."lab"]
+  included_files = ["_redirects", "*.html"]
