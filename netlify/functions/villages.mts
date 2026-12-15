@@ -26,8 +26,34 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s
 const url = (v: unknown) => { const u = clip(v, 300); if (!u) return ""; try { const x = new URL(/^https?:\/\//i.test(u) ? u : "https://" + u); return /^https?:$/.test(x.protocol) && /\./.test(x.hostname) ? x.href : ""; } catch { return ""; } };
 export const KINDS: Record<string, string> = {
   school: "School", "old-students": "Old students", preschool: "Pre-school", temple: "Temple", church: "Church", mosque: "Mosque",
-  association: "Association", sports: "Sports club", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other",
+  association: "Association", sports: "Sports club", person: "Person from here", business: "Business", website: "Website", news: "Local news", government: "Government office", other: "Other",
 };
+// The robot: checks a suggestion the moment it arrives, so the team only has to look and press Show.
+const PHONE = /(\+?\d[\d\s().-]{7,}\d)/;
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/;
+const SOCIAL = /(^|\.)(facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|linkedin\.com|x\.com|twitter\.com|whatsapp\.com)$/i;
+async function robotCheck(db: DB, villageId: number, k: string, name: string, u: string, note: string): Promise<{ ok: boolean; refuse?: string; text?: string }> {
+  const problems: string[] = [], seen: string[] = [];
+  if (PHONE.test(name + " " + note) || EMAIL.test(name + " " + note)) return { ok: false, refuse: "Please take out phone numbers and email addresses. We never show them." };
+  if (k === "person" && !u) return { ok: false, refuse: "Add the link to your own page." };
+  if (u) {
+    const same = (await db.sql<Row>`SELECT status FROM village_links WHERE village_id = ${villageId} AND lower(url) = lower(${u}) LIMIT 1`) as Row[];
+    if (same.length) return { ok: false, refuse: same[0].status === "shown" ? "This page is already on the village page." : "This page was already sent. The team will look at it." };
+    const host = new URL(u).hostname.replace(/^www\.|^m\./, "");
+    seen.push(SOCIAL.test(host) ? host.split(".")[0] + " page" : "website " + host);
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(u, { method: "GET", redirect: "follow", signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0 (Raavanaa link check)" } });
+      clearTimeout(tm);
+      if (r.status >= 400 && r.status !== 429 && r.status !== 403) problems.push(`link answers ${r.status}`); else seen.push("link opens");
+      if (/facebook\.com\/(login|checkpoint)/.test(r.url)) seen.push("Facebook asks to sign in, open it yourself");
+    } catch { problems.push("link did not answer in 6 s"); }
+  } else seen.push("no link");
+  if (/tamil|தமிழ்|kovil|hindu|vidyalay|saraswathy|murugan|amman|pillaiyar|ஆலய|கோவில்|பாடசாலை/i.test(name + " " + note + " " + u)) seen.push("looks Tamil");
+  else seen.push("check it is a Tamil place or group");
+  if (k === "person") seen.push("own page, consent ticked");
+  return { ok: !problems.length, text: [...problems, ...seen].join(" · ") };
+}
 const kind = (v: unknown) => (clip(v, 20) in KINDS ? clip(v, 20) : "other");
 
 async function me() {
@@ -66,7 +92,7 @@ async function teamView(db: DB) {
   return {
     ok: true, kinds: KINDS,
     villages: villages.map((v) => ({ ...place(v), followers: c.followers[v.id] || 0, created_at: v.created_at,
-      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by })) })),
+      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by, own_page: !!l.own_page, robot: l.robot || "", robot_ok: l.robot_ok })) })),
     reporters: reporters.map((r) => ({ email: r.email, name: r.name, village_ids: r.village_ids || [], active: r.active, added_by: r.added_by })),
     news: items.map((n) => ({ ...news(n), village_id: n.village_id, status: n.status, reporter_email: n.reporter_email, team_note: n.team_note, created_at: n.created_at })),
   };
@@ -207,8 +233,14 @@ export default async (req: Request) => {
     if (!name) return json({ ok: false, error: "What is it called?" }, 400);
     const waiting = (await db.sql<Row>`SELECT COUNT(*)::int AS n FROM village_links WHERE added_by = ${who.email} AND status = 'suggested'`) as Row[];
     if (waiting[0].n >= 20) return json({ ok: false, error: "Thank you. The team is still checking your earlier suggestions." }, 429);
-    await db.sql`INSERT INTO village_links (village_id, kind, name, url, note, status, added_by) VALUES (${v.id}, ${kind(body.kind)}, ${name}, ${url(body.url)}, ${text(body.note, 300)}, 'suggested', ${who.email})`;
-    return json({ ok: true, message: "Thank you. The team will check it and add it to the page." });
+    const k = kind(body.kind), u = url(body.url), note = text(body.note, 300);
+    if (k === "person" && body.consent !== true) return json({ ok: false, error: "Please tick that this is your own page and you agree to it being shown." }, 400);
+    const bot = await robotCheck(db, v.id, k, name, u, note);
+    if (bot.refuse) return json({ ok: false, error: bot.refuse }, 400);
+    const own = k === "person";
+    await db.sql`INSERT INTO village_links (village_id, kind, name, url, note, status, added_by, own_page, consent_at, robot, robot_ok)
+      VALUES (${v.id}, ${k}, ${name}, ${u}, ${note}, 'suggested', ${who.email}, ${own}, ${own ? new Date().toISOString() : null}, ${bot.text || ""}, ${bot.ok})`;
+    return json({ ok: true, message: "Thank you. It has been checked and the team will add it to the page." });
   }
   if (parts[1] === "news") {
     const rep = await reporterFor(db, who.email, v.id);
