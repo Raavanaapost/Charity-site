@@ -56,6 +56,7 @@
     groups: '<circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><circle cx="12" cy="5.5" r="2.3"/><path d="M3 19c.4-3.2 2.3-5 5-5 1.6 0 2.9.6 3.8 1.8M21 19c-.4-3.2-2.3-5-5-5-1.6 0-2.9.6-3.8 1.8M8.5 20c.4-2.6 1.6-3.8 3.5-3.8s3.1 1.2 3.5 3.8"/>',
     villages: '<path d="M3 20h18M5 20v-7l4-3 4 3v7M13 20v-9l3-2.5 3 2.5v9M8 20v-3h2v3"/><path d="M9 6.5V4M16 6V3.5"/>',
     traffic: '<path d="M4 19V11M9.3 19V6M14.6 19v-5M20 19V9"/><path d="M3 21h18"/>',
+    drafts: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h4.5"/><path d="M8.5 9.5h3" stroke-dasharray="1.5 1.8"/>',
     albums: '<path d="M4 7h5l2 2h9v10H4z"/><circle cx="12" cy="14" r="2.4"/><path d="M10 4h4"/>',
     agreements: '<path d="M9 11l2 2 4-4"/><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>',
     followers: '<path d="M4 11v2a1 1 0 0 0 1 1h2l5 4V6L7 10H5a1 1 0 0 0-1 1z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -67,7 +68,7 @@
   const MENU = [
     ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
     ["sponsors", "Sponsors & pledges", true], ["books", "Money books", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
+    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["drafts", "Draft pages", true], ["team", "Team & logins", true]
   ];
 
   // Groups screen: on the draft preview (SURESH 26 Nov 2026); on raavanaa.org once released (set GROUPS_ON = true).
@@ -112,7 +113,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -2159,6 +2160,19 @@
     return rows.length ? `<ol class="tr-rank">${rows.map(r => `<li><div class="tr-rk"><span class="tr-nm">${name(r)}${note(r) ? `<small>${note(r)}</small>` : ""}</span><b>${val(r).toLocaleString("en-US")}</b>${extra(r)}</div><span class="tr-bar"><i style="width:${Math.max(2, Math.round(val(r) / max * 100))}%"></i></span></li>`).join("")}</ol>`
       : `<p class="pt-sub">Nothing counted in this period yet.</p>`;
   };
+  // ---------- Draft pages ----------
+  // SURESH 15 Dec 2026: "under the admin page, next to traffic, put draft pages ... a bookmark kind of thing".
+  // Shows the links page /lab of the DRAFT preview (every page not live or not in the menu, built by itself),
+  // so it is the same list whether the portal is opened on raavanaa.org or on the draft.
+  const LAB = "https://draft--charity-projects-draft.netlify.app/lab";
+  function drafts() {
+    return `
+      <header class="pt-head"><div><p class="pt-kicker">Draft pages</p><h1>Pages not live or not in the menu</h1>
+        <p class="pt-sub">Every draft page, hidden page and mock-up, grouped by feature, with a Draft and a Live button. The list builds itself from the site each time it opens.</p></div>
+        <a class="pt-btn" href="${LAB}" target="_blank" rel="noopener">Open in a new tab</a></header>
+      <iframe class="pt-lab" src="${LAB}?in=portal" title="Draft pages" loading="lazy" style="width:100%;height:calc(100vh - 210px);min-height:520px;border:0;border-radius:16px;background:#fbf6ea;box-shadow:0 4px 16px #5a3a1018"></iframe>`;
+  }
+
   function traffic() {
     let off = false; try { off = localStorage.getItem("raav-notrack") === "1"; } catch (e) { /* storage blocked */ }
     const chips = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["365", "1 year"]];
@@ -2859,7 +2873,7 @@
 
   function render() {
     const [page, id] = route();
-    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
+    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
@@ -2872,6 +2886,7 @@
     else if (page === "orgs" && GROUPS_ON) { app.innerHTML = orgs(); wireOrgs(); }
     else if (page === "members") { app.innerHTML = members(); wireMembers(); }
     else if (page === "traffic") { app.innerHTML = traffic(); wireTraffic(); }
+    else if (page === "drafts") { app.innerHTML = drafts(); }
     else if (page === "voices") { app.innerHTML = voices(); wireVoices(); }
     else if (page === "followers") { app.innerHTML = followers(id); wireFollowers(id); }
     else if (page === "materials") { app.innerHTML = materials(id); wireMaterials(id); }
@@ -2888,7 +2903,7 @@
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
     else app.innerHTML = dashboard();
-    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
+    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", drafts: "Draft pages", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
   Promise.all([fetch("/portal-demo.json").then(r => r.json()), fetch("/projects.json").then(r => r.json()).catch(() => ({ projects: [] })).then(async d => { try { const m = await fetch("/api/projects").then(r => r.json()); const have = new Set((d.projects || []).map(p => p.slug)); d.projects = [...(d.projects || []), ...(m.projects || []).filter(p => !have.has(p.slug))]; } catch (e) { /* only projects.json */ } return d; })])
