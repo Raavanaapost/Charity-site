@@ -25,7 +25,8 @@ export async function roundup(origin: string, liveGifts = false): Promise<Roundu
   const count = projects.length;
   const headline = `${season.when}, ${count} project${count === 1 ? " is" : "s are"} waiting for a smile`;
   // ?v= changes when the list or the season changes, so WhatsApp fetches a fresh preview for a new send.
-  const sig = season.key + "|" + projects.map((p) => p.slug).join(",");
+  // The covers count too, so a new drawing for a project also brings a fresh picture.
+  const sig = season.key + "|" + projects.map((p) => p.slug + ":" + p.cover).join(",");
   let h = 0; for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) >>> 0;
   const v = h.toString(36).slice(0, 6);
   const link = `https://raavanaa.org/waiting?v=${v}`;
