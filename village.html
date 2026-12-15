@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Tamil:wght@500;600&display=swap">
-<link rel="stylesheet" href="/village.css?v=6">
+<link rel="stylesheet" href="/village.css?v=7">
 </head>
 <body>
 <header class="vk-top">
@@ -23,6 +23,7 @@
 </header>
 <nav class="vk-crumbs" id="vk-crumbs" aria-label="Where you are"></nav>
 <main id="village" class="vk-main"><noscript><p>Please turn on JavaScript to see the villages.</p></noscript></main>
-<script src="/village.js?v=7"></script>
+<!-- ?layout=before = the earlier tabbed page (Square, Places, News, Projects), kept so SURESH can compare (15 Dec 2026). -->
+<script>(function(){var old=/[?&]layout=before\b/.test(location.search);if(old)document.body.classList.add("vk-old");var s=document.createElement("script");s.src=old?"/village-tabs.js?v=1":"/village.js?v=8";document.body.appendChild(s);})();</script>
 </body>
 </html>
