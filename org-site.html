@@ -107,6 +107,64 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
 .fbbox iframe{display:block;width:100%}
 .srcs{margin:26px 2px 0;color:var(--soft);font-size:.82rem}
 [hidden]{display:none!important}
+/* Place sites, "Phone app" look (SURESH picked C, 15 Dec 2026): header in the place's own colour, rounded white
+   cards on a light tint of it, icon tiles, and a bottom bar. Only used for place sites (body.pa). */
+body.pa{margin:0;background:var(--tint);color:#1b1420;font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;padding-bottom:96px}
+body.pa > header.top, body.pa > .wrap > footer{display:none}
+body.pa #main{max-width:560px;margin:0 auto;padding:0}
+.pa-head{background:linear-gradient(160deg,var(--a),var(--dark));color:#fff;padding:22px 20px 74px;border-radius:0 0 34px 34px}
+.pa-head .meta{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-bottom:18px}
+.pa-id{display:flex;align-items:center;gap:14px}
+.pa-logo{width:78px;height:78px;flex:none;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--a);font-weight:800;font-size:26px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.pa-logo img{width:100%;height:100%;object-fit:contain;padding:6px;box-sizing:border-box}
+.pa-id h1{margin:0;font-size:22px;line-height:1.15;font-weight:800}
+.pa-id .ta{margin:3px 0 0;font-family:"Noto Sans Tamil",sans-serif;font-size:15px;opacity:.9}
+.pa-id small{display:block;font-size:14px;opacity:.85;margin-top:4px}
+.pa-tiles{margin:-48px 16px 0;background:#fff;border-radius:24px;padding:16px 8px;box-shadow:0 10px 30px rgba(40,10,50,.12);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;position:relative}
+.pa-tiles a{display:flex;flex-direction:column;align-items:center;gap:6px;color:#1b1420;text-decoration:none;font-size:12.5px;font-weight:700}
+.pa-tiles i{width:50px;height:50px;border-radius:16px;background:var(--tint);display:flex;align-items:center;justify-content:center}
+.pa-tiles svg{width:24px;height:24px;stroke:var(--a);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pa-intro{padding:26px 20px 4px}
+.pa-intro h2{margin:0 0 8px;font-size:28px;line-height:1.14;font-weight:800;letter-spacing:-.01em}
+.pa-intro p{margin:0;font-size:16px;line-height:1.55;color:#4a4050}
+.pa-cards{padding:16px;display:flex;flex-direction:column;gap:12px}
+.pa-card{background:#fff;border-radius:22px;padding:18px;scroll-margin-top:16px}
+.pa-card h3{margin:0 0 10px;font-size:18px;font-weight:800}
+.pa-card p{margin:0 0 8px;font-size:15px;line-height:1.55;color:#4a4050}
+.pa-card p:last-child{margin-bottom:0}
+.pa-k{font-size:12px;font-weight:800;color:var(--a);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.pa-facts{display:flex;flex-wrap:wrap;gap:8px}
+.pa-facts span{background:var(--tint);border-radius:999px;padding:8px 12px;font-size:13.5px}
+.pa-facts span b{font-weight:800}
+.pa-facts span.add,.pa-add{opacity:.6;font-style:italic}
+.pa-list{display:flex;flex-direction:column;gap:12px}
+.pa-list div{display:flex;gap:12px;align-items:flex-start}
+.pa-list em{width:10px;height:10px;border-radius:50%;background:var(--a);flex:none;margin-top:6px}
+.pa-list div:nth-child(2n) em{background:var(--a2)}
+.pa-list b{display:block;font-size:15px}
+.pa-list span{font-size:14px;color:#6a6070}
+.pa-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pa-btn{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;text-decoration:none;background:var(--a);color:#fff;border:0;font-family:inherit;cursor:pointer}
+.pa-btn.soft{background:var(--tint);color:#1b1420}
+.pa-btn.fb{background:#1877f2}.pa-btn.yt{background:#e62117}
+.pa-fb{margin-top:14px;border-radius:16px;overflow:hidden;background:var(--tint)}
+.pa-fb iframe{display:block;width:100%;max-width:500px;margin:0 auto}
+.pa-form{display:flex;flex-direction:column;gap:10px}
+.pa-form input,.pa-form textarea,.pa-form select{font:15px "Plus Jakarta Sans",sans-serif;padding:13px 14px;border:0;border-radius:14px;background:var(--tint);color:#1b1420;width:100%;box-sizing:border-box}
+.pa-form textarea{min-height:90px}
+.pa-form label{font-size:13px;font-weight:700;color:#6a6070;display:flex;flex-direction:column;gap:6px}
+.pa-foot{padding:6px 20px 20px;font-size:12px;color:#8a8090;text-align:center;line-height:1.6}
+.pa-foot a{color:inherit}
+.pa-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:528px;background:#1b1420;color:#fff;border-radius:22px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pa-bar a,.pa-bar button{color:#fff;text-decoration:none;text-align:center;font:700 13.5px "Plus Jakarta Sans",sans-serif;padding:12px 0;border-radius:14px;background:none;border:0;cursor:pointer}
+.pa-bar .on{background:var(--a)}
+body.pa h1,body.pa h2,body.pa h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-variant:normal;text-transform:none;color:inherit}
+body.pa .pa-intro h2{color:#1b1420}
+body.pa .add{border:0!important;background:var(--tint)!important}
+body.pa .add b{color:inherit!important}
+body.pa h2::after{display:none}
+body.pa h2{display:block}
+body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
 </style>
 </head>
 <body>
@@ -141,7 +199,7 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
     // team until SURESH presses Approve.
     return fetch("/api/place-sites/" + encodeURIComponent(key), { credentials: "same-origin" }).then(r => r.json()).then(d => {
       if (!d.ok) { main.innerHTML = '<p class="empty">This page is not public yet.<br><small>Raavanaa team: <a href="/members?return=' + encodeURIComponent(location.pathname) + '">sign in</a> to see it.</small></p>'; return; }
-      renderSite(key, d.site);
+      renderApp(key, d.site);
     });
   }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
 
@@ -161,6 +219,93 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
     main.innerHTML = `<div style="text-align:center;padding:30px 0 0"><h1 style="color:var(--green)">Community sites</h1>
       <p class="tag" style="color:var(--soft)">Free websites Raavanaa makes for Tamil community groups: schools, old students, temples and associations.</p></div>
       <div class="slist">${keys.map(k => { const o = all[k]; return `<a class="card scard" href="/o/${esc(k)}"><span class="mark" style="width:54px;height:54px;font-size:19px;background:${esc(o.accent)}">${esc(o.initials)}</span><span><b>${esc(o.name)}</b><small>${esc(o.place)}${o.sample ? " · sample, not claimed yet" : ""}</small></span></a>`; }).join("")}</div>`;
+  }
+
+  // Place sites in the "Phone app" look (SURESH picked C on 15 Dec 2026). Same data as renderSite.
+  const ICON = {
+    online: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+    events: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    work: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>',
+    write: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>',
+  };
+  const shade = (hex, t, k) => { const h = (hex || "#4a1460").replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+    return "rgb(" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (t - c) * k)).join(",") + ")"; };
+
+  async function renderApp(k, o){
+    if (!o.accent && o.logo) o.accent = await logoColour(o.logo);
+    const a = o.accent || "#4a1460";
+    const root = document.documentElement.style;
+    root.setProperty("--a", a); root.setProperty("--a2", o.accent2 || "#e07a2a");
+    root.setProperty("--dark", shade(a, 0, .45)); root.setProperty("--tint", shade(a, 255, .9));
+    document.body.classList.add("pa");
+    if (!document.getElementById("paFont")) document.head.insertAdjacentHTML("beforeend", '<link id="paFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">');
+    document.title = (o.short || o.name) + " · " + o.place;
+    const md = document.querySelector('meta[name="description"]'); if (md) md.content = o.tagline || o.name;
+    document.querySelector('meta[name="theme-color"]').content = a;
+    const town = String(o.place || "").split(",")[0];
+    const online = o.facebook || o.youtube || o.website;
+
+    if (o.private && o.team) {
+      const bar = document.getElementById("sampleBar");
+      bar.hidden = false; bar.classList.add("priv");
+      bar.innerHTML = `<b>Private.</b> Only the Raavanaa team can see this page. After you have spoken to ${esc(o.short || o.name)}: <button type="button" id="approveBtn">Approve and make public</button>`;
+      document.getElementById("approveBtn").onclick = e => { e.target.disabled = true; e.target.textContent = "Saving…";
+        fetch("/api/place-sites/" + encodeURIComponent(k), { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })
+          .then(r => r.json()).then(d => { if (!d.ok) throw d; bar.innerHTML = "<b>Approved.</b> This page is public now."; }).catch(x => { e.target.disabled = false; e.target.textContent = "Approve and make public"; alert((x && x.error) || "Could not save."); }); };
+    }
+
+    const ev = (o.events || [])[0];
+    const fbSrc = o.facebook ? "https://www.facebook.com/plugins/page.php?href=" + encodeURIComponent(o.facebook) + "&tabs=timeline&width=500&height=520&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false" : "";
+    const tile = (href, ic, label) => `<a href="${href}"><i>${ICON[ic]}</i>${label}</a>`;
+    main.innerHTML = `
+      <div class="pa-head">
+        <div class="meta"><span>${esc(town)}</span><span>${esc(o.kind)}</span></div>
+        <div class="pa-id">
+          <div class="pa-logo">${o.logo ? `<img src="${esc(o.logo)}" alt="${esc(o.name)} logo">` : esc(o.initials)}</div>
+          <div><h1>${esc(o.short || o.name)}</h1>${o.name_ta ? `<p class="ta" lang="ta">${esc(o.name_ta)}</p>` : ""}<small>${esc(o.place)}</small></div>
+        </div>
+      </div>
+      <nav class="pa-tiles" aria-label="On this page">
+        ${online ? tile("#online", "online", "Online") : tile("#about", "online", "About")}${tile("#events", "events", "Events")}${tile("#work", "work", "What we do")}${tile("#contact", "write", "Write")}
+      </nav>
+      <div class="pa-intro"><h2>${esc(o.tagline || o.name)}</h2></div>
+      <div class="pa-cards">
+        <div class="pa-card" id="about"><h3>About</h3>${(o.about || []).map(p => `<p>${esc(p)}</p>`).join("")}
+          <div class="pa-facts" style="margin-top:12px">${(o.facts || []).map(f => `<span class="${f.add ? "add" : ""}">${esc(f.k)}: <b>${esc(f.v)}</b></span>`).join("")}</div></div>
+        ${ev ? `<div class="pa-card" id="events"><div class="pa-k">Next</div><h3 style="margin-bottom:4px">${esc(ev.t)}</h3><p class="${ev.add ? "pa-add" : ""}">${esc(ev.when)} · ${esc(ev.d)}</p></div>` : ""}
+        <div class="pa-card" id="work"><h3>What we do</h3><div class="pa-list">${(o.work || []).map(w => `<div><em></em><span><b>${esc(w.t)}</b><span class="${w.add ? "pa-add" : ""}">${esc(w.d)}</span></span></div>`).join("")}</div></div>
+        ${online ? `<div class="pa-card" id="online"><h3>Find us online</h3><div class="pa-btns">
+            ${o.facebook ? `<a class="pa-btn fb" href="${esc(o.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}${o.youtube ? `<a class="pa-btn yt" href="${esc(o.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ""}${o.website ? `<a class="pa-btn soft" href="${esc(o.website)}" target="_blank" rel="noopener">Our website</a>` : ""}</div>
+            ${fbSrc ? `<div class="pa-fb"><iframe title="${esc(o.name)} on Facebook" src="${esc(fbSrc)}" width="500" height="520" loading="lazy" style="border:none;overflow:hidden" scrolling="no" allow="encrypted-media"></iframe></div>` : ""}</div>` : ""}
+        ${(o.needs || []).length ? `<div class="pa-card" id="needs"><h3>Needs and offers</h3><div class="pa-list">${o.needs.map(n => `<div><em></em><span><b>${esc(n.t)}</b><span class="${n.add ? "pa-add" : ""}">${esc(n.d)}</span></span></div>`).join("")}</div></div>` : ""}
+        <div class="pa-card" id="contact"><h3>Write to us</h3><div id="formBox">
+          <form id="cform" class="pa-form" name="org-site" method="POST" action="/org-site.html" netlify-honeypot="bot-field">
+            <input type="hidden" name="form-name" value="org-site"><input type="hidden" name="org" value="${esc(k)}">
+            <p hidden><label>Leave empty <input name="bot-field"></label></p>
+            <label>About<select name="topic"><option>A question</option><option>I'd like to join or help</option><option>An event</option><option value="claim">I run this place</option></select></label>
+            <input name="name" required autocomplete="name" placeholder="Your name" aria-label="Your name">
+            <input name="email" type="email" required autocomplete="email" placeholder="Your email" aria-label="Your email">
+            <textarea name="message" required placeholder="Message" aria-label="Message"></textarea>
+            <button class="pa-btn" type="submit">Send</button>
+          </form></div>
+          <p style="font-size:13px;margin-top:10px">We never show anyone's email or phone on this page.</p></div>
+        ${o.sample ? `<div class="pa-card" id="claim"><h3>Is this your page?</h3><p>It is yours, free, for good. Take it over to add your times, events and photos from your phone. No fees, no adverts.</p><button class="pa-btn" type="button" data-claim>Take over this page</button></div>` : ""}
+      </div>
+      <div class="pa-foot">A free page from <a href="/">Raavanaa</a> · Part of the <a href="/village">${esc(town)} village page</a><br>Listed here does not mean endorsed by Raavanaa.
+        ${o.sources && o.sources.length ? `<br>Made from public information: ${o.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>`).join(" · ")}` : ""}</div>
+      <nav class="pa-bar"><a class="on" href="#contact">Contact</a>${o.facebook ? `<a href="${esc(o.facebook)}" target="_blank" rel="noopener">Facebook</a>` : o.youtube ? `<a href="${esc(o.youtube)}" target="_blank" rel="noopener">YouTube</a>` : `<a href="#about">About</a>`}<button type="button" id="paShare">Share</button></nav>`;
+
+    document.getElementById("paShare").onclick = () => { const d = { title: o.short || o.name, url: location.href };
+      if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => { document.getElementById("paShare").textContent = "Link copied"; }); };
+    const f = document.getElementById("cform");
+    document.querySelectorAll("[data-claim]").forEach(b => b.addEventListener("click", () => { f.topic.value = "claim"; document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); setTimeout(() => f.name.focus(), 400); }));
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const btn = f.querySelector("button"); btn.disabled = true; btn.textContent = "Sending…";
+      fetch("/org-site.html", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() })
+        .then(r => { if (!r.ok) throw 0; document.getElementById("formBox").innerHTML = '<p><b>Thank you.</b> Your message is on its way. You will get a reply by email.</p>'; })
+        .catch(() => { btn.disabled = false; btn.textContent = "Send"; alert("Sorry, that did not send. Please try again."); });
+    });
   }
 
   function addTag(x){ return x.add ? '<span class="addtag">You add this</span>' : ""; }
