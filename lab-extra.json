@@ -1,0 +1,291 @@
+{
+ "_note": "Kept by hand for raavanaa.org/lab (15 Dec 2026): Claude mock-ups and docs (private to SURESH) and special links. Everything else on /lab is found by /api/lab from the site itself. group = the feature it belongs to (same names as /lab). names = a friendlier title for pages that set their title only in the browser.",
+ "links": [
+  {
+   "group": "Special links",
+   "url": "/overview?features=all",
+   "title": "Show every hidden feature",
+   "note": "Draft only: turns every switched-off feature on in that browser tab. /overview?features=launch turns it back.",
+   "status": "Draft only",
+   "live": false
+  },
+  {
+   "group": "Special links",
+   "url": "/groups?groups=open",
+   "title": "Quiet Groups preview",
+   "note": "Opens the Groups pages in that browser before they are in the menu (draft only for now; ?groups=close forgets it).",
+   "status": "Draft only",
+   "live": false
+  },
+  {
+   "group": "Special links",
+   "url": "/overview?app=1",
+   "title": "See the app look in a browser",
+   "note": "Bottom app bar and app layout; ?app=0 turns it off.",
+   "status": "Live, not in menu"
+  },
+  {
+   "group": "Special links",
+   "url": "/mcp",
+   "title": "Raavanaa AI connector (MCP)",
+   "note": "The address AI assistants (Muse, Gemini, ChatGPT, Claude) connect to. Not a page for people.",
+   "status": "Live, not in menu"
+  },
+  {
+   "group": "Villages and place sites",
+   "url": "https://claude.ai/artifact/QqYPyvfSwbztrbuAo17tP7",
+   "title": "Raavanaa Villages: new layout (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Villages and place sites",
+   "url": "https://claude.ai/artifact/2K1oVTCDuxXzUzXWiAMW1n",
+   "title": "Tamil place sites: three designs (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Villages and place sites",
+   "url": "https://claude.ai/artifact/5viHjUE7LmuHywRNWmuByt",
+   "title": "Village News Layouts (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Villages and place sites",
+   "url": "https://claude.ai/artifact/VkGy92BcSgamhsmvKpW6E4",
+   "title": "Raavanaa local news: village by village (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/WvfbFspgZxjXKQyMFGKgcE",
+   "title": "Raavanaa Community Inaippu: organisations hub (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/EWSCqHNq6n6SmPGm5hkYtN",
+   "title": "Tamil Organisations List",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/UFVv8qk9vjdHUpVEPeyedL",
+   "title": "Tamil Organisations Directory (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/Xp1aa63fAb5K3eqorSMkfy",
+   "title": "Tamil organisations directory: plan (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/3SHoTY1vZwX1xij4b88A3L",
+   "title": "Free pages for Tamil organisations: plan (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/8djEv8moKdGP4kkUQP1Xbr",
+   "title": "Groups and organisations on Raavanaa (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Groups and organisations",
+   "url": "https://claude.ai/artifact/55hTCE3DfLTtBWQP1iePJu",
+   "title": "Groups and organisations as associates: ideas (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Schools",
+   "url": "https://claude.ai/artifact/KfeKDYNzrrRpUAUy13aAC7",
+   "title": "Sri Lanka School Records (private table)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/HR19hCW4phHf6kpvbhrEKa",
+   "title": "Raavanaa Open Books (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/2feGmjSta5TQA75cnNmZrZ",
+   "title": "Funding dashboard: ideas and options (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/YMAwB375zmyfCvHrxNsyXy",
+   "title": "Funding and expense breakdown (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/XN47ykQQYfuTuumbJzF25K",
+   "title": "Monthly giving and the Raavanaa Trust Fund (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/P2ki9moX7XQDyFws4V1Qvd",
+   "title": "Raavanaa Education Fund: research (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Open Books (money)",
+   "url": "https://claude.ai/artifact/5CxmGNVwQpyCZ6bfgqcHaV",
+   "title": "Card payments for raavanaa.org (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Gift a Moment and giving",
+   "url": "https://claude.ai/artifact/9VXgUmdVNxJK1TxxvnqCXG",
+   "title": "Family Circle (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Gift a Moment and giving",
+   "url": "https://claude.ai/artifact/274cvNGrhvcFo88a7KQV1e",
+   "title": "Family portal pages: design note (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Gift a Moment and giving",
+   "url": "https://claude.ai/artifact/7jnm7s3NjxzNep1BXBUcfF",
+   "title": "Private photo archive (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Requests and vouching",
+   "url": "https://claude.ai/artifact/QpicZ5s5ztRfSb7CtuQuMF",
+   "title": "Endorsement flow (old trust ladder mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Requests and vouching",
+   "url": "https://claude.ai/artifact/EQLn3zLx1vMJbXM4KscZxb",
+   "title": "Send us your need: no-form requests (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Requests and vouching",
+   "url": "https://claude.ai/artifact/8rm2tMoP24aZ4zsBRBnLYF",
+   "title": "Event day materials through WhatsApp (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Requests and vouching",
+   "url": "https://claude.ai/artifact/GtxkXaCq1v549nCGuTnQpb",
+   "title": "Organiser responsibility agreement (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Projects",
+   "url": "https://claude.ai/artifact/HPVPDnKVhhg649Y5TJVrP5",
+   "title": "Impact story page (mock-up)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Projects",
+   "url": "https://claude.ai/artifact/NTkbEGBn76JyrV1zBkGRLV",
+   "title": "Raavanaa event video script (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Team tools",
+   "url": "https://claude.ai/artifact/9eMU4gtFpJUFAkrqUBH3AJ",
+   "title": "Raavanaa Desk (links, to-dos, videos)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Team tools",
+   "url": "https://claude.ai/artifact/Kuee7YnYFq4t9nJXmPEcvB",
+   "title": "Raavanaa inside Muse, Gemini, ChatGPT and Claude (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/ENhwyQ6Rry2RzvgMpRzSCz",
+   "title": "Raavanaa playbook (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/VsRgeEZBScvAdQ6xZqZ7R8",
+   "title": "Making Raavanaa stand out (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/JZUnzAU682gkPm9z9AXDBb",
+   "title": "Social media and launch plan (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/Kf2fGjDe6Lsdp7aMrALxKp",
+   "title": "Raavanaa with Facebook and Instagram (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/5m1SMupJfXN1vtTq6M8d8X",
+   "title": "Register Raavanaa in Canada (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/HMGnXecQmLEddSNGheShVT",
+   "title": "Raavanaa Decisions & FAQ (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/7nfSMSYmfp1d6KN6jJU7pt",
+   "title": "Raavanaa Member Manual (doc)",
+   "status": "Claude, only you can open"
+  },
+  {
+   "group": "Plans and rules",
+   "url": "https://claude.ai/artifact/7HGEgHwLhZgXMt5PNFuseY",
+   "title": "Raavanaa Costs & Limits",
+   "status": "Claude, only you can open"
+  }
+ ],
+ "names": {
+  "/front": "First front page (backup)",
+  "/front-2": "Front page with 'Being checked' list (backup)",
+  "/front-3": "Front page 3 (backup)",
+  "/front-4": "Old Home page (as it was before 12 Nov)",
+  "/front-5": "Folder-tab Home (12 Nov layout)",
+  "/home": "Search-style front page",
+  "/welcome-1": "Welcome page 1 (backup)",
+  "/welcome-2": "Welcome page 2 (backup)",
+  "/welcome-logo": "Welcome page with logo (backup)",
+  "/welcome-picture": "Welcome page with picture (backup)",
+  "/about-before": "First About us (kept)",
+  "/about-letter": "About us letter: 'To everyone who wants to change a life' (kept)",
+  "/sample": "Sample project page",
+  "/how-it-works": "How it works",
+  "/review": "Review page for the trusted circle (Kannaki projects)",
+  "/o": "Organisation and place sites: list",
+  "/o/…": "One organisation or place site",
+  "/schools": "School websites: list",
+  "/schools/…": "One school website",
+  "/village/…": "One village page",
+  "/g/…": "One group's page",
+  "/m/…": "Family page of a moment (in memory)",
+  "/e/…": "Vouching link for a request",
+  "/new-look/projects/…": "New look project page (preview)",
+  "/kandy": "Short link to the Kandy trip",
+  "/app": "Install-the-app steps",
+  "/ta": "Tamil site",
+  "/temp/amara": "Amara memorial archive preview",
+  "/temp/amara/…": "Amara memorial archive pages",
+  "/post": "RaavanaaPost (old address)",
+  "/post-royal": "RaavanaaPost royal look (old address)",
+  "/portal": "Team portal"
+ }
+}
