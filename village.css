@@ -90,3 +90,9 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-form label.vk-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500}
 .vk-form label.vk-consent input{width:auto;margin-top:3px}
 .vk-form label.vk-consent[hidden]{display:none}
+.vk-place.own{border-left:5px solid var(--pc)}
+.vk-place.own .vk-chip{background:var(--pc);color:#fff}
+.vk-place.own .vk-visit{color:var(--pc)}
+.vk-pic.logo{background:#fff}
+.vk-pic.logo img{object-fit:contain!important;padding:4px}
+.vk-visit.fb{color:#1877f2}

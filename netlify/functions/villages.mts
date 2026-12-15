@@ -89,10 +89,13 @@ async function teamView(db: DB) {
   const reporters = (await db.sql<Row>`SELECT * FROM village_reporters ORDER BY created_at`) as Row[];
   const items = (await db.sql<Row>`SELECT * FROM village_news ORDER BY created_at DESC LIMIT 300`) as Row[];
   const c = await counts(db);
+  let sites: Row[] = [];
+  try { sites = (await db.sql<Row>`SELECT key, link_id, status FROM place_sites`) as Row[]; } catch { /* not there yet */ }
+  const siteOf = (id: number) => { const x = sites.find((y) => y.link_id === id); return x ? { key: x.key, status: x.status } : null; };
   return {
     ok: true, kinds: KINDS,
     villages: villages.map((v) => ({ ...place(v), followers: c.followers[v.id] || 0, created_at: v.created_at,
-      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by, own_page: !!l.own_page, robot: l.robot || "", robot_ok: l.robot_ok, tamil: l.tamil })) })),
+      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by, own_page: !!l.own_page, robot: l.robot || "", robot_ok: l.robot_ok, tamil: l.tamil, site: siteOf(l.id) })) })),
     reporters: reporters.map((r) => ({ email: r.email, name: r.name, village_ids: r.village_ids || [], active: r.active, added_by: r.added_by })),
     news: items.map((n) => ({ ...news(n), village_id: n.village_id, status: n.status, reporter_email: n.reporter_email, team_note: n.team_note, created_at: n.created_at })),
   };
@@ -212,6 +215,11 @@ export default async (req: Request) => {
 
   if (!parts[1] && req.method === "GET") {
     const links = ((await db.sql<Row>`SELECT * FROM village_links WHERE village_id = ${v.id} AND status = 'shown' ORDER BY kind, name`) as Row[]).map(link);
+    // Place sites (15 Dec 2026): a shown place shows its own logo and colour; its site link only once SURESH approved it.
+    try {
+      const sites = (await db.sql<Row>`SELECT key, link_id, status, logo, data->>'accent' AS accent FROM place_sites WHERE village_id = ${v.id} AND status <> 'hidden'`) as Row[];
+      for (const l of links as Row[]) { const s = sites.find((x) => x.link_id === l.id); if (s) { l.logo = s.logo || ""; l.accent = s.accent || ""; if (s.status === "public") l.site = "/o/" + s.key; } }
+    } catch { /* table not there yet */ }
     const items = ((await db.sql<Row>`SELECT * FROM village_news WHERE village_id = ${v.id} AND status = 'approved' ORDER BY COALESCE(approved_at, created_at) DESC LIMIT 50`) as Row[]).map(news);
     const [{ n: followers }] = (await db.sql<Row>`SELECT COUNT(*)::int AS n FROM village_follows WHERE village_id = ${v.id}`) as Row[];
     const following = who ? ((await db.sql<Row>`SELECT 1 FROM village_follows WHERE village_id = ${v.id} AND email = ${who.email}`) as Row[]).length > 0 : false;

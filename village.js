@@ -139,9 +139,16 @@
       } else if (tab === "places") {
         room = (links.length ? links.map(function (l) {
           // A real picture of the place when we have one (free to reuse, credited); otherwise a simple drawing for its kind.
-          var pic = l.image ? '<span class="vk-pic"><img src="' + esc(l.image) + '" alt="" loading="lazy"></span>' : '<span class="vk-pic draw">' + (DRAW[l.kind] || DRAW.other) + "</span>";
-          var text = '<span class="vk-ptext"><span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url ? '<span class="vk-visit">Open the page</span>' : "") + (l.image && l.image_credit ? '<span class="vk-pcredit">' + esc(l.image_credit) + "</span>" : "") + "</span>";
-          return l.url ? '<a class="vk-card vk-place" href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow">' + pic + text + "</a>" : '<div class="vk-card vk-place">' + pic + text + "</div>";
+          // A place with its own logo (from its own public page) shows it, in its own colour, like a link preview.
+          var pic = l.logo ? '<span class="vk-pic logo"><img src="' + esc(l.logo) + '" alt="" loading="lazy"></span>'
+            : l.image ? '<span class="vk-pic"><img src="' + esc(l.image) + '" alt="" loading="lazy"></span>' : '<span class="vk-pic draw">' + (DRAW[l.kind] || DRAW.other) + "</span>";
+          var fb = /facebook\.com/i.test(l.url || ""), yt = /youtube\.com|youtu\.be/i.test(l.url || "");
+          var go = l.site ? "See their page" : fb ? "See on Facebook" : yt ? "Watch on YouTube" : "Open the page";
+          var text = '<span class="vk-ptext"><span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url || l.site ? '<span class="vk-visit' + (fb && !l.site ? " fb" : "") + '">' + go + "</span>" : "") + (!l.logo && l.image && l.image_credit ? '<span class="vk-pcredit">' + esc(l.image_credit) + "</span>" : "") + "</span>";
+          var style = l.accent && /^#[0-9a-f]{6}$/i.test(l.accent) ? ' style="--pc:' + l.accent + '"' : "";
+          var cls = "vk-card vk-place" + (style ? " own" : "");
+          var href = l.site || l.url;
+          return href ? '<a class="' + cls + '"' + style + ' href="' + esc(href) + '"' + (l.site || /^\//.test(href) ? "" : ' target="_blank" rel="noopener nofollow"') + ">" + pic + text + "</a>" : '<div class="' + cls + '"' + style + ">" + pic + text + "</div>";
         }).join("") : '<p class="vk-fine">No places yet.</p>') +
           (open === "link" ? '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
             '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Hindu National College old students, 1998 batch"></label>' +
