@@ -96,3 +96,11 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-pic.logo{background:#fff}
 .vk-pic.logo img{object-fit:contain!important;padding:4px}
 .vk-visit.fb{color:#1877f2}
+/* Village profile (15 Dec 2026): facts in two columns, what the village asks for, sources. */
+.vk-profile h3 .ta{font-weight:500;font-size:15px;color:var(--vk-faint)}
+.vk-profile dl{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:7px 12px;margin:6px 0 2px;font-size:14px;line-height:1.35}
+.vk-profile dt{color:var(--vk-faint);font-weight:600}
+.vk-profile dd{margin:0;color:#1d2a21}
+.vk-profile .vk-needs{margin:6px 0 0;padding:10px 12px;border-radius:12px;background:#fff7df;color:#5c4208;font-size:14px;white-space:normal}
+.vk-profile .vk-needs b{display:block;margin-bottom:2px}
+.vk-profile .vk-fine a{color:inherit}
