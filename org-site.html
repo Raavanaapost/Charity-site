@@ -165,6 +165,29 @@ body.pa .add b{color:inherit!important}
 body.pa h2::after{display:none}
 body.pa h2{display:block}
 body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
+/* Organisation pages in the app look (Maha Arivagam, 15 Dec 2026): projects first, the rest opens from the tiles. */
+.pa-partner{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-weight:700}
+.pa-proj{margin:-56px 16px 0;position:relative;color:#fff}
+.pa-proj h3{color:#fff}
+.pa-tiles-o{margin:16px 16px 0}
+.pa-proj + .pa-tiles-o{margin-top:16px}
+.pa-proj h3{margin:0 0 10px 4px;font-size:16px;font-weight:800;opacity:.95}
+.pa-pics{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px}
+.pa-pic{position:relative;display:block;border-radius:20px;overflow:hidden;aspect-ratio:3/4;background:#ddd;color:#fff;text-decoration:none;box-shadow:0 6px 18px rgba(40,10,50,.14)}
+.pa-pics[style*="--n:1"] .pa-pic{aspect-ratio:16/10}
+.pa-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pa-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.72))}
+.pa-pic .chip{position:absolute;top:10px;left:10px;z-index:1;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:800;letter-spacing:.03em;color:#fff}
+.pa-pic b{position:absolute;left:12px;right:12px;bottom:12px;z-index:1;font-size:15px;line-height:1.25;font-weight:800}
+.pa-pic small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-top:3px}
+.pa-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pa-rows a{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:8px;color:#1b1420;text-decoration:none;font-weight:700;font-size:14px}
+.pa-rows img{width:54px;height:54px;border-radius:12px;object-fit:cover}
+.pa-tiles button{display:flex;flex-direction:column;align-items:center;gap:6px;color:#1b1420;font:700 12.5px "Plus Jakarta Sans",sans-serif;background:none;border:0;cursor:pointer;padding:0}
+.pa-tiles button i{width:50px;height:50px;border-radius:50%;background:var(--tint);display:flex;align-items:center;justify-content:center;transition:background .15s}
+.pa-tiles button[aria-expanded="true"] i{background:var(--a)}
+.pa-tiles button[aria-expanded="true"] svg{stroke:#fff}
+@media (max-width:420px){.pa-pic b{font-size:13px}.pa-pic small{display:none}}
 </style>
 </head>
 <body>
@@ -194,7 +217,7 @@ body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
   fetch("/orgsites.json", { cache: "no-cache" }).then(r => r.json()).then(all => {
     const keys = Object.keys(all).filter(k => k[0] !== "_");
     if (!key) return renderList(all, keys);
-    if (all[key]) return renderSite(key, all[key]);
+    if (all[key]) return all[key].look === "app" ? renderApp(key, all[key]) : renderSite(key, all[key]);
     // Place sites (15 Dec 2026): made for the Tamil places on a village page, kept in the database, private to the
     // team until SURESH presses Approve.
     return fetch("/api/place-sites/" + encodeURIComponent(key), { credentials: "same-origin" }).then(r => r.json()).then(d => {
@@ -227,6 +250,8 @@ body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
     events: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     work: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>',
     write: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>',
+    about: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    needs: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg>',
   };
   const shade = (hex, t, k) => { const h = (hex || "#4a1460").replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
     return "rgb(" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (t - c) * k)).join(",") + ")"; };
@@ -254,6 +279,7 @@ body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
           .then(r => r.json()).then(d => { if (!d.ok) throw d; bar.innerHTML = "<b>Approved.</b> This page is public now."; }).catch(x => { e.target.disabled = false; e.target.textContent = "Approve and make public"; alert((x && x.error) || "Could not save."); }); };
     }
 
+    if (o.projects) return renderOrgApp(k, o, town, online);
     const ev = (o.events || [])[0];
     const fbSrc = o.facebook ? "https://www.facebook.com/plugins/page.php?href=" + encodeURIComponent(o.facebook) + "&tabs=timeline&width=500&height=520&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false" : "";
     const tile = (href, ic, label) => `<a href="${href}"><i>${ICON[ic]}</i>${label}</a>`;
@@ -306,6 +332,84 @@ body.pa .sample{position:sticky;top:0;z-index:30;margin:0;border-radius:0}
         .then(r => { if (!r.ok) throw 0; document.getElementById("formBox").innerHTML = '<p><b>Thank you.</b> Your message is on its way. You will get a reply by email.</p>'; })
         .catch(() => { btn.disabled = false; btn.textContent = "Send"; alert("Sorry, that did not send. Please try again."); });
     });
+  }
+
+  // Organisation page in the app look (Maha Arivagam, 15 Dec 2026; raavanaa-village-page-layout rule): one screen with
+  // the organisation's Raavanaa projects first (up to 3 as pictures, more as rows), then round icons that open
+  // About, What we do, Needs and Write one at a time. Projects marked review:true show only on the draft preview.
+  const STAGE = { Planning: ["Initiated", "#1f7a47"], Active: ["Activated", "#b97a06"], Complete: ["Impact", "#c8381e"], Completed: ["Impact", "#c8381e"] };
+  async function renderOrgApp(k, o, town, online){
+    const preview = !/(^|\.)raavanaa\.org$/.test(location.hostname);
+    let all = [];
+    try { const d = await (await fetch("/projects.json", { cache: "no-cache" })).json(); all = Array.isArray(d) ? d : (d.projects || []); } catch {}
+    const projs = o.projects.map(s => all.find(p => p.slug === s)).filter(p => p && !p.hidden && (!p.review || preview));
+    const cover = p => (o.covers || {})[p.slug] || p.cover || "/img/hero-initiated.svg";
+    const chip = p => { const st = STAGE[p.status] || STAGE.Planning; return `<span class="chip" style="background:${st[1]}">${st[0]}</span>`; };
+    const top = projs.slice(0, 3), rest = projs.slice(3);
+    const ev = (o.events || [])[0];
+    const btn = (id, ic, label) => `<button type="button" data-open="${id}" aria-expanded="false"><i>${ICON[ic]}</i>${label}</button>`;
+    main.innerHTML = `
+      <div class="pa-head">
+        <div class="meta"><span>${esc(town)} · ${esc(o.kind)}</span>${o.partner ? '<span class="pa-partner">Partner of Raavanaa</span>' : ""}</div>
+        <div class="pa-id">
+          <div class="pa-logo">${o.logo ? `<img src="${esc(o.logo)}" alt="${esc(o.name)} logo">` : esc(o.initials)}</div>
+          <div><h1>${esc(o.short || o.name)}</h1>${o.name_ta ? `<p class="ta" lang="ta">${esc(o.name_ta)}</p>` : ""}<small>${esc(o.place)}</small></div>
+        </div>
+      </div>
+      <section class="pa-proj" id="projects">
+        <h3>Projects with Raavanaa</h3>
+        ${top.length ? `<div class="pa-pics" style="--n:${top.length}">${top.map(p => `<a class="pa-pic" href="/projects/${esc(p.slug)}"><img src="${esc(cover(p))}" alt="" loading="lazy">${chip(p)}<b>${esc((o.titles || {})[p.slug] || p.title)}<small>${esc((o.whens || {})[p.slug] || p.started || "")}</small></b></a>`).join("")}</div>` : `<p class="pa-add">No projects yet.</p>`}
+        ${rest.length ? `<div class="pa-rows">${rest.map(p => `<a href="/projects/${esc(p.slug)}"><img src="${esc(cover(p))}" alt="" loading="lazy">${esc(p.title)}</a>`).join("")}</div>` : ""}
+      </section>
+      <nav class="pa-tiles pa-tiles-o" aria-label="More about ${esc(o.short || o.name)}">
+        ${btn("about", "about", "About")}${btn("work", "work", "What we do")}${(o.needs || []).length ? btn("needs", "needs", "Needs") : online ? btn("online", "online", "Online") : btn("events", "events", "Next")}${btn("contact", "write", "Write")}
+      </nav>
+      <div id="paPanel" class="pa-cards" style="padding-bottom:0"></div>
+      <div class="pa-foot" style="padding-top:18px">A free page from <a href="/">Raavanaa</a>${o.made_from ? `<br>${esc(o.made_from)}` : ""}</div>
+      <nav class="pa-bar"><button type="button" class="on" data-open="contact">Contact</button><a href="#projects">Projects</a><button type="button" id="paShare">Share</button></nav>`;
+
+    const PANELS = {
+      about: () => `<div class="pa-card"><h3>About</h3>${(o.about || []).map(p => `<p>${esc(p)}</p>`).join("")}
+          <div class="pa-facts" style="margin-top:12px">${(o.facts || []).map(f => `<span class="${f.add ? "add" : ""}">${esc(f.k)}: <b>${esc(f.v)}</b></span>`).join("")}</div></div>`,
+      work: () => `<div class="pa-card"><h3>What we do</h3><div class="pa-list">${(o.work || []).map(w => `<div><em></em><span><b>${esc(w.t)}</b><span class="${w.add ? "pa-add" : ""}">${esc(w.d)}</span></span></div>`).join("")}</div></div>`,
+      needs: () => `<div class="pa-card"><h3>Needs</h3><div class="pa-list">${(o.needs || []).map(n => `<div><em></em><span><b>${n.href ? `<a href="${esc(n.href)}" style="color:inherit">${esc(n.t)}</a>` : esc(n.t)}</b><span class="${n.add ? "pa-add" : ""}">${esc(n.d)}</span></span></div>`).join("")}</div></div>`,
+      online: () => `<div class="pa-card"><h3>Find us online</h3><div class="pa-btns">${o.facebook ? `<a class="pa-btn fb" href="${esc(o.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}${o.website ? `<a class="pa-btn soft" href="${esc(o.website)}" target="_blank" rel="noopener">Our website</a>` : ""}</div></div>`,
+      events: () => ev ? `<div class="pa-card"><div class="pa-k">Next</div><h3 style="margin-bottom:4px">${esc(ev.t)}</h3><p>${esc(ev.when)} · ${esc(ev.d)}</p></div>` : "",
+      contact: () => `<div class="pa-card" id="contact"><h3>Write to ${esc(o.short || o.name)}</h3><div id="formBox">
+          <form id="cform" class="pa-form" name="org-site" method="POST" action="/org-site.html" netlify-honeypot="bot-field">
+            <input type="hidden" name="form-name" value="org-site"><input type="hidden" name="org" value="${esc(k)}">
+            <p hidden><label>Leave empty <input name="bot-field"></label></p>
+            <label>About<select name="topic"><option>A question</option><option>I'd like to help</option><option>An event</option></select></label>
+            <input name="name" required autocomplete="name" placeholder="Your name" aria-label="Your name">
+            <input name="email" type="email" required autocomplete="email" placeholder="Your email" aria-label="Your email">
+            <textarea name="message" required placeholder="Message" aria-label="Message"></textarea>
+            <button class="pa-btn" type="submit">Send</button>
+          </form></div>
+          <p style="font-size:13px;margin-top:10px">Raavanaa passes your message on. We never show anyone's email or phone on this page.</p></div>`,
+    };
+    const panel = document.getElementById("paPanel");
+    let open = "";
+    const show = id => {
+      open = open === id ? "" : id;
+      panel.innerHTML = open ? PANELS[open]() : "";
+      document.querySelectorAll(".pa-tiles [data-open]").forEach(b => b.setAttribute("aria-expanded", String(b.dataset.open === open)));
+      if (open === "contact") wireForm();
+      if (open) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { if (b.closest(".pa-bar") && open === b.dataset.open) return panel.scrollIntoView({ behavior: "smooth" }); show(b.dataset.open); });
+    document.getElementById("paShare").onclick = () => { const d = { title: o.short || o.name, url: location.href };
+      if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => { document.getElementById("paShare").textContent = "Link copied"; }); };
+    function wireForm(){
+      const f = document.getElementById("cform");
+      f.addEventListener("submit", e => {
+        e.preventDefault();
+        const b = f.querySelector("button"); b.disabled = true; b.textContent = "Sending…";
+        fetch("/org-site.html", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() })
+          .then(r => { if (!r.ok) throw 0; document.getElementById("formBox").innerHTML = '<p><b>Thank you.</b> Your message is on its way.</p>'; })
+          .catch(() => { b.disabled = false; b.textContent = "Send"; alert("Sorry, that did not send. Please try again."); });
+      });
+    }
+    if (/^#(about|work|needs|contact)$/.test(location.hash)) show(location.hash.slice(1));
   }
 
   function addTag(x){ return x.add ? '<span class="addtag">You add this</span>' : ""; }
