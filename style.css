@@ -3836,3 +3836,14 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   .wrap > .intro.about-page{max-width:none;margin-inline:0}
   .about-page .story{max-width:74ch}
 }
+
+/* Projects title 1 (SURESH 15 Dec 2026, "make requested projects in one line in laptop view and move it up"):
+   on computers "REQUESTED Projects" sits on one line, smaller, and the search, places and list move up so more
+   projects show on the first screen. Phones unchanged. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  body[data-page="projects"] .home-finder{margin-top:0;padding-top:4px}
+  body[data-page="projects"] .pj-title{display:flex;align-items:baseline;justify-content:center;gap:14px;margin:0 auto 12px}
+  body[data-page="projects"] .pj-title span{display:inline;font-size:44px}
+  body[data-page="projects"] .pj-title em{display:inline;font-size:40px;margin-top:0;padding:0 .15em .12em}
+  body[data-page="projects"] .pj-kinds{display:flex;flex-direction:row;flex-wrap:wrap;column-gap:28px;row-gap:6px}
+}
