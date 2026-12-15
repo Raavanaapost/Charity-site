@@ -96,6 +96,16 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
 .badge{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;color:var(--green);background:#fffdf7;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;margin-bottom:10px}
 .badge img{height:22px;width:auto}
 .empty{padding:60px 0;text-align:center;color:var(--soft)}
+.mark.logo,.crest.logo{background:#fff;overflow:hidden;padding:0}
+.mark.logo img,.crest.logo img{width:100%;height:100%;object-fit:contain}
+.sample.priv{background:#5b1d1d}
+.sample.priv button{margin-left:8px;font:inherit;font-weight:700;background:#ffd98a;color:#2b2520;border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
+.online .olinks{display:flex;flex-wrap:wrap;gap:10px}
+.btn.fb{background:#1877f2}.btn.yt{background:#c4302b}
+.fbnote{margin:16px 0 8px;color:var(--soft);font-size:.9rem}
+.fbbox{max-width:500px;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:#fff}
+.fbbox iframe{display:block;width:100%}
+.srcs{margin:26px 2px 0;color:var(--soft);font-size:.82rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -104,7 +114,7 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
 <header class="top" id="top" hidden>
   <div class="wrap"><span class="mark" id="mark"></span><b id="topName"></b><a class="join" href="#contact">Contact us</a></div>
   <nav class="tabs">
-    <a href="#about">About</a><a href="#work">What we do</a><a href="#events">Events</a><a href="#photos">Photos</a><a href="#needs">Needs &amp; offers</a><a href="#contact">Contact</a>
+    <a href="#about">About</a><a href="#online" id="tabOnline" hidden>Online</a><a href="#work">What we do</a><a href="#events">Events</a><a href="#photos">Photos</a><a href="#needs">Needs &amp; offers</a><a href="#contact">Contact</a>
   </nav>
 </header>
 <main class="wrap" id="main"><p class="empty">Loading…</p></main>
@@ -126,9 +136,25 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
   fetch("/orgsites.json", { cache: "no-cache" }).then(r => r.json()).then(all => {
     const keys = Object.keys(all).filter(k => k[0] !== "_");
     if (!key) return renderList(all, keys);
-    if (!all[key]) { location.replace("/o"); return; }
-    renderSite(key, all[key]);
+    if (all[key]) return renderSite(key, all[key]);
+    // Place sites (15 Dec 2026): made for the Tamil places on a village page, kept in the database, private to the
+    // team until SURESH presses Approve.
+    return fetch("/api/place-sites/" + encodeURIComponent(key), { credentials: "same-origin" }).then(r => r.json()).then(d => {
+      if (!d.ok) { main.innerHTML = '<p class="empty">This page is not public yet.<br><small>Raavanaa team: <a href="/members?return=' + encodeURIComponent(location.pathname) + '">sign in</a> to see it.</small></p>'; return; }
+      renderSite(key, d.site);
+    });
   }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
+
+  // The place's own colour, read from its logo when none was set by hand: the strongest colour that is not near white.
+  function logoColour(src){
+    return new Promise(res => { const im = new Image(); im.onload = () => { try {
+      const c = document.createElement("canvas"); c.width = c.height = 48; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 48, 48);
+      const px = x.getImageData(0, 0, 48, 48).data; let best = null, score = -1;
+      for (let i = 0; i < px.length; i += 4) { const r = px[i], g = px[i+1], b = px[i+2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, sat = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+        const sc = sat * (1 - Math.abs(l - .32) * 1.6); if (l < .62 && l > .08 && sc > score) { score = sc; best = [r, g, b]; } }
+      res(best ? "#" + best.map(v => v.toString(16).padStart(2, "0")).join("") : "");
+    } catch { res(""); } }; im.onerror = () => res(""); im.src = src; });
+  }
 
   function renderList(all, keys){
     document.title = "Community sites · Raavanaa";
@@ -139,16 +165,26 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
 
   function addTag(x){ return x.add ? '<span class="addtag">You add this</span>' : ""; }
 
-  function renderSite(k, o){
+  async function renderSite(k, o){
+    if (!o.accent && o.logo) o.accent = await logoColour(o.logo);
     document.title = o.name + " · " + o.place;
     const md = document.querySelector('meta[name="description"]'); if (md) md.content = o.tagline || o.name;
     document.documentElement.style.setProperty("--a", o.accent || "#1f4d3a");
     document.documentElement.style.setProperty("--a2", o.accent2 || "#c99a2e");
     document.querySelector('meta[name="theme-color"]').content = o.accent || "#1f4d3a";
     document.getElementById("top").hidden = false;
-    document.getElementById("mark").textContent = o.initials || "";
+    document.getElementById("tabOnline").hidden = !(o.facebook || o.youtube || o.website);
+    const mk = document.getElementById("mark");
+    if (o.logo) { mk.innerHTML = '<img src="' + esc(o.logo) + '" alt="">'; mk.classList.add("logo"); } else mk.textContent = o.initials || "";
     document.getElementById("topName").textContent = o.short || o.name;
-    if (o.sample) {
+    if (o.private && o.team) {
+      const bar = document.getElementById("sampleBar");
+      bar.hidden = false; bar.classList.add("priv");
+      bar.innerHTML = `<b>Private.</b> Only the Raavanaa team can see this page. After you have spoken to ${esc(o.short || o.name)}: <button type="button" id="approveBtn">Approve and make public</button>`;
+      document.getElementById("approveBtn").onclick = e => { e.target.disabled = true; e.target.textContent = "Saving…";
+        fetch("/api/place-sites/" + encodeURIComponent(k), { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })
+          .then(r => r.json()).then(d => { if (!d.ok) throw d; bar.innerHTML = "<b>Approved.</b> This page is public now."; }).catch(x => { e.target.disabled = false; e.target.textContent = "Approve and make public"; alert((x && x.error) || "Could not save."); }); };
+    } else if (o.sample) {
       const bar = document.getElementById("sampleBar");
       bar.hidden = false;
       bar.innerHTML = `A sample website Raavanaa made for ${esc(o.short || o.name)} from public information. It is free and not public. <a href="#claim">Is this your group?</a>`;
@@ -156,7 +192,7 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
 
     const parts = [];
     parts.push(`<div class="hero">
-      <div class="crest">${esc(o.initials)}</div>
+      <div class="crest${o.logo ? " logo" : ""}">${o.logo ? `<img src="${esc(o.logo)}" alt="${esc(o.name)} logo">` : esc(o.initials)}</div>
       <h1>${esc(o.name)}</h1>
       ${o.name_ta ? `<p class="ta" lang="ta">${esc(o.name_ta)}</p>` : ""}
       <p class="kind">${esc(o.kind)} · ${esc(o.place)}</p>
@@ -169,6 +205,14 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
       <div class="facts">${(o.facts || []).map(f => `<div class="fact${f.add ? " add" : ""}"><small>${esc(f.k)}</small><b>${esc(f.v)}</b></div>`).join("")}</div>
     </section>`);
 
+    if (o.facebook || o.youtube || o.website) {
+      const fbSrc = o.facebook ? "https://www.facebook.com/plugins/page.php?href=" + encodeURIComponent(o.facebook) + "&tabs=timeline&width=500&height=560&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false" : "";
+      parts.push(`<section id="online"><h2>Find us online</h2>
+        <div class="card online">
+          <div class="olinks">${o.facebook ? `<a class="btn fb" href="${esc(o.facebook)}" target="_blank" rel="noopener">See us on Facebook</a>` : ""}${o.youtube ? `<a class="btn yt" href="${esc(o.youtube)}" target="_blank" rel="noopener">Watch on YouTube</a>` : ""}${o.website ? `<a class="btn line" href="${esc(o.website)}" target="_blank" rel="noopener">Our website</a>` : ""}</div>
+          ${fbSrc ? `<p class="fbnote">Our latest Facebook posts:</p><div class="fbbox"><iframe title="${esc(o.name)} on Facebook" src="${esc(fbSrc)}" width="500" height="560" loading="lazy" style="border:none;overflow:hidden" scrolling="no" allow="encrypted-media"></iframe></div>` : ""}
+        </div></section>`);
+    }
     parts.push(`<section id="work"><h2>What we do</h2><div class="work">${(o.work || []).map(w => `<div class="card"><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p></div>`).join("")}</div></section>`);
 
     parts.push(`<section id="events"><h2>Events</h2><div class="events">${(o.events || []).map(e => `<div class="card ev${e.add ? " add" : ""}"><span class="d">${esc(e.when)}</span><div><h3>${esc(e.t)}${addTag(e)}</h3><p>${esc(e.d)}</p></div></div>`).join("")}</div></section>`);
@@ -196,6 +240,7 @@ footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);colo
       <div class="card claim"><p><b>This website is yours, free, for good.</b> Take it over and you can change every word, add your events, class times and photos, and post news from your phone. No fees, no adverts, and your money never goes through Raavanaa.</p>
       <a class="btn" href="#contact" data-claim>Take over this site</a></div></section>`);
 
+    if (o.sources && o.sources.length) parts.push(`<p class="srcs">Made from public information: ${o.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>`).join(" · ")}</p>`);
     main.innerHTML = parts.join("");
 
     const f = document.getElementById("cform");
