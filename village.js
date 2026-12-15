@@ -55,7 +55,7 @@
   // Village profile (SURESH 15 Dec 2026): the village's official name, parts, division, school and how people live, with sources.
   var profileHTML = function (v) {
     var p = v.profile; if (!p || !(p.facts || []).length) return "";
-    return '<div class="vk-card vk-profile"><p class="vk-kicker">Village profile</p><h3>' + esc(v.name) + (v.name_ta ? ' <span class="ta">' + esc(v.name_ta) + "</span>" : "") + "</h3>" +
+    return '<div class="vk-profile">' +
       "<dl>" + p.facts.concat(p.needs ? [["Asking for", p.needs]] : []).map(function (f) { return "<dt>" + esc(f[0]) + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl>" +
       ((p.sources || []).length ? '<p class="vk-fine">From public pages: ' + p.sources.map(function (x) { return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener nofollow">' + esc(x.name) + "</a>"; }).join(", ") + (p.checked ? ". Checked " + esc(p.checked) + "." : ".") + "</p>" : "") +
       "</div>";
@@ -162,55 +162,50 @@
       var school = links.filter(function (l) { return l.kind === "school"; })[0];
       var mineP = (D.projects || []);
       var stage = function (p) { if (p.review) return "Being reviewed"; var s = String(p.status || "").toLowerCase(); return /^complete/.test(s) ? "Impact" : s === "active" ? "Activated" : "Initiated"; };
-      var room = "";
-      if (tab === "square") {
-        var lead = feed()[0];
-        room = '<div class="vk-grid2">' +
-          '<button type="button" class="vk-door" data-tab="places"><span>School</span><b>' + esc(school ? school.name : "Add the school") + "</b></button>" +
-          '<button type="button" class="vk-door" data-tab="places"><span>Places</span><b>Temples, churches, groups and businesses</b></button>' +
-          '<button type="button" class="vk-door" data-tab="news"><span>News</span><b>What is happening here</b></button>' +
-          '<button type="button" class="vk-door" data-tab="projects"><span>Projects</span><b>' + n(mineP.length, "Raavanaa project", "Raavanaa projects") + "</b></button></div>" +
-          profileHTML(v) +
-          (lead ? '<p class="vk-kicker" style="margin-top:4px">Latest</p>' + lead.html + '<button type="button" class="vk-textlink" data-tab="news">All news from ' + esc(v.name) + "</button>" : "");
-      } else if (tab === "places") {
-        room = (links.length ? links.map(function (l) {
-          // A real picture of the place when we have one (free to reuse, credited); otherwise a simple drawing for its kind.
-          // A place with its own logo (from its own public page) shows it, in its own colour, like a link preview.
-          var pic = l.logo ? '<span class="vk-pic logo"><img src="' + esc(l.logo) + '" alt="" loading="lazy"></span>'
-            : l.image ? '<span class="vk-pic"><img src="' + esc(l.image) + '" alt="" loading="lazy"></span>' : '<span class="vk-pic draw">' + (DRAW[l.kind] || DRAW.other) + "</span>";
-          var fb = /facebook\.com/i.test(l.url || ""), yt = /youtube\.com|youtu\.be/i.test(l.url || "");
-          var go = l.site ? "See their page" : fb ? "See on Facebook" : yt ? "Watch on YouTube" : "Open the page";
-          var text = '<span class="vk-ptext"><span class="vk-chip">' + esc(l.kindName) + "</span><h3>" + esc(l.name) + "</h3>" + (l.note ? "<small>" + esc(l.note) + "</small>" : "") + (l.url || l.site ? '<span class="vk-visit' + (fb && !l.site ? " fb" : "") + '">' + go + "</span>" : "") + (!l.logo && l.image && l.image_credit ? '<span class="vk-pcredit">' + esc(l.image_credit) + "</span>" : "") + "</span>";
-          var style = l.accent && /^#[0-9a-f]{6}$/i.test(l.accent) ? ' style="--pc:' + l.accent + '"' : "";
-          var cls = "vk-card vk-place" + (style ? " own" : "");
-          var href = l.site || l.url;
-          return href ? '<a class="' + cls + '"' + style + ' href="' + esc(href) + '"' + (l.site || /^\//.test(href) ? "" : ' target="_blank" rel="noopener nofollow"') + ">" + pic + text + "</a>" : '<div class="' + cls + '"' + style + ">" + pic + text + "</div>";
-        }).join("") : '<p class="vk-fine">No places yet.</p>') +
-          (open === "link" ? '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
-            '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Hindu National College old students, 1998 batch"></label>' +
-            '<label>Its page (Facebook, Instagram, YouTube or website)<input name="url" maxlength="300" placeholder="https://"></label>' +
-            '<label>Anything to add<input name="note" maxlength="300" placeholder="No phone numbers or emails, please"></label>' +
-            '<label class="vk-consent" data-consent hidden><input type="checkbox" name="consent"> This is my own page, and I agree to it being shown on this village page.</label>' +
-            '<button class="vk-btn">Send to the team</button></form>'
-            : '<button type="button" class="vk-add" data-open="link">' + (me.signedIn ? "Add your page: Tamil school, old students, kovil, church, group, or your own page" : "Sign in to add your page: Tamil school, old students, kovil, church or group") + "</button>") +
-          '<p class="vk-fine">Tamil places and groups from ' + esc(v.name) + ', and people from here who add their own page. Each one is checked, then the team adds it.</p>';
-      } else if (tab === "news") {
-        room = (me.reporter ? (open === "news" ? '<form class="vk-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="6" maxlength="4000"></textarea></label><button class="vk-btn">Send to the team</button></form>'
-          : '<button type="button" class="vk-btn" data-open="news">Send news from ' + esc(v.name) + "</button>") : "") +
-          (feed().length ? feed().map(function (x) { return x.html; }).join("") : '<p class="vk-fine">No news yet.</p>') +
-          '<p class="vk-fine">From local Tamil papers (each opens the article), Raavanaa projects here, and the village\'s own reporter.</p>';
-      } else {
-        room = (mineP.length ? mineP.map(feedProject).join("") : '<p class="vk-fine">No Raavanaa projects here yet.</p>') + '<p class="vk-fine">Each project opens its page on raavanaa.org.</p>';
-      }
+      // ONE PAGE (SURESH 15 Dec 2026, rule for every village and place page): the main points fit one screen. Projects
+      // are the headline, then the village's places and their pages (schools, old students, kovil, Facebook). Everything
+      // else (profile, news, adding a page) is one line with an arrow that opens.
+      var placeRow = function (l) {
+        var pic = l.logo ? '<span class="vk-pic logo"><img src="' + esc(l.logo) + '" alt="" loading="lazy"></span>'
+          : l.image ? '<span class="vk-pic"><img src="' + esc(l.image) + '" alt="" loading="lazy"></span>' : '<span class="vk-pic draw">' + (DRAW[l.kind] || DRAW.other) + "</span>";
+        var fb = /facebook\.com/i.test(l.url || ""), yt = /youtube\.com|youtu\.be/i.test(l.url || "");
+        var go = l.site ? "Their page" : fb ? "Facebook" : yt ? "YouTube" : /\.pdf($|\?)/i.test(l.url || "") ? "School list" : "Open";
+        var style = l.accent && /^#[0-9a-f]{6}$/i.test(l.accent) ? ' style="--pc:' + l.accent + '"' : "";
+        var href = l.site || l.url;
+        var inner = pic + '<span class="vk-rtext"><b>' + esc(l.name) + "</b><small>" + esc(l.kindName) + "</small></span>" + (href ? '<span class="vk-rgo' + (fb && !l.site ? " fb" : "") + '">' + go + "</span>" : "");
+        return href ? '<a class="vk-row2' + (style ? " own" : "") + '"' + style + ' href="' + esc(href) + '"' + (l.site || /^\//.test(href) ? "" : ' target="_blank" rel="noopener nofollow"') + ">" + inner + "</a>"
+          : '<div class="vk-row2"' + style + ">" + inner + "</div>";
+      };
+      var projRow = function (p) {
+        return '<a class="vk-prow" href="/projects/' + enc(p.slug) + '">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy">' : "") +
+          '<span><span class="vk-chip dark">' + esc(stage(p)) + "</span><b>" + esc(p.title) + "</b></span>" + CHEV_BIG + "</a>";
+      };
+      var fold = function (key, title, count, body) {
+        return '<details class="vk-fold" data-fold="' + key + '"' + (open === key ? " open" : "") + "><summary><span>" + esc(title) + (count ? ' <em>' + count + "</em>" : "") + "</span>" + CHEV_BIG + "</summary><div class=\"vk-fold-in\">" + body + "</div></details>";
+      };
+      var all = feed();
+      var addForm = '<form class="vk-form" data-linkform><label>What is it?<select name="kind">' + ORDER.filter(function (k) { return kinds[k]; }).map(function (k) { return '<option value="' + k + '">' + esc(kinds[k]) + "</option>"; }).join("") + "</select></label>" +
+        '<label>Name<input name="name" maxlength="120" required placeholder="e.g. Kannaki Vidyalayam old students, 2005 batch"></label>' +
+        '<label>Its page (Facebook, Instagram, YouTube or website)<input name="url" maxlength="300" placeholder="https://"></label>' +
+        '<label>Anything to add<input name="note" maxlength="300" placeholder="No phone numbers or emails, please"></label>' +
+        '<label class="vk-consent" data-consent hidden><input type="checkbox" name="consent"> This is my own page, and I agree to it being shown on this village page.</label>' +
+        '<button class="vk-btn">Send to the team</button></form>';
+      var room =
+        '<section class="vk-sec"><h2>Raavanaa projects here</h2>' + (mineP.length ? mineP.map(projRow).join("") : '<p class="vk-fine">No Raavanaa projects here yet.</p>') + "</section>" +
+        '<section class="vk-sec"><h2>Schools, kovils and pages</h2>' + (links.length ? links.map(placeRow).join("") : '<p class="vk-fine">No places yet.</p>') + "</section>" +
+        fold("profile", "Village profile", "", (v.about ? '<p class="vk-about">' + esc(v.about) + "</p>" : "") + profileHTML(v)) +
+        fold("news", "News", all.filter(function (x) { return !/vk-feed proj/.test(x.html); }).length || "",
+          (me.reporter ? '<form class="vk-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="5" maxlength="4000"></textarea></label><button class="vk-btn">Send to the team</button></form>' : "") +
+          (all.length ? all.map(function (x) { return x.html; }).join("") : '<p class="vk-fine">No news yet.</p>')) +
+        fold("link", me.signedIn ? "Add your page" : "Add your page (sign in)", "", me.signedIn ? addForm + '<p class="vk-fine">Tamil school, old students, kovil, church, group, or your own page. Checked, then the team adds it.</p>'
+          : '<a class="vk-btn" href="' + signin + '">Sign in to add your page</a>');
       main.innerHTML = '<div class="vk-hero">' +
         (v.image ? '<img src="' + esc(v.image) + '" alt="">' + (v.image_credit ? '<p class="vk-credit">' + (v.image_source ? '<a href="' + esc(v.image_source) + '" target="_blank" rel="noopener">' + esc(v.image_credit) + "</a>" : esc(v.image_credit)) + "</p>" : "") : "") +
-        '<div class="in"><div><h1>' + esc(v.name) + waitTag(v) + "</h1>" + (v.name_ta ? '<span class="ta">' + esc(v.name_ta) + "</span>" : "") + "</div>" +
-        (v.about ? "<p>" + esc(v.about) + "</p>" : "") +
-        (me.signedIn ? '<button type="button" class="vk-follow' + (me.following ? " on" : "") + '" data-follow>' + (me.following ? "Following. You get its news" : "Follow this village") + "</button>"
-          : '<a class="vk-follow" href="' + signin + '">Sign in to follow this village</a>') +
-        '<span class="vk-count">' + n(v.followers, "person follows", "people follow") + " this village</span></div></div>" +
-        '<div class="vk-tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="vk-room">' + (msg ? '<p class="vk-msg" role="status">' + esc(msg) + "</p>" : "") + room + "</div>";
+        '<div class="in"><div><h1>' + esc(v.name) + waitTag(v) + "</h1>" + (v.name_ta ? '<span class="ta">' + esc(v.name_ta) + "</span>" : "") + '<span class="vk-where">' + esc([v.division, v.district].filter(Boolean).join(", ")) + "</span></div>" +
+        '<div class="vk-fl">' + (me.signedIn ? '<button type="button" class="vk-follow' + (me.following ? " on" : "") + '" data-follow>' + (me.following ? "Following" : "Follow this village") + "</button>"
+          : '<a class="vk-follow" href="' + signin + '">Follow this village</a>') +
+        '<span class="vk-count">' + n(v.followers, "follower", "followers") + "</span></div></div></div>" +
+        '<div class="vk-room one">' + (msg ? '<p class="vk-msg" role="status">' + esc(msg) + "</p>" : "") + room + "</div>";
       wire();
     };
     var wire = function () {
@@ -225,9 +220,10 @@
         var ks = lf.querySelector("select[name=kind]"), cb = lf.querySelector("[data-consent]");
         var tick = function () { cb.hidden = ks.value !== "person"; cb.querySelector("input").required = ks.value === "person"; };
         ks.onchange = tick; tick(); }
+      main.querySelectorAll("details[data-fold]").forEach(function (d) { d.ontoggle = function () { if (d.open) open = d.dataset.fold; else if (open === d.dataset.fold) open = ""; }; });
       var nf = main.querySelector("[data-newsform]"); if (nf) send(nf, "/news");
     };
-    var h = location.hash.replace("#", ""); tab = TABS.some(function (t) { return t[0] === h; }) ? h : "square"; open = ""; msg = "";
+    var h = location.hash.replace("#", ""); open = h === "news" || h === "profile" || h === "link" ? h : ""; msg = "";
     Promise.all([api("/api/villages/" + enc(slug)), projects()]).then(function (res) {
       D = res[0]; var want = D.village.projects || [];
       D.projects = want.map(function (s) { return res[1].filter(function (p) { return p.slug === s && !p.hidden; })[0]; }).filter(Boolean);
