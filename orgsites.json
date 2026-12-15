@@ -138,5 +138,91 @@
       {"type": "partner", "t": "Share books and exam plans with other North West Tamil schools", "d": "Manchester and nearby schools on one shared calendar."}
     ],
     "sources": ["Charity Commission for England and Wales, charity 1101808"]
+  },
+  "maha-arivagam": {
+    "look": "app",
+    "partner": true,
+    "sample": false,
+    "name": "Maha Arivagam Yogapuram Trilingual Pre-school",
+    "name_ta": "மகா அறிவகம்",
+    "short": "Maha Arivagam",
+    "kind": "Pre-school",
+    "place": "Yogapuram, Mullaitivu, Sri Lanka",
+    "accent": "#0e7c86",
+    "accent2": "#f2a93b",
+    "initials": "MA",
+    "tagline": "A three-language pre-school for the little ones of Yogapuram, working with Raavanaa to give them days of joy.",
+    "about": [
+      "Maha Arivagam is a trilingual (three-language) pre-school in Yogapuram, in the Mullaitivu District of Sri Lanka's Northern Province. 25 children study there.",
+      "Its full name is மகா அறிவகம் யோகபுரம் மும்மொழிப் பாலர் பாடசாலை. It is run at a local centre for technology, arts, culture and women's development (தொழில்நுட்ப கலை கலாசார மற்றும் பெண்கள் மேம்பாட்டு அமையம்), with a manager, teachers and a management committee.",
+      "Maha Arivagam has worked with Raavanaa since October 2026. It planned its October day out with the parents, teachers and management, and sent Raavanaa notes before and after, with photos and videos."
+    ],
+    "facts": [
+      {
+        "k": "Children",
+        "v": "25"
+      },
+      {
+        "k": "Languages",
+        "v": "Three"
+      },
+      {
+        "k": "Where",
+        "v": "Yogapuram, Mullaitivu"
+      },
+      {
+        "k": "With Raavanaa since",
+        "v": "October 2026"
+      },
+      {
+        "k": "Started",
+        "v": "Maha Arivagam adds this",
+        "add": true
+      }
+    ],
+    "work": [
+      {
+        "t": "Pre-school in three languages",
+        "d": "Daily classes for 25 little ones of Yogapuram."
+      },
+      {
+        "t": "Days of joy",
+        "d": "Trips with parents and teachers: the Black Bridge over the Pali Aru and Banalingeswaram temple, 12 October 2026."
+      },
+      {
+        "t": "A centre for the whole village",
+        "d": "Run at a community centre for technology, arts, culture and women's development."
+      }
+    ],
+    "events": [
+      {
+        "t": "Joy trip",
+        "when": "23, 26 or 27 December 2026",
+        "d": "One day out, about 80 km away (to be confirmed)."
+      }
+    ],
+    "needs": [
+      {
+        "t": "A joy trip before the year ends",
+        "d": "One day out for the children, about 80 km away, on 23, 26 or 27 December 2026. Cost to be confirmed.",
+        "href": "/projects/maha-arivagam-joy-trip-2026"
+      }
+    ],
+    "projects": [
+      "maha-arivagam-joy-trip-2026",
+      "yogapuram-preschool-day"
+    ],
+    "titles": {
+      "maha-arivagam-joy-trip-2026": "A joy trip before the year ends",
+      "yogapuram-preschool-day": "A day at the Black Bridge"
+    },
+    "whens": {
+      "maha-arivagam-joy-trip-2026": "December 2026",
+      "yogapuram-preschool-day": "12 October 2026"
+    },
+    "covers": {
+      "yogapuram-preschool-day": "/img/projects/maha-arivagam/black-bridge-drawing-v1.jpg"
+    },
+    "made_from": "Made by Raavanaa from what Maha Arivagam has shared with us. Draft: Maha Arivagam checks it before it goes public."
   }
 }
