@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waiting for a smile · Raavanaa</title>
+<meta name="description" content="Community projects in Sri Lanka waiting for someone to make them happen.">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raavanaa">
+<meta property="og:title" content="Projects waiting for a smile">
+<meta property="og:description" content="Community projects in Sri Lanka waiting for someone to make them happen.">
+<meta property="og:image" content="https://raavanaa.org/api/share-card/waiting.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@500;600;800&display=swap">
+<!-- The "waiting for a smile" round-up (SURESH 15 Dec 2026): built from the live Initiated projects by /api/waiting,
+     so it never needs updating by hand. The link preview (picture and words) comes from the share-preview edge function. -->
+<style>
+  :root { --cream:#fbf6ea; --green:#1f4d3a; --init:#1f7a47; --red:#c8381e; --gold:#e8a31e; --ink:#2b2520; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.55 Inter, system-ui, sans-serif; }
+  .lights { height: 26px; background: radial-gradient(circle at 12px 12px, var(--red) 6px, transparent 7px) 0 0/96px 26px,
+    radial-gradient(circle at 36px 14px, var(--gold) 6px, transparent 7px) 0 0/96px 26px,
+    radial-gradient(circle at 60px 12px, var(--init) 6px, transparent 7px) 0 0/96px 26px,
+    radial-gradient(circle at 84px 14px, var(--gold) 6px, transparent 7px) 0 0/96px 26px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 8px 18px 120px; }
+  .logo { display: block; width: 190px; margin: 6px auto 0; }
+  .logo img { width: 100%; height: auto; }
+  .kick { text-align: center; color: var(--red); font-weight: 800; letter-spacing: .22em; font-size: .85rem; margin: 18px 0 4px; text-transform: uppercase; }
+  h1 { font-family: Cinzel, serif; color: var(--green); text-align: center; font-size: clamp(1.6rem, 4.4vw, 2.5rem); line-height: 1.2; margin: 0 0 10px; }
+  .intro { text-align: center; max-width: 36rem; margin: 0 auto 26px; color: #4a4036; }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 22px #5a3a1022; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+  .card .pic { position: relative; aspect-ratio: 16/10; background: #efe4cc center/cover no-repeat; }
+  .card .place { position: absolute; left: 12px; top: 12px; background: #fbf6eaee; color: var(--init); font-weight: 800; font-size: .8rem; padding: 4px 12px; border-radius: 99px; }
+  .card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card h2 { font-family: Cinzel, serif; font-size: 1.08rem; line-height: 1.3; margin: 0; color: #3a2410; }
+  .card p { margin: 0; font-size: .93rem; color: #5a5046; }
+  .card .go { margin-top: auto; color: var(--init); font-weight: 800; font-size: .95rem; }
+  .send { position: fixed; left: 0; right: 0; bottom: 0; background: #fffaf2f2; border-top: 1px solid #e9dcc0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; }
+  .send a, .send button { border: 0; border-radius: 99px; padding: 13px 22px; font: 800 1rem Inter, sans-serif; cursor: pointer; text-decoration: none; }
+  .wa { background: linear-gradient(90deg, #17603a, #2f9a5c); color: #fff; }
+  .copy { background: #fff; color: var(--green); box-shadow: inset 0 0 0 2px #2f9a5c; }
+  .all { display: block; text-align: center; margin: 28px 0 0; color: var(--green); font-weight: 700; }
+  .empty { text-align: center; color: #6f6a5e; }
+</style>
+</head>
+<body>
+<div class="lights" aria-hidden="true"></div>
+<main>
+  <a class="logo" href="/overview" aria-label="Raavanaa, home"><img src="/img/logo.webp?v=6" alt="Raavanaa" width="900" height="298"></a>
+  <p class="kick" data-season></p>
+  <h1 data-headline>Projects waiting for a smile</h1>
+  <p class="intro">These community projects in Sri Lanka have just started and are waiting for someone to make them happen. If you'd like to create a smile, pick one and have a look.</p>
+  <div class="grid" data-list><p class="empty">Loading the projects…</p></div>
+  <a class="all" href="/projects">See every project on raavanaa.org</a>
+</main>
+<div class="send">
+  <a class="wa" data-wa href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+  <button class="copy" type="button" data-copy>Copy message</button>
+</div>
+<script>
+(function () {
+  var esc = function (s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var live = new URLSearchParams(location.search).get("gifts") === "live" ? "?gifts=live" : "";
+  fetch("/api/waiting" + live).then(function (r) { return r.json(); }).then(function (d) {
+    document.querySelector("[data-season]").textContent = d.season;
+    document.querySelector("[data-headline]").textContent = d.count + (d.count === 1 ? " project is" : " projects are") + " waiting for a smile";
+    var box = document.querySelector("[data-list]");
+    box.innerHTML = d.projects.length ? d.projects.map(function (p) {
+      var place = (p.place || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean).pop() || "";
+      return '<a class="card" href="/projects/' + encodeURIComponent(p.slug) + '?from=waiting">'
+        + '<div class="pic" style="background-image:url(\'' + esc(p.cover) + '\')">' + (place ? '<span class="place">' + esc(place.replace(/\s+district$/i, "")) + '</span>' : "") + '</div>'
+        + '<div class="body"><h2>' + esc(p.title) + '</h2>' + (p.blurb ? '<p>' + esc(p.blurb) + '</p>' : "") + '<span class="go">Have a look →</span></div></a>';
+    }).join("") : '<p class="empty">Every project has found its smile for now. Thank you.</p>';
+    // The message starts with the season line and goes to /waiting?v=..., so WhatsApp shows the newest preview.
+    var msg = d.message.replace("https://raavanaa.org", location.origin);
+    document.querySelector("[data-wa]").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+    document.querySelector("[data-copy]").onclick = function (e) {
+      var b = e.currentTarget;
+      (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy message"; }, 1800); }, function () { window.prompt("Copy this message", msg); });
+    };
+  }).catch(function () { document.querySelector("[data-list]").innerHTML = '<p class="empty">Could not load the projects. <a href="/projects">See them all here</a>.</p>'; });
+})();
+</script>
+<script src="/track.js?v=2" defer></script>
+</body>
+</html>
