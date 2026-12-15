@@ -5,6 +5,7 @@
 // No children's names and no school names go in share.json (SURESH, 9 Nov 2026).
 // While SITE_PASSWORD is set, the apps can only reach the open pages (/e/ vouching links); project
 // previews start working for everyone once the password is removed at launch.
+import { roundup } from "../lib/roundup.mts";
 import { allProgress, money, showsProgress, showsImpact, madePossibleBy, smilesLine, happeningWhen, lkDate } from "../lib/share-progress.mts";
 import { groupSummary, projectLine, badgeWord, projectOwner } from "../lib/group-summary.mts";
 
@@ -47,6 +48,22 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   const url = new URL(request.url);
   const ta = url.pathname.startsWith("/ta/");
   const path = ta ? url.pathname.slice(3) : url.pathname;
+  // The "waiting for a smile" round-up (SURESH 15 Dec 2026): the collage of the newest Initiated projects and the
+  // season headline. ?v= changes with the list and the season, so a new send shows the newest picture.
+  if (path === "/waiting" || path === "/waiting.html") {
+    let html = await res.text();
+    try {
+      const r = await roundup(url.origin);
+      const img = `${url.origin}/api/share-card/waiting.jpg?v=${r.v}`;
+      for (const [a, k, val] of [["property", "og:title", r.headline], ["property", "og:description", r.text], ["property", "og:image", img],
+        ["property", "og:image:width", "1200"], ["property", "og:image:height", "630"], ["property", "og:image:type", "image/jpeg"],
+        ["property", "og:url", `${url.origin}/waiting?v=${r.v}`], ["name", "twitter:card", "summary_large_image"],
+        ["name", "twitter:title", r.headline], ["name", "twitter:description", r.text], ["name", "twitter:image", img]] as const) html = setMeta(html, a, k, val);
+    } catch (_) { /* keep the page's own tags */ }
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    return new Response(html, { status: 200, headers });
+  }
   // General pages (Home, Projects, the stage pages, About, Spark, Submit a need, Contact): the Raavanaa picture with the
   // heading and the three stage circles with today's counts, instead of the plain logo (SURESH, 26 Nov 2026).
   // ?v= changes with the counts, so apps fetch a fresh picture when a project moves stage.
@@ -184,4 +201,4 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   return new Response(html, { status: 200, headers });
 };
 
-export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/groups", "/g/*"] };
+export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/groups", "/g/*", "/waiting"] };
