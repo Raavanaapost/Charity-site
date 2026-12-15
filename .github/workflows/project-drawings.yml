@@ -1,0 +1,34 @@
+# "Draw <slug> in coloured pencil": a drawn picture for any project (SURESH 15 Dec 2026).
+# Edit tools/pictures/drawing-run.json and push the project-drawings branch. The robot draws the picture
+# (ChatGPT's image model when the OPENAI_API_KEY secret exists, else Gemini), checks it (no realistic face, no text)
+# and saves it back on that branch for a look. Commits carry [skip netlify], so nothing is published.
+name: Project drawings
+on:
+  push:
+    branches: [project-drawings]
+    paths: [".github/workflows/project-drawings.yml", "tools/pictures/draw_project.py", "tools/pictures/drawing-run.json"]
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Draw the picture
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 tools/pictures/draw_project.py
+      - name: Save it on this branch
+        if: always()
+        run: |
+          git config user.name "raavanaa-picture-robot"
+          git config user.email "actions@users.noreply.github.com"
+          git add img/projects
+          if git diff --cached --quiet; then echo "No new pictures."; exit 0; fi
+          git commit -m "Drawn project picture [skip netlify]"
+          git push origin HEAD:project-drawings
