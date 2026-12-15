@@ -3847,3 +3847,15 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   body[data-page="projects"] .pj-title em{display:inline;font-size:40px;margin-top:0;padding:0 .15em .12em}
   body[data-page="projects"] .pj-kinds{display:flex;flex-direction:row;flex-wrap:wrap;column-gap:28px;row-gap:6px}
 }
+/* Village page link on a project page (15 Dec 2026): Raavanaa Kingdom green and gold. */
+.village-band{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#0f3d2a;color:#fff;text-decoration:none;max-width:560px}
+.village-band[hidden]{display:none}
+.village-band .vb-ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(240,198,74,.16);color:#f0c64a}
+.village-band .vb-txt{display:grid;gap:1px;flex:1;min-width:0;line-height:1.25}
+.village-band .vb-k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f0d48a}
+.village-band b{font-size:17px}
+.village-band .vb-ta{font-weight:500;font-size:14px;color:#f0d48a}
+.village-band small{font-size:13px;color:#d9e6dc}
+.village-band .vb-go{flex:none;color:#f0c64a}
+.village-band:hover{background:#14532d}
+.pmeta-low .village-band{flex-basis:100%}

@@ -3945,6 +3945,7 @@ window.RAAV_FEATURES = (function () {
             </header>
             ${st === 3 ? "" : stageJourneyHTML(p)}
             <div class="pmeta-low">${FEAT.groups && !p.sample ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
+            ${!p.sample ? `<a class="village-band" data-village-band hidden></a>` : ""}
             ${st === 3 ? `${impactTopHTML(p, site, i)}
             <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
             ${liveHTML(p)}` : `
@@ -4028,6 +4029,16 @@ window.RAAV_FEATURES = (function () {
         const t = app.querySelector("[data-agree-tick]"); if (!t || !d || !d.signed) return;
         t.hidden = false;
         t.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Organisers' agreement signed`;
+      }).catch(() => {});
+      // Village page (SURESH 15 Dec 2026): a project whose village has a Raavanaa Kingdom page links to it. The villages
+      // API answers only where village pages are switched on (draft now; raavanaa.org after "post villages").
+      if (!p.sample) fetch("/api/villages").then(r => r.ok ? r.json() : null).then(d => {
+        const v = d && (d.villages || []).find(x => (x.projects || []).includes(slugOf(p))), a = app.querySelector("[data-village-band]");
+        if (!v || !a) return;
+        a.href = "/village/" + encodeURIComponent(v.slug); a.hidden = false;
+        a.innerHTML = `<span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-6h4v6"/></svg></span>` +
+          `<span class="vb-txt"><span class="vb-k">Raavanaa Kingdom · village page</span><b>${esc(v.name)}${v.name_ta ? ` <span class="vb-ta">${esc(v.name_ta)}</span>` : ""}</b><small>Its profile, school, kovil, news${(v.projects || []).length > 1 ? ` and ${v.projects.length} projects` : ""}</small></span>` +
+          `<svg class="vb-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
       }).catch(() => {});
       if (FEAT.groups && !p.sample) groupLinks().then(m => {
         // SURESH 26 Nov 2026: "Run by <name>" beside the stage, and "Together with" for partner groups. A project no
