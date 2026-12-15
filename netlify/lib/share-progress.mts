@@ -9,6 +9,7 @@
 export type Progress = {
   slug: string; title: string; stage: 1 | 2 | 3; goal: number; raised: number; pct: number;
   currency: string; kids: number | null; cover: string; blurb: string; day: string; place: string; names: string[]; pic: string;
+  listed: number; // when it was listed (for newest first, as the Projects list)
 };
 type P = Record<string, any>;
 
@@ -62,6 +63,7 @@ export async function allProgress(origin: string, liveGifts = false): Promise<Re
       names: namesOf(funders),
       // Impact: the picture from the day (impact_page.picture, else the first photo), for the share card (SURESH 27 Nov 2026).
       pic: String((p.impact_page && p.impact_page.picture && p.impact_page.picture.image) || (p.photos && p.photos[0] && p.photos[0].image) || ""),
+      listed: Date.parse(p.listed || p.created_at || (p.people && p.people.requested_on) || "") || Date.parse("1 " + (p.started || "")) || 0,
       blurb: String(p.tagline || String(p.summary || "").split(/(?<=[.!?])\s/)[0] || "").trim(),
     };
   }

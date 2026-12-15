@@ -10,6 +10,7 @@ import jpeg from "jpeg-js";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { allProgress, money, showsProgress, showsImpact, madePossibleBy, smilesLine, happeningWhen, type Progress } from "../lib/share-progress.mts";
 import * as A from "../lib/card-assets.mts";
+import { roundup, type Roundup } from "../lib/roundup.mts";
 import { groupSummary, projectLine, badgeWord, projectOwner, type GroupSummary } from "../lib/group-summary.mts";
 
 // resvg reads fonts from files only, so they are written to /tmp once per warm function.
@@ -264,6 +265,43 @@ function toJpeg(svg: string, width = 1200) {
 export const renderCard = (pr: Progress, art: string, owner = "") => toJpeg(cardSVG(pr, art, owner));
 export const renderSite = (c: SiteCounts, art: string, stages: string[]) => toJpeg(siteSVG(c, art, stages));
 
+// The round-up picture for raavanaa.org/waiting (SURESH 15 Dec 2026): the season line, how many projects are waiting,
+// and the newest three as picture tiles with their titles. Drawings and place photos only, never children's photos.
+function roundupSVG(r: Roundup, arts: string[]) {
+  const top = r.projects.slice(0, 3), n = top.length, tw = 352, gap = 32;
+  const x0 = Math.round((1200 - (n * tw + (n - 1) * gap)) / 2);
+  const bulbs = ["#c8381e", "#e8a31e", "#1f7a47", "#e8a31e"];
+  const lights = Array.from({ length: 25 }, (_, i) => { const x = 24 + i * 48, y = 14 + Math.round(10 * Math.sin((i / 24) * Math.PI)); return `<circle cx="${x}" cy="${y}" r="7" fill="${bulbs[i % 4]}"/><circle cx="${x - 2}" cy="${y - 2}" r="2.2" fill="#fff" opacity=".7"/>`; }).join("");
+  const big = `${r.count} project${r.count === 1 ? " is" : "s are"} waiting for a smile`;
+  const fsBig = Math.min(44, Math.floor(1060 / (big.length * 0.72)));
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="grn" x1="0" x2="1"><stop offset="0" stop-color="#17603a"/><stop offset="1" stop-color="#2f9a5c"/></linearGradient>
+    ${top.map((_, i) => `<clipPath id="t${i}"><rect x="${x0 + i * (tw + gap)}" y="214" width="${tw}" height="206" rx="18"/></clipPath>`).join("")}
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#5a3a10" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1200" height="630" fill="#fbf6ea"/>
+  <path d="M0 8 Q600 44 1200 8" fill="none" stroke="#7a5a2a" stroke-width="2"/>
+  ${lights}
+  <image x="${600 - 96}" y="40" width="192" height="64" href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"/>
+  <text x="600" y="140" text-anchor="middle" font-family="Inter" font-weight="800" font-size="20" letter-spacing="4" fill="#c8381e">${esc(r.season.when.toUpperCase())}</text>
+  <text x="600" y="${148 + fsBig}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fsBig}" fill="#1f4d3a">${esc(big)}</text>
+  ${top.map((p, i) => { const x = x0 + i * (tw + gap), t = wrap(p.title, 27, 3), place = ((p.place || "").split(",").map((s) => s.trim()).filter(Boolean).slice(-1)[0] || "").replace(/\s+district$/i, "");
+    return `<rect x="${x}" y="214" width="${tw}" height="206" rx="18" fill="#efe4cc" filter="url(#sh)"/>
+  ${arts[i] ? `<image x="${x}" y="214" width="${tw}" height="206" preserveAspectRatio="xMidYMid slice" clip-path="url(#t${i})" xlink:href="${arts[i]}" href="${arts[i]}"/>` : ""}
+  <rect x="${x + 14}" y="228" width="${Math.round(place.length * 9.6 + 30)}" height="30" rx="15" fill="#fbf6ea" opacity=".93"/>
+  <text x="${x + 29}" y="249" font-family="Inter" font-weight="800" font-size="16" fill="#1f7a47">${esc(place)}</text>
+  ${t.map((l, k) => `<text x="${x + tw / 2}" y="${452 + k * 27}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="21" fill="#3a2410">${esc(l)}</text>`).join("")}`; }).join("")}
+  <g transform="translate(${600 - 250} 540)">
+    <rect width="500" height="60" rx="30" fill="url(#grn)"/>
+    <path d="M40 22c-3.6-4.6-11-3-11 3 0 5 6.5 9 11 13 4.5-4 11-8 11-13 0-6-7.4-7.6-11-3z" fill="#fff"/>
+    <text x="66" y="39" font-family="Inter" font-weight="800" font-size="22" fill="#fff">If you'd like to create a smile</text>
+    <circle cx="464" cy="30" r="18" fill="#fff"/><path d="M457.5 21.5l10.5 8.5-10.5 8.5" fill="none" stroke="#17603a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>`;
+}
+export const renderRoundup = (r: Roundup, arts: string[]) => toJpeg(roundupSVG(r, arts));
+
 async function picData(origin: string, path: string) {
   try { const r = await fetch(new URL(path, origin)); if (r.ok) return `data:${/\.png/i.test(path) ? "image/png" : "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`; } catch (_) { /* left out */ }
   return "";
@@ -367,6 +405,13 @@ export default async (req: Request, context: Context) => {
     if (!img) return Response.redirect(new URL("/img/share/default.jpg", url.origin), 302);
     return new Response(img, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
       "Netlify-CDN-Cache-Control": "public, durable, s-maxage=3600, stale-while-revalidate=600" } });
+  }
+  if (slug === "waiting") {
+    const r = await roundup(url.origin, url.searchParams.get("gifts") === "live" && !/(^|\.)raavanaa\.org$/.test(url.hostname));
+    const arts = await Promise.all(r.projects.slice(0, 3).map((p) => artData(url.origin, p)));
+    return new Response(renderRoundup(r, arts), { headers: {
+      "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
+      "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" } });
   }
   const all = await allProgress(url.origin, url.searchParams.get("gifts") === "live" && !/(^|\.)raavanaa\.org$/.test(url.hostname));
   if (slug === "site") {
