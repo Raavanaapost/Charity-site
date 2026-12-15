@@ -92,7 +92,7 @@ async function teamView(db: DB) {
   return {
     ok: true, kinds: KINDS,
     villages: villages.map((v) => ({ ...place(v), followers: c.followers[v.id] || 0, created_at: v.created_at,
-      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by, own_page: !!l.own_page, robot: l.robot || "", robot_ok: l.robot_ok })) })),
+      links: links.filter((l) => l.village_id === v.id).map((l) => ({ ...link(l), status: l.status, added_by: l.added_by, own_page: !!l.own_page, robot: l.robot || "", robot_ok: l.robot_ok, tamil: l.tamil })) })),
     reporters: reporters.map((r) => ({ email: r.email, name: r.name, village_ids: r.village_ids || [], active: r.active, added_by: r.added_by })),
     news: items.map((n) => ({ ...news(n), village_id: n.village_id, status: n.status, reporter_email: n.reporter_email, team_note: n.team_note, created_at: n.created_at })),
   };
@@ -138,7 +138,7 @@ export default async (req: Request) => {
       return json(await teamView(db));
     }
     if (a === "link") {
-      const status = ["suggested", "shown", "hidden"].includes(body.status) ? body.status : "shown";
+      const status = ["suggested", "shown", "hidden", "area"].includes(body.status) ? body.status : "shown";
       if (body.id) {
         const id = Number(body.id);
         if (body.name !== undefined) await db.sql`UPDATE village_links SET kind = ${kind(body.kind)}, name = ${clip(body.name, 120)}, url = ${url(body.url)}, note = ${text(body.note, 300)} WHERE id = ${id}`;
