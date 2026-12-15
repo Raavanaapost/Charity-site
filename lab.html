@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hidden and unpublished links · Raavanaa</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@500;600;800&display=swap">
+<!-- raavanaa.org/lab (SURESH 15 Dec 2026: "a temp page where you place all the links that are not published, not
+     connected to the main menu"). Not in any menu, not in the sitemap, noindex. The list comes from /api/lab, which reads
+     the site itself every time (pages, _redirects, feature switches, data files, database), so it stays current on its own.
+     Only lab-extra.json (Claude mock-ups and docs, special links) is kept by hand. -->
+<style>
+  :root { --cream:#fbf6ea; --green:#1f4d3a; --init:#1f7a47; --amber:#b97a06; --red:#c8381e; --gold:#e8a31e; --ink:#2b2520; --mute:#6b5f52; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 14px 16px 90px; }
+  .logo { display: block; width: 150px; margin: 4px auto 0; }
+  .logo img { width: 100%; height: auto; }
+  h1 { font-family: Cinzel, serif; color: var(--green); text-align: center; font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 10px 0 4px; }
+  .intro { text-align: center; color: var(--mute); margin: 0 auto 16px; max-width: 40rem; font-size: .95rem; }
+  .tools { position: sticky; top: 0; z-index: 3; background: var(--cream); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #e8dcc2; }
+  .tools input { flex: 1 1 220px; font: inherit; padding: 10px 14px; border: 1.5px solid #dccfb2; border-radius: 999px; background: #fff; }
+  .chip { font: 600 .85rem Inter, sans-serif; border: 1.5px solid #dccfb2; background: #fff; color: var(--ink); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip b { font-weight: 800; margin-left: 4px; }
+  section { margin-top: 22px; }
+  h2 { font-family: Cinzel, serif; color: var(--green); font-size: 1.15rem; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  h2 small { font: 600 .8rem Inter, sans-serif; color: var(--mute); }
+  .rows { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px #5a3a1018; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 11px 14px; border-top: 1px solid #f1e8d6; }
+  .row:first-child { border-top: 0; }
+  .t { font-weight: 700; word-break: break-word; }
+  .p { font: 500 .82rem ui-monospace, Menlo, monospace; color: var(--mute); word-break: break-all; }
+  .n { grid-column: 1 / -1; font-size: .88rem; color: #4a4036; }
+  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .pill { font: 800 .7rem Inter, sans-serif; letter-spacing: .03em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: #efe6d2; color: var(--ink); }
+  .pill.draft { background: #fde6c8; color: #8a4b00; }
+  .pill.live { background: #dcefe2; color: var(--init); }
+  .pill.off { background: #f6dcd6; color: var(--red); }
+  .pill.team { background: #e3e7f3; color: #34406b; }
+  .pill.claude { background: #efe3f5; color: #6b3486; }
+  .go { display: flex; gap: 6px; }
+  .go a { font: 700 .8rem Inter, sans-serif; text-decoration: none; color: #fff; background: var(--green); border-radius: 8px; padding: 5px 10px; }
+  .go a.d { background: var(--amber); }
+  .empty, .loading { text-align: center; color: var(--mute); padding: 40px 0; }
+  details { margin-top: 26px; background: #fff; border-radius: 16px; padding: 12px 16px; box-shadow: 0 4px 16px #5a3a1018; }
+  summary { cursor: pointer; font-weight: 700; color: var(--green); }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: .9rem; }
+  td, th { text-align: left; padding: 5px 8px; border-top: 1px solid #f1e8d6; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } .right { flex-direction: row; align-items: center; justify-content: space-between; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/overview"><img src="/img/logo-450.webp?v=6" alt="Raavanaa" onerror="this.src='/img/logo.webp?v=6'"></a>
+  <h1>Hidden and unpublished links</h1>
+  <p class="intro" id="intro">Every page that is not in the raavanaa.org menu, grouped by feature. This list builds itself from the site each time, so new pages show up on their own.</p>
+  <div class="tools" role="search">
+    <input id="q" type="search" placeholder="Search links, features or notes" aria-label="Search">
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div id="out"><p class="loading">Gathering the links…</p></div>
+  <details id="sw"><summary>Feature switches (live and draft)</summary><div id="swt"></div></details>
+  <details><summary>Already in the menu (not listed above)</summary><p class="p" id="menu"></p></details>
+</main>
+<script>
+(function () {
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const kindOf = s => /^Draft|review/i.test(s) ? "draft" : /^Live/.test(s) ? "live" : /Switched off|Hidden/.test(s) ? "off" : /^Team/.test(s) ? "team" : /Claude|Mock/.test(s) ? "claude" : "";
+  const FILTERS = [["all", "All"], ["draft", "Draft only"], ["live", "Live, not in menu"], ["off", "Switched off or hidden"], ["team", "Team screens"], ["claude", "Mock-ups and docs"]];
+  let data = null, filter = "all", q = "";
+  function draw() {
+    if (!data) return;
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const match = (g, i) => (filter === "all" || kindOf(i.status) === filter) && words.every(w => (g.name + " " + i.title + " " + i.path + " " + i.note + " " + i.status).toLowerCase().includes(w));
+    const html = data.groups.map(g => {
+      const items = g.items.filter(i => match(g, i));
+      if (!items.length) return "";
+      return `<section><h2>${esc(g.name)} <small>${items.length}</small></h2><div class="rows">${items.map(i => `
+        <div class="row"><div><div class="t">${esc(i.title)}</div>${i.title !== i.path && !i.ext ? `<div class="p">${esc(i.path)}</div>` : ""}</div>
+          <div class="right"><span class="pill ${kindOf(i.status)}">${esc(i.status || "Link")}</span><span class="go">
+            ${i.draft ? `<a class="d" href="${esc(i.draft)}" target="_blank" rel="noopener">Draft</a>` : ""}
+            ${i.live ? `<a href="${esc(i.live)}" target="_blank" rel="noopener">${i.ext ? "Open" : "Live"}</a>` : ""}</span></div>
+          ${i.note ? `<div class="n">${esc(i.note)}</div>` : ""}</div>`).join("")}</div></section>`;
+    }).join("");
+    document.getElementById("out").innerHTML = html || `<p class="empty">Nothing matches.</p>`;
+  }
+  function chips() {
+    const all = data.groups.flatMap(g => g.items);
+    document.getElementById("chips").innerHTML = FILTERS.map(([k, t]) => {
+      const n = k === "all" ? all.length : all.filter(i => kindOf(i.status) === k).length;
+      return `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === filter}">${t}<b>${n}</b></button>`;
+    }).join("");
+  }
+  document.getElementById("chips").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; chips(); draw(); });
+  document.getElementById("q").addEventListener("input", e => { q = e.target.value; draw(); });
+  fetch("/api/lab" + (/[?&]fresh/.test(location.search) ? "?fresh=" + Date.now() : ""), { cache: "no-store" }).then(r => r.json()).then(d => {
+    data = d;
+    const when = new Date(d.built).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    document.getElementById("intro").textContent = `Every page that is not in the raavanaa.org menu, grouped by feature. Built by itself from the ${d.site === "live" ? "live site" : "draft"} at ${when}; each address was checked on raavanaa.org. Mock-ups and docs open only for you, signed in to Claude.`;
+    const keys = [...new Set(Object.keys(d.switches.live).concat(Object.keys(d.switches.draft)).map(k => k.replace(/^draft:/, "")))];
+    const on = (o, k) => o[k] || o["draft:" + k] ? "on" : "off";
+    document.getElementById("swt").innerHTML = `<table><tr><th>Switch</th><th>raavanaa.org</th><th>Draft</th></tr>${keys.map(k => `<tr><td>${esc(k)}</td><td>${on(d.switches.live, k)}</td><td>${on(d.switches.draft, k)}</td></tr>`).join("")}</table>`;
+    document.getElementById("menu").textContent = d.menu.join("  ·  ");
+    chips(); draw();
+  }).catch(() => { document.getElementById("out").innerHTML = `<p class="empty">Could not load the list. Refresh in a minute.</p>`; });
+})();
+</script>
+</body>
+</html>

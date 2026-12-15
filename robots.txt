@@ -4,4 +4,5 @@ Disallow: /portal
 Disallow: /admin
 Disallow: /api/
 Disallow: /members
+Disallow: /lab
 Sitemap: https://raavanaa.org/sitemap.xml
