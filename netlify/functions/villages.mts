@@ -65,10 +65,10 @@ async function me() {
 }
 
 const place = (v: Row) => ({ id: v.id, slug: v.slug, name: v.name, name_ta: v.name_ta, other_names: v.other_names, division: v.division, district: v.district, province: v.province, about: v.about, status: v.status,
-  image: v.image || "", image_credit: v.image_credit || "", image_source: v.image_source || "", projects: v.project_slugs || [] });
+  image: v.image || "", image_credit: v.image_credit || "", image_source: v.image_source || "", projects: v.project_slugs || [], profile: v.profile && v.profile.facts ? v.profile : null });
 const link = (l: Row) => ({ id: l.id, kind: l.kind, kindName: KINDS[l.kind] || "Other", name: l.name, url: l.url, note: l.note,
   image: l.image || "", image_credit: l.image_credit || "", image_source: l.image_source || "" });
-const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at });
+const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at, url: n.url || "", source: n.source || "" });
 
 async function counts(db: DB) {
   const f = (await db.sql<Row>`SELECT village_id, COUNT(*)::int AS n FROM village_follows GROUP BY village_id`) as Row[];
