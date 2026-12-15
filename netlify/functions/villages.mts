@@ -68,7 +68,7 @@ const place = (v: Row) => ({ id: v.id, slug: v.slug, name: v.name, name_ta: v.na
   image: v.image || "", image_credit: v.image_credit || "", image_source: v.image_source || "", projects: v.project_slugs || [], profile: v.profile && v.profile.facts ? v.profile : null });
 const link = (l: Row) => ({ id: l.id, kind: l.kind, kindName: KINDS[l.kind] || "Other", name: l.name, url: l.url, note: l.note,
   image: l.image || "", image_credit: l.image_credit || "", image_source: l.image_source || "" });
-const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at, url: n.url || "", source: n.source || "" });
+const news = (n: Row) => ({ id: n.id, title: n.title, body: n.body, by: n.reporter_name || "Raavanaa", at: n.approved_at || n.created_at, url: n.url || "", source: n.source || "", image: n.image || "", title_orig: n.title_orig || "", body_orig: n.body_orig || "" });
 
 async function counts(db: DB) {
   const f = (await db.sql<Row>`SELECT village_id, COUNT(*)::int AS n FROM village_follows GROUP BY village_id`) as Row[];
