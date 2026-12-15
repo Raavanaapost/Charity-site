@@ -150,7 +150,7 @@
       }).join("") : '<p class="vk-note">No villages here yet.</p>') + "</div>";
   }
 
-  var D = null, open = "", msg = "", tab = "square";
+  var D = null, open = "", msg = "", tab = "square", pick = -1;
   function village(r) {
     var signin = "/members?next=" + enc(location.pathname);
     var slug = r.slug;
@@ -180,6 +180,17 @@
         return '<a class="vk-prow" href="/projects/' + enc(p.slug) + '">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy">' : "") +
           '<span><span class="vk-chip dark">' + esc(stage(p)) + "</span><b>" + esc(p.title) + "</b></span>" + CHEV_BIG + "</a>";
       };
+      // Dashboard boxes (SURESH 15 Dec 2026): the top 4 places as small themed icons (gold on Kingdom green, or the
+      // place's own logo); tapping one opens its card under the boxes with its page button.
+      var tilesHTML = function (top) {
+        var p = top[pick] || null;
+        return '<div class="vk-tiles">' + top.map(function (l, i) {
+          var icon = l.logo ? '<img src="' + esc(l.logo) + '" alt="" loading="lazy">' : (DRAW[l.kind] || DRAW.other);
+          var fb = /facebook\.com/i.test(l.url || "");
+          return '<button type="button" class="vk-tile' + (i === pick ? " on" : "") + '" data-pick="' + i + '" aria-expanded="' + (i === pick) + '"><span class="vk-ticon' + (l.logo ? " logo" : "") + '">' + icon + (fb ? '<i class="vk-tfb" aria-hidden="true">f</i>' : "") + "</span><b>" + esc(l.name) + "</b><small>" + esc(l.kindName) + "</small></button>";
+        }).join("") + "</div>" +
+          (p ? '<div class="vk-tpanel">' + placeRow(p) + (p.note ? '<p class="vk-fine">' + esc(p.note) + "</p>" : "") + "</div>" : "");
+      };
       var fold = function (key, title, count, body) {
         return '<details class="vk-fold" data-fold="' + key + '"' + (open === key ? " open" : "") + "><summary><span>" + esc(title) + (count ? ' <em>' + count + "</em>" : "") + "</span>" + CHEV_BIG + "</summary><div class=\"vk-fold-in\">" + body + "</div></details>";
       };
@@ -192,7 +203,8 @@
         '<button class="vk-btn">Send to the team</button></form>';
       var room =
         '<section class="vk-sec"><h2>Raavanaa projects here</h2>' + (mineP.length ? mineP.map(projRow).join("") : '<p class="vk-fine">No Raavanaa projects here yet.</p>') + "</section>" +
-        '<section class="vk-sec"><h2>Schools, kovils and pages</h2>' + (links.length ? links.map(placeRow).join("") : '<p class="vk-fine">No places yet.</p>') + "</section>" +
+        '<section class="vk-sec"><h2>Schools, kovils and pages</h2>' + (links.length ? tilesHTML(links.slice(0, 4)) : '<p class="vk-fine">No places yet.</p>') + "</section>" +
+        (links.length > 4 ? fold("more", "More places", links.length - 4, links.slice(4).map(placeRow).join("")) : "") +
         fold("profile", "Village profile", "", (v.about ? '<p class="vk-about">' + esc(v.about) + "</p>" : "") + profileHTML(v)) +
         fold("news", "News", all.filter(function (x) { return !/vk-feed proj/.test(x.html); }).length || "",
           (me.reporter ? '<form class="vk-form" data-newsform><label>Title<input name="title" maxlength="140" required></label><label>The news<textarea name="body" rows="5" maxlength="4000"></textarea></label><button class="vk-btn">Send to the team</button></form>' : "") +
@@ -220,10 +232,11 @@
         var ks = lf.querySelector("select[name=kind]"), cb = lf.querySelector("[data-consent]");
         var tick = function () { cb.hidden = ks.value !== "person"; cb.querySelector("input").required = ks.value === "person"; };
         ks.onchange = tick; tick(); }
+      main.querySelectorAll("[data-pick]").forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.pick); pick = pick === i ? -1 : i; draw(); }; });
       main.querySelectorAll("details[data-fold]").forEach(function (d) { d.ontoggle = function () { if (d.open) open = d.dataset.fold; else if (open === d.dataset.fold) open = ""; }; });
       var nf = main.querySelector("[data-newsform]"); if (nf) send(nf, "/news");
     };
-    var h = location.hash.replace("#", ""); open = h === "news" || h === "profile" || h === "link" ? h : ""; msg = "";
+    var h = location.hash.replace("#", ""); pick = -1; open = h === "news" || h === "profile" || h === "link" ? h : ""; msg = "";
     Promise.all([api("/api/villages/" + enc(slug)), projects()]).then(function (res) {
       D = res[0]; var want = D.village.projects || [];
       D.projects = want.map(function (s) { return res[1].filter(function (p) { return p.slug === s && !p.hidden; })[0]; }).filter(Boolean);

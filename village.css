@@ -119,9 +119,9 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-fgo{font-weight:700;color:var(--vk-link);font-size:14px}
 .vk-feed.proj .vk-fsrc b{color:#b97a06}
 /* One page (SURESH 15 Dec 2026): projects first, then places, the rest folded behind one line with an arrow. */
-.vk-hero img{height:120px}
-.vk-hero .in{padding:12px 16px 14px;gap:8px}
-.vk-hero h1{font-size:26px}
+body:not(.vk-old) .vk-hero img{height:120px}
+body:not(.vk-old) .vk-hero .in{padding:12px 16px 14px;gap:8px}
+body:not(.vk-old) .vk-hero h1{font-size:26px}
 .vk-where{display:block;font-size:13px;color:#cfe0d3;margin-top:2px}
 .vk-fl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .vk-fl .vk-follow{min-height:38px;padding:6px 16px;font-size:14px}
@@ -152,3 +152,17 @@ div.vk-dist span{color:var(--vk-faint)}
 .vk-about{margin:0;font-size:14px;color:#2c3b30}
 .vk-row2 .vk-pic.draw svg{width:24px;height:24px}
 .vk-row2 .vk-pic{border-radius:10px}
+/* Dashboard boxes for the top places (15 Dec 2026). */
+.vk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vk-tile{display:grid;justify-items:center;align-content:start;gap:5px;padding:10px 4px 9px;border-radius:14px;background:#fff;border:1px solid var(--vk-line);cursor:pointer;text-align:center;min-width:0}
+.vk-tile.on{border-color:var(--vk-gold);box-shadow:0 0 0 2px var(--vk-gold) inset;background:#fffbeb}
+.vk-ticon{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--vk-green);color:var(--vk-gold)}
+.vk-ticon svg{width:28px;height:28px}
+.vk-ticon.logo{background:#fff;border:1px solid var(--vk-line);overflow:hidden}
+.vk-ticon.logo img{width:100%;height:100%;object-fit:cover}
+.vk-tfb{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#1877f2;color:#fff;font:700 12px/18px Inter,sans-serif;font-style:normal;border:2px solid #fff}
+.vk-tile b{font-size:12px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.vk-tile small{font-size:10.5px;color:var(--vk-faint)}
+.vk-tpanel{display:grid;gap:6px;padding:8px;border-radius:14px;background:#fffbeb;border:1px solid var(--vk-gold-soft)}
+.vk-tpanel .vk-fine{margin:0 4px}
+@media (max-width:360px){.vk-tiles{grid-template-columns:repeat(2,1fr)}}
