@@ -1,0 +1,135 @@
+{
+  "day": "2026-12-15",
+  "from": "2026-12-15T00:00:00.000Z",
+  "to": "2026-12-16T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 16,
+    "visits": 8,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 1
+  },
+  "daily": [
+    {
+      "day": "2026-12-15",
+      "views": 16,
+      "visits": 8,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 7,
+      "acted": 0,
+      "shares": 0,
+      "pages": 2.1
+    },
+    {
+      "key": "other",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/projects",
+      "views": 6,
+      "visits": 2
+    },
+    {
+      "key": "/overview",
+      "views": 4,
+      "visits": 4
+    },
+    {
+      "key": "/projects/yogapuram-preschool-day",
+      "views": 2,
+      "visits": 1
+    },
+    {
+      "key": "/ta/projects/yogapuram-preschool-day",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/kannaki-sigiriya-polonnaruwa-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 5
+    },
+    {
+      "key": "LK",
+      "visits": 3
+    }
+  ],
+  "devices": [
+    {
+      "key": "computer",
+      "visits": 5
+    },
+    {
+      "key": "phone",
+      "visits": 2
+    },
+    {
+      "key": "app",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 2,
+      "views": 10
+    },
+    {
+      "key": 3,
+      "views": 2
+    },
+    {
+      "key": 14,
+      "views": 1
+    },
+    {
+      "key": 23,
+      "views": 3
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 2,
+      "views": 16
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "draft--charity-projects-draft.netlify.app",
+      "visits": 1
+    }
+  ]
+}
