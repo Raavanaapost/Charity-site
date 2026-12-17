@@ -3775,6 +3775,8 @@ window.RAAV_FEATURES = (function () {
     };
 
     let taleOpen = false;
+    // Picture first, with the title written on it (SURESH 17 Dec 2026, exercise books page). projects.json "title_on_picture": true; not on Impact pages.
+    const topPic = !!p.title_on_picture && st !== 3;
     const draw = tab => {
       app.innerHTML = `
         ${chooseBarHTML(slugOf(p))}
@@ -3783,9 +3785,10 @@ window.RAAV_FEATURES = (function () {
         <div class="layout${st === 3 ? " imp-layout" : ""}">
           <div style="min-width:0">
             ${st === 3 ? drawShowHTML(p) + impWordsHTML(p) + stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
+            ${topPic ? `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}<h1 class="top-pic-title">${esc(p.title)}</h1></div>` : ""}
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
-              ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
+              ${(st === 3 && impSlides(p).length) || topPic ? "" : `<h1>${esc(p.title)}</h1>`}
               <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
               <div class="glance">
                 <button type="button" class="glance-btn" aria-expanded="false" aria-controls="glance-card"><span>At a glance</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -3811,9 +3814,9 @@ window.RAAV_FEATURES = (function () {
             ${st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
             ${liveHTML(p)}
-            <div class="hero-wrap">
+            ${topPic ? "" : `<div class="hero-wrap">
               <div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>
-            </div>
+            </div>`}
             ${ringPanel("only-narrow")}`}
             ${stageNum(p) === 3 ? "" : `<div class="only-narrow">${budgetBoxHTML(p, site, false)}</div>`}
             <div class="tabs" role="tablist">
