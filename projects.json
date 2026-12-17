@@ -273,12 +273,25 @@
    "submitted_by": "T. Seenui",
    "started": "November 2026",
    "listed": "2026-11-30",
-   "reach": "More than 100 students",
+   "reach": "About 100 students",
    "verified": true,
    "verified_label": "Checked and approved by Raavanaa",
-   "goal": 0,
+   "goal": 106000,
    "funders": [],
-   "budget": [],
+   "budget": [
+    {
+     "item": "Exercise books: 10 for each of 100 students (Rs 1,000 a student)",
+     "amount": 100000
+    },
+    {
+     "item": "Meeting to hand over the books",
+     "amount": 1000
+    },
+    {
+     "item": "Transport for the books",
+     "amount": 5000
+    }
+   ],
    "currency": "Rs ",
    "date_set": false,
    "booked": false,
@@ -294,15 +307,14 @@
     "requested_by": "T. Seenui",
     "requested_on": "2026-11-30"
    },
-   "budget_text": "To be confirmed",
-   "_note": "From request #19 (30 Nov 2026, T. Seenui; contact details private, in the portal). Written only from what the requester wrote; gaps marked 'to be confirmed'. review:true = draft preview only, for SURESH's circle to read; take 'review' off on 'post'. Tamil words in 'ta' (written by Claude, not yet checked by a Tamil speaker). No children's names or photos.",
+   "_note": "From request #19 (30 Nov 2026, T. Seenui; contact details private, in the portal). Budget and plan from the requester's PDF of 16 Dec 2026 (docs/kannaki-exercise-books-budget.pdf, author metadata removed; no children's names or photos). Tamil in 'ta' written by Claude, not yet checked by a Tamil speaker.",
    "tagline": "New exercise books at the start of the school year, so the children of Kannaki can begin 2027 ready to learn.",
-   "summary": "Most families in Kannaki village, Ampara live below the poverty line. At the start of every year, children and parents struggle to buy the new exercise books school needs, and for some students this causes real distress at school and in the village. Exercise books for more than 100 students at the start of the 2027 school year would ease that and help their learning.",
+   "summary": "Most families in Kannaki village, Ampara live below the poverty line. At the start of every school year, children and parents struggle to buy the exercise books school needs, and for some students this causes real distress and takes away their interest in learning. Ten new exercise books each for about 100 students of Kannaki Vidyalayam would ease that and help their learning.",
    "date_text": "Start of the 2027 school year (day to be confirmed)",
-   "story": "## The need\n\nMost families in Kannaki village, Ampara, live below the poverty line, with all the hardship of a poor rural village. At the beginning of each year, both the children and their parents find it very hard to get the new exercise books that school needs. For some students this leads to real distress, at school and in the wider community.\n\n## The plan\n\nExercise books for **more than 100 students**, handed out at the **start of the 2027 school year**.\n\n## The impact it will make\n\nThe students start the year with the books they need, and the worry of that cost is lifted from their families. Instead of feeling left behind, the children can get straight on with learning, giving their education a real push forward.\n\n*Everything the requester wrote is on this page. The budget, how many books each student needs, which grades and the day of handing them out are still to be confirmed.*",
+   "story": "## The need\n\nMost families in Kannaki village, Ampara, live below the poverty line and struggle to meet their daily needs. Every year, when the school term begins, they find it very hard to buy the exercise books their children need. For some students this causes real distress and takes away their interest in school.\n\n## The plan\n\nExercise books for **about 100 students of Kannaki Vidyalayam** (about 50 girls and 50 boys), handed out at the **start of the 2027 school year**.\n\n- Each student needs at least **10 exercise books**. A 200-page book costs about Rs 100, so that is **Rs 1,000 a student**.\n- The school picks the students whose families are struggling most.\n- The books are bought within a day.\n- The next day, the students and their parents are invited to a public hall, where the project is explained and the books are handed to them directly.\n\nThe plan is written for 100 students, but it can grow or shrink to fit what is raised.\n\n## The impact it will make\n\nThe students start the year with the books they need, and the worry of that cost is lifted from their families. Instead of feeling left behind, the children can get straight on with learning, giving their education a real push forward.\n\n*The full plan and budget from the requester can be downloaded in the Budget section. The day of handing out the books is still to be confirmed.*",
    "expectations": [
     {
-     "text": "More than 100 students start the 2027 school year with the exercise books they need",
+     "text": "About 100 students start the 2027 school year with the exercise books they need",
      "result": "",
      "note": ""
     },
@@ -320,16 +332,15 @@
    "ta": {
     "title": "கண்ணகி கிராம மாணவர்களுக்கு 2027 ஆம் ஆண்டுக்கான அப்பியாசக் கொப்பிகள்",
     "tagline": "பாடசாலை ஆண்டின் தொடக்கத்தில் புதிய அப்பியாசக் கொப்பிகள்; கண்ணகி குழந்தைகள் 2027 ஐ கற்கத் தயாராகத் தொடங்க.",
-    "summary": "அம்பாறையின் கண்ணகி கிராமத்தில் பெரும்பாலான குடும்பங்கள் வறுமைக் கோட்டுக்குக் கீழே வாழ்கின்றன. ஒவ்வொரு ஆண்டின் தொடக்கத்திலும் பாடசாலைக்குத் தேவையான புதிய அப்பியாசக் கொப்பிகளை வாங்க குழந்தைகளும் பெற்றோரும் பெரிதும் சிரமப்படுகின்றனர்; இதனால் சில மாணவர்கள் பாடசாலையிலும் ஊரிலும் மன உளைச்சலுக்கு ஆளாகின்றனர். 2027 பாடசாலை ஆண்டின் தொடக்கத்தில் 100க்கும் மேற்பட்ட மாணவர்களுக்கு அப்பியாசக் கொப்பிகள் வழங்குவது இந்தச் சுமையைக் குறைத்து அவர்களின் கல்விக்கு உதவும்.",
-    "reach": "100க்கும் மேற்பட்ட மாணவர்கள்",
+    "summary": "அம்பாறையின் கண்ணகி கிராமத்தில் பெரும்பாலான குடும்பங்கள் வறுமைக் கோட்டுக்குக் கீழே வாழ்கின்றன. ஒவ்வொரு பாடசாலை ஆண்டின் தொடக்கத்திலும் தேவையான அப்பியாசக் கொப்பிகளை வாங்க குழந்தைகளும் பெற்றோரும் பெரிதும் சிரமப்படுகின்றனர்; இதனால் சில மாணவர்கள் மன உளைச்சலுக்கு ஆளாகி கல்வியில் ஆர்வத்தை இழக்கின்றனர். கண்ணகி வித்தியாலயத்தின் சுமார் 100 மாணவர்களுக்குத் தலா பத்து புதிய அப்பியாசக் கொப்பிகள் வழங்குவது இந்தச் சுமையைக் குறைத்து அவர்களின் கல்விக்கு உதவும்.",
+    "reach": "சுமார் 100 மாணவர்கள்",
     "location": "கண்ணகி கிராமம், ஆலையடிவேம்பு, அம்பாறை",
-    "budget_text": "இன்னும் உறுதிப்படுத்தப்படவில்லை",
     "verified_label": "ராவணாவால் சரிபார்க்கப்பட்டு அங்கீகரிக்கப்பட்டது",
     "date_text": "2027 பாடசாலை ஆண்டின் தொடக்கம் (நாள் இன்னும் உறுதிப்படுத்தப்படவில்லை)",
-    "story": "## தேவை\n\nஅம்பாறையின் கண்ணகி கிராமத்தில் பெரும்பாலான குடும்பங்கள் வறுமைக் கோட்டுக்குக் கீழே, பின்தங்கிய கிராமப்புற வாழ்க்கையின் அனைத்துக் கஷ்டங்களுடனும் வாழ்கின்றன. ஒவ்வொரு ஆண்டின் தொடக்கத்திலும் பாடசாலைக்குத் தேவையான புதிய அப்பியாசக் கொப்பிகளைப் பெறுவது குழந்தைகளுக்கும் பெற்றோருக்கும் மிகவும் கடினமாக இருக்கிறது. இதனால் சில மாணவர்கள் பாடசாலையிலும் சமூகத்திலும் மன உளைச்சலுக்கு ஆளாகின்றனர்.\n\n## திட்டம்\n\n**2027 பாடசாலை ஆண்டின் தொடக்கத்தில்** **100க்கும் மேற்பட்ட மாணவர்களுக்கு** அப்பியாசக் கொப்பிகள் வழங்குதல்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nமாணவர்கள் தேவையான கொப்பிகளுடன் ஆண்டைத் தொடங்குவார்கள்; அந்தச் செலவின் கவலை குடும்பங்களிடமிருந்து நீங்கும். பின்தங்கிவிட்டோம் என்ற உணர்வின்றி, குழந்தைகள் உடனே கற்கத் தொடங்கலாம்; இது அவர்களின் கல்விப் பயணத்துக்கு உண்மையான உந்துதலாக அமையும்.\n\n*கோரிக்கையாளர் எழுதிய அனைத்தும் இந்தப் பக்கத்தில் உள்ளன. செலவு, ஒவ்வொரு மாணவருக்கும் எத்தனை கொப்பிகள், எந்தத் தரங்கள், வழங்கும் நாள் என்பவை இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.*",
+    "story": "## தேவை\n\nஅம்பாறையின் கண்ணகி கிராமத்தில் பெரும்பாலான குடும்பங்கள் வறுமைக் கோட்டுக்குக் கீழே வாழ்ந்து, அன்றாடத் தேவைகளைப் பூர்த்தி செய்யவே சிரமப்படுகின்றன. ஒவ்வொரு ஆண்டும் பாடசாலைத் தவணை தொடங்கும்போது, பிள்ளைகளுக்குத் தேவையான அப்பியாசக் கொப்பிகளை வாங்குவது அவர்களுக்கு மிகவும் கடினமாக இருக்கிறது. இதனால் சில மாணவர்கள் மன உளைச்சலுக்கு ஆளாகி, கல்வியில் ஆர்வத்தை இழக்கின்றனர்.\n\n## திட்டம்\n\n**2027 பாடசாலை ஆண்டின் தொடக்கத்தில்** **கண்ணகி வித்தியாலயத்தின் சுமார் 100 மாணவர்களுக்கு** (சுமார் 50 மாணவிகள், 50 மாணவர்கள்) அப்பியாசக் கொப்பிகள் வழங்குதல்.\n\n- ஒவ்வொரு மாணவருக்கும் குறைந்தது **10 அப்பியாசக் கொப்பிகள்** தேவை. 200 பக்கக் கொப்பி ஒன்று சுமார் ரூ. 100; எனவே **ஒரு மாணவருக்கு ரூ. 1,000**.\n- மிகவும் கஷ்டப்படும் குடும்பங்களின் மாணவர்களைப் பாடசாலை தெரிவு செய்யும்.\n- ஒரு நாளுக்குள் கொப்பிகள் வாங்கப்படும்.\n- மறுநாள் மாணவர்களும் பெற்றோரும் ஒரு பொது மண்டபத்துக்கு அழைக்கப்பட்டு, திட்டம் விளக்கப்பட்டு, கொப்பிகள் நேரடியாக அவர்களிடம் வழங்கப்படும்.\n\nஇத்திட்டம் 100 மாணவர்களுக்காக எழுதப்பட்டது; கிடைக்கும் உதவிக்கு ஏற்ப எண்ணிக்கையைக் கூட்டவோ குறைக்கவோ முடியும்.\n\n## இது ஏற்படுத்தும் மாற்றம்\n\nமாணவர்கள் தேவையான கொப்பிகளுடன் ஆண்டைத் தொடங்குவார்கள்; அந்தச் செலவின் கவலை குடும்பங்களிடமிருந்து நீங்கும். பின்தங்கிவிட்டோம் என்ற உணர்வின்றி, குழந்தைகள் உடனே கற்கத் தொடங்கலாம்; இது அவர்களின் கல்விப் பயணத்துக்கு உண்மையான உந்துதலாக அமையும்.\n\n*கோரிக்கையாளரின் முழுத் திட்டத்தையும் செலவையும் செலவுப் பகுதியில் பதிவிறக்கலாம். கொப்பிகளை வழங்கும் நாள் இன்னும் உறுதிப்படுத்தப்பட வேண்டும்.*",
     "expectations": [
      {
-      "text": "100க்கும் மேற்பட்ட மாணவர்கள் தேவையான கொப்பிகளுடன் 2027 பாடசாலை ஆண்டைத் தொடங்குவார்கள்",
+      "text": "சுமார் 100 மாணவர்கள் தேவையான கொப்பிகளுடன் 2027 பாடசாலை ஆண்டைத் தொடங்குவார்கள்",
       "result": "",
       "note": ""
      },
@@ -343,9 +354,33 @@
       "result": "",
       "note": ""
      }
-    ]
+    ],
+    "budget": [
+     {
+      "item": "அப்பியாசக் கொப்பிகள்: 100 மாணவர்களுக்கு தலா 10 (ஒரு மாணவருக்கு ரூ. 1,000)",
+      "amount": 100000
+     },
+     {
+      "item": "கொப்பிகளை வழங்கும் கூட்ட ஏற்பாடு",
+      "amount": 1000
+     },
+     {
+      "item": "கொப்பிகளுக்கான போக்குவரத்து",
+      "amount": 5000
+     }
+    ],
+    "budget_doc": {
+     "url": "/docs/kannaki-exercise-books-budget.pdf",
+     "label": "செலவுத் திட்டத்தைப் பதிவிறக்குக (PDF)",
+     "note": "கோரிக்கையாளர் அனுப்பிய திட்டமும் செலவும், 16 டிசம்பர் 2026."
+    }
    },
-   "home_rotate": true
+   "home_rotate": true,
+   "budget_doc": {
+    "url": "/docs/kannaki-exercise-books-budget.pdf",
+    "label": "Download the budget (PDF)",
+    "note": "The plan and budget the requester sent us, 16 Dec 2026."
+   }
   },
   {
    "title": "Tuition help for a top Grade 11 student in Thunukkai",
