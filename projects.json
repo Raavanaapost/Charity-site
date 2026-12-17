@@ -108,7 +108,8 @@
       "note": ""
      }
     ]
-   }
+   },
+   "from_request": "S-1018"
   },
   {
    "title": "Thai Pongal Celebration for Children in Alaiyadivembu",
@@ -194,7 +195,8 @@
       "note": ""
      }
     ]
-   }
+   },
+   "from_request": "S-1017"
   },
   {
    "title": "A first study trip for Eyrie Tamil Maha Vidyalaya, Ramboda",
@@ -1161,7 +1163,8 @@
      }
     ]
    },
-   "home_rotate": true
+   "home_rotate": true,
+   "from_request": "S-1009"
   },
   {
    "title": "A Christmas and New Year Celebration in Kannaki Village",
@@ -1248,7 +1251,8 @@
      }
     ]
    },
-   "home_rotate": true
+   "home_rotate": true,
+   "from_request": "S-1010"
   },
   {
    "title": "Exercise Books for 2027 for Kannaki Village Students",
@@ -1372,7 +1376,8 @@
     "note": "The plan and budget the requester sent us, 16 Dec 2026."
    },
    "title_on_picture": true,
-   "top_pic": "/img/projects/kannaki-books/banner-gemini-v2.jpg"
+   "top_pic": "/img/projects/kannaki-books/banner-gemini-v2.jpg",
+   "from_request": "S-1011"
   },
   {
    "title": "Tuition help for a top Grade 11 student in Thunukkai",
@@ -1475,7 +1480,8 @@
      "label": "Open the application (PDF)",
      "note": "Sent by Mr Pradeep: the form, her term reports from Grade 7 to Grade 11, and her own letter. To keep the family safe, names, phone numbers, the home address and the family photos are covered."
     }
-   ]
+   ],
+   "from_request": "S-1015"
   },
   {
    "city": "Kilinochchi",
