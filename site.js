@@ -2500,6 +2500,11 @@ window.RAAV_FEATURES = (function () {
   // A new % makes a new address and so a fresh preview with today's ring. The page itself ignores ?p.
   const sharePct = slug => { const p = G_CTX && (G_CTX.projects || []).find(x => slugOf(x) === slug); if (!p) return "";
     const n = stageNum(p), b = budgetOf(p); return n < 3 && b.goal > 0 ? (n === 2 || b.pct >= 100 ? 100 : b.pct) : ""; };
+  // Story links (SURESH 17 Dec 2026: "share a page ... directly go to the story section"): /projects/<slug>#story opens
+  // the page at the Story tab with the whole story open. Share and Send links of Initiated projects carry it; Activated
+  // and Impact links keep opening at the top ("Fully funded, happening on..." and the day's highlights). Off = false.
+  const STORY_HASH = true;
+  const storyHash = p => STORY_HASH && p && stageNum(p) === 1 ? "#story" : "";
   const withPct = (url, slug) => { const v = sharePct(slug); const u = v === "" ? url : url + (url.includes("?") ? "&" : "?") + "p=" + v; return LIVE_GIFTS ? u + (u.includes("?") ? "&" : "?") + "gifts=live" : u; };
   let GIVE_RATE = 0; // Sri Lankan rupees to one Canadian dollar (site.json "rate_lkr_per_cad"), Stripe only
   let GIVE_BY = "Stripe", GIVE_CUR = "CAD";
@@ -3338,7 +3343,9 @@ window.RAAV_FEATURES = (function () {
     if (!box) return;
     const slug = box.dataset.share;
     const ta = location.pathname.startsWith("/ta/");
-    const url = withPct(`${location.origin}${ta ? "/ta" : ""}/projects/${slug}`, slug);
+    // Shared links of a project still asking for help open straight at its story (SURESH 17 Dec 2026), see STORY_HASH.
+    const pp = G_CTX && (G_CTX.projects || []).find(x => slugOf(x) === slug);
+    const url = withPct(`${location.origin}${ta ? "/ta" : ""}/projects/${slug}`, slug) + storyHash(pp);
     let data = null;
     try { data = await (await fetch("/share.json")).json(); } catch (_) {}
     const own = data && data.projects && data.projects[slug];
@@ -3449,7 +3456,7 @@ window.RAAV_FEATURES = (function () {
     if (!opens.length) return;
     let dlg = document.querySelector(".send-dlg");
     if (!dlg) { document.body.insertAdjacentHTML("beforeend", sendDialogHTML()); dlg = document.querySelector(".send-dlg"); }
-    const slug = slugOf(p), url = withPct(`${location.origin}/projects/${slug}`, slug);
+    const slug = slugOf(p), url = withPct(`${location.origin}/projects/${slug}`, slug) + storyHash(p);
     let data = null;
     const words = async () => {
       if (!data) { try { data = await (await fetch("/share.json")).json(); } catch (_) { data = {}; } }
@@ -4076,7 +4083,14 @@ window.RAAV_FEATURES = (function () {
       });
     };
     const start = location.hash.slice(1);
+    if (start === "story") taleOpen = true; // a story link shows the whole story, not only its opening
     draw(tabs.some(([k]) => k === start) ? start : tabs[0][0]);
+    // #story: land on the Story tab, under the header. Pictures above it load late and push it down, so it is placed
+    // again a few times, until the reader moves the page themselves.
+    if (start === "story") { let moved = false; const stop = () => { moved = true; };
+      ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+      const go = () => { const t = !moved && app.querySelector(".tabs"); if (!t) return; t.style.scrollMarginTop = "76px"; t.scrollIntoView({ block: "start" }); };
+      [60, 500, 1300, 2500].forEach(ms => setTimeout(go, ms)); }
     if (start === "live") { const l = document.getElementById("live"); if (l) setTimeout(() => l.scrollIntoView({ block: "start" }), 50); }
   }
 
