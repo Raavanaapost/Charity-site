@@ -624,3 +624,10 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 @media (min-width:900px){.pt-golive{margin-left:0;justify-content:center;padding:9px 12px;border-radius:10px;font-size:14px}}
 .pt-more-live{font-weight:700;color:var(--brand)!important}
 .pt-more-menu{max-height:calc(100dvh - 140px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+/* Who sent what (17 Dec 2026) */
+.pt-rqn{font-size:20px;line-height:1;color:var(--green,#1f4d3a)}
+.pt-row-side small{color:var(--muted);font-size:12px;white-space:nowrap}
+.pt-rqitems li>span{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.pt-rqitems li>span>a{flex:1 1 60%}
+.pt-rqitems li>span>small{flex-basis:100%;order:3;color:var(--muted);font-size:12.5px}
+.pt-rqlist .pt-plform{margin-top:14px}

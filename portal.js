@@ -45,6 +45,7 @@
     sponsors: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2c0 5.6-7.5 10.2-7.5 10.2z"/>',
     day: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
     close: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    requesters: '<circle cx="8" cy="7.5" r="3"/><path d="M2.5 19c.5-3.8 2.6-5.8 5.5-5.8s5 2 5.5 5.8"/><path d="M15 7h6M15 11h6M17 15h4"/>',
     people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c.5-4 2.8-6 6-6s5.5 2 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c2.7 0 4.4 1.7 5 5"/>',
     team: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     circles: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="15" r="2"/><circle cx="18.5" cy="15" r="2"/>',
@@ -66,7 +67,7 @@
   };
   const svg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MENU = [
-    ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
+    ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["requesters", "Who sent what", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
     ["sponsors", "Sponsors & pledges", true], ["books", "Money books", true], ["day", "Day preparation", true], ["close", "Close the day", true],
     ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["drafts", "Draft pages", true], ["team", "Team & logins", true]
   ];
@@ -579,7 +580,7 @@
             ${field("Focus", esc((s.focus || []).join(", ")))}
             ${s.village || s.city ? `${field("Village", esc(s.village || ""))}${field("City or district", esc(s.city || ""))}` : field("Location", esc(s.location))}
             ${field("How many", esc(howMany(s.children)))}
-            ${field("Contact", esc(s.contact))}
+            ${field("Contact", esc(s.contact) + (LIVE && ME && !ME.admin ? "" : ` · <a href="#/requesters/${esc(s.id)}">Everything from this person</a>`))}
             ${field("Member account", esc(s.memberEmail || ""))}
             ${field("Email or phone", `<a href="${/@/.test(s.reach) ? "mailto:" : "tel:"}${esc(s.reach.replace(/\s/g, ""))}">${esc(s.reach)}</a>`)}
             ${field("More", esc(s.additional))}
@@ -1997,6 +1998,142 @@
     app.querySelector("[data-export]").onclick = () => toast("Downloads a spreadsheet of everyone who agreed to be contacted (demo)");
   }
 
+  // ---------- Who sent what (SURESH 17 Dec 2026) ----------
+  // Every request and project under the person who sent it: name, phone, email, how many, links to each.
+  // Grouped by itself (same phone, email or name; a project made from a request goes with it). An admin can fix the
+  // name, add a phone or email, or put a request or project with someone by hand (private table requester_people).
+  // Admins only: contact details never leave the portal.
+  let RQP = null, rqQ = "", rqOpen = null, rqF = "all", rqLastId = "";
+  const rqName = v => String(v || "").toLowerCase().replace(/^(the|mr|mrs|ms|miss|dr|rev)\.?\s+/, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  const rqFirst = s => String(s.contact || "").split(/[,(]/)[0].trim();
+  const rqPhones = t => (String(t || "").match(/\+?\d[\d\s-]{7,}\d/g) || []).map(p => p.trim());
+  const rqEmails = t => (String(t || "").match(/[^\s@,;()<>]+@[^\s@,;()<>]+\.[a-z]{2,}/gi) || []).map(e => e.toLowerCase());
+  const rqTel = p => String(p).replace(/\D/g, "").slice(-9);
+  function rqGroups() {
+    const S = D.suggestions || [], rows = (RQP && RQP.people) || [];
+    const sBy = new Map(S.map(s => ["s:" + s.id, s])), pBy = new Map(P.map(p => ["p:" + p.slug, p]));
+    const parent = {};
+    const find = x => { if (parent[x] === undefined) parent[x] = x; while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+    const join = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+    const seen = {}; const link = (tok, key) => { if (!key || /^[ten]:$/.test(key)) return; if (seen[key]) join(seen[key], tok); else seen[key] = tok; };
+    const nameKey = v => { const n = rqName(v); return n.length >= 4 ? "n:" + n : ""; };
+    S.forEach(s => { const t = "s:" + s.id; find(t);
+      const txt = [s.contact, s.reach, s.memberEmail].join(" ");
+      rqEmails(txt).forEach(e => link(t, "e:" + e)); rqPhones(txt).forEach(p => { const k = rqTel(p); if (k.length === 9) link(t, "t:" + k); });
+      link(t, nameKey(rqFirst(s)));
+      if (s.project && pBy.has("p:" + s.project)) join(t, "p:" + s.project); });
+    P.forEach(p => { const t = "p:" + p.slug; find(t);
+      if (p.from_request && sBy.has("s:" + p.from_request)) join("s:" + p.from_request, t);
+      const who = (p.people && p.people.requested_by) || p.submitted_by || "";
+      if (who) link(t, nameKey(who)); else if (!p.from_request) link(t, "x:none"); });
+    rows.forEach(r => { const m = (r.members || []).filter(x => sBy.has(x) || pBy.has(x)); m.slice(1).forEach(x => join(m[0], x)); });
+    const groups = new Map();
+    [...sBy.keys(), ...pBy.keys()].forEach(t => { const r = find(t); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(t); });
+    return [...groups.values()].map(toks => {
+      const reqs = toks.filter(t => sBy.has(t)).map(t => sBy.get(t)).sort((a, b) => String(b.received).localeCompare(String(a.received)));
+      const projs = toks.filter(t => pBy.has(t)).map(t => pBy.get(t));
+      const row = rows.find(r => (r.members || []).some(m => toks.includes(m))) || null;
+      const projWho = projs.map(p => (p.people && p.people.requested_by) || p.submitted_by || "").find(Boolean) || "";
+      const name = (row && row.name) || (reqs.map(rqFirst).find(Boolean)) || projWho.replace(/^The /, "") || "";
+      const txt = reqs.map(s => [s.contact, s.reach].join(" ")).join(" ");
+      const phones = [...new Map([...(row && row.phone ? [row.phone] : []), ...rqPhones(txt)].map(p => [rqTel(p), p])).values()];
+      const emails = [...new Set([...(row && row.email ? [row.email.toLowerCase()] : []), ...rqEmails(txt), ...reqs.map(s => String(s.memberEmail || "").toLowerCase()).filter(Boolean)])];
+      const dates = [...reqs.map(s => String(s.received || "").slice(0, 10)), ...projs.map(p => (p.people && p.people.requested_on) || "")].filter(Boolean).sort();
+      return { key: toks.slice().sort()[0], toks, reqs, projs, row, name: name || (reqs.length ? "Not recorded" : "No sender recorded (older projects)"), phones, emails, first: dates[0] || "", last: dates[dates.length - 1] || "",
+        unknown: !name && !phones.length && !emails.length };
+    }).sort((a, b) => (a.unknown - b.unknown) || (b.reqs.length + b.projs.length) - (a.reqs.length + a.projs.length) || b.last.localeCompare(a.last));
+  }
+  function requesters(id) {
+    const head = `<header class="pt-head"><div><p class="pt-kicker">Who sent what</p><h1>Requests by person</h1>
+        <p class="pt-sub">Every request and project under the person who sent it, with how many they sent. Grouped by the same phone, email or name; fix a name or put a request with the right person below. Private: admins only.</p></div>`;
+    if (LIVE && (!ME || !ME.admin)) return head + `</header><p class="pt-private">Only admins can see who sent what.</p>`;
+    if (RQP === null) { loadRq(); return head + `</header><p class="pt-loading">Loading…</p>`; }
+    const G = rqGroups();
+    if (id && rqLastId !== id) { rqLastId = id; const g = G.find(x => x.toks.includes("s:" + id) || x.toks.includes("p:" + id)); if (g) rqOpen = g.key; }
+    const q = rqQ.trim().toLowerCase();
+    const list = G.filter(g => (rqF === "all" || (rqF === "many" ? g.reqs.length + g.projs.length > 1 : rqF === "nocontact" ? !g.phones.length && !g.emails.length : true))
+      && (!q || [g.name, ...g.phones, ...g.emails, ...g.reqs.map(s => s.id + " " + (det(s).title || s.title) + " " + placeOf(s)), ...g.projs.map(p => p.title + " " + p.slug)].join(" ").toLowerCase().includes(q)));
+    const nReq = (D.suggestions || []).length, many = G.filter(g => g.reqs.length + g.projs.length > 1).length;
+    const chip = (k, l) => `<button type="button" aria-pressed="${rqF === k}" data-rqf="${k}">${l}</button>`;
+    const dt = d => d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const count = g => [g.reqs.length ? `${g.reqs.length} request${g.reqs.length === 1 ? "" : "s"}` : "", g.projs.length ? `${g.projs.length} project${g.projs.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    const manual = g => new Set((g.row && g.row.members) || []);
+    const others = g => [...(D.suggestions || []).filter(s => !g.toks.includes("s:" + s.id)).map(s => [`s:${s.id}`, `${s.id} · ${det(s).title || s.title}`]),
+      ...P.filter(p => !g.toks.includes("p:" + p.slug)).map(p => [`p:${p.slug}`, `Project · ${p.title}`])];
+    return head + `<div class="pt-actions-row"><button type="button" class="pt-btn ghost" data-rqcsv>Download list</button></div></header>
+      ${LIVE ? "" : `<p class="pt-private">Demo: made-up example requests. Sign in as an admin to see the real people.</p>`}
+      <section class="pt-stats">
+        <div class="pt-stat st1"><b>${G.filter(g => !g.unknown).length}</b><span>People who sent</span></div>
+        <div class="pt-stat st2"><b>${nReq}</b><span>Requests</span></div>
+        <div class="pt-stat s1"><b>${P.length}</b><span>Projects</span></div>
+        <div class="pt-stat st3"><b>${many}</b><span>Sent more than one</span></div>
+      </section>
+      <div class="pt-memtools"><input class="pt-search" type="search" placeholder="Search name, phone, email, S-number, place or project" aria-label="Search people" value="${esc(rqQ)}" data-rqq>
+        <div class="pt-chips">${chip("all", "All")}${chip("many", "More than one")}${chip("nocontact", "No phone or email")}</div></div>
+      <ul class="pt-list big pt-rqlist">${list.map(g => { const open = rqOpen === g.key, man = manual(g);
+        return `<li class="pt-person ${open ? "open" : ""}">
+        <button type="button" class="pt-row" data-rqo="${esc(g.key)}" aria-expanded="${open}">
+          <span class="pt-av">${esc(initials(g.name) || "?")}</span>
+          <span class="pt-row-main"><b>${esc(g.name)}</b><small>${esc([...g.phones, ...g.emails].join(" · ") || "No phone or email on file")}</small></span>
+          <span class="pt-row-side"><b class="pt-rqn">${g.reqs.length + g.projs.length}</b><small>${esc(count(g))}</small></span></button>
+        ${open ? `<div class="pt-pdetail">
+          <dl class="pt-facts">
+            <div><dt>Phone</dt><dd>${g.phones.length ? g.phones.map(p => `<a href="tel:${esc(p.replace(/[^\d+]/g, ""))}">${esc(p)}</a> · <a href="https://wa.me/${esc(p.replace(/\D/g, "").replace(/^0/, "94"))}" target="_blank" rel="noopener">WhatsApp</a>`).join("<br>") : "Not given"}</dd></div>
+            <div><dt>Email</dt><dd>${g.emails.length ? g.emails.map(e => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join("<br>") : "Not given"}</dd></div>
+            <div><dt>First sent</dt><dd>${dt(g.first) || "–"}</dd></div><div><dt>Last sent</dt><dd>${dt(g.last) || "–"}</dd></div>
+            ${g.row && g.row.note ? `<div><dt>Note</dt><dd>${esc(g.row.note)}</dd></div>` : ""}
+          </dl>
+          <h3 class="pt-h2">Requests (${g.reqs.length})</h3>
+          ${g.reqs.length ? `<ul class="pt-feed pt-rqitems">${g.reqs.map(s => `<li><time>${dt(String(s.received).slice(0, 10))}</time><span><a href="#/suggestions/${esc(s.id)}"><b>${esc(s.id)}</b> · ${esc(det(s).title || s.title)}</a>
+            <small>${esc(placeOf(s) || s.location || "")}${s.requestType === "referred" && s.incharge && s.incharge.name ? ` · person in charge: ${esc(s.incharge.name)}${s.incharge.phone ? " " + esc(s.incharge.phone) : ""}${s.incharge.email ? " " + esc(s.incharge.email) : ""}` : ""}</small>
+            <span class="pt-pill ${(STATUS[s.status] || STATUS.new).c}">${s.status === "new" && s.reviewingAt ? "Being reviewed" : (STATUS[s.status] || STATUS.new).label}</span>
+            ${man.has("s:" + s.id) ? `<button type="button" class="pt-link" data-rqoff="s:${esc(s.id)}">Not theirs</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="pt-sub">No request through the website or added by hand.</p>`}
+          <h3 class="pt-h2">Projects (${g.projs.length})</h3>
+          ${g.projs.length ? `<ul class="pt-feed pt-rqitems">${g.projs.map(p => `<li><time>${dt((p.people && p.people.requested_on) || "")}</time><span><a href="/projects/${esc(p.slug)}" target="_blank" rel="noopener"><b>${esc(p.title)}</b></a>
+            <small>${p.review ? "Draft review page only, not on raavanaa.org yet" : "On raavanaa.org"}${p.from_request ? ` · from ${esc(p.from_request)}` : ""} · <a href="#/projects/${esc(p.slug)}">Open in portal</a></small>
+            <span class="pt-pill ${STAGE[stageNum(p)][1]}">${STAGE[stageNum(p)][0]}</span>
+            ${man.has("p:" + p.slug) ? `<button type="button" class="pt-link" data-rqoff="p:${esc(p.slug)}">Not theirs</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="pt-sub">No project page yet.</p>`}
+          <form class="pt-card pt-plform" data-rqsave="${esc(g.key)}">
+            <h3 class="pt-h2">Name and contact</h3>
+            <div class="pt-2">
+              <label class="pt-field">Name<input name="name" maxlength="120" value="${esc((g.row && g.row.name) || (/^No.? (recorded|sender)/.test(g.name) ? "" : g.name))}"></label>
+              <label class="pt-field">Phone<input name="phone" maxlength="60" inputmode="tel" value="${esc((g.row && g.row.phone) || "")}" placeholder="${esc(g.phones[0] || "e.g. 077 123 4567")}"></label>
+              <label class="pt-field">Email<input name="email" type="email" maxlength="160" value="${esc((g.row && g.row.email) || "")}" placeholder="${esc(g.emails[0] || "name@example.com")}"></label>
+              <label class="pt-field">Note<input name="note" maxlength="1000" value="${esc((g.row && g.row.note) || "")}" placeholder="e.g. Assistant Principal; sent a letter"></label>
+            </div>
+            <label class="pt-field">Also from this person<select name="add"><option value="">Pick a request or project to put with them</option>${others(g).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
+            <div class="pt-actions-row" style="margin-top:10px"><button class="pt-btn" type="submit">Save</button>${LIVE ? "" : `<small class="pt-sub">Demo: saving works only when signed in.</small>`}</div>
+          </form>
+        </div>` : ""}</li>`; }).join("") || `<li class="pt-empty">${G.length ? "Nobody matches." : "No requests yet."}</li>`}</ul>`;
+  }
+  async function loadRq() {
+    await null;
+    if (!LIVE) { RQP = { people: [] }; render(); return; }
+    try { RQP = await api("/api/portal/requesters"); } catch (e) { RQP = { people: [], error: e.message }; toast(e.message || "Could not load the names added by hand"); }
+    render();
+  }
+  function wireRequesters() {
+    const q = app.querySelector("[data-rqq]");
+    if (q) q.oninput = () => { rqQ = q.value; const pos = q.selectionStart; render(); const n = app.querySelector("[data-rqq]"); n.focus(); n.setSelectionRange(pos, pos); };
+    app.querySelectorAll("[data-rqf]").forEach(b => b.onclick = () => { rqF = b.dataset.rqf; render(); });
+    app.querySelectorAll("[data-rqo]").forEach(b => b.onclick = () => { rqOpen = rqOpen === b.dataset.rqo ? "" : b.dataset.rqo; render(); });
+    app.querySelectorAll("[data-rqsave]").forEach(f => f.onsubmit = async e => { e.preventDefault();
+      if (!LIVE) { toast("Demo: sign in as an admin to save"); return; }
+      const g = rqGroups().find(x => x.key === f.dataset.rqsave); if (!g) return;
+      const add = f.elements.add.value;
+      try { await api("/api/portal/requesters", { method: "PUT", body: JSON.stringify({ name: f.elements.name.value, phone: f.elements.phone.value, email: f.elements.email.value, note: f.elements.note.value, members: [...g.toks, ...(add ? [add] : [])] }) });
+        RQP = null; toast(add ? "Saved and put together" : "Saved"); render(); } catch (err) { toast(err.message || "Could not save"); } });
+    app.querySelectorAll("[data-rqoff]").forEach(b => b.onclick = async () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to take it off"; return; }
+      try { await api("/api/portal/requesters/" + encodeURIComponent(b.dataset.rqoff), { method: "DELETE" }); RQP = null; rqOpen = null; toast("Taken off"); render(); } catch (err) { toast(err.message || "Could not change"); } });
+    const csv = app.querySelector("[data-rqcsv]");
+    if (csv) csv.onclick = () => {
+      const cell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+      const lines = [["Name", "Phone", "Email", "Requests", "Projects", "Request numbers", "Project pages", "First sent", "Last sent", "Note"].map(cell).join(",")]
+        .concat(rqGroups().map(g => [g.name, g.phones.join("; "), g.emails.join("; "), g.reqs.length, g.projs.length, g.reqs.map(s => s.id).join(" "), g.projs.map(p => "https://raavanaa.org/projects/" + p.slug).join(" "), g.first, g.last, (g.row && g.row.note) || ""].map(cell).join(",")));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" })); a.download = "raavanaa-who-sent-what.csv"; a.click(); };
+  }
+
   // ---------- Team & logins ----------
   const PERMS = [
     ["See the dashboard, suggestions and projects", 1, 1, 0],
@@ -2873,10 +3010,11 @@
 
   function render() {
     const [page, id] = route();
-    const cur = ["voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(page) ? page : "dashboard";
+    const cur = ["requesters", "voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
+    else if (page === "requesters") { app.innerHTML = requesters(id); wireRequesters(); }
     else if (page === "people") { app.innerHTML = people(); wirePeople(); }
     else if (page === "champions") { app.innerHTML = champions(); wireChampions(); }
     else if (page === "circles") { app.innerHTML = circles(); wireCircles(); }
@@ -2903,7 +3041,7 @@
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
     else app.innerHTML = dashboard();
-    document.title = `${{ suggestions: "Suggestions", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", drafts: "Draft pages", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
+    document.title = `${{ suggestions: "Suggestions", requesters: "Who sent what", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", drafts: "Draft pages", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
   Promise.all([fetch("/portal-demo.json").then(r => r.json()), fetch("/projects.json").then(r => r.json()).catch(() => ({ projects: [] })).then(async d => { try { const m = await fetch("/api/projects").then(r => r.json()); const have = new Set((d.projects || []).map(p => p.slug)); d.projects = [...(d.projects || []), ...(m.projects || []).filter(p => !have.has(p.slug))]; } catch (e) { /* only projects.json */ } return d; })])
