@@ -1448,8 +1448,34 @@
       "result": "",
       "note": ""
      }
+    ],
+    "docs": [
+     {
+      "url": "/docs/thunukkai-application.pdf",
+      "pages": [
+       "/img/docs/thunukkai-application-1.jpg",
+       "/img/docs/thunukkai-application-2.jpg",
+       "/img/docs/thunukkai-application-3.jpg"
+      ],
+      "title": "விண்ணப்பம்",
+      "label": "விண்ணப்பத்தைத் திறக்க (PDF)",
+      "note": "திரு. பிரதீப் அனுப்பியது: விண்ணப்பப் படிவம், தரம் 7 முதல் தரம் 11 வரையான தேர்ச்சி அறிக்கைகள், மாணவியின் கடிதம். குடும்பத்தின் பாதுகாப்புக்காக பெயர்கள், தொலைபேசி இலக்கங்கள், வீட்டு முகவரி, குடும்பப் படங்கள் மறைக்கப்பட்டுள்ளன."
+     }
     ]
-   }
+   },
+   "docs": [
+    {
+     "url": "/docs/thunukkai-application.pdf",
+     "pages": [
+      "/img/docs/thunukkai-application-1.jpg",
+      "/img/docs/thunukkai-application-2.jpg",
+      "/img/docs/thunukkai-application-3.jpg"
+     ],
+     "title": "The application",
+     "label": "Open the application (PDF)",
+     "note": "Sent by Mr Pradeep: the form, her term reports from Grade 7 to Grade 11, and her own letter. To keep the family safe, names, phone numbers, the home address and the family photos are covered."
+    }
+   ]
   },
   {
    "city": "Kilinochchi",

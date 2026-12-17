@@ -2500,6 +2500,11 @@ window.RAAV_FEATURES = (function () {
   // A new % makes a new address and so a fresh preview with today's ring. The page itself ignores ?p.
   const sharePct = slug => { const p = G_CTX && (G_CTX.projects || []).find(x => slugOf(x) === slug); if (!p) return "";
     const n = stageNum(p), b = budgetOf(p); return n < 3 && b.goal > 0 ? (n === 2 || b.pct >= 100 ? 100 : b.pct) : ""; };
+  // Story links (SURESH 17 Dec 2026: "share a page ... directly go to the story section"): /projects/<slug>#story opens
+  // the page at the Story tab with the whole story open. Share and Send links of Initiated projects carry it; Activated
+  // and Impact links keep opening at the top ("Fully funded, happening on..." and the day's highlights). Off = false.
+  const STORY_HASH = true;
+  const storyHash = p => STORY_HASH && p && stageNum(p) === 1 ? "#story" : "";
   const withPct = (url, slug) => { const v = sharePct(slug); const u = v === "" ? url : url + (url.includes("?") ? "&" : "?") + "p=" + v; return LIVE_GIFTS ? u + (u.includes("?") ? "&" : "?") + "gifts=live" : u; };
   let GIVE_RATE = 0; // Sri Lankan rupees to one Canadian dollar (site.json "rate_lkr_per_cad"), Stripe only
   let GIVE_BY = "Stripe", GIVE_CUR = "CAD";
@@ -2542,6 +2547,14 @@ window.RAAV_FEATURES = (function () {
   const budgetDocHTML = p => p && p.budget_doc && p.budget_doc.url
     ? `<p class="b-doc"><a class="btn ghost" href="${esc(p.budget_doc.url)}" target="_blank" rel="noopener" download><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v5h5M12 11v6m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(p.budget_doc.label || "Download the budget (PDF)")}</a>${p.budget_doc.note ? `<small>${esc(p.budget_doc.note)}</small>` : ""}</p>`
     : "";
+  // Documents the requester sent (e.g. an application form), shown as page pictures under the story with an open button
+  // (SURESH 17 Dec 2026, Thunukkai application). projects.json "docs": [{url, pages:[img...], label, note}]; "ta" can give its own.
+  // Only ever a cleaned copy: names, phone numbers, addresses and family photos covered, file metadata stripped.
+  const docsHTML = p => (p && p.docs || []).filter(d => d && d.url).map(d => `<section class="p-doc">
+      <h2>${esc(d.title || "The application")}</h2>
+      ${(d.pages || []).length ? `<div class="p-doc-pages">${d.pages.map((src, k) => `<a href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="Open page ${k + 1}"><img src="${esc(src)}" alt="Page ${k + 1} of the application" loading="lazy"></a>`).join("")}</div>` : ""}
+      <p class="b-doc"><a class="btn ghost" href="${esc(d.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${esc(d.label || "Open the application (PDF)")}</a>${d.note ? `<small>${esc(d.note)}</small>` : ""}</p>
+    </section>`).join("");
   function budgetDetailHTML(p, site, detail = false) {
     return budgetDetailCore(p, site, detail) + (detail ? budgetDocHTML(p) : "");
   }
@@ -3338,7 +3351,9 @@ window.RAAV_FEATURES = (function () {
     if (!box) return;
     const slug = box.dataset.share;
     const ta = location.pathname.startsWith("/ta/");
-    const url = withPct(`${location.origin}${ta ? "/ta" : ""}/projects/${slug}`, slug);
+    // Shared links of a project still asking for help open straight at its story (SURESH 17 Dec 2026), see STORY_HASH.
+    const pp = G_CTX && (G_CTX.projects || []).find(x => slugOf(x) === slug);
+    const url = withPct(`${location.origin}${ta ? "/ta" : ""}/projects/${slug}`, slug) + storyHash(pp);
     let data = null;
     try { data = await (await fetch("/share.json")).json(); } catch (_) {}
     const own = data && data.projects && data.projects[slug];
@@ -3449,7 +3464,7 @@ window.RAAV_FEATURES = (function () {
     if (!opens.length) return;
     let dlg = document.querySelector(".send-dlg");
     if (!dlg) { document.body.insertAdjacentHTML("beforeend", sendDialogHTML()); dlg = document.querySelector(".send-dlg"); }
-    const slug = slugOf(p), url = withPct(`${location.origin}/projects/${slug}`, slug);
+    const slug = slugOf(p), url = withPct(`${location.origin}/projects/${slug}`, slug) + storyHash(p);
     let data = null;
     const words = async () => {
       if (!data) { try { data = await (await fetch("/share.json")).json(); } catch (_) { data = {}; } }
@@ -3913,7 +3928,7 @@ window.RAAV_FEATURES = (function () {
 
     const panes = {
       // The story tab: the opening paragraph in full, the rest behind "See how this smile begins".
-      story: overviewHTML + (taleHTML || (overviewHTML ? "" : `<p class="empty">The story is on its way.</p>`)),
+      story: overviewHTML + (taleHTML || (overviewHTML ? "" : `<p class="empty">The story is on its way.</p>`)) + docsHTML(p),
       updates: impactCardHTML + expectHTML(p) + (updates.length ? updates.map(u => `<article class="update"><div class="meta">${fmtDate(u.date)}${u.at ? ` · ${lkTime(u.at)}` : ""}</div><h3>${esc(u.title)}</h3>${u.image ? `<img class="update-img" src="${esc(u.image)}" alt="" loading="lazy">` : ""}<div>${md(u.body)}</div></article>`).join("") : `<p class="empty">No impact updates yet.</p>`) + (p.sample || FEAT.voices ? "" : commentsHTML(slugOf(p))),
       budget: `<div class="budget-tab">${budgetDetailHTML(p, site, true)}${(p.money && p.money.rule) || site.money_rule ? `<p class="note mny-rule-note"><b>If money is left over:</b> ${esc((p.money && p.money.rule) || site.money_rule)}</p>` : ""}${p.money ? `<p class="mny-link"><a class="btn ghost" href="/projects/${slugOf(p)}/money">See every rupee in and out</a></p>` : ""}${stageNum(p) === 1 && budgetOf(p).lines.length ? `<p class="note">These are estimates. Once the day has happened, the real costs are shown here.</p>` : stageNum(p) === 2 ? `<p class="note">Once the day has happened, a breakdown of where the money went is shown here.</p>` : ""}</div>`,
       media: (photos.length || media.length || drawShowHTML(p) || drawGridHTML(p)) ? `${drawShowHTML(p, true)}${drawGridHTML(p)}${media.length ? `<div class="media">${media.map(m => { const e = embedFor(m.url); return e ? `<figure style="margin:0"><div class="embed"><iframe src="${esc(e)}" title="${esc(m.title)}" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>${m.title ? `<figcaption class="note" style="padding-top:6px">${esc(m.title)}</figcaption>` : ""}</figure>` : `<a class="media-link" href="${esc(m.url)}" target="_blank" rel="noopener">▶ ${esc(m.title || m.url)}</a>`; }).join("")}</div>` : ""}${photos.length ? `<div class="photos">${photos.map((ph, k) => `<figure><button data-src="${esc(imgUrl(ph.image, 1600))}" aria-label="Open picture"><div class="cover"><img src="${esc(imgUrl(ph.image, 600))}" alt="${esc(ph.caption)}" loading="lazy"></div></button>${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}` : `<p class="empty">${p.photos_private ? "To protect the children, we do not put their photos on this website. The day is told here in words, and the organisers and families keep the photos." : "No videos or pictures yet."}</p>`
@@ -4076,7 +4091,14 @@ window.RAAV_FEATURES = (function () {
       });
     };
     const start = location.hash.slice(1);
+    if (start === "story") taleOpen = true; // a story link shows the whole story, not only its opening
     draw(tabs.some(([k]) => k === start) ? start : tabs[0][0]);
+    // #story: land on the Story tab, under the header. Pictures above it load late and push it down, so it is placed
+    // again a few times, until the reader moves the page themselves.
+    if (start === "story") { let moved = false; const stop = () => { moved = true; };
+      ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+      const go = () => { const t = !moved && app.querySelector(".tabs"); if (!t) return; t.style.scrollMarginTop = "76px"; t.scrollIntoView({ block: "start" }); };
+      [60, 500, 1300, 2500].forEach(ms => setTimeout(go, ms)); }
     if (start === "live") { const l = document.getElementById("live"); if (l) setTimeout(() => l.scrollIntoView({ block: "start" }), 50); }
   }
 
