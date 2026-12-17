@@ -1,0 +1,30 @@
+{
+ "drawing-coloured-pencil-gemini-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a colored pencil illustration of a rural school setting with cartoon-style characters."
+  },
+  "made": "2026-12-17 11:35",
+  "scene": "A wide, thin banner picture for a project giving new exercise books to about 100 Tamil school children of Kannaki Vidyalayam, a small village school in Kannaki Gramam, Ampara district, eastern Sri Lanka. A simple rural school building with a tiled roof and a palmyra and coconut palm landscape around it, paddy fields in the distance, bright morning sun. In front, on a wooden table under a shady neem tree, neat tall stacks of new exercise books with colourful covers, a few pencils and a school bag. A few children in white school uniforms seen only from behind or far away walking towards the table, a parent in a saree beside them. Keep everything important in the middle band of the picture, with calm sky at the top and grass at the bottom, so it can be cropped into a thin strip. Warm, hopeful, gentle."
+ },
+ "drawing-coloured-pencil-gemini-v2.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a hand-drawn illustration depicting children and a teacher outside a rural school."
+  },
+  "made": "2026-12-17 11:35",
+  "scene": "A wide, thin banner picture for a project giving new exercise books to about 100 Tamil school children of Kannaki Vidyalayam, a small village school in Kannaki Gramam, Ampara district, eastern Sri Lanka. A simple rural school building with a tiled roof and a palmyra and coconut palm landscape around it, paddy fields in the distance, bright morning sun. In front, on a wooden table under a shady neem tree, neat tall stacks of new exercise books with colourful covers, a few pencils and a school bag. A few children in white school uniforms seen only from behind or far away walking towards the table, a parent in a saree beside them. Keep everything important in the middle band of the picture, with calm sky at the top and grass at the bottom, so it can be cropped into a thin strip. Warm, hopeful, gentle."
+ }
+}
