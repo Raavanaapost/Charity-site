@@ -3772,6 +3772,4 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 }
 
 /* Picture at the top of a project page with the title on it (projects.json "title_on_picture", 17 Dec 2026) */
-.top-pic{position:relative;margin:0 0 16px;border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;min-height:220px}
-.top-pic-title{position:absolute;left:0;right:0;bottom:0;z-index:1;margin:0;padding:18px 20px 18px;font-family:"Cinzel",Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(24px,4.4vw,42px);line-height:1.12;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.55);max-width:none}
-.top-pic-title::first-letter{color:#ffc56b}
+.top-pic{position:relative;margin:10px 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:auto!important;height:clamp(110px,28vw,200px)!important;min-height:0!important}
