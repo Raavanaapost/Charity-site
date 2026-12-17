@@ -3775,7 +3775,7 @@ window.RAAV_FEATURES = (function () {
     };
 
     let taleOpen = false;
-    // Thin picture banner right under the title, half the usual height (SURESH 17 Dec 2026, exercise books page). projects.json "title_on_picture": true; not on Impact pages.
+    // Thin picture banner right under the title, half the usual height (SURESH 17 Dec 2026, exercise books page). "top_pic" = its own picture (e.g. a Gemini drawing); else the cover. projects.json "title_on_picture": true; not on Impact pages.
     const topPic = !!p.title_on_picture && st !== 3;
     const draw = tab => {
       app.innerHTML = `
@@ -3788,7 +3788,7 @@ window.RAAV_FEATURES = (function () {
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
               ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
-              ${topPic ? `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>` : ""}
+              ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : ""}
               <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
               <div class="glance">
                 <button type="button" class="glance-btn" aria-expanded="false" aria-controls="glance-card"><span>At a glance</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
