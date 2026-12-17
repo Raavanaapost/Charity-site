@@ -642,7 +642,8 @@
     "label": "Download the budget (PDF)",
     "note": "The plan and budget the requester sent us, 16 Dec 2026."
    },
-   "title_on_picture": true
+   "title_on_picture": true,
+   "top_pic": "/img/projects/kannaki-books/banner-gemini-v2.jpg"
   },
   {
    "title": "Tuition help for a top Grade 11 student in Thunukkai",
