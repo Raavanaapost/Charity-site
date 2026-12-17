@@ -641,7 +641,8 @@
     "url": "/docs/kannaki-exercise-books-budget.pdf",
     "label": "Download the budget (PDF)",
     "note": "The plan and budget the requester sent us, 16 Dec 2026."
-   }
+   },
+   "title_on_picture": true
   },
   {
    "title": "Tuition help for a top Grade 11 student in Thunukkai",
