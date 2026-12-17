@@ -2048,7 +2048,15 @@
         <p class="pt-sub">Every request and project under the person who sent it, with how many they sent. Grouped by the same phone, email or name; fix a name or put a request with the right person below. Private: admins only.</p></div>`;
     if (LIVE && (!ME || !ME.admin)) return head + `</header><p class="pt-private">Only admins can see who sent what.</p>`;
     if (RQP === null) { loadRq(); return head + `</header><p class="pt-loading">Loading…</p>`; }
+    if (MEMS === null) loadMembers();
     const G = rqGroups();
+    // Everyone who signed in at /members (same accounts on the draft and on raavanaa.org): match them to senders by email.
+    const MEM = (MEMS && MEMS.members) || [], memBy = new Map(MEM.map(m => [String(m.email || "").toLowerCase(), m]));
+    G.forEach(g => { g.member = g.emails.map(e => memBy.get(e)).find(Boolean) || null;
+      if (g.member && g.member.phone && !g.phones.length) g.phones = [g.member.phone];
+      if (g.member && /^No.? (recorded|sender)/.test(g.name) && g.member.name) g.name = g.member.name; });
+    const inG = new Set(G.filter(g => g.member).map(g => String(g.member.email).toLowerCase()));
+    const quiet = MEM.filter(m => !inG.has(String(m.email || "").toLowerCase()) && (!rqQ.trim() || (m.name + " " + m.email + " " + (m.phone || "")).toLowerCase().includes(rqQ.trim().toLowerCase())));
     if (id && rqLastId !== id) { rqLastId = id; const g = G.find(x => x.toks.includes("s:" + id) || x.toks.includes("p:" + id)); if (g) rqOpen = g.key; }
     const q = rqQ.trim().toLowerCase();
     const list = G.filter(g => (rqF === "all" || (rqF === "many" ? g.reqs.length + g.projs.length > 1 : rqF === "nocontact" ? !g.phones.length && !g.emails.length : true))
@@ -2068,13 +2076,14 @@
         <div class="pt-stat s1"><b>${P.length}</b><span>Projects</span></div>
         <div class="pt-stat st3"><b>${many}</b><span>Sent more than one</span></div>
       </section>
+      <p class="pt-sub"><b>${MEM.length}</b> people have signed in at raavanaa.org/members${MEMS === null ? " (loading…)" : MEMS && MEMS.error ? ` (${esc(MEMS.error)})` : ""}: senders who signed in carry a <span class="pt-tag">Signed in</span> tag, and everyone who signed in but sent nothing yet is listed at the bottom.</p>
       <div class="pt-memtools"><input class="pt-search" type="search" placeholder="Search name, phone, email, S-number, place or project" aria-label="Search people" value="${esc(rqQ)}" data-rqq>
         <div class="pt-chips">${chip("all", "All")}${chip("many", "More than one")}${chip("nocontact", "No phone or email")}</div></div>
       <ul class="pt-list big pt-rqlist">${list.map(g => { const open = rqOpen === g.key, man = manual(g);
         return `<li class="pt-person ${open ? "open" : ""}">
         <button type="button" class="pt-row" data-rqo="${esc(g.key)}" aria-expanded="${open}">
           <span class="pt-av">${esc(initials(g.name) || "?")}</span>
-          <span class="pt-row-main"><b>${esc(g.name)}</b><small>${esc([...g.phones, ...g.emails].join(" · ") || "No phone or email on file")}</small></span>
+          <span class="pt-row-main"><b>${esc(g.name)}</b>${g.member ? ' <small class="pt-tag">Signed in</small>' : ""}<small>${esc([...g.phones, ...g.emails].join(" · ") || "No phone or email on file")}</small></span>
           <span class="pt-row-side"><b class="pt-rqn">${g.reqs.length + g.projs.length}</b><small>${esc(count(g))}</small></span></button>
         ${open ? `<div class="pt-pdetail">
           <dl class="pt-facts">
@@ -2104,7 +2113,11 @@
             <label class="pt-field">Also from this person<select name="add"><option value="">Pick a request or project to put with them</option>${others(g).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
             <div class="pt-actions-row" style="margin-top:10px"><button class="pt-btn" type="submit">Save</button>${LIVE ? "" : `<small class="pt-sub">Demo: saving works only when signed in.</small>`}</div>
           </form>
-        </div>` : ""}</li>`; }).join("") || `<li class="pt-empty">${G.length ? "Nobody matches." : "No requests yet."}</li>`}</ul>`;
+        </div>` : ""}</li>`; }).join("") || `<li class="pt-empty">${G.length ? "Nobody matches." : "No requests yet."}</li>`}</ul>
+      ${rqF === "all" && quiet.length ? `<h2 class="pt-h2" style="margin-top:22px">Signed in, nothing sent yet (${quiet.length})</h2>
+      <div class="pt-card pt-tablewrap"><table class="pt-memtable"><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th></tr></thead>
+        <tbody>${quiet.map((m, i) => `<tr><td>${i + 1}</td><td><b>${esc(m.name || "(no name)")}</b>${m.team ? ' <small class="pt-tag">Team</small>' : ""}</td><td><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></td>
+          <td>${m.phone ? `<a href="https://wa.me/${esc(String(m.phone).replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(m.phone)}</a>` : "–"}</td><td>${dt(String(m.joined || "").slice(0, 10))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   }
   async function loadRq() {
     await null;
