@@ -107,7 +107,16 @@ def scene_from_project(slug):
 
 
 def main():
-    run = json.load(open(os.path.join(ROOT, "tools", "pictures", "drawing-run.json")))
+    cfg = json.load(open(os.path.join(ROOT, "tools", "pictures", "drawing-run.json")))
+    # Several projects in one push (17 Dec 2026): {"defaults": {...}, "runs": [{slug, folder, name, prompt}, ...]}
+    if "runs" in cfg:
+        for r in cfg["runs"]:
+            draw_one({**cfg.get("defaults", {}), **r})
+    else:
+        draw_one(cfg)
+
+
+def draw_one(run):
     slug, style = run["slug"], run.get("style", "coloured-pencil")
     aspect = run.get("aspect", "landscape")
     prompt = STYLES.get(style, style) + "\n\n" + RULES + "\n\nThe picture: " + (run.get("prompt") or scene_from_project(slug))
@@ -144,7 +153,7 @@ def main():
             if ok:
                 im = Image.open(io.BytesIO(img)).convert("RGB")
                 if im.width > 1600: im = im.resize((1600, round(im.height * 1600 / im.width)))
-                name = f"drawing-{style}-{engine}-v{v}.jpg"
+                name = (f"{run['name']}-v{v}.jpg" if run.get("name") else f"drawing-{style}-{engine}-v{v}.jpg")
                 im.save(os.path.join(out, name), "JPEG", quality=86, optimize=True)
                 log[name] = {"engine": engine, "model": img_model, "style": style, "tries": attempt, "check": r,
                              "made": time.strftime("%Y-%m-%d %H:%M"), "scene": run.get("prompt") or "from projects.json"}
