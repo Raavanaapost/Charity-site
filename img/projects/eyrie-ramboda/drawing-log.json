@@ -1,0 +1,170 @@
+{
+ "learning-materials-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a hand-drawn illustration showing children viewing school supplies next to a window overlooking tea fields."
+  },
+  "made": "2026-12-17 15:30",
+  "scene": "On a wooden school desk in a simple hill-country classroom with a tin roof, neat piles of new exercise books, pencils, pens, rulers, geometry boxes and a few school bags, ready to hand out. Through the open window, misty green tea hills of Ramboda in Sri Lanka. A few students in white school uniforms and warm sweaters seen from behind, waiting. Warm, hopeful."
+ },
+ "photocopier-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a colored pencil illustration showing a woman in a sari using a printer near a window overlooking tea fields and school children."
+  },
+  "made": "2026-12-17 15:30",
+  "scene": "A simple school office in the misty tea hills of Ramboda, Sri Lanka: a new grey office photocopier on a wooden table, warm sheets of fresh worksheets coming out, stacks of paper beside it. A teacher in a saree seen from behind gathering the pages. Through the window, green tea bushes and a long winding road down the hill to a far-away town. Warm, hopeful."
+ },
+ "colour-printer-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a colored pencil illustration of schoolchildren gathered around a printer in a classroom."
+  },
+  "made": "2026-12-17 15:30",
+  "scene": "A small colour printer on a wooden table in a simple tin-roofed school office in the tea hills of Ramboda, Sri Lanka, printing a bright colourful map of Sri Lanka and a page of flowers and birds. Colourful printed charts pinned on a blue wall. Misty green tea hills through the window. Warm, cheerful."
+ },
+ "sports-equipment-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "A colored pencil illustration of children playing sports on a playground surrounded by tea garden hills."
+  },
+  "made": "2026-12-17 15:31",
+  "scene": "A red-earth school playground with a wire fence in the misty green tea hills of Ramboda, Sri Lanka. New footballs, a volleyball net, cricket bats, skipping ropes and orange cones laid out on the ground. Small figures of students in white uniforms and warm sweaters running and playing in the distance, seen from far away. Joyful, energetic."
+ },
+ "jackets-rain-kits-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a colored pencil illustration of children walking on a rural path in the rain."
+  },
+  "made": "2026-12-17 15:31",
+  "scene": "A misty, rainy morning on a red-earth path winding through green tea bushes in Ramboda, Sri Lanka. A line of students in white school uniforms with new bright warm jackets and colourful rain ponchos walk away from us up the hill towards a small school, seen from behind. Soft rain, low clouds on the hills. Warm, hopeful."
+ },
+ "transport-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 2,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "A colored pencil illustration of schoolchildren waiting by a mountain road for a small bus."
+  },
+  "made": "2026-12-17 15:31",
+  "scene": "A small white school van driving up a winding hill road through green tea estates in the misty hills of Ramboda, Sri Lanka, early morning, with estate line houses far below. Small figures of students in white uniforms waiting at a roadside stop with school bags, seen from far away. Calm, hopeful."
+ },
+ "extra-classes-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 3,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "This is a colored pencil illustration depicting a classroom scene with students and a teacher overlooking a scenic hilly landscape."
+  },
+  "made": "2026-12-17 15:32",
+  "scene": "An evening extra class in a simple tin-roofed hill-country school hall: a teacher at a blackboard covered in maths diagrams (no letters or numbers readable), older students in white uniforms and sweaters seen from behind, bent over notebooks at old wooden desks, a warm lamp glowing. Outside the window, dusk over misty tea hills in Ramboda, Sri Lanka. Focused, hopeful."
+ },
+ "resource-persons-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a hand-drawn colored pencil illustration depicting a classroom presentation in a rural school."
+  },
+  "made": "2026-12-17 15:32",
+  "scene": "A visiting trainer with a laptop and a small projector giving a workshop in a simple tin-roofed school hall in the tea hills of Ramboda, Sri Lanka. A bright picture of a globe and books on the screen. Students in white uniforms and sweaters seen from behind, listening eagerly; teachers standing at the side. Misty green hills outside. Warm, curious."
+ },
+ "activity-room-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "A colored pencil illustration of children engaged in art and craft activities inside a bright classroom overlooking rolling hills."
+  },
+  "made": "2026-12-17 15:33",
+  "scene": "A bright new activity room in a small hill-country school in Ramboda, Sri Lanka: low tables with paints, clay, simple science kits and musical instruments, colourful children's paintings (no letters) on the walls, big windows looking out on misty green tea hills. Students in white uniforms seen from behind working together in groups. Joyful, creative."
+ },
+ "office-cupboards-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "The image is a colored pencil illustration of an office overlooking a scenic mountain view."
+  },
+  "made": "2026-12-17 15:33",
+  "scene": "A tidy small school office in the misty tea hills of Ramboda, Sri Lanka, with new green steel cupboards against a blue wall, doors open to show neat files, books and boxes on the shelves. A wooden desk, a window with green tea bushes and mist outside. Calm, orderly, warm light."
+ },
+ "sound-system-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "A colored pencil illustration of a teacher speaking to schoolchildren during an outdoor assembly near a tea plantation."
+  },
+  "made": "2026-12-17 15:33",
+  "scene": "A school morning assembly on a red-earth playground in the misty tea hills of Ramboda, Sri Lanka: two speakers on stands and a microphone at the front, a teacher speaking, rows of students in white uniforms and sweaters seen from behind, a flag pole with a plain cloth flag, music notes floating in the air. Warm, cheerful."
+ },
+ "teachers-toilets-drawing-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": false,
+   "looks_like_photo": false,
+   "note": "A colored pencil illustration of a house nestled among rolling tea plantation hills."
+  },
+  "made": "2026-12-17 15:33",
+  "scene": "A small, clean new building with a tiled roof and a water tank beside a simple hill-country school in Ramboda, Sri Lanka, surrounded by green tea bushes and mist, flowers planted along a neat path. No people. Calm, tidy, hopeful."
+ }
+}
