@@ -11,6 +11,7 @@
 //   DELETE /api/portal/access/:email              admin only: take someone's access away
 //   GET/POST/DELETE /api/portal/funders           sponsors added by hand, taken off a project (admin) or put back
 //   /api/portal/followers, /api/portal/updates    Followers & updates (see below)
+//   GET/PUT/DELETE /api/portal/requesters        admin only: Who sent what (names, contacts, links by hand)
 //   /api/portal/books                             Money books: costs, hand-overs, bank fees, closing (see below)
 // Access: see ../lib/team-access.mts (Identity role admin/team, PORTAL_ADMINS, or added in the portal).
 import type { Config, Context } from "@netlify/functions";
@@ -269,6 +270,45 @@ export default async (req: Request, context: Context) => {
       return json({ voices: await list() });
     }
     return json({ error: "Not allowed" }, 405);
+  }
+
+  // Who sent what (SURESH 17 Dec 2026): names, phones and emails an admin adds to a requester, and which requests
+  // (s:S-1015) and projects (p:<slug>) belong to them. Admins only: contact details are private.
+  if (parts[0] === "requesters") {
+    if (!me.admin) return json({ error: "Only admins can see who sent what." }, 403);
+    const cleanMembers = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map((m) => clip(m, 120)).filter((m) => /^(s:S-\d{3,6}|p:[a-z0-9-]{2,100})$/.test(m)))].slice(0, 200);
+    if (req.method === "GET") {
+      const rows = await db.sql`SELECT id, name, phone, email, note, members, updated_by, updated_at FROM requester_people ORDER BY id`;
+      return json({ people: rows });
+    }
+    if (req.method === "PUT") {
+      let b: Record<string, unknown> = {};
+      try { b = await req.json(); } catch { /* empty */ }
+      const name = clip(b.name, 120), phone = clip(b.phone, 60), email = clip(b.email, 160).toLowerCase(), note = clip(b.note, 1000);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "That email does not look right." }, 400);
+      const members = cleanMembers(b.members);
+      if (!members.length) return json({ error: "Nothing to save this person to." }, 400);
+      // One row per person: rows that share a request or project with this one are folded into it.
+      const old = (await db.sql`SELECT id, members FROM requester_people WHERE members && ${members}::text[] ORDER BY id`) as { id: number; members: string[] }[];
+      const all = cleanMembers([...members, ...(b.merge === false ? [] : old.flatMap((r) => r.members))]);
+      const keep = old.length ? old[0].id : 0;
+      if (keep) {
+        await db.sql`UPDATE requester_people SET name = ${name}, phone = ${phone}, email = ${email}, note = ${note}, members = ${all}::text[], updated_by = ${me.name}, updated_at = NOW() WHERE id = ${keep}`;
+        const drop = old.slice(1).map((r) => r.id);
+        if (drop.length) await db.sql`DELETE FROM requester_people WHERE id = ANY(${drop}::int[])`;
+      } else {
+        await db.sql`INSERT INTO requester_people (name, phone, email, note, members, updated_by) VALUES (${name}, ${phone}, ${email}, ${note}, ${all}::text[], ${me.name})`;
+      }
+      try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, 'requester.save', ${clip(name || members[0], 120)})`; } catch { /* nice-to-have */ }
+      return json({ ok: true });
+    }
+    // Take one request or project away from the person it was put with by hand.
+    if (req.method === "DELETE" && parts[1]) {
+      const m = clip(decodeURIComponent(parts[1]), 120);
+      await db.sql`UPDATE requester_people SET members = array_remove(members, ${m}), updated_by = ${me.name}, updated_at = NOW() WHERE ${m} = ANY(members)`;
+      return json({ ok: true });
+    }
+    return json({ error: "Not found" }, 404);
   }
 
   if (parts[0] === "traffic" && req.method === "GET") {
