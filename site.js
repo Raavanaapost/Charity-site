@@ -2408,7 +2408,15 @@ window.RAAV_FEATURES = (function () {
   //   Initiated: budget, how much is funded, what is still needed; the estimated costs on the project's Budget tab.
   //   Activated: the budget, "Fully funded", and the sponsors.
   //   Impact: the same, plus where the money went.
+  // A budget document the requester sent (e.g. their project plan PDF), as a download link in the Budget section
+  // (SURESH 17 Dec 2026, "Attach pdf to budget section"). projects.json "budget_doc": {url, label}; "ta" can give its own label.
+  const budgetDocHTML = p => p && p.budget_doc && p.budget_doc.url
+    ? `<p class="b-doc"><a class="btn ghost" href="${esc(p.budget_doc.url)}" target="_blank" rel="noopener" download><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v5h5M12 11v6m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(p.budget_doc.label || "Download the budget (PDF)")}</a>${p.budget_doc.note ? `<small>${esc(p.budget_doc.note)}</small>` : ""}</p>`
+    : "";
   function budgetDetailHTML(p, site, detail = false) {
+    return budgetDetailCore(p, site, detail) + (detail ? budgetDocHTML(p) : "");
+  }
+  function budgetDetailCore(p, site, detail = false) {
     const b = budgetOf(p), money = n => moneyOf(site, n, p), st = stageNum(p);
     if (!b.goal) return `<p class="b-wait">The budget for this project is being prepared. It will be shown here as soon as it is ready.</p>`;
     const sum = b.lines.reduce((t, x) => t + numOf(x.amount), 0);
