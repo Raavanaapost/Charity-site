@@ -8,7 +8,7 @@ Only words go to the image model, never real photos. Faces stay simple (no liken
 and every picture is checked by a vision model: no realistic face, no text, not photo-like. Up to 3 tries each.
 
 drawing-run.json: {"slug": "...", "style": "coloured-pencil", "engine": "auto", "versions": 2,
-                   "aspect": "landscape" | "portrait" | "square", "prompt": "what to draw (optional)"}
+                   "aspect": "landscape" | "portrait" | "square" | "wide" (thin banner, Gemini 21:9), "prompt": "what to draw (optional)"}
 Without a prompt, the scene is written from the project's title, tagline and place in projects.json.
 Writes img/projects/<slug>/drawing-<style>-v<N>.jpg and drawing-log.json. Pictures are not put on any page here:
 Claude (or a person) picks one and sets it as "cover" in projects.json on the draft."""
@@ -29,7 +29,7 @@ RULES = ("People are drawn simply, as in a picture book: faces are soft simple s
 CHECK = ('Look at this picture and answer only with JSON: {"realistic_face": true/false, "any_text_or_logo": true/false, '
          '"looks_like_photo": true/false, "note": "one short sentence"}. realistic_face is true only if any face has detailed, '
          'photo-like or portrait-like features.')
-SIZES = {"landscape": ("1536x1024", "4:3"), "portrait": ("1024x1536", "3:4"), "square": ("1024x1024", "1:1")}
+SIZES = {"landscape": ("1536x1024", "4:3"), "portrait": ("1024x1536", "3:4"), "square": ("1024x1024", "1:1"), "wide": ("1536x1024", "21:9")}
 
 
 def http(url, body=None, headers=None, tries=5):
