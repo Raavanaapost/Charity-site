@@ -876,15 +876,15 @@ window.RAAV_FEATURES = (function () {
     const pics = projects.map((p, i) => ({ p, i, n: stageNum(p) })).sort((a, b) => a.n - b.n || b.i - a.i).slice(0, 9);
     return `<section class="spark-band" data-c="1" aria-label="Spark a Smile, start a project">
       <i class="mb-sparks" aria-hidden="true"></i>
-      <a class="mb-head" href="/spark">
+      <a class="mb-head" href="/initiate?way=need">
         <img class="mb-mark sb-mark" src="/img/spark-mark.svg" alt="" width="96" height="96">
         <span class="sb-rot" data-sb-rot>${SPARK_SAYS.map((x, i) => `<span class="sb-slide c${i % 5 + 1}${i ? "" : " on"}"${i ? ' aria-hidden="true"' : ""}><span class="mt-title sb-title"><span>${x[0]}</span> <b>${x[1]}</b></span><span class="mt-ribbon sb-ribbon">${x[2]}</span></span>`).join("")}</span>
       </a>
-      ${pics.length ? `<div class="sb-stack" data-sb-stack>${pics.map(({ p, n }, j) => `<a class="sb-frame s${n} ${j < 3 ? "p" + j : "off"}" href="/projects/${slugOf(p)}" data-t="${esc(p.title)}"${j ? ' tabindex="-1" aria-hidden="true"' : ""}><img src="${esc(isDrawn(p.cover) ? imgUrl(p.cover, 600) : "/img/project-hills.svg")}" alt="" width="300" height="225"${j > 2 ? ' loading="lazy"' : ""}><span>${STAGE_LABEL[n - 1]}</span></a>`).join("")}</div>
-      <p class="sb-cap" data-sb-cap>${esc(pics[0].p.title)}</p>` : ""}
-      <p class="mb-say sb-says" data-sb-says>${SPARK_SAYS.map((x, i) => `<span class="c${i % 5 + 1}${i ? "" : " on"}">${x[3]}</span>`).join("")}</p>
-      <p class="sb-anyone">${FEAT.group ? "Anyone can start a project: one person or a whole group." : "Anyone can start one. Share it, and follow every step when you sign in."}</p>
-      <div class="sb-ways">${SPARK_WAYS.filter(w => w.k === "request" || (FEAT.join ? w.k === "submit" : w.k === "view")).map(w => `<a class="sb-way ${w.cls || w.k}" href="${w.href}"><span class="sb-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${w.ic}</svg></span><b${w.turn ? ` data-sb-turn="${esc(w.turn.join("|"))}" aria-live="off"` : ""}>${w.t}</b><small>${w.s}</small><span class="sb-start">${w.go} →</span></a>`).join("")}</div>
+      <!-- SURESH 18 Dec 2026: too cluttered; the two cards and the 'Anyone can start one' line are gone, the turning line sits on the picture, and one Create a smile button is the main focus. -->
+      ${pics.length ? `<div class="sb-pic"><div class="sb-stack" data-sb-stack>${pics.map(({ p, n }, j) => `<a class="sb-frame s${n} ${j < 3 ? "p" + j : "off"}" href="/projects/${slugOf(p)}" data-t="${esc(p.title)}"${j ? ' tabindex="-1" aria-hidden="true"' : ""}><img src="${esc(isDrawn(p.cover) ? imgUrl(p.cover, 600) : "/img/project-hills.svg")}" alt="" width="300" height="225"${j > 2 ? ' loading="lazy"' : ""}><span>${STAGE_LABEL[n - 1]}</span></a>`).join("")}</div>
+      <p class="mb-say sb-says sb-on-pic" data-sb-says>${SPARK_SAYS.map((x, i) => `<span class="c${i % 5 + 1}${i ? "" : " on"}">${x[3]}</span>`).join("")}</p></div>
+      <p class="sb-cap" data-sb-cap>${esc(pics[0].p.title)}</p>` : `<p class="mb-say sb-says" data-sb-says>${SPARK_SAYS.map((x, i) => `<span class="c${i % 5 + 1}${i ? "" : " on"}">${x[3]}</span>`).join("")}</p>`}
+      <a class="sb-go" href="/initiate?way=need">Create a smile <span aria-hidden="true">→</span></a>
     </section>`;
   };
   function startSparkBand(app) {
