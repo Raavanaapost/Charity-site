@@ -3793,10 +3793,6 @@ window.RAAV_FEATURES = (function () {
                   ${(p.impact || []).length ? `<div class="stats">${p.impact.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : ""}
                 </div>
               </div>`;
-    // Group / agreement line and village band: under the picture and text before Impact, so the picture sits right under "Submitted by" (18 Dec 2026).
-    const villageHTML = !p.sample ? `<a class="village-band" data-village-band hidden></a>` : "";
-    const lowHTML = `<div class="pmeta-low">${FEAT.groups && !p.sample && st === 3 ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
-            ${st === 3 ? villageHTML : ""}`;
     // Who is behind it, one small line under the title, no box (SURESH 18 Dec 2026): Moment requested by, Endorsed by. The place sits above the title.
     // projects.json "endorsed_by": the person who stands behind the request (e.g. a teacher or village elder).
     const whoHTML = p => {
@@ -3832,7 +3828,6 @@ window.RAAV_FEATURES = (function () {
               ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : `<div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>`}
             </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
-            ${lowHTML}
             ${liveHTML(p)}
             ${ringPanel("only-narrow")}`}
             ${stageNum(p) === 3 ? "" : `<div class="only-narrow">${budgetBoxHTML(p, site, false)}</div>`}
@@ -3842,7 +3837,6 @@ window.RAAV_FEATURES = (function () {
             <section class="folder t-${tab}" role="tabpanel">${panes[tab]}</section>
             ${st === 3 && !p.sample ? impNextHTML() : ""}
             ${FEAT.voices && !p.sample ? voicesHTML(p) : ""}
-            ${st === 3 ? "" : villageHTML}
           </div>
           <aside class="side">
             ${ringPanel("only-wide")}
