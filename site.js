@@ -3794,17 +3794,17 @@ window.RAAV_FEATURES = (function () {
                 </div>
               </div>`;
     // Group / agreement line and village band: under the picture and text before Impact, so the picture sits right under "Submitted by" (18 Dec 2026).
+    const villageHTML = !p.sample ? `<a class="village-band" data-village-band hidden></a>` : "";
     const lowHTML = `<div class="pmeta-low">${FEAT.groups && !p.sample ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
-            ${!p.sample ? `<a class="village-band" data-village-band hidden></a>` : ""}`;
-    // Who is behind it, as one soft section under the title (SURESH 18 Dec 2026): Submitted by, Place, Endorsed by.
+            ${st === 3 ? villageHTML : ""}`;
+    // Who is behind it, one small line under the title, no box (SURESH 18 Dec 2026): Moment requested by, Endorsed by. The place sits above the title.
     // projects.json "endorsed_by": the person who stands behind the request (e.g. a teacher or village elder).
     const whoHTML = p => {
       const rows = [
         p.organization || p.submitted_by ? ["Moment requested by", p.submitted_by || p.organization] : null,
-        p.location ? ["Place", p.location] : null,
         p.endorsed_by ? ["Endorsed by", p.endorsed_by] : null
       ].filter(Boolean);
-      return rows.length ? `<dl class="pwho">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : "";
+      return rows.length ? `<p class="pwho">${rows.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join("")}</p>` : "";
     };
     const draw = tab => {
       app.innerHTML = `
@@ -3816,6 +3816,7 @@ window.RAAV_FEATURES = (function () {
             ${st === 3 ? drawShowHTML(p) + impWordsHTML(p) + stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
             <header class="phead${st === 3 ? " phead-imp" : ""}">
               ${st === 3 ? "" : stageJourneyHTML(p)}
+              ${st !== 3 && p.location ? `<p class="pplace">${esc(p.location)}</p>` : ""}
               ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
               ${st === 3 ? "" : whoHTML(p)}
               <div class="byline">${p.organization && st === 3 ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified && st === 3 ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
@@ -3842,6 +3843,7 @@ window.RAAV_FEATURES = (function () {
             <section class="folder t-${tab}" role="tabpanel">${panes[tab]}</section>
             ${st === 3 && !p.sample ? impNextHTML() : ""}
             ${FEAT.voices && !p.sample ? voicesHTML(p) : ""}
+            ${st === 3 ? "" : villageHTML}
           </div>
           <aside class="side">
             ${ringPanel("only-wide")}
