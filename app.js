@@ -473,6 +473,7 @@ const FOLDER_ADD = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" 
 const SCHOOL_ICON = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5M12 4V2h3"/></svg>`;
 const ADD_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/></svg>`;
 const FB_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877F2" d="M13.4 24v-8.4h2.8l.4-3.3h-3.2v-2.1c0-.9.3-1.6 1.6-1.6h1.7V5.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.2v3.3H10V24z"/></svg>`;
+const G_ICON = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 let gisPromise = null;
 function loadGis(){
   if (!gisPromise) gisPromise = new Promise((res, rej) => {
@@ -499,7 +500,8 @@ function viewLegal(k){
 
 function signInBlock(nextArg, startMode = "password", extra = null){
   const nx = () => typeof nextArg === "function" ? nextArg() : nextArg;
-  const gHtml = C.googleClientId ? `<div class="g-wrap"><div id="si-google" class="g-btn"></div></div>` : "";
+  // Google: a full-page sign-in (like Facebook below). The pop-up button stayed blank in the phone app, so it is no longer used.
+  const gHtml = C.googleClientId ? `<button type="button" class="btn gg" id="si-google">${G_ICON}<span>Continue with Google</span></button>` : "";
   const fbHtml = C.facebookLogin ? `<button type="button" class="btn fb" id="si-fb">${FB_ICON}<span>Continue with Facebook</span></button>` : "";
   const social = !!(gHtml || fbHtml);
   const html = `<div class="signin">${gHtml}${fbHtml}
@@ -578,15 +580,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
     const fb = document.getElementById("si-fb");
     if (fb) fb.onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: "facebook", options: { redirectTo: siteUrl(nx()) } }); if (error) fail(friendly(error)); };
     const gEl = document.getElementById("si-google");
-    if (gEl) {
-      try {
-        await loadGis();
-        const raw = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
-        window.google.accounts.id.initialize({ client_id: C.googleClientId, nonce: await sha256hex(raw), use_fedcm_for_prompt: true,
-          callback: async r => { const { error } = await sb.auth.signInWithIdToken({ provider: "google", token: r.credential, nonce: raw }); if (error) fail(friendly(error)); } });
-        window.google.accounts.id.renderButton(gEl, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "pill", logo_alignment: "left", width: Math.min(360, gEl.clientWidth || 320) });
-      } catch (e) { gEl.closest(".g-wrap").hidden = true; }
-    }
+    if (gEl) gEl.onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl(nx()), queryParams: { prompt: "select_account" } } }); if (error) fail(friendly(error)); };
   }
   api.html = html; api.wire = wire; api.setMode = setMode;
   return api;

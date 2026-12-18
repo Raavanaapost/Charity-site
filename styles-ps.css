@@ -362,6 +362,7 @@ table.heat{border-collapse:separate;border-spacing:4px;font-variant-numeric:tabu
 .signin{display:flex;flex-direction:column;gap:12px}
 .g-wrap{display:flex;justify-content:center;min-height:44px}
 .g-btn{width:100%;max-width:360px;display:flex;justify-content:center}
+.btn.gg{background:#fff;color:#1f1f1f;border:1px solid #747775;width:100%;max-width:360px;align-self:center;gap:10px}
 .btn.fb{background:#1877f2;color:#ffffff;width:100%;max-width:360px;align-self:center;gap:10px}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
