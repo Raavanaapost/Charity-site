@@ -3,6 +3,14 @@
  "links": [
   {
    "group": "Special links",
+   "url": "/samples",
+   "title": "Sample and test projects",
+   "note": "Every made-up sample (zoo sample page, Jaffna Friends Circle and the other sample groups, their projects). Taken off the main lists 18 Dec 2026; its links show them in that tab only (?samples=1, ?samples=0 turns off).",
+   "status": "Draft only",
+   "live": false
+  },
+  {
+   "group": "Special links",
    "url": "/overview?features=all",
    "title": "Show every hidden feature",
    "note": "Draft only: turns every switched-off feature on in that browser tab. /overview?features=launch turns it back.",
