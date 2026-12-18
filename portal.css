@@ -631,3 +631,8 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .pt-rqitems li>span>a{flex:1 1 60%}
 .pt-rqitems li>span>small{flex-basis:100%;order:3;color:var(--muted);font-size:12.5px}
 .pt-rqlist .pt-plform{margin-top:14px}
+.pt-rqreply{margin:14px 0}
+.pt-rqreply .pt-chips{margin:6px 0 10px}
+.pt-rqtext{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;line-height:1.5;padding:10px 12px;border:1px solid var(--line,#d9d2c2);border-radius:10px;background:#fff}
+.pt-rqrefs{display:grid;gap:4px;margin:0 0 10px}
+.pt-rqreply .pt-chips{flex-wrap:wrap;overflow:visible}

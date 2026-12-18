@@ -12,6 +12,7 @@
 //   GET/POST/DELETE /api/portal/funders           sponsors added by hand, taken off a project (admin) or put back
 //   /api/portal/followers, /api/portal/updates    Followers & updates (see below)
 //   GET/PUT/DELETE /api/portal/requesters        admin only: Who sent what (names, contacts, links by hand)
+//   POST  /api/portal/requesters/reply           admin only: reply to a sender by email (sent) or WhatsApp (noted)
 //   /api/portal/books                             Money books: costs, hand-overs, bank fees, closing (see below)
 // Access: see ../lib/team-access.mts (Identity role admin/team, PORTAL_ADMINS, or added in the portal).
 import type { Config, Context } from "@netlify/functions";
@@ -22,7 +23,7 @@ import { summary } from "../lib/traffic-core.mts";
 import { teamAccess, ownerEmails, type TeamMember } from "../lib/team-access.mts";
 import { makeProject, VOUCHES_NEEDED, VOUCH_NEEDS_ROLE, OPEN_VOUCH, LIVE_ON_VOUCH } from "../lib/request-project.mts";
 import { peopleFor, message, notify } from "../lib/notify.mts";
-import { mailOn } from "../lib/mail.mts";
+import { mailOn, sendMail, escHtml } from "../lib/mail.mts";
 import { follow as addFollower } from "../lib/follow.mts";
 import { savePhoto, photoUrl } from "../lib/day.mts";
 import { storeFor } from "../lib/materials.mts";
@@ -277,6 +278,31 @@ export default async (req: Request, context: Context) => {
   if (parts[0] === "requesters") {
     if (!me.admin) return json({ error: "Only admins can see who sent what." }, 403);
     const cleanMembers = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map((m) => clip(m, 120)).filter((m) => /^(s:S-\d{3,6}|p:[a-z0-9-]{2,100})$/.test(m)))].slice(0, 200);
+    // Reply to a sender (SURESH 18 Dec 2026), e.g. "please send more details". Email goes out from Raavanaa
+    // (request@raavanaa.org); WhatsApp opens on the admin's phone and is only written down here. Either way a team
+    // note goes on each request it is about, so everyone sees what was asked and when.
+    if (parts[1] === "reply" && req.method === "POST") {
+      let b: Record<string, unknown> = {};
+      try { b = await req.json(); } catch { /* empty */ }
+      const channel = b.channel === "email" ? "email" : "whatsapp";
+      const to = clip(b.to, 160), subject = clip(b.subject, 160) || "Your request to Raavanaa", text = clip(b.text, 4000);
+      const refs = [...new Set((Array.isArray(b.refs) ? b.refs : []).map((r) => clip(r, 12)).filter((r) => /^S-\d{3,6}$/.test(r)))].slice(0, 50);
+      if (!text) return json({ error: "Write the message first." }, 400);
+      if (channel === "email") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ error: "That email does not look right." }, 400);
+        if (!mailOn()) return json({ error: "Email sending is not switched on for this site." }, 503);
+        const html = `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.55;color:#1f2a24;max-width:560px">${escHtml(text).replace(/\n/g, "<br>")}</div>`;
+        const ok = await sendMail(to, subject, text, html, "request@raavanaa.org", "Raavanaa <request@raavanaa.org>");
+        if (!ok) return json({ error: "The email could not be sent. Try WhatsApp, or try again later." }, 502);
+      }
+      const body = `Reply sent by ${channel === "email" ? "email to " + to : "WhatsApp" + (to ? " to " + to : "")}:\n${text}`;
+      for (const ref of refs) {
+        const [row] = (await db.sql`SELECT id FROM suggestions WHERE ref = ${ref}`) as { id: number }[];
+        if (row) await db.sql`INSERT INTO suggestion_notes (suggestion_id, by_email, by_name, body) VALUES (${row.id}, ${me.email}, ${me.name}, ${body})`;
+      }
+      try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, ${"requester.reply." + channel}, ${refs.join(" ").slice(0, 200)})`; } catch { /* nice-to-have */ }
+      return json({ ok: true, sent: channel === "email" });
+    }
     if (req.method === "GET") {
       const rows = await db.sql`SELECT id, name, phone, email, note, members, updated_by, updated_at FROM requester_people ORDER BY id`;
       return json({ people: rows });

@@ -2043,6 +2043,64 @@
         unknown: !name && !phones.length && !emails.length };
     }).sort((a, b) => (a.unknown - b.unknown) || (b.reqs.length + b.projs.length) - (a.reqs.length + a.projs.length) || b.last.localeCompare(a.last));
   }
+  // Reply to a sender (SURESH 18 Dec 2026): ready messages in English or Tamil, sent by WhatsApp or from request@raavanaa.org.
+  let rqMsg = {};
+  const rqTamil = g => g.reqs.some(s => /[\u0B80-\u0BFF]/.test(String(det(s).title || s.title) + " " + (s.description || "")));
+  const RQ_TPL = {
+    more: ["Ask for more details", (n, list, ta) => ta
+      ? `வணக்கம் ${n},\n\nRaavanaa-விற்கு நீங்கள் அனுப்பிய கோரிக்கைக்கு நன்றி:\n${list}\n\nஇதை முன்னெடுத்துச் செல்ல இன்னும் சில விவரங்கள் தேவை:\n• என்ன தேவை, யாருக்காக (எத்தனை பிள்ளைகள், எந்த வகுப்புகள்)\n• பாடசாலை அல்லது இடம், அங்கு பொறுப்பானவர் (பெயர், தொலைபேசி)\n• ஏறக்குறைய எவ்வளவு செலவாகும், எப்போது தேவை\n• முடிந்தால் படங்கள் அல்லது ஒரு குரல் பதிவு\n\nஇந்தச் செய்திக்கே பதில் அனுப்பலாம்.\n\nநன்றி,\nRaavanaa குழு`
+      : `Hello ${n},\n\nThank you for your request to Raavanaa:\n${list}\n\nTo take it forward, please send us a few more details:\n• What is needed, and for whom (how many children, which grades)\n• The school or place, and who is in charge there (name and phone)\n• Roughly how much it costs, and when it is needed\n• Photos or a voice note if you can\n\nYou can reply to this message.\n\nThank you,\nRaavanaa team`],
+    call: ["Ask for a good time to call", (n, list, ta) => ta
+      ? `வணக்கம் ${n},\n\nRaavanaa-விற்கு நீங்கள் அனுப்பிய கோரிக்கைக்கு நன்றி:\n${list}\n\nஇதைப் பற்றி உங்களுடன் கொஞ்சம் பேச விரும்புகிறோம். உங்களை அழைக்க வசதியான நாளும் நேரமும் எது?\n\nநன்றி,\nRaavanaa குழு`
+      : `Hello ${n},\n\nThank you for your request to Raavanaa:\n${list}\n\nWe would like to talk with you about it. What is a good day and time to call you?\n\nThank you,\nRaavanaa team`],
+    own: ["Write my own", (n, list, ta) => ta ? `வணக்கம் ${n},\n\n\n\nநன்றி,\nRaavanaa குழு` : `Hello ${n},\n\n\n\nThank you,\nRaavanaa team`],
+  };
+  function rqReplyState(g) {
+    if (!rqMsg[g.key]) { const ta = rqTamil(g); rqMsg[g.key] = { ta, tpl: "more", refs: g.reqs.filter(s => s.status === "new").map(s => s.id), text: "" }; if (!rqMsg[g.key].refs.length) rqMsg[g.key].refs = g.reqs.slice(0, 1).map(s => s.id); }
+    const m = rqMsg[g.key];
+    if (!m.text) { const first = String(g.name || "").replace(/\d+$/, "").split(/\s+/)[0] || "";
+      const list = g.reqs.filter(s => m.refs.includes(s.id)).map(s => `• ${s.id}: ${det(s).title || s.title}`).join("\n") || g.projs.map(p => `• ${p.title}`).join("\n");
+      m.text = RQ_TPL[m.tpl][1](first, list, m.ta); }
+    return m;
+  }
+  function rqReplyHTML(g) {
+    if (!g.phones.length && !g.emails.length) return `<section class="pt-card pt-rqreply"><h3 class="pt-h2">Reply</h3><p class="pt-sub">No phone or email on file. Add one in the form below first.</p></section>`;
+    const m = rqReplyState(g);
+    const past = g.reqs.flatMap(s => (s.notes || []).filter(n => /^Reply sent by /.test(n.text)).map(n => ({ ...n, ref: s.id })))
+      .filter((n, i, a) => a.findIndex(x => x.at === n.at && x.text === n.text) === i).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const wa = p => `https://wa.me/${String(p).replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(m.text)}`;
+    return `<section class="pt-card pt-rqreply" data-rqreply="${esc(g.key)}"><h3 class="pt-h2">Reply to ${esc(g.name)}</h3>
+      ${past.length ? `<p class="pt-sub"><b>Already sent:</b> ${past.slice(0, 3).map(n => `${esc(ago(n.at))} by ${esc(n.by)} (${/by email/.test(n.text) ? "email" : "WhatsApp"})`).join(" · ")}</p>` : ""}
+      <div class="pt-chips">${Object.entries(RQ_TPL).map(([k, [l]]) => `<button type="button" aria-pressed="${m.tpl === k}" data-rqtpl="${k}">${l}</button>`).join("")}
+        <button type="button" aria-pressed="${!m.ta}" data-rqlang="en">English</button><button type="button" aria-pressed="${m.ta}" data-rqlang="ta">தமிழ்</button></div>
+      ${g.reqs.length > 1 ? `<div class="pt-rqrefs">${g.reqs.map(s => `<label class="pt-check"><input type="checkbox" data-rqref="${esc(s.id)}" ${m.refs.includes(s.id) ? "checked" : ""}><span>${esc(s.id)} · ${esc(det(s).title || s.title)}</span></label>`).join("")}</div>` : ""}
+      <textarea class="pt-rqtext" rows="12" data-rqtext aria-label="Message">${esc(m.text)}</textarea>
+      <div class="pt-actions-row" style="margin-top:10px">
+        ${g.phones.map(p => `<a class="pt-btn" href="${esc(wa(p))}" target="_blank" rel="noopener" data-rqwa="${esc(p)}">Send on WhatsApp${g.phones.length > 1 ? " " + esc(p) : ""}</a>`).join("")}
+        ${g.emails.map(e => `<button type="button" class="pt-btn ${g.phones.length ? "ghost" : ""}" data-rqmail="${esc(e)}">Email ${esc(e)}</button>`).join("")}
+      </div>
+      <p class="pt-sub">Email goes from request@raavanaa.org and their answer comes back there. WhatsApp opens on your phone with the message ready. Either way it is noted on ${m.refs.length === 1 ? "the request" : "each ticked request"}.</p></section>`;
+  }
+  function wireRqReply() {
+    app.querySelectorAll("[data-rqreply]").forEach(box => {
+      const key = box.dataset.rqreply, m = rqMsg[key]; if (!m) return;
+      const g = () => rqGroups().find(x => x.key === key);
+      const ta = box.querySelector("[data-rqtext]");
+      ta.oninput = () => { m.text = ta.value; box.querySelectorAll("[data-rqwa]").forEach(a => a.href = `https://wa.me/${a.dataset.rqwa.replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(m.text)}`); };
+      box.querySelectorAll("[data-rqtpl]").forEach(b => b.onclick = () => { m.tpl = b.dataset.rqtpl; m.text = ""; render(); });
+      box.querySelectorAll("[data-rqlang]").forEach(b => b.onclick = () => { m.ta = b.dataset.rqlang === "ta"; m.text = ""; render(); });
+      box.querySelectorAll("[data-rqref]").forEach(c => c.onchange = () => { m.refs = [...box.querySelectorAll("[data-rqref]:checked")].map(x => x.dataset.rqref); m.text = ""; render(); });
+      const log = async (channel, to) => { const r = await api("/api/portal/requesters/reply", { method: "POST", body: JSON.stringify({ channel, to, subject: m.ta ? "உங்கள் கோரிக்கை · Raavanaa" : "Your request to Raavanaa", text: m.text, refs: m.refs }) });
+        const at = new Date().toISOString(), body = `Reply sent by ${channel === "email" ? "email to " + to : "WhatsApp to " + to}:\n${m.text}`;
+        (D.suggestions || []).filter(s => m.refs.includes(s.id)).forEach(s => { (s.notes = s.notes || []).push({ by: ME ? ME.name : "You", at, text: body }); }); return r; };
+      box.querySelectorAll("[data-rqwa]").forEach(a => a.onclick = () => { if (!LIVE) { toast("Demo: WhatsApp opens; nothing is noted"); return; } log("whatsapp", a.dataset.rqwa).then(() => { toast("Noted on the request"); render(); }).catch(e => toast(e.message || "Could not note it")); });
+      box.querySelectorAll("[data-rqmail]").forEach(b => b.onclick = async () => {
+        if (!LIVE) { toast("Demo: sign in as an admin to send"); return; }
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to send"; return; }
+        b.disabled = true; b.textContent = "Sending…";
+        try { await log("email", b.dataset.rqmail); toast("Email sent from request@raavanaa.org"); render(); } catch (e) { toast(e.message || "Could not send"); b.disabled = false; b.textContent = "Email " + b.dataset.rqmail; delete b.dataset.sure; } });
+    });
+  }
   function requesters(id) {
     const head = `<header class="pt-head"><div><p class="pt-kicker">Who sent what</p><h1>Requests by person</h1>
         <p class="pt-sub">Every request and project under the person who sent it, with how many they sent. Grouped by the same phone, email or name; fix a name or put a request with the right person below. Private: admins only.</p></div>`;
@@ -2092,6 +2150,7 @@
             <div><dt>First sent</dt><dd>${dt(g.first) || "–"}</dd></div><div><dt>Last sent</dt><dd>${dt(g.last) || "–"}</dd></div>
             ${g.row && g.row.note ? `<div><dt>Note</dt><dd>${esc(g.row.note)}</dd></div>` : ""}
           </dl>
+          ${rqReplyHTML(g)}
           <h3 class="pt-h2">Requests (${g.reqs.length})</h3>
           ${g.reqs.length ? `<ul class="pt-feed pt-rqitems">${g.reqs.map(s => `<li><time>${dt(String(s.received).slice(0, 10))}</time><span><a href="#/suggestions/${esc(s.id)}"><b>${esc(s.id)}</b> · ${esc(det(s).title || s.title)}</a>
             <small>${esc(placeOf(s) || s.location || "")}${s.requestType === "referred" && s.incharge && s.incharge.name ? ` · person in charge: ${esc(s.incharge.name)}${s.incharge.phone ? " " + esc(s.incharge.phone) : ""}${s.incharge.email ? " " + esc(s.incharge.email) : ""}` : ""}</small>
@@ -2126,6 +2185,7 @@
     render();
   }
   function wireRequesters() {
+    wireRqReply();
     const q = app.querySelector("[data-rqq]");
     if (q) q.oninput = () => { rqQ = q.value; const pos = q.selectionStart; render(); const n = app.querySelector("[data-rqq]"); n.focus(); n.setSelectionRange(pos, pos); };
     app.querySelectorAll("[data-rqf]").forEach(b => b.onclick = () => { rqF = b.dataset.rqf; render(); });
