@@ -1197,3 +1197,6 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .ci-body > .sub.node:last-of-type::before{content:"";position:absolute;left:-2px;top:0;width:2px;height:20px;background:var(--line-2)}
 .nd-chev{transition:transform .15s ease}
 @media (prefers-reduced-motion:reduce){.nd-chev{transition:none}}
+
+/* Family: a cancelled class shows on the class card */
+.cx-note{color:#9b1c1c;padding:8px 12px;margin-bottom:8px!important;border-radius:10px;background:#fbe9e7}

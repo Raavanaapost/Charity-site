@@ -1066,11 +1066,15 @@ function classOpenNow(k){
   const now = new Date(), [h,m] = k.start_time.split(":").map(Number), st = h*60+m, cur = now.getHours()*60+now.getMinutes();
   return now.getDay() === k.day_of_week && cur >= st - 10 && cur <= st + k.duration_min;
 }
-function nextClassText(k){
+/* The next class, skipping days the teacher marked "Class cancelled" (cx = set of "YYYY-MM-DD"). off = the cancelled days skipped. */
+function nextClassText(k, cx){
   const [h,m] = k.start_time.split(":").map(Number), now = new Date();
   let diff = (k.day_of_week - now.getDay() + 7) % 7;
   if (diff === 0 && now.getHours()*60 + now.getMinutes() > h*60 + m + k.duration_min) diff = 7;
-  return (diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : shortDate(addDays(today0(), diff))) + ", " + fmtTime(k.start_time);
+  const off = [];
+  while (cx && cx.has(ymd(addDays(today0(), diff))) && off.length < 10) { off.push(addDays(today0(), diff)); diff += 7; }
+  const text = (diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : shortDate(addDays(today0(), diff))) + ", " + fmtTime(k.start_time);
+  return cx ? { text, off } : text;
 }
 const FLAME = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>`;
 
@@ -1321,9 +1325,13 @@ async function viewDesk(tab = ""){
   const todayLog = myLogs.find(l => l.day === ymd(t0));
   const weekDays = days.slice(1).filter(d => done.has(ymd(d))).length, weekMins = days.reduce((a, d) => a + minsOn(ymd(d)), 0);
   const latestHw = posts.find(p => p.kind === "homework");
-  const classCard = `<section class="card class-card">${url && classOpenNow(k) ? `<a class="btn big teal" data-kid-allow href="${esc(url)}" target="_blank" rel="noopener">Join online class now</a>`
-      : `<p class="m0"><strong>Next class:</strong> ${nextClassText(k)}${url ? `<br><span class="hint">The green Join button appears here 10 minutes before class.</span>` : ""}</p>`}</section>`;
-  pane.innerHTML = `${url ? classCard : ""}
+  const cxR = await sb.from("class_cancellations").select("day").eq("class_id", k.id).gte("day", ymd(t0));
+  const nx = nextClassText(k, new Set((cxR.data || []).map(r => r.day)));
+  const offNote = nx.off.length ? `<p class="m0 cx-note"><strong>Class cancelled:</strong> ${nx.off.map(d => esc(d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }))).join(", ")}</p>` : "";
+  const openNow = url && classOpenNow(k) && !nx.off.some(d => ymd(d) === ymd(t0));
+  const classCard = `<section class="card class-card">${offNote}${openNow ? `<a class="btn big teal" data-kid-allow href="${esc(url)}" target="_blank" rel="noopener">Join online class now</a>`
+      : `<p class="m0"><strong>Next class:</strong> ${nx.text}${url ? `<br><span class="hint">The green Join button appears here 10 minutes before class.</span>` : ""}</p>`}</section>`;
+  pane.innerHTML = `${url || nx.off.length ? classCard : ""}
     <section class="practice">
       <span class="eyebrow light">This week's practice · goal ${goal} min a day</span>
       <p class="task-title">${task ? esc(task.title) : "Practise what you learned in class."}</p>
