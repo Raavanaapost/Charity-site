@@ -49,6 +49,14 @@ window.RAAV_FEATURES = (function () {
     // SURESH 26 Nov 2026 19:50Z: "We are not doing this in this phase. We want to build this fully first before we post it."
     // So the private link works on the draft only for now; to bring it back on raavanaa.org, drop "test &&" below.
     if (test && localStorage.getItem("raav-groups-open") === "1") F.groupsQuiet = true;
+    // Sample and test projects (SURESH 18 Dec 2026: "keep it separate in a link ... for the main preview, remove it"):
+    // the made-up groups (Jaffna Friends Circle, Vanni Hope Foundation) and their projects no longer show on the draft's
+    // Home and Projects lists. raavanaa.org/samples (draft) lists every sample; its links carry ?samples=1, which shows
+    // them in this browser tab until ?samples=0 or the tab is closed.
+    const sq = new URLSearchParams(location.search).get("samples");
+    if (test && sq === "1") sessionStorage.setItem("raav-samples", "1");
+    if (sq === "0") sessionStorage.removeItem("raav-samples");
+    if (test && sessionStorage.getItem("raav-samples") === "1") F.samples = true;
     if (test && sessionStorage.getItem("raav-features") === "all") { F.sponsor = F.circle = F.vetting = F.tamil = F.group = F.join = F.volunteers = F.moment = F.map = F.left = F.reserve = F.groups = true; F.reasons = []; }
   } catch (e) { /* storage blocked: the launch switches stay */ }
   // "Still to come" line on Impact pages (impact_page.coming) taken out (SURESH 28 Nov 2026: "keep it as another feature").
@@ -95,7 +103,7 @@ window.RAAV_FEATURES = (function () {
       const e = m[l.project] = m[l.project] || { partners: [] };
       if (l.role === "partner") e.partners.push(info(g)); else if (!e.slug) Object.assign(e, info(g)); else e.partners.push(info(g)); });
     const test = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) || /--charity-projects-draft\./.test(location.hostname);
-    if (test && !Object.keys(m).length) {
+    if (test && FEAT.samples && !Object.keys(m).length) {
       m["prefect-uniforms-for-students-in-valaippadu"] = { slug: "sample-organisation", name: "Vanni Hope Foundation (sample)", type: "organisation", verified: true, level: 2, levelName: "Raavanaa Associate",
         partners: [{ slug: "sample-group", name: "Jaffna Friends Circle (sample)", type: "group", level: 1 }] };
       m["casuarina-beach-day"] = { slug: "sample-group", name: "Jaffna Friends Circle (sample)", type: "group", verified: false, level: 1, partners: [] };
@@ -1333,7 +1341,7 @@ window.RAAV_FEATURES = (function () {
       (d.groups || []).forEach(g => gs[g.slug] = g);
       let shown = (d.shown || []).filter(x => gs[x.group]);
       const test = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) || /--charity-projects-draft\./.test(location.hostname);
-      if (test && !shown.length && !(d.groups || []).length) {
+      if (test && FEAT.samples && !shown.length && !(d.groups || []).length) {
         gs["sample-group"] = { slug: "sample-group", name: "Jaffna Friends Circle (sample)", type: "group", level: 1 };
         gs["sample-organisation"] = { slug: "sample-organisation", name: "Vanni Hope Foundation (sample)", type: "organisation", verified: true, level: 2, levelName: "Raavanaa Associate" };
         shown = [{ group: "sample-group", id: 2, title: "School shoes for Grade 1", place: "Point Pedro", stage: "Activated", theme: "Education", story: "New shoes for 30 children starting school in January.", listed: new Date(Date.now() - 3 * 864e5).toISOString() },

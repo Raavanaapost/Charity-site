@@ -131,6 +131,7 @@
 
   // Sample profiles (SURESH 26 Nov 2026: "How will it look after we create a group, an organisation, a family?"): made-up
   // profiles so the design can be seen, on the draft preview and localhost ONLY, never on raavanaa.org.
+  // 18 Dec 2026: the list of sample profiles shows on /groups only with ?samples=1 (from /samples); /g/sample-* still open.
   var TEST = /^(draft--|localhost$|127\.0\.0\.1$)/.test(location.hostname) || /--charity-projects-draft\./.test(location.hostname);
   var NOW = new Date().toISOString(), ago = function (d) { return new Date(Date.now() - d * 864e5).toISOString(); };
   var SAMPLE_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#2f7f8f"/><path d="M50 22 74 66H26z" fill="#f2c14e"/><rect x="24" y="70" width="52" height="7" rx="2" fill="#fff"/></svg>');
@@ -178,7 +179,7 @@
       "</ol>" +
       '<div class="vf-chips g-filter" data-filter hidden>' + [["all", "Everyone"], ["group", "Groups"], ["organisation", "Organisations"]].map(function (x, i) { return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + !i + '">' + x[1] + "</button>"; }).join("") + "</div>" +
       '<section class="g-list" data-list aria-live="polite"><p class="v-empty">Loading…</p></section>' +
-      (TEST ? '<section class="g-samples"><h2>Sample profiles <small>made up, on the draft only</small></h2><div class="g-list">' +
+      (TEST && (window.RAAV_FEATURES || {}).samples ? '<section class="g-samples"><h2>Sample profiles <small>made up, on the draft only</small></h2><div class="g-list">' +
         ["sample-group", "sample-organisation", "sample-family"].map(function (k) { var x = SAMPLES[k].group; x.projects = SAMPLES[k].projects.length; return card(x); }).join("") + "</div></section>" : "") +
       '<section class="v-join g-reg" id="register" aria-labelledby="reg-h" data-reg></section>' +
       '<p class="v-fine">Your group\'s money stays in your own circle: Raavanaa never holds it. Phone numbers are never shown on the page.</p>';
