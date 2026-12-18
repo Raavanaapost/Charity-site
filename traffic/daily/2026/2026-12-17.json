@@ -1,0 +1,143 @@
+{
+  "day": "2026-12-17",
+  "from": "2026-12-17T00:00:00.000Z",
+  "to": "2026-12-18T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 12,
+    "visits": 9,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 3
+  },
+  "daily": [
+    {
+      "day": "2026-12-17",
+      "views": 12,
+      "visits": 9,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 8,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.4
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/projects",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/overview",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/thunukkai-learning-help",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/yogapuram-preschool-day",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/eyrie-ramboda-photocopier",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/about",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "LK",
+      "visits": 4
+    },
+    {
+      "key": "CA",
+      "visits": 2
+    },
+    {
+      "key": "SG",
+      "visits": 2
+    },
+    {
+      "key": "US",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "computer",
+      "visits": 4
+    },
+    {
+      "key": "app",
+      "visits": 3
+    },
+    {
+      "key": "phone",
+      "visits": 2
+    }
+  ],
+  "hours": [
+    {
+      "key": 2,
+      "views": 1
+    },
+    {
+      "key": 3,
+      "views": 2
+    },
+    {
+      "key": 4,
+      "views": 1
+    },
+    {
+      "key": 15,
+      "views": 1
+    },
+    {
+      "key": 16,
+      "views": 1
+    },
+    {
+      "key": 17,
+      "views": 5
+    },
+    {
+      "key": 22,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 4,
+      "views": 12
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
