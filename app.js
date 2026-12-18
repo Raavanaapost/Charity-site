@@ -498,7 +498,7 @@ function viewLegal(k){
     <nav class="lg-more" aria-label="Other pages"><span>Also read:</span>${others}</nav></article>`;
 }
 
-function signInBlock(nextArg, startMode = "password", extra = null){
+function signInBlock(nextArg, startMode = "password", extra = null, opts = {}){
   const nx = () => typeof nextArg === "function" ? nextArg() : nextArg;
   // Google: a full-page sign-in (like Facebook below). The pop-up button stayed blank in the phone app, so it is no longer used.
   const gHtml = C.googleClientId ? `<button type="button" class="btn gg" id="si-google">${G_ICON}<span>Continue with Google</span></button>` : "";
@@ -529,7 +529,7 @@ function signInBlock(nextArg, startMode = "password", extra = null){
     go_.textContent = { password: "Sign in", link: "Email me a sign-in link", signup: "Create account", forgot: "Email me a reset link" }[m];
     const a = (id, t) => `<button type="button" class="link-btn" data-m="${id}">${t}</button>`;
     document.getElementById("si-alt").innerHTML = {
-      password: `${a("forgot", "Forgot password?")}<button type="button" class="btn ghost si-create" data-m="signup">${ADD_ICON}<span>Create an account</span></button>`,
+      password: `${a("forgot", "Forgot password?")}${opts.noCreate ? "" : `<button type="button" class="btn ghost si-create" data-m="signup">${ADD_ICON}<span>Create an account</span></button>`}`,
       link: `${a("password", "Back to sign in")}`,
       signup: `${a("password", "Back to sign in")}`,
       forgot: `${a("password", "Back to sign in")}`
@@ -585,61 +585,22 @@ function signInBlock(nextArg, startMode = "password", extra = null){
   api.html = html; api.wire = wire; api.setMode = setMode;
   return api;
 }
+/* One sign-in page for everyone (SURESH, 18 Dec 2026). No teacher/parent tabs: one email can hold every role, so after sign-in
+   each person lands on their own side (see homeSide). Families join by their teacher's link; new schools use Register your school. */
 function viewSignIn(){
-  const next = safeNext();
-  if (user) return redirect(next);
-  const q = new URLSearchParams(location.search);
-  const T_ICO = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h6M7 11h4"/></svg>`;
-  const S_ICO = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v5"/></svg>`;
-  // Only Teacher and Student have a tab. Other places (Account, a registration link) keep a plain "Sign in".
-  const admin = /^\/admin/.test(next);
-  const other = admin || (q.has("next") && !/^\/(practice|teacher|admin)/.test(next));
-  let kind = /^\/practice/.test(next) ? "student" : "teacher";
-  const anon = q.has("anon") ? "&anon" : "";
-  const b = signInBlock(() => safeNext());
-  document.title = "Sign in · " + BN + "";
-  if (other) {
-    $app.innerHTML = `<section class="card narrow si-card${admin ? " si-admin" : ""}"><h1 class="page-h si-h" id="si-h">Sign in</h1>${b.html}</section>`;
-    b.onMode = m => { document.getElementById("si-h").textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : admin ? "Admin sign in" : "Sign in"; };
-    b.wire();
-    return;
-  }
-  $app.innerHTML = `<section class="card narrow si-card ${kind}" id="si-card"><span class="si-wash" id="si-wash" aria-hidden="true"></span>
-    <div class="si-tabs" role="tablist" aria-label="Who is signing in"><span class="si-pill" aria-hidden="true"></span>
-      <button type="button" role="tab" class="si-tab" data-k="teacher">${T_ICO}<span>School / Teacher</span></button>
-      <button type="button" role="tab" class="si-tab" data-k="student">${S_ICO}<span>Student / Parent</span></button></div>
-    <h1 class="page-h si-h" id="si-h"></h1>${b.html}
-    <p class="si-new">New school or class? ${link("/school/new", "Register your school")}</p></section>`;
-  const card = document.getElementById("si-card"), h = document.getElementById("si-h");
-  let mode = "password";
-  const title = () => mode === "signup" ? (kind === "student" ? "Create Student" : "Create account")
-    : mode === "forgot" ? "Reset password" : kind === "student" ? "Student / Parent sign in" : "School / Teacher sign in";
-  const letters = t => t.split(" ").map((w, wi, all) => { const off = all.slice(0, wi).join(" ").length;
-    return `<span class="si-w">${[...w].map((c, i) => `<span class="si-l" style="--i:${off + i}">${esc(c)}</span>`).join("")}</span>`; }).join(" ");
-  const paint = animate => {
-    h.innerHTML = `<span class="si-ico">${kind === "student" ? S_ICO : T_ICO}</span><span class="si-t" aria-label="${title()}">${letters(title())}</span>`;
-    if (animate) { h.classList.remove("swap"); void h.offsetWidth; h.classList.add("swap"); }
-  };
-  b.onMode = m => { const changed = m !== mode; mode = m; paint(changed); };
+  const land = () => { const n = safeNext(); return n === "/teacher" || n === "/practice" ? "/me" : n; };
+  if (user) return redirect(land());
+  const q = new URLSearchParams(location.search), admin = /^\/admin/.test(safeNext()), isNew = q.has("new");
+  const b = signInBlock(land, "password", null, { noCreate: !isNew });
+  document.title = "Sign in · " + BN;
+  const h0 = admin ? "Admin sign in" : "Sign in";
+  $app.innerHTML = `<section class="card narrow si-card${admin ? " si-admin" : ""}"><h1 class="page-h si-h" id="si-h">${h0}</h1>${b.html}
+    ${admin ? "" : `<p class="si-new">New school or class? ${link("/school/new", "Register your school")}</p>
+    <p class="si-new hint m0">Parent or student? Use the link from your teacher.</p>`}</section>`;
+  const h = document.getElementById("si-h");
+  b.onMode = m => { h.textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : h0; };
   b.wire();
-  if (q.has("new") && kind === "teacher") b.setMode("signup");   // "I'm a teacher" on the front page opens straight on Create Teacher
-  const wash = document.getElementById("si-wash");
-  const show = (k, first, tab) => {
-    kind = k;
-    card.classList.toggle("teacher", k === "teacher"); card.classList.toggle("student", k === "student");
-    card.querySelectorAll(".si-tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === k ? "true" : "false"));
-    if (first) return paint(false);
-    if (tab && wash) {   // colour washes out from the tab that was tapped
-      const r = tab.getBoundingClientRect(), c = card.getBoundingClientRect();
-      wash.style.setProperty("--x", (r.left + r.width / 2 - c.left) + "px"); wash.style.setProperty("--y", (r.top + r.height / 2 - c.top) + "px");
-      wash.classList.remove("go"); void wash.offsetWidth; wash.classList.add("go");
-    }
-    history.replaceState(null, "", "/signin?next=" + (k === "student" ? "/practice" : next.startsWith("/admin") ? next : "/teacher") + anon);
-    document.getElementById("si-out").innerHTML = "";
-    mode = "password"; paint(true); b.setMode("password");
-  };
-  card.querySelectorAll(".si-tab").forEach(t => t.onclick = () => { if (t.dataset.k !== kind) show(t.dataset.k, false, t); });
-  show(kind, true);
+  if (isNew) b.setMode("signup");
 }
 /* ---------- Practice buddies (adult students only) ---------- */
 const BUDDY_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M15.5 14.2c3.4-.6 6.5 1.9 6.5 5.3"/></svg>`;
@@ -869,6 +830,8 @@ function viewAccount(){
       <div id="pw-out" role="status"></div>
     </form></details>
     <div class="row"><button class="btn small ghost" type="button" id="acct-out">Sign out</button></div></section>
+    ${roles.owner ? "" : `<section class="card narrow"><h2>Start your own school or class</h2><p class="m0">Use this same account. Your ${roles.family ? "practice" : "teaching"} stays as it is, and a school side is added.</p>
+      <div class="row">${link("/school/new", `${SCHOOL_ICON}<span>Register a school</span>`, "btn with-ico")}</div></section>`}
     ${roles.teacher ? `<section class="card narrow th-acct" id="acct-hours" hidden></section>` : ""}
     ${roles.teacher && roles.fullAdmin ? notifyCard() : ""}`;
   if (roles.teacher) accountHours(document.getElementById("acct-hours"));     // admins only until the sender is built
@@ -3325,27 +3288,19 @@ function LEGAL_EMAIL(){ return (window.LEGAL && window.LEGAL.email) || "practysy
 async function viewSchoolRegister(){
   document.title = "Register · " + BN;
   let draft = null; try { draft = JSON.parse(sessionStorage.getItem(SR_KEY) || "null"); } catch (e) {}
-  if (user && roles.family && !roles.teacher && !roles.admin) {
-    try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
-    $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
-      <p class="m0"><strong>${esc(user.email || "This account")}</strong> is a student or parent account.</p>
-      <p class="m0">A school needs its own email, separate from student and parent accounts. Please sign out and register the school with a different email.</p>${plusTip("school")}
-      <div class="row"><button class="btn" type="button" id="sr-out-btn">Sign out</button>${link("/practice", "Back to practice", "btn ghost")}</div></section>`;
-    document.getElementById("sr-out-btn").onclick = () => document.getElementById("signout")?.click();
-    return;
-  }
+  // A student, parent or teacher can register a school with the same email (one email, every role; SURESH 18 Dec 2026).
   if (user) {
     $app.innerHTML = LOADING;
-    if (roles.teacher) return go("/teacher");                       // already runs or teaches at a school
+    if (roles.owner) return go("/teacher");                         // already runs a school
     const mine = await myApplication();
-    if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? go("/teacher") : mine.data.status === "declined" ? applyDeclined() : applyWaiting(); }
+    if (mine.data) { try { sessionStorage.removeItem(SR_KEY); } catch (e) {} return mine.data.status === "approved" ? viewNewGroup(false, mine.data) : mine.data.status === "declined" ? applyDeclined() : applyWaiting(); }
     const meta = (user.user_metadata || {}).school_reg;
     if ((draft && draft.go) || (meta && meta.name)) {  // just signed up (here, or from the confirm email in another browser): file the registration
       try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
       const src = draft && draft.go ? { name: draft.owner, phone: draft.phone } : meta;
       draft = draft || { owner: src.name, phone: src.phone };
       const r = await sb.from("applicants").insert({ name: src.name, phone: src.phone || null });
-      if (!r.error) return go("/teacher");
+      if (!r.error) return viewSchoolRegister();
       draft.go = false; draft.err = friendly(r.error);
     }
   }
@@ -3363,8 +3318,10 @@ async function viewSchoolRegister(){
   $app.innerHTML = `<section class="card narrow wide">
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Register your school</span></h1>
     ${leBox}
+    ${user || !C.googleClientId ? "" : `<div class="signin"><button type="button" class="btn gg" id="sr-google">${G_ICON}<span>Continue with Google</span></button>
+      <div class="or"><span>or use your email</span></div></div>`}
     <form id="sr" novalidate>
-      <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || "")}"></label>
+      <label for="sr-owner">Your name<input id="sr-owner" required maxlength="80" autocomplete="name" value="${esc(d.owner || (user && (user.user_metadata || {}).full_name) || "")}"></label>
       ${user ? `<p class="m0 sr-as">Signed in as <strong>${esc(user.email || "")}</strong></p>` : `
       <label for="sr-email">Email<input id="sr-email" type="email" required autocomplete="email" inputmode="email" value="${esc(d.email || "")}"></label>`}
       <label for="sr-phone">Mobile number (optional)<input id="sr-phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(d.phone || "")}" placeholder="With country code, for example +1 416 555 0123">
@@ -3377,6 +3334,7 @@ async function viewSchoolRegister(){
       ${user ? "" : `<p class="hint m0">Already registered? ${link("/signin?next=/teacher", "Sign in here")}.</p>`}
     </form></section>`;
   const $ = id => document.getElementById(id), out = $("sr-out"), fail = (m, id) => { out.innerHTML = `<div class="notice">${esc(m)}</div>`; if (id) $(id).focus(); };
+  if ($("sr-google")) $("sr-google").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl("/school/new"), queryParams: { prompt: "select_account" } } }); if (error) fail(friendly(error)); };
   if ($("sr-le-out")) $("sr-le-out").onclick = () => $("signout")?.click();
   if ($("sr-le-f")) $("sr-le-f").onsubmit = async e => {
     e.preventDefault();
@@ -3410,7 +3368,7 @@ async function viewSchoolRegister(){
     if (user) {
       const r = await sb.from("applicants").insert({ name: v.owner, phone: v.phone || null }); btn.disabled = false;
       if (r.error) return fail(friendly(r.error));
-      return go("/teacher");
+      return viewSchoolRegister();
     }
     // Keep the form, then create the account. Signing in redraws this page, which then files the registration.
     try { sessionStorage.setItem(SR_KEY, JSON.stringify({ ...v, email, go: true })); } catch (er) {}
