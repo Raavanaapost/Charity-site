@@ -3773,3 +3773,16 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 
 /* Picture at the top of a project page with the title on it (projects.json "title_on_picture", 17 Dec 2026) */
 .top-pic{position:relative;margin:10px 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:auto!important;height:clamp(110px,28vw,200px)!important;min-height:0!important}
+
+/* Home Spark a Smile, decluttered (SURESH 18 Dec 2026): the turning line sits on the picture, one Create a smile button */
+.sb-pic{position:relative;width:min(340px,82vw);margin:0 auto}
+.sb-pic .sb-stack{width:100%}
+.sb-frame span{top:12px;bottom:auto}
+.sb-says.sb-on-pic{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;margin:0;max-width:none;padding:34px 14px 12px;border-radius:0 0 12px 12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(20,30,20,0),rgba(20,30,20,.55) 38%,rgba(20,30,20,.78));color:#fff;font-size:clamp(16px,4.2vw,19px);line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.sb-says.sb-on-pic b,.sb-says.sb-on-pic .c1 b,.sb-says.sb-on-pic .c2 b,.sb-says.sb-on-pic .c3 b,.sb-says.sb-on-pic .c4 b,.sb-says.sb-on-pic .c5 b{color:#ffd27a}
+.sb-go{display:inline-flex;align-items:center;gap:10px;margin-top:-6px;padding:15px 34px;border-radius:999px;text-decoration:none;color:#fff;
+  font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.2px;
+  background:linear-gradient(160deg,#f0a12a,#e0701c 55%,#c8501e);box-shadow:0 16px 28px -14px rgba(200,80,30,.9),inset 0 0 0 2px rgba(255,255,255,.25);transition:transform .15s}
+.sb-go:hover{transform:translateY(-2px)}
+@media (max-width:600px){.sb-go{font-size:18.5px;padding:14px 30px}}
