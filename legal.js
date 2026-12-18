@@ -3,7 +3,7 @@
    The wording comes from the "Privacy and Agreements" draft. It is not legal advice; have a lawyer read it before a public launch.
    Change LEGAL_UPDATED whenever the wording changes. */
 window.LEGAL = (function () {
-  var UPDATED = "December 13, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
+  var UPDATED = "December 18, 2026", RUN_BY = "Practysync", EMAIL = "practysync@gmail.com", KEEP = "12 months";
   var mail = '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>";
   var ul = function (a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; };
   var ol = function (a, start) { return '<ol start="' + (start || 1) + '">' + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; };
@@ -22,7 +22,7 @@ window.LEGAL = (function () {
         "A parent or guardian must agree before a child's page is created.",
         "You can ask us to correct or delete your information at any time."]) +
       "<h2>What we keep</h2>" + table(["About", "What we keep", "Why"], [
-        ["Everyone with an account", "Email address, a password (stored scrambled; we cannot read it), and the date of your last sign-in", "To sign you in and reset your password"],
+        ["Everyone with an account", "Email address, a password (stored scrambled; we cannot read it), and the date of your last sign-in. If you choose Continue with Google, Google sends us your name, email address and a link to your Google profile picture instead of a password. We use the name and email only, and never show the picture", "To sign you in and reset your password"],
         ["Teachers", "Your name as shown to students, school name, type of class, city or town, a short description, class names and times, an online class link if you add one, and the school owner's mobile number (never shown publicly)", "To set up your school and show families who the teacher is"],
         ["Students", "First name, which class they are in, whether they are an adult, and the days and minutes practised", "To record practice and show it to the student, the family and the teacher"],
         ["Parents and guardians", "Email address, a mobile number if you choose to give one, and a record that you gave consent and when", "To send the registration link and to show the teacher that consent was given"],
@@ -46,6 +46,7 @@ window.LEGAL = (function () {
       table(["Provider", "What it does", "Where"], [
         ["Supabase", "Stores accounts and data, and handles sign-in", "Database located in Canada"],
         ["Brevo", "Delivers the app's emails, such as password resets and account confirmations. It sees the email address and the message", "European Union"],
+        ["Google", "Signs you in, only if you choose Continue with Google. Google sees that you signed in to " + B, "United States and worldwide"],
         ["Netlify", "Delivers the pages of the site", "United States and worldwide"],
         ["Google Fonts", "Supplies the lettering styles used on the pages", "United States and worldwide"],
         ["Photon (Komoot)", "Suggests city names when a teacher types their city", "Germany"]]) +
