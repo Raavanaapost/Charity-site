@@ -3965,7 +3965,7 @@ window.RAAV_FEATURES = (function () {
               </div>`;
     // Group / agreement line and village band: under the picture and text before Impact, so the picture sits right under "Submitted by" (18 Dec 2026).
     const villageHTML = !p.sample ? `<a class="village-band" data-village-band hidden></a>` : "";
-    const lowHTML = `<div class="pmeta-low">${FEAT.groups && !p.sample ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
+    const lowHTML = `<div class="pmeta-low">${FEAT.groups && !p.sample && st === 3 ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
             ${st === 3 ? villageHTML : ""}`;
     // Who is behind it, one small line under the title, no box (SURESH 18 Dec 2026): Moment requested by, Endorsed by. The place sits above the title.
     // projects.json "endorsed_by": the person who stands behind the request (e.g. a teacher or village elder).
@@ -4001,7 +4001,6 @@ ${st === 3 ? lowHTML : ""}
             ${st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             <div class="hero-wrap hero-glance">
               ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : `<div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>`}
-              ${glanceHTML(true)}
             </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
             ${lowHTML}
