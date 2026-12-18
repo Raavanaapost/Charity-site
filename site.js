@@ -3800,7 +3800,7 @@ window.RAAV_FEATURES = (function () {
     // projects.json "endorsed_by": the person who stands behind the request (e.g. a teacher or village elder).
     const whoHTML = p => {
       const rows = [
-        p.organization || p.submitted_by ? ["Submitted by", p.submitted_by || p.organization] : null,
+        p.organization || p.submitted_by ? ["Moment requested by", p.submitted_by || p.organization] : null,
         p.location ? ["Place", p.location] : null,
         p.endorsed_by ? ["Endorsed by", p.endorsed_by] : null
       ].filter(Boolean);
