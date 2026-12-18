@@ -298,7 +298,10 @@ export default async (req: Request, context: Context) => {
       const body = `Reply sent by ${channel === "email" ? "email to " + to : "WhatsApp" + (to ? " to " + to : "")}:\n${text}`;
       for (const ref of refs) {
         const [row] = (await db.sql`SELECT id FROM suggestions WHERE ref = ${ref}`) as { id: number }[];
-        if (row) await db.sql`INSERT INTO suggestion_notes (suggestion_id, by_email, by_name, body) VALUES (${row.id}, ${me.email}, ${me.name}, ${body})`;
+        // Tapping Send on WhatsApp twice must not write the same note twice (SURESH 18 Dec 2026, Pradeep's request).
+        if (row) await db.sql`INSERT INTO suggestion_notes (suggestion_id, by_email, by_name, body)
+          SELECT ${row.id}, ${me.email}, ${me.name}, ${body} WHERE NOT EXISTS (SELECT 1 FROM suggestion_notes
+            WHERE suggestion_id = ${row.id} AND body = ${body} AND created_at > NOW() - INTERVAL '30 minutes')`;
       }
       try { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, ${"requester.reply." + channel}, ${refs.join(" ").slice(0, 200)})`; } catch { /* nice-to-have */ }
       return json({ ok: true, sent: channel === "email" });
@@ -770,6 +773,15 @@ export default async (req: Request, context: Context) => {
       const live = r.status === "project" && r.project_slug;
       if (live && !body.profile) return json({ ok: true, slug: r.project_slug });
       if (!r.share_ok || !(r.profile || {}).title) return json({ error: "Make the page first (Approve page for sharing)." }, 400);
+      // A page made by hand in projects.json for this request (from_request) is already live: never make a second one.
+      if (!live) {
+        try {
+          const pj = await (await fetch(new URL("/projects.json", req.url))).json();
+          const [{ ref }] = (await db.sql`SELECT ref FROM suggestions WHERE id = ${row.id}`) as { ref: string }[];
+          const hand = (pj.projects || []).find((p: any) => p.from_request === ref && !p.hidden && !p.review);
+          if (hand) return json({ error: `Already live as "${hand.title}" (/projects/${hand.slug}). Nothing new was posted.` }, 409);
+        } catch { /* projects.json not readable: carry on */ }
+      }
       if (!live) await db.sql`UPDATE suggestions SET approved_by = ${me.name}, approved_at = NOW(), updated_at = NOW() WHERE id = ${row.id}`;
       const slug = await makeProject(db, row.id, { email: me.email, name: me.name }, live ? "update" : "publish");
       return json({ ok: true, slug, updated: !!live });

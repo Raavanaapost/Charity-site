@@ -37,6 +37,22 @@
     declined: { label: "Not suitable", c: "s-declined" },
     project: { label: "Became a project", c: "s-project" }
   };
+  // One clear place for every request (SURESH 18 Dec 2026: "lots of approved ones are already posted, but still on the
+  // requested tab"). Pages made by hand in projects.json carry from_request = the S-number but the request row was never
+  // moved on, so the stage is worked out here from both: Requested -> Approved, not posted -> Posted live.
+  const RQSTAGE = {
+    requested: { label: "Requested", c: "s-new" },
+    ready: { label: "Approved, not posted", c: "s-approved" },
+    posted: { label: "Posted live", c: "s-project" },
+    declined: { label: "Not suitable", c: "s-declined" }
+  };
+  const pagesOf = s => (P || []).filter(p => p.from_request === s.id && !p.hidden);
+  const livePage = s => s.projectSlug ? { slug: s.projectSlug, db: true } : pagesOf(s).find(p => !p.review) || null;
+  const handLive = s => { const lp = livePage(s); return !!lp && !lp.db; };
+  const stageOf = s => s.status === "declined" ? "declined"
+    : (s.status === "project" || livePage(s)) ? "posted"
+    : (["verified", "approved"].includes(s.status) || s.shareOk || pagesOf(s).some(p => p.review)) ? "ready" : "requested";
+  const stagePill = s => { const k = stageOf(s); return `<span class="pt-pill ${RQSTAGE[k].c}">${k === "requested" && s.reviewingAt ? "Being reviewed" : RQSTAGE[k].label}</span>`; };
   const ICON = {
     materials: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     dashboard: '<path d="M4 13h7V4H4zM13 20h7v-9h-7zM4 20h7v-5H4zM13 4v5h7V4z"/>',
@@ -96,7 +112,7 @@
   // on a phone it opens in the same window, so inside the installed app it stays in the app.
   document.querySelectorAll("[data-golive]").forEach(a => { if (matchMedia("(min-width:900px)").matches) { a.target = "_blank"; a.rel = "noopener"; } });
   function drawNav(cur) {
-    const newCount = D.suggestions.filter(s => s.status === "new").length, openRep = D.reports.filter(r => r.status !== "closed").length;
+    const newCount = D.suggestions.filter(s => stageOf(s) === "requested").length, openRep = D.reports.filter(r => r.status !== "closed").length;
     const newAsk = ASKS ? ASKS.filter(x => x.status === "new").length : 0;
     const waitV = 0; // words show at once since 22 Nov 2026 (signed-in accounts); nothing waits to be read
     // Laptop sidebar foot (20 Nov 2026): who is signed in and Sign out kept together and lined up. The way to the main
@@ -130,7 +146,7 @@
   // ---------- Dashboard ----------
   function dashboard() {
     const st = [1, 2, 3].map(n => P.filter(p => stageNum(p) === n));
-    const sNew = D.suggestions.filter(s => s.status === "new"), sVisit = D.suggestions.filter(s => s.status === "visit");
+    const sNew = D.suggestions.filter(s => s.status === "new" && stageOf(s) === "requested"), sVisit = D.suggestions.filter(s => s.status === "visit");
     const attention = [];
     D.reports.filter(r => r.status !== "closed").forEach(r => attention.push({ c: "a-report", t: `${r.type === "concern" ? LEVEL[r.level].label : "Feedback needs a look"} · ${r.status === "open" ? "not yet picked up" : "being looked into"}`, s: r.type === "concern" ? `Report: ${r.about}` : "Visit feedback", href: `#/reports/${r.id}` }));
     if (ASKS) ASKS.filter(x => x.status === "new").forEach(x => attention.push({ c: "a-fund", t: `${esc(x.name)} would like to give · waiting for a personal reply`, s: `${x.amount || "Amount not said"} → ${x.kind === "member" ? "every month" : x.project ? projOf(x.project).title : "the Raavanaa Fund"}`, href: "#/sponsors" }));
@@ -189,13 +205,13 @@
   const ASK = "To ask on the call";
   const cameBy = s => ((String(s.additional || "").match(/^Came in by: ([^(\n]+)/) || [])[1] || "").trim();
   const placeOf = s => [s.village, s.city].filter(x => x && x !== ASK).join(", ");
-  const rowHTML = s => { const d = callDue(s), m = s.status === "new" && s.called ? callMissing(s) : [];
+  const rowHTML = s => { const k = stageOf(s), d = k === "requested" ? callDue(s) : null, m = s.status === "new" && k === "requested" && s.called ? callMissing(s) : [], lp = k === "posted" ? livePage(s) : null;
     return `<li><a class="pt-row" href="#/suggestions/${s.id}">
-      <span class="pt-row-main"><b>${esc(det(s).title || s.title)}</b><small>${esc(s.category || s.kind || "")} · ${esc(placeOf(s) ? (s.village !== ASK ? s.village : s.city) : s.location.split(",")[0] || "Place to ask")}${s.children && s.children !== ASK ? ` · ${esc(howMany(s.children))}` : ""}</small>
+      <span class="pt-row-main"><b>${esc((lp && lp.title) || det(s).title || s.title)}</b><small>${esc(s.category || s.kind || "")} · ${esc(placeOf(s) ? (s.village !== ASK ? s.village : s.city) : s.location.split(",")[0] || "Place to ask")}${s.children && s.children !== ASK ? ` · ${esc(howMany(s.children))}` : ""}</small>
         ${cameBy(s) ? `<em class="pt-came">${esc(cameBy(s))}</em>` : ""}
         ${d ? `<em class="pt-due ${d.late ? "late" : ""}">${d.text}</em>` : ""}${m.length ? `<em class="pt-miss">Missing ${m.length}</em>` : ""}${(s.endorsements || []).length ? `<em class="pt-due">${vouch(s).backed ? "Community-backed" : `Vouched ${s.endorsements.length} of ${s.vouchesNeeded || 3}`}</em>` : ""}</span>
-      <span class="pt-row-side"><span class="pt-pill ${STATUS[s.status].c}">${s.status === "new" && s.reviewingAt ? "Being reviewed" : STATUS[s.status].label}</span><time>${ago(s.received)}</time></span></a></li>`; };
-  let filter = "new", query = "", handOpen = false, alertNote = "";
+      <span class="pt-row-side">${stagePill(s)}<time>${ago(s.received)}</time></span></a></li>`; };
+  let filter = "requested", query = "", handOpen = false, alertNote = "";
   // Add a need by hand (SURESH 28 Nov 2026): for needs that came by WhatsApp, email, a photo of the paper sheet or a
   // phone call. It gets an S-number like any other request; what is not known yet says "To ask on the call".
   const HAND_SOURCES = ["WhatsApp", "Email", "Paper sheet", "Phone call", "In person", "Other"];
@@ -237,9 +253,10 @@
     return failed;
   }
   function suggestions() {
-    const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, D.suggestions.filter(s => s.status === k).length]));
-    const tabs = [["new", "New"], ["visit", "Visit planned"], ["verified", "Waiting for approval"], ["approved", "Approved"], ["declined", "Not suitable"], ["all", "All"]];
-    const list = D.suggestions.filter(s => (filter === "all" || s.status === filter) && (!query || (s.title + " " + s.location + " " + s.category).toLowerCase().includes(query)));
+    if (!RQSTAGE[filter] && filter !== "all") filter = "requested";
+    const counts = Object.fromEntries(Object.keys(RQSTAGE).map(k => [k, D.suggestions.filter(s => stageOf(s) === k).length]));
+    const tabs = [["requested", "Requested"], ["ready", "Approved, not posted"], ["posted", "Posted live"], ["declined", "Not suitable"], ["all", "All"]];
+    const list = D.suggestions.filter(s => (filter === "all" || stageOf(s) === filter) && (!query || (s.title + " " + s.location + " " + s.category).toLowerCase().includes(query)));
     return `
       <header class="pt-head"><div><p class="pt-kicker">Suggestions</p><h1>Suggestions inbox</h1>
         <p class="pt-sub">Everything sent through the website, and needs added by hand from WhatsApp, email, paper or a call.</p></div>
@@ -306,9 +323,10 @@
         ${(d._skipped || []).length ? `<p class="pt-flag amber">Too big for the AI check, please look yourself: ${esc(d._skipped.join(", "))}</p>` : ""}
         ${(d.transcripts || []).map(t => `<details class="pt-tr"><summary>Voice note: ${esc(t.file)} (${esc(t.language)})</summary><p>${esc(t.english)}</p>${t.original && t.original !== t.english ? `<p class="pt-sub">${esc(t.original)}</p>` : ""}</details>`).join("")}
         ${(d.people || []).length ? `<h3>People named</h3><p class="pt-sub">${d.people.map(x => `${esc(x.name)} (${esc(x.role)})`).join(" · ")}</p>` : ""}` : ""}
+      ${handLive(s) ? `<details class="pt-tr"><summary>The request's page boxes (not used: the live page was made by hand)</summary>` : ""}
       <h3>The page people will see</h3>
       <p class="pt-sub">Check every line. No children's names. The school's name is fine.</p>
-      <div class="pt-pfs">${inp("title", "Title")}${inp("tagline", "One line under the title")}${inp("summary", "The story: everything they wrote, without children's names (a blank line starts a new paragraph)", true)}${inp("impact", "The impact it will make (2 to 4 sentences, from what they wrote)", true)}${inp("activity", "The day")}${inp("place", "Place")}${inp("children", "Children")}${inp("when", "When")}${inp("budget", "Budget, one item per line, e.g. Bus: Rs 30,000", true)}${inp("budget_total", "Total, e.g. Rs 61,000")}</div>
+      <div class="pt-pfs">${inp("title", "Title")}${inp("tagline", "One line under the title")}${inp("summary", "The story: everything they wrote, without children's names (a blank line starts a new paragraph)", true)}${inp("impact", "The impact it will make (2 to 4 sentences, from what they wrote)", true)}${inp("activity", "The day")}${inp("place", "Place")}${inp("children", "Children")}${inp("when", "When")}${inp("budget", "Budget, one item per line, e.g. Bus: Rs 30,000", true)}${inp("budget_total", "Total, e.g. Rs 61,000")}</div>${handLive(s) ? "</details>" : ""}
       ${s.openVouch ? approveHTML(s) : s.shareOk
         ? `<p class="pt-sub">Approved by ${esc(s.shareOkBy || "the team")}${s.shareOkAt ? ` ${ago(s.shareOkAt)}` : ""}. The requester can share it now.</p>
            <p><button type="button" class="pt-btn" data-share="save">Save changes</button> <button type="button" class="pt-btn ghost" data-share="stop">Stop sharing</button></p>`
@@ -342,7 +360,10 @@
   // page and post it."). Nothing goes live by itself: an admin reads the boxes above, changes anything, and posts it.
   // Anyone can vouch, before or after (open vouching), so the page can also be shared first.
   function approveHTML(s) {
-    const admin = /admin/i.test(D.user.role || ""), live = s.projectSlug || s.status === "project";
+    const admin = /admin/i.test(D.user.role || ""), lp = livePage(s), live = !!lp || s.status === "project";
+    // A page made by hand (projects.json) is already live: Approve and post here would make a second page.
+    if (lp && !lp.db) return `<div class="pt-golive pt-approve"><div class="pt-live"><b>✓ Posted live</b> <a href="/projects/${esc(lp.slug)}" target="_blank" rel="noopener">${esc(lp.title || "Open the project page")} →</a></div>
+      <p class="pt-sub">This page was made by hand for this request, so the boxes above are not used. To change the live page, ask Claude.</p></div>`;
     const ic = s.incharge || {}, ref = s.requestType === "referred" && ic.name;
     const who = ref ? ic.name : (s.contact || "").split(/[,(]/)[0].trim();
     const phone = ref ? ic.phone : ((s.reach || "").match(/\+?[\d][\d\s-]{7,}/) || [""])[0];
@@ -383,6 +404,7 @@
       const profile = {}; app.querySelectorAll("[data-pf]").forEach(i => profile[i.dataset.pf] = i.value.trim());
       if (!profile.title) { toast("Give the page a title first"); return; }
       const live = !!(s.projectSlug || s.status === "project");
+      const lp = livePage(s); if (lp && !lp.db) { toast("Already live as " + (lp.title || lp.slug)); return; }
       if (!LIVE) { Object.assign(s, { profile, shareOk: true, status: "project", projectSlug: s.projectSlug || "demo-project" }); render(); toast((live ? "Live page updated" : "Approved and posted") + " (demo)"); return; }
       ap.disabled = true;
       try {
@@ -498,7 +520,7 @@
   // being reviewed by Raavanaa"). One admin button; the sender is told by email at once (when email sending is on),
   // and here is the same message to send on WhatsApp for people who gave only a phone.
   function reviewingHTML(s) {
-    if (s.status === "declined" || s.status === "project" || s.projectSlug) return "";
+    if (s.status === "declined" || s.status === "project" || s.projectSlug || stageOf(s) === "posted") return "";
     const admin = /admin/i.test(D.user.role || "");
     // "We received your request" again, in the neat template (SURESH 30 Nov 2026: replies for requests that came in
     // before email was on). Email: sent by the website on a tap. WhatsApp: the same words, ready to send.
@@ -568,7 +590,10 @@
     return `
       <a class="pt-back" href="#/suggestions">‹ All suggestions</a>
       <header class="pt-head"><div><p class="pt-kicker">Suggestion ${esc(s.id)} · received ${ago(s.received)}</p><h1>${esc(det(s).title || s.title)}</h1>
-        <p><span class="pt-pill ${STATUS[s.status].c}">${STATUS[s.status].label}</span>${s.status === "visit" && s.visit ? ` <span class="pt-sub">Visit on ${fmtDay(s.visit)}</span>` : ""}</p></div></header>
+        <p>${stagePill(s)}${s.status === "visit" && s.visit ? ` <span class="pt-sub">Visit on ${fmtDay(s.visit)}</span>` : ""}</p></div></header>
+      ${s.status === "declined" ? "" : (() => { const k = stageOf(s), lp = livePage(s), n = ["requested", "ready", "posted"].indexOf(k);
+        return `<ol class="pt-steps">${["Requested", "Approved", "Posted live"].map((l, j) => `<li class="${j < n || (j === n && k === "posted") ? "done" : j === n ? "now" : ""}"><i></i><span>${l}</span></li>`).join("")}</ol>
+        ${lp ? `<div class="pt-live"><b>✓ Posted live</b> <a href="/projects/${esc(lp.slug)}" target="_blank" rel="noopener">${esc(lp.title || "Open the project page")} →</a></div>` : ""}`; })()}
       ${s.status === "declined" || s.openVouch ? "" : `<ol class="pt-steps six">${step("take", "Taken")}${step("call", "Called")}${step("visit", "Visited")}${step("approve", "Approved")}${step("budget", "Budget")}${step("create", "Initiated")}</ol>`}
       <div class="pt-detail">
         <section class="pt-card">
@@ -2056,7 +2081,7 @@
     own: ["Write my own", (n, list, ta) => ta ? `வணக்கம் ${n},\n\n\n\nநன்றி,\nRaavanaa குழு` : `Hello ${n},\n\n\n\nThank you,\nRaavanaa team`],
   };
   function rqReplyState(g) {
-    if (!rqMsg[g.key]) { const ta = rqTamil(g); rqMsg[g.key] = { ta, tpl: "more", refs: g.reqs.filter(s => s.status === "new").map(s => s.id), text: "" }; if (!rqMsg[g.key].refs.length) rqMsg[g.key].refs = g.reqs.slice(0, 1).map(s => s.id); }
+    if (!rqMsg[g.key]) { const ta = rqTamil(g); rqMsg[g.key] = { ta, tpl: "more", refs: g.reqs.filter(s => stageOf(s) === "requested").map(s => s.id), text: "" }; if (!rqMsg[g.key].refs.length) rqMsg[g.key].refs = g.reqs.slice(0, 1).map(s => s.id); }
     const m = rqMsg[g.key];
     if (!m.text) { const first = String(g.name || "").replace(/\d+$/, "").split(/\s+/)[0] || "";
       const list = g.reqs.filter(s => m.refs.includes(s.id)).map(s => `• ${s.id}: ${det(s).title || s.title}`).join("\n") || g.projs.map(p => `• ${p.title}`).join("\n");
@@ -2154,7 +2179,7 @@
           <h3 class="pt-h2">Requests (${g.reqs.length})</h3>
           ${g.reqs.length ? `<ul class="pt-feed pt-rqitems">${g.reqs.map(s => `<li><time>${dt(String(s.received).slice(0, 10))}</time><span><a href="#/suggestions/${esc(s.id)}"><b>${esc(s.id)}</b> · ${esc(det(s).title || s.title)}</a>
             <small>${esc(placeOf(s) || s.location || "")}${s.requestType === "referred" && s.incharge && s.incharge.name ? ` · person in charge: ${esc(s.incharge.name)}${s.incharge.phone ? " " + esc(s.incharge.phone) : ""}${s.incharge.email ? " " + esc(s.incharge.email) : ""}` : ""}</small>
-            <span class="pt-pill ${(STATUS[s.status] || STATUS.new).c}">${s.status === "new" && s.reviewingAt ? "Being reviewed" : (STATUS[s.status] || STATUS.new).label}</span>
+            ${stagePill(s)}
             ${man.has("s:" + s.id) ? `<button type="button" class="pt-link" data-rqoff="s:${esc(s.id)}">Not theirs</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="pt-sub">No request through the website or added by hand.</p>`}
           <h3 class="pt-h2">Projects (${g.projs.length})</h3>
           ${g.projs.length ? `<ul class="pt-feed pt-rqitems">${g.projs.map(p => `<li><time>${dt((p.people && p.people.requested_on) || "")}</time><span><a href="/projects/${esc(p.slug)}" target="_blank" rel="noopener"><b>${esc(p.title)}</b></a>
