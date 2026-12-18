@@ -17,12 +17,14 @@ PEOPLE = {
     "ownerC": ("owner.c@test.example", "Owner of School C"),
     "teachT": ("teacher.t@test.example", "Teacher T (no school of their own)"),
     "parentO": ("other.parent@test.example", "Another parent"),
+    "admin":  ("admin@test.example", "Gurushishya admin"),
 }
 
 def reset():
     cur.execute("""do $$ declare r record; begin
       for r in select tablename from pg_tables where schemaname='public' loop execute 'truncate public.'||quote_ident(r.tablename)||' cascade'; end loop;
-      truncate private.admins cascade; truncate auth.users cascade; end $$;""")
+      truncate private.admins cascade; truncate auth.users cascade;
+      if to_regclass('private.removed_accounts') is not null then truncate private.removed_accounts; end if; end $$;""")
     for k, (em, nm) in PEOPLE.items():
         cur.execute("insert into auth.users(id,email,email_confirmed_at) values (%s,%s,now())", (U(k), em))
 
@@ -198,6 +200,49 @@ act("multi")
 expect_refused("7 Removing a role", "Cannot accept a teacher invite to their own School A", "select staff_accept(%s)", (tok3,)) if False else None
 act("multi"); q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Self',%s,true)", (gA, "s" * 30))
 expect_refused("7 Removing a role", "Cannot accept a teacher invite to their own School A (they already run it)", "select staff_accept(%s)", ("s" * 30,))
+
+# ---------- 8: Class links stay private (stage 32) ----------
+act(None)
+ok, r = tryq("select join_code from classes where id=%s", (cA1,))
+check("8 Class links private", "A visitor cannot read a weekly class's link", not ok, r if not ok else "was allowed")
+check("8 Class links private", "A visitor still sees the timetable (name, day, time)", count("select count(*) from classes where group_id=%s", (gA,)) >= 1)
+codes = dict(q("select id::text, join_code from class_codes(%s)", (gC,)))
+check("8 Class links private", "A visitor gets the workshop's link (for posters), not the weekly class's", str(cW) in codes and str(cC1) not in codes, str(codes))
+act("parentO")
+ok, r = tryq("select join_code from classes where group_id=%s", (gA,))
+check("8 Class links private", "Another signed-in person cannot read class links", not ok, r if not ok else "was allowed")
+act("multi")
+check("8 Class links private", "The owner gets every class link of their own school", len(q("select * from class_codes(%s)", (gA,))) == 2)
+act("ownerB")
+check("8 Class links private", "Another school's owner cannot get School A's links", len(q("select * from class_codes(%s)", (gA,))) == 0)
+act("teachT")
+bc = dict(q("select id::text, join_code from class_codes(%s)", (gB,)))
+check("8 Class links private", "A teacher gets the link of the class they teach, not other classes", str(cB2) in bc and str(cB1) not in bc, str(list(bc)))
+
+# ---------- 9: Admin removes an account (stage 33) ----------
+cur.execute("reset role"); q("insert into private.admins(user_id, tier) values (%s, 1)", (U("admin"),))
+q("insert into auth.sessions(user_id) values (%s)", (U("parentO"),))
+act("ownerB")
+expect_refused("9 Admin removes accounts", "A school owner cannot remove accounts", "select admin_remove_account('other.parent@test.example','other.parent@test.example')")
+act("admin")
+expect_refused("9 Admin removes accounts", "Refused when the typed email does not match", "select admin_remove_account('other.parent@test.example','other.parent@test.exampel')")
+expect_refused("9 Admin removes accounts", "Refused for an account that still runs a school", "select admin_remove_account('owner.c@test.example','owner.c@test.example')")
+expect_refused("9 Admin removes accounts", "The admin cannot remove their own account", "select admin_remove_account('admin@test.example','admin@test.example')")
+expect_ok("9 Admin removes accounts", "Removes a parent's account after typing the email", "select admin_remove_account('other.parent@test.example','Other.Parent@test.example ')")
+cur.execute("reset role")
+check("9 Admin removes accounts", "The removed person cannot sign in and is signed out", count("select count(*) from auth.users where id=%s and banned_until='infinity'", (U("parentO"),)) == 1 and count("select count(*) from auth.sessions where user_id=%s", (U("parentO"),)) == 0)
+act("admin")
+check("9 Admin removes accounts", "Shows in the removed list with 30 days to restore", count("select count(*) from admin_removed_accounts() where restore_until::date = (now() + interval '30 days')::date") == 1)
+expect_refused("9 Admin removes accounts", "Removing the same account twice is refused", "select admin_remove_account('other.parent@test.example','other.parent@test.example')")
+expect_ok("9 Admin removes accounts", "Restores the account within 30 days", "select admin_restore_account('other.parent@test.example')")
+cur.execute("reset role")
+check("9 Admin removes accounts", "After restore the person can sign in again", count("select count(*) from auth.users where id=%s and banned_until is null", (U("parentO"),)) == 1)
+act("admin"); q("select admin_remove_account('other.parent@test.example','other.parent@test.example')")
+cur.execute("reset role"); q("update private.removed_accounts set removed_at = now() - interval '31 days'")
+act("admin"); q("select admin_purge_deleted()")
+cur.execute("reset role")
+check("9 Admin removes accounts", "After 30 days the account is deleted for good", count("select count(*) from auth.users where id=%s", (U("parentO"),)) == 0)
+check("9 Admin removes accounts", "Every remove, restore and purge is in the admin log", count("select count(*) from admin_log where action in ('remove account','restore account','purged account')") == 4)
 
 cur.execute("reset role"); cur.execute("rollback")
 

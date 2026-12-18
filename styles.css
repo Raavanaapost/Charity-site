@@ -1182,3 +1182,9 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .edit-form textarea{width:100%}
 .bubble .edit-form .btn{font-size:.8rem}
 .bubble .link-btn{font-size:.75rem;color:inherit;padding-left:6px}
+
+/* Admin: remove an account (30 days to restore) */
+.ad-rm{margin-top:6px}
+.ad-rm summary{cursor:pointer;color:var(--muted);font-size:.9rem;width:max-content}
+.ad-rm[open]{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fffdf8)}
+.ad-rm .btn.danger:disabled{opacity:.45}

@@ -433,7 +433,8 @@ async function viewGroup(slug){
   const { data: g } = await sb.from("groups").select("*").eq("slug", slug).maybeSingle();
   if (!g) { $app.innerHTML = `<section class="hero"><h1>Page not found</h1><p class="lead">This class page isn't available. It may not be approved yet.</p>${link("/","See all classes","btn ghost")}</section>`; return; }
   document.title = g.name + " · " + BN + "";
-  const { data: all } = await sb.from("classes").select("name,day_of_week,start_time,duration_min,kind,on_date,end_date,place,join_code").eq("group_id", g.id).order("day_of_week").order("start_time");
+  const { data: all0 } = await sb.from("classes").select("id,name,day_of_week,start_time,duration_min,kind,on_date,end_date,place").eq("group_id", g.id).order("day_of_week").order("start_time");
+  const all = await withCodes(g.id, all0 || []);   // only workshop links come back for visitors
   // Weekly classes go in the timetable; workshops (one-off events) get their own list with a Register link, until they are over.
   const today = new Date().toISOString().slice(0, 10);
   const classes = (all || []).filter(k => k.kind !== "workshop");
@@ -1541,7 +1542,8 @@ function openManage(s, g, D, again, after){
 
 async function loadGroup(g){
   const none = { data: [] };
-  const { data: classes } = await sb.from("classes").select("*").eq("group_id", g.id).order("day_of_week").order("start_time");
+  const { data: classes0 } = await sb.from("classes").select(KCOLS).eq("group_id", g.id).order("day_of_week").order("start_time");
+  const classes = await withCodes(g.id, classes0 || []);
   const mineK = k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id);
   const allK = (classes || []).filter(mineK), cl = allK.filter(k => k.kind !== "workshop"), cids = cl.map(k => k.id);
   const wsK = allK.filter(k => k.kind === "workshop").sort((a, b) => (a.on_date || "").localeCompare(b.on_date || ""));
@@ -1924,7 +1926,7 @@ async function tHours(pane, g, D, again){
   pane.innerHTML = LOADING;
   const owner = !g.staff;
   const [{ data: classes }, hrsR, staffR, cancR] = await Promise.all([
-    sb.from("classes").select("*").eq("group_id", g.id),
+    sb.from("classes").select(KCOLS).eq("group_id", g.id),
     sb.from("teaching_hours").select("*").eq("group_id", g.id).order("day", { ascending: false }),
     sb.from("staff").select("name,user_id,role,class_id,agreed_at,ends_on,confirmed").eq("group_id", g.id),
     sb.from("class_cancellations").select("class_id,day")]);
@@ -1983,7 +1985,7 @@ async function accountHours(box){
   if (!schools.size || !box.isConnected) return;
   const ids = [...schools.keys()];
   const [{ data: classes }, ex, allStaff, cancR] = await Promise.all([
-    sb.from("classes").select("*").in("group_id", ids),
+    sb.from("classes").select(KCOLS).in("group_id", ids),
     sb.from("teaching_hours").select("*").eq("teacher_id", user.id),
     sb.from("staff").select("group_id,role,user_id,class_id,agreed_at,ends_on,confirmed").in("group_id", ids),
     sb.from("class_cancellations").select("class_id,day")]);
@@ -2460,9 +2462,10 @@ async function viewAdmin(){
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
-  const [accR, stuR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students")]);
+  const [accR, stuR, remR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students"), sb.rpc("admin_removed_accounts")]);
   const pane = document.getElementById("pane"); if (!pane || accR.error || stuR.error) return;
-  const acc = accR.data || [], stu = stuR.data || [], groups = data || [];
+  const removed = remR.error ? [] : (remR.data || []), remSet = new Set(removed.map(r => (r.email || "").toLowerCase()));
+  const acc = (accR.data || []).filter(a => !remSet.has((a.email || "").toLowerCase())), stu = stuR.data || [], groups = data || [];
   const day = d => d ? new Date(d).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" }) : "";
   const reg = stu.filter(x => x.status === "active"), wait = stu.filter(x => PENDING.includes(x.status));
   const kind = a => [a.groups ? "Teacher" : "", a.students ? `Parent / student (${a.students})` : ""].filter(Boolean).join(" · ") || "Signed up only";
@@ -2480,14 +2483,37 @@ async function viewAdmin(){
       <ul class="ad-list">${acc.map(a => `<li><strong>${esc(a.email)}</strong>
         <span>${kind(a)}${a.groups ? ` · ${groups.filter(x => x.owner_email === a.email).map(x => esc(x.name)).join(", ")}` : ""}${a.confirmed ? "" : ` <span class="pill wait">Email not confirmed</span>`}</span>
         <span class="hint">Signed up ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at) || "never"}</span>
-        ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : ""}</li>`).join("")}</ul>
+        ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : remR.error ? "" : `<details class="ad-rm"><summary>Remove account</summary>
+          <p class="hint m0">They are signed out and can't sign in. You can restore it for 30 days; after that it is deleted for good.</p>
+          <label>Type the email to confirm<input type="email" autocomplete="off" data-rm-in="${esc(a.email)}"></label>
+          <button class="btn small danger" type="button" data-rm="${esc(a.email)}" disabled>Remove account</button><div data-rm-out role="status"></div></details>`}</li>`).join("")}</ul>
       <div id="ad-out" role="status"></div></div></details>
+    ${removed.length ? `<details class="sub node ov-node" open><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.people}<span class="nd-t">Removed accounts</span><span class="ov-n has">${removed.length}</span></summary>
+      <div class="nd-body"><ul class="ad-list">${removed.map(r => { const left = Math.max(0, Math.ceil((new Date(r.restore_until) - Date.now()) / 864e5));
+        return `<li><strong>${esc(r.email)}</strong><span class="hint">Removed ${day(r.removed_at)} · ${left ? `${left} day${left === 1 ? "" : "s"} left to restore` : "will be deleted for good"}</span>
+        <div class="row"><button class="btn small" type="button" data-restore-acc="${esc(r.email)}">Restore</button></div><div data-rs-out role="status"></div></li>`; }).join("")}</ul></div></details>` : ""}
     <details class="sub node ov-node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">Students</span><span class="ov-n has">${stu.length}</span></summary>
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-stu">Copy as a list</button></div>
       <ul class="ad-list">${stu.map(x => `<li><strong>${esc(x.first_name)} <span class="pill ${STATUS[x.status]?.cls || "grey"}">${STATUS[x.status]?.label || esc(x.status)}</span></strong>
         <span>${esc(x.class_name)} · ${esc(x.group_name)} · ${esc(x.teacher_name)}</span>
         <span class="hint">${x.is_adult ? "Adult" : "Child"}${x.email ? " · " + esc(x.email) : ""} · added ${day(x.created_at)}</span></li>`).join("") || `<li>No students yet.</li>`}</ul></div></details>`;
   pane.after(sec);
+  // Remove an account: type the email, then tap. Restorable for 30 days (stage 33); runs a school → refused until the school is deleted.
+  sec.querySelectorAll("[data-rm-in]").forEach(inp => { const b = inp.closest(".ad-rm").querySelector("[data-rm]");
+    inp.oninput = () => { b.disabled = inp.value.trim().toLowerCase() !== inp.dataset.rmIn.toLowerCase(); }; });
+  sec.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    const box = b.closest(".ad-rm"), out = box.querySelector("[data-rm-out]"), typed = box.querySelector("[data-rm-in]").value;
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_remove_account", { target_email: b.dataset.rm, confirm_email: typed });
+    if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    viewAdmin();
+  });
+  sec.querySelectorAll("[data-restore-acc]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_restore_account", { target_email: b.dataset.restoreAcc });
+    if (error) { b.disabled = false; b.closest("li").querySelector("[data-rs-out]").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    viewAdmin();
+  });
   // Delete an account: first tap asks, second tap deletes. Their school, classes, students and practice go with it.
   sec.querySelectorAll("[data-del-acc]").forEach(b => b.onclick = async () => {
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete for good"; b.classList.add("sure"); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Delete account"; b.classList.remove("sure"); } }, 5000); return; }
@@ -2759,6 +2785,15 @@ function workshopSignup(code, k, fullNote){
 
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
+/* Classes are read without their private link (stage 32); class_codes() gives the links this person may share. */
+const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats";
+async function withCodes(gid, list){
+  let r = await sb.rpc("class_codes", { gid });
+  if (r.error) r = await sb.from("classes").select("id,join_code").eq("group_id", gid);   // before stage 32 is applied
+  const m = new Map((r.data || []).map(x => [x.id, x.join_code]));
+  (list || []).forEach(k => { if (m.has(k.id)) k.join_code = m.get(k.id); });
+  return list;
+}
 const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, sign in with your personal email and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nI will approve your request.`;
 function requestsCard(D){
   const rq = D.studs.filter(s => s.status === "requested"); if (!rq.length) return "";
@@ -3084,7 +3119,7 @@ async function tClasses(pane, g, D, again){
   document.getElementById("nc").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
     const tsel = document.getElementById("nc-teacher"), tr = tsel && tj.find(x => x.id === tsel.value);
-    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tr ? { teacher_staff: tr.id, teacher_id: tr.user_id || null } : {}) }).select().single();
+    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tr ? { teacher_staff: tr.id, teacher_id: tr.user_id || null } : {}) }).select(KCOLS).single();
     const ncu = meetingLink(val("nc-url"));
     if (!error && ncu) await sb.from("class_links").upsert({ class_id: k.id, meeting_url: ncu });
     b.disabled = false;
