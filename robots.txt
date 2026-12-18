@@ -5,4 +5,5 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /members
 Disallow: /lab
+Disallow: /samples
 Sitemap: https://raavanaa.org/sitemap.xml
