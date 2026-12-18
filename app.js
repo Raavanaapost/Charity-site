@@ -3281,7 +3281,7 @@ function groupForm(g = {}){
     <div class="loc-wrap"><label for="gf-loc">City or town<input id="gf-loc" maxlength="120" value="${esc(g.location)}" placeholder="Start typing, e.g. Chennai" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gf-loc-list"></label>
       <ul id="gf-loc-list" class="loc-list" role="listbox" hidden></ul></div></div>
     <label class="check" for="gf-online"><input id="gf-online" type="checkbox" ${g.is_online ? "checked" : ""}>Classes are offered online</label>
-    <label for="gf-bio">About your school (optional)<span class="hint">Any language is fine, Tamil too. You can add more later.</span><textarea id="gf-bio" maxlength="1500" placeholder="For example: who teaches, what students learn, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
+    <label for="gf-bio">About your school (optional)<span class="hint">You can add more later.</span><textarea id="gf-bio" maxlength="1500" placeholder="For example: who teaches, what students learn, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
 }
 const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), art_type: val("gf-art"), art_other: val("gf-art") === "other" ? (val("gf-other") || null) : null, location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
 document.addEventListener("change", e => { if (e.target.id === "gf-art") { const w = document.getElementById("gf-other-w"); if (w) { w.hidden = e.target.value !== "other"; if (!w.hidden) document.getElementById("gf-other").focus(); } } });
