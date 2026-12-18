@@ -3786,3 +3786,22 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
   background:linear-gradient(160deg,#f0a12a,#e0701c 55%,#c8501e);box-shadow:0 16px 28px -14px rgba(200,80,30,.9),inset 0 0 0 2px rgba(255,255,255,.25);transition:transform .15s}
 .sb-go:hover{transform:translateY(-2px)}
 @media (max-width:600px){.sb-go{font-size:18.5px;padding:14px 30px}}
+
+/* Tidy top of project pages (SURESH 18 Dec 2026): "Projects / <category pill>" close under the header, title,
+   stage circles, small "Submitted by", then the picture with a small (i) "at a glance" icon, then the text. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.crumbs.crumbs-top{padding-block:6px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crumbs-top .crumb-tag{align-self:center}
+.crumbs-top + .layout{margin-top:4px}
+.phead h1 + .pjour{margin:8px 0 8px}
+.phead .pjour + .byline{font-size:13px;color:var(--muted)}
+.phead .pjour + .byline strong{color:var(--ink)}
+.hero-glance{position:relative;margin-bottom:14px}
+.hero-glance .top-pic{margin:0}
+.glance-pic{position:absolute;top:10px;right:10px;z-index:5}
+.glance-pic .glance-btn{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;background:rgba(255,250,240,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);color:#0f5132}
+.glance-pic .glance-btn svg{color:#0f5132}
+.glance-pic .glance-card{left:auto;right:0}
+@media (max-width:640px){.hero-glance .glance-pic{position:absolute}.hero-glance .glance-pic .glance-card{left:auto;right:0;width:min(300px,calc(100vw - 60px))}}
+.crumbs-top + .layout .phead{padding-block:8px 6px;gap:6px}
+.phead .pjour + .byline{line-height:1.4}

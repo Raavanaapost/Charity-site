@@ -3777,21 +3777,10 @@ window.RAAV_FEATURES = (function () {
     let taleOpen = false;
     // Thin picture banner right under the title, half the usual height (SURESH 17 Dec 2026, exercise books page). "top_pic" = its own picture (e.g. a Gemini drawing); else the cover. projects.json "title_on_picture": true; not on Impact pages.
     const topPic = !!p.title_on_picture && st !== 3;
-    const draw = tab => {
-      app.innerHTML = `
-        ${chooseBarHTML(slugOf(p))}
-        ${p.sample ? `<p class="sample-note"><b>Sample page.</b> This shows how a project page looks once it is filled in. The project, the figures and the names are examples, not real.</p>` : ""}
-        <nav class="crumbs${st === 3 ? " crumbs-imp" : ""}"><a href="/projects">Projects</a>${p.theme ? ` / ${st === 3 ? `<span class="crumb-cat">${esc(p.theme)}</span>` : esc(p.theme)}` : ""}</nav>
-        <div class="layout${st === 3 ? " imp-layout" : ""}">
-          <div style="min-width:0">
-            ${st === 3 ? drawShowHTML(p) + impWordsHTML(p) + stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
-            <header class="phead${st === 3 ? " phead-imp" : ""}">
-              ${p.theme && st !== 3 ? `<span class="tag">${esc(p.theme)}</span>` : ""}
-              ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
-              ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : ""}
-              <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
-              <div class="glance">
-                <button type="button" class="glance-btn" aria-expanded="false" aria-controls="glance-card"><span>At a glance</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    // "Project at a glance": before Impact it is a small (i) icon on the picture (SURESH 18 Dec 2026); Impact keeps the pill by the byline.
+    const glanceHTML = icon => `
+              <div class="glance${icon ? " glance-pic" : ""}">
+                <button type="button" class="glance-btn" aria-expanded="false" aria-controls="glance-card">${icon ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor" stroke="none"/></svg><span class="sr-only">Project at a glance</span>` : `<span>At a glance</span>`}${icon ? "" : `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`}</button>
                 <div class="panel glance-card" id="glance-card">
                   <h2>Project at a glance</h2>
                   <dl class="facts">
@@ -3803,20 +3792,37 @@ window.RAAV_FEATURES = (function () {
                   </dl>
                   ${(p.impact || []).length ? `<div class="stats">${p.impact.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : ""}
                 </div>
-              </div>
+              </div>`;
+    // Group / agreement line and village band: under the picture and text before Impact, so the picture sits right under "Submitted by" (18 Dec 2026).
+    const lowHTML = `<div class="pmeta-low">${FEAT.groups && !p.sample ? `<span class="started-by" data-started-by hidden></span>` : ""}${!p.sample ? `<span class="verified" data-agree-tick hidden></span>` : ""}</div>
+            ${!p.sample ? `<a class="village-band" data-village-band hidden></a>` : ""}`;
+    const draw = tab => {
+      app.innerHTML = `
+        ${chooseBarHTML(slugOf(p))}
+        ${p.sample ? `<p class="sample-note"><b>Sample page.</b> This shows how a project page looks once it is filled in. The project, the figures and the names are examples, not real.</p>` : ""}
+        <nav class="crumbs${st === 3 ? " crumbs-imp" : " crumbs-top"}"><a href="/projects">Projects</a>${p.theme ? ` / ${st === 3 ? `<span class="crumb-cat">${esc(p.theme)}</span>` : `<span class="tag crumb-tag">${esc(p.theme)}</span>`}` : ""}</nav>
+        <div class="layout${st === 3 ? " imp-layout" : ""}">
+          <div style="min-width:0">
+            ${st === 3 ? drawShowHTML(p) + impWordsHTML(p) + stageJourneyHTML(p) + impDateHTML(p) + impHeroHTML(p) : ""}
+            <header class="phead${st === 3 ? " phead-imp" : ""}">
+              ${st === 3 && impSlides(p).length ? "" : `<h1>${esc(p.title)}</h1>`}
+              ${st === 3 ? "" : stageJourneyHTML(p)}
+              <div class="byline">${p.organization ? `<span>Submitted by <strong>${esc(p.submitted_by || p.organization)}</strong>${p.location ? (st === 3 ? `<br><span class="by-place">${esc(p.location)}</span>` : ` · ${esc(p.location)}`) : ""}</span>` : ""}${p.verified && st === 3 ? `<span class="verified"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${esc(vLabel(p))}</span>` : ""}${FEAT.voices && !p.sample && (RATE_ALL || stageNum(p) === 3) ? `<a class="rate-chip" href="#voices-h" data-rate-chip hidden></a>` : ""}
+              ${st === 3 ? glanceHTML() : ""}
               </div>
               ${madeByHTML(p)}
             </header>
-            ${st === 3 ? "" : stageJourneyHTML(p)}
             ${st === 3 ? `${impactTopHTML(p, site, i)}
             <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
             ${liveHTML(p)}` : `
             ${st === 2 && !p.sample ? activatedTopHTML(p) : ""}
+            <div class="hero-wrap hero-glance">
+              ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : `<div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>`}
+              ${glanceHTML(true)}
+            </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
+            ${lowHTML}
             ${liveHTML(p)}
-            ${topPic ? "" : `<div class="hero-wrap">
-              <div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>
-            </div>`}
             ${ringPanel("only-narrow")}`}
             ${stageNum(p) === 3 ? "" : `<div class="only-narrow">${budgetBoxHTML(p, site, false)}</div>`}
             <div class="tabs" role="tablist">
