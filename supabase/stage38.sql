@@ -1,7 +1,9 @@
 -- Stage 38 (19 Dec 2026): "Students join right away" switch for each class, like Google Classroom.
 -- Off by default: the teacher approves each person who joins by link or code (as before).
 -- On: people who join with the link or code are in the class straight away. If a workshop is full they still wait.
--- Only the school owner or admin, or the class's own teacher, can switch it. Each change is recorded in admin_log.
+-- Only the lead Gurushishya admin (SURESH) can turn it on (SURESH, 19 Dec 2026: "All the approval has to go through me").
+-- The school owner or admin, or the class's own teacher, can turn it off. Each change is recorded in admin_log.
+-- Also (SURESH, 19 Dec 2026): a child's full name is allowed; the first-name-only rule is removed from joining and registering.
 alter table public.classes add column if not exists auto_join boolean not null default false;
 grant select (auto_join) on public.classes to anon, authenticated;
 
@@ -12,7 +14,9 @@ declare k record;
 begin
   select c.id, c.group_id, c.teacher_id, c.teacher_staff into k from classes c where c.id = class;
   if not found then raise exception 'This class is not there any more.'; end if;
-  if not (private.owns_group(k.group_id)
+  if coalesce(turn_on, false) and not private.is_full_admin() then
+    raise exception 'Only Gurushishya can turn this on. Please ask us.'; end if;
+  if not (private.is_full_admin() or private.owns_group(k.group_id)
           or (private.owns_class(k.id) and (k.teacher_id = auth.uid()
               or exists (select 1 from staff s where s.id = k.teacher_staff and s.user_id = auth.uid() and s.role = 'teacher')))) then
     raise exception 'Only the school or this class''s teacher can change this.'; end if;
@@ -57,8 +61,7 @@ begin
     raise exception 'Too many requests for this class. Please wait for the teacher.'; end if;
   foreach nm in array coalesce(kids, '{}') loop
     nm := regexp_replace(trim(coalesce(nm, '')), '\s+', ' ', 'g');
-    if char_length(nm) < 1 or char_length(nm) > 40 then raise exception 'Please type each child''s first name.'; end if;
-    if position(' ' in nm) > 0 then raise exception 'Please type the first name only.'; end if;
+    if char_length(nm) < 1 or char_length(nm) > 40 then raise exception 'Please type each child''s name.'; end if;
     if exists (select 1 from students where class_id = k.id and guardian_id = auth.uid() and lower(first_name) = lower(nm)
                and status in ('requested', 'active')) then continue; end if;
     st := case when k.auto_join and (k.seats is null or (select count(*) from students s where s.class_id = k.id and s.status = 'active') < k.seats) then 'active' else 'requested' end;
@@ -68,7 +71,7 @@ begin
   end loop;
   nm := regexp_replace(trim(coalesce(me, '')), '\s+', ' ', 'g');
   if nm <> '' then
-    if char_length(nm) > 40 then raise exception 'Please type your first name.'; end if;
+    if char_length(nm) > 40 then raise exception 'Please type your name.'; end if;
     if not exists (select 1 from students where class_id = k.id and guardian_id = auth.uid() and is_adult and status in ('requested', 'active')) then
       st := case when k.auto_join and (k.seats is null or (select count(*) from students s where s.class_id = k.id and s.status = 'active') < k.seats) then 'active' else 'requested' end;
       insert into students (class_id, guardian_id, first_name, is_adult, status, joined_at, consent_at, consent_by, contact_email)
@@ -77,4 +80,39 @@ begin
     end if;
   end if;
   return n;
+end $function$;
+
+-- Registering from a teacher's invite link: a child's full name is allowed now.
+create or replace function public.register_student(token text, student_name text, email text, phone text, agree boolean)
+returns uuid language plpgsql security definer set search_path = public
+as $function$
+declare
+  s record;
+  nm text := regexp_replace(trim(coalesce(student_name, '')), '\s+', ' ', 'g');
+  em text := nullif(lower(trim(coalesce(email, ''))), '');
+  ph text := nullif(trim(coalesce(phone, '')), '');
+begin
+  if auth.uid() is null then raise exception 'Please sign in first.'; end if;
+  select st.* into s from students st join classes k on k.id = st.class_id join groups g on g.id = k.group_id
+    where length(coalesce(token, '')) >= 24 and (st.consent_token = token or st.join_token = token) and g.approved
+    for update of st;
+  if not found then raise exception 'This link is not working. Please ask the teacher for a new one.'; end if;
+  if s.status = 'active' then
+    if s.guardian_id = auth.uid() then return s.id; end if;
+    raise exception 'This link has already been used. Please ask the teacher for a new one.';
+  end if;
+  if s.status = 'declined' then raise exception 'This link was turned down. Please ask the teacher for a new one.'; end if;
+  if not coalesce(agree, false) then raise exception 'Please tick the box to give consent.'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 40 then raise exception 'Please type the student''s name.'; end if;
+  if em is null or char_length(em) > 120 or em !~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' then
+    raise exception 'Please check the email address.'; end if;
+  if ph is not null and ph !~ '^[+]?[0-9 ().-]{7,20}$' then raise exception 'Please check the mobile number.'; end if;
+  update students set
+    first_name = nm, contact_email = em, contact_phone = coalesce(ph, s.contact_phone),
+    status = 'active', guardian_id = auth.uid(), joined_at = now(),
+    consent_at = coalesce(consent_at, now()),
+    consent_by = left(case when s.is_adult then 'Adult student (self)'
+                           else coalesce(nullif(s.consent_by, ''), 'Parent ' || em) end, 80)
+  where id = s.id;
+  return s.id;
 end $function$;

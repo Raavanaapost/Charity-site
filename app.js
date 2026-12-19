@@ -379,7 +379,7 @@ async function viewHome(layout = 1){
       <div>${link("/teacher", "Create your group page", "h-btn gold small")}</div></div>
     <ol class="h-steps">
       <li><div><strong>Create your group page</strong><span>Your classes, timetable and a way for new students to ask about joining.</span></div></li>
-      <li><div><strong>Share the class link on WhatsApp</strong><span>Families join in a minute with the child's first name.</span></div></li>
+      <li><div><strong>Share the class link on WhatsApp</strong><span>Families join in a minute with the child's name.</span></div></li>
       <li><div><strong>Set the week's practice</strong><span>See who practised each day, and who needs a gentle nudge.</span></div></li>
     </ol>
   </div></section>
@@ -390,7 +390,7 @@ async function viewHome(layout = 1){
       <div>${roles.family ? link("/practice", "Go to my practice", "h-btn gold small") : link("/signin?next=/practice", "Sign in to practise", "h-btn gold small")}</div></div>
     <ol class="h-steps">
       <li><div><strong>Get the class link from your teacher</strong><span>It usually comes on WhatsApp.</span></div></li>
-      <li><div><strong>Join with a first name</strong><span>Parents give consent for children. We never ask for age, school or address.</span></div></li>
+      <li><div><strong>Join with just a name</strong><span>Parents give consent for children. We never ask for age, school or address.</span></div></li>
       <li><div><strong>Practise and tick it off</strong><span>Build a streak, and join online classes from the same place.</span></div></li>
     </ol>
   </div></section>
@@ -739,7 +739,7 @@ async function viewBuddy(token){
   if (!inv) return wrap(`<p class="notice m0">This invite is not working any more. Please ask your classmate for a new one.</p>${link("/practice", "Go to my practice", "btn ghost")}`);
   if (!me.length) return wrap(`<p class="notice m0">Practice buddies are for adult students of ${esc(inv.group_name)}. This account has no adult student there yet.</p>${link("/practice", "Go to my practice", "btn ghost")}`);
   wrap(`<p class="m0"><strong>${esc(inv.first_name)}</strong> from ${esc(inv.class_name)} (${esc(inv.group_name)}) invites you to be practice buddies.</p>
-    <p class="muted m0">You will each see the other's first name and how many days and minutes they practised in the last 7 days. Nothing else is shared, and you can remove a buddy at any time.</p>
+    <p class="muted m0">You will each see the other's name and how many days and minutes they practised in the last 7 days. Nothing else is shared, and you can remove a buddy at any time.</p>
     ${me.length > 1 ? `<label for="bd-me">Join as<select id="bd-me">${me.map(r => `<option value="${r.id}">${esc(r.first_name)} · ${esc(r.classes.name)}</option>`).join("")}</select></label>` : ""}
     <div class="row"><button class="btn" type="button" id="bd-yes">Yes, be buddies</button>${link("/practice", "No, thank you", "btn ghost")}</div>
     <div id="bd-out" role="status"></div>`);
@@ -932,7 +932,7 @@ async function viewRegister(token){
   function form(v, err){
     $app.innerHTML = `<section class="card narrow reg">${head}${steps(0)}
       <form id="rf" novalidate>
-        <label for="rf-name">${adult ? "Your first name" : "Student's first name"}<input id="rf-name" required maxlength="40" autocomplete="${adult ? "given-name" : "off"}" value="${esc(v.name)}"></label>
+        <label for="rf-name">${adult ? "Your name" : "Student's name"}<input id="rf-name" required maxlength="40" autocomplete="${adult ? "given-name" : "off"}" value="${esc(v.name)}"></label>
         ${adult ? "" : `<p class="hint m0 reg-note">First name only. We never ask for age, school or address.</p>`}
         <div class="two">
           <label for="rf-email">${adult ? "Your email" : "Parent's email"}<input id="rf-email" type="email" required maxlength="120" autocomplete="email" value="${esc(v.email)}"></label>
@@ -943,12 +943,12 @@ async function viewRegister(token){
           <label for="rf-pass2">Confirm password<input id="rf-pass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
         </div>`}
         <div class="facts">
-          <div><strong>What ${BN} keeps</strong><span>${adult ? "Your" : "The student's"} first name, the days and minutes of practice, and messages with ${esc(k.teacher_name)}.</span></div>
+          <div><strong>What ${BN} keeps</strong><span>${adult ? "Your" : "The student's"} name, the days and minutes of practice, and messages with ${esc(k.teacher_name)}.</span></div>
           <div><strong>Who can see it</strong><span>Only ${adult ? "you" : "your family"} and ${esc(k.teacher_name)}. Other students can't.</span></div>
         </div>
         <label class="check" for="rf-ok"><input id="rf-ok" type="checkbox" ${v.ok ? "checked" : ""}><span>${adult
           ? `I am 18 or older. I agree to the ${legalLink("student", "Adult Student Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.`
-          : `I am this child's parent or guardian. I agree to the ${legalLink("parent", "Parent Consent")} and the ${legalLink("privacy", "Privacy Policy")}, and to ${BN} keeping my child's first name, practice and messages with the teacher.`}</span></label>
+          : `I am this child's parent or guardian. I agree to the ${legalLink("parent", "Parent Consent")} and the ${legalLink("privacy", "Privacy Policy")}, and to ${BN} keeping my child's name, practice and messages with the teacher.`}</span></label>
         <div class="row"><button class="btn" type="submit">Register and start</button>
           ${!adult && k.step === "consent" ? `<button class="btn ghost" type="button" id="rf-no">No, thank you</button>` : ""}</div>
         <div id="rf-out" role="status">${err ? `<div class="notice">${esc(err)}</div>` : ""}</div>
@@ -957,8 +957,7 @@ async function viewRegister(token){
     document.getElementById("rf").onsubmit = async e => {
       e.preventDefault();
       const nv = { name: val("rf-name").replace(/\s+/g, " "), email: val("rf-email"), phone: val("rf-phone"), ok: document.getElementById("rf-ok").checked };
-      if (!nv.name) return bad(adult ? "Please type your first name." : "Please type the student's first name.", "rf-name");
-      if (!adult && nv.name.includes(" ")) return bad("Please type the first name only.", "rf-name");
+      if (!nv.name) return bad(adult ? "Please type your name." : "Please type the student's name.", "rf-name");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv.email)) return bad("Please check the email address.", "rf-email");
       if (emailTypo(nv.email)) return bad(emailTypo(nv.email), "rf-email");
       if (nv.phone && !/^\+?[0-9 ().-]{7,20}$/.test(nv.phone)) return bad("Please check the mobile number, or leave it empty.", "rf-phone");
@@ -1506,7 +1505,7 @@ function inviteText(s, which, g, k, bold){
     `Hello${s.contact_name ? " " + s.contact_name : ""},`, ``,
     `I'd like to add ${B(s.first_name)} to my ${B(k.name)} class (${when}) on ${BN}, where students keep track of their daily practice between classes.`, ``,
     `As ${s.first_name}'s parent or guardian, please register and give your consent here. It takes about a minute:`, url, ``,
-    `${BN} keeps only ${s.first_name}'s first name and practice record, and only you and I can see them.`, ``,
+    `${BN} keeps only ${s.first_name}'s name and practice record, and only you and I can see them.`, ``,
     `If you have any questions, just reply to this message.`, ``, sign].join("\n");
 }
 function openInvite(s, which, g, k, onDone){
@@ -2618,7 +2617,7 @@ function tStudents(pane, g, D, again){
         <label class="check" for="ns-child"><input type="radio" name="ns-who" id="ns-child" checked>A child (under 18)</label>
         <label class="check" for="ns-adult"><input type="radio" name="ns-who" id="ns-adult">An adult (18 or over)</label></fieldset>
       <div class="two"><label for="ns-class">Class<select id="ns-class">${D.classes.map(k => `<option value="${k.id}">${esc(k.name)} · ${DAYS[k.day_of_week]}</option>`).join("")}</select></label>
-        <label for="ns-name">Student's first name<input id="ns-name" required maxlength="40" autocomplete="off"></label></div>
+        <label for="ns-name">Student's name<input id="ns-name" required maxlength="40" autocomplete="off"></label></div>
       <div class="two" id="ns-pname-wrap"><label for="ns-pfirst">Parent's first name<input id="ns-pfirst" maxlength="40" autocomplete="off"></label>
         <label for="ns-plast">Parent's last name<input id="ns-plast" maxlength="40" autocomplete="off"></label></div>
       <div class="two"><label for="ns-phone"><span id="ns-phone-l">Parent's mobile (WhatsApp or text)</span><input id="ns-phone" type="tel" inputmode="tel" maxlength="20" pattern="[+]?[0-9 ().\\-]{7,20}" placeholder="416 555 0100"></label>
@@ -2891,11 +2890,14 @@ function wireRequests(box, D, again){
     again();
   });
 }
+// "Students join right away" (stage 38): only the lead Gurushishya admin turns it on; the school or teacher can turn it off.
+const autoHint = on => on ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full."
+  : roles.fullAdmin ? "Off: the teacher approves each person who joins." : `Off: you approve each person who joins. To turn this on, ask ${BN}.`;
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
   return `<section class="card cl-card"><h2>Invite with your class link or code</h2>
-    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here, unless you turn on "Students join right away" for that class.</p>
+    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here.</p>
     <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
@@ -2903,8 +2905,8 @@ function classLinksCard(g, D){
         <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Class registration: " + k.name)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
-      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}>
-        <span><strong>Students join right away</strong><span class="hint">${k.auto_join ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full." : "Off: you approve each person who joins."}</span></span></label></li>`).join("")}</ul>
+      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}${!k.auto_join && !roles.fullAdmin ? " disabled" : ""}>
+        <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label></li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
 function wireClassLinks(box, g, D, again){
@@ -2913,7 +2915,7 @@ function wireClassLinks(box, g, D, again){
     c.disabled = true; const { error } = await sb.rpc("set_class_auto_join", { class: c.dataset.clAuto, turn_on: on }); c.disabled = false;
     if (error) { c.checked = !on; hint.textContent = friendly(error); return; }
     const k = D.classOf(c.dataset.clAuto); if (k) k.auto_join = on;
-    hint.textContent = on ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full." : "Off: you approve each person who joins."; });
+    hint.textContent = autoHint(on); if (!on && !roles.fullAdmin) c.disabled = true; });
   box.querySelectorAll("[data-cl-copy]").forEach(b => b.onclick = async () => { const k = D.classOf(b.dataset.clCopy), out = b.parentElement.querySelector("[role=status]");
     try { await navigator.clipboard.writeText(classLinkUrl(k)); out.textContent = "Copied"; } catch (e) { out.textContent = classLinkUrl(k); } });
   box.querySelectorAll("[data-cl-new]").forEach(b => b.onclick = async () => { const out = b.parentElement.querySelector("[role=status]");
@@ -2957,14 +2959,14 @@ async function viewClassJoin(code){
         <div id="cj-new" class="stack" style="gap:8px"></div>
         <button class="btn small ghost" type="button" id="cj-add">+ Add ${kids.length ? "another" : "a"} child</button>
         <label class="check" for="cj-me"><input type="checkbox" id="cj-me">Me (I am 18 or over)</label></fieldset>
-      <label for="cj-me-name" id="cj-me-wrap" hidden>Your first name<input id="cj-me-name" maxlength="40" autocomplete="given-name"></label>
+      <label for="cj-me-name" id="cj-me-wrap" hidden>Your name<input id="cj-me-name" maxlength="40" autocomplete="given-name"></label>
       <label for="cj-pname" id="cj-pwrap">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
       <label class="check" for="cj-agree"><input type="checkbox" id="cj-agree"><span id="cj-agree-t"></span></label>
       <div class="row"><button class="btn" type="submit">${direct ? "Join the class" : "Send to the teacher"}</button></div>
       <div id="cj-out" role="status"></div></form></section>`;
   const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
   let nNew = 0;
-  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's first name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
+  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
   if (!kids.length) addNew();
   document.getElementById("cj-add").onclick = addNew;
   const names = () => [...f.querySelectorAll("[data-kid]:checked")].map(c => c.dataset.kid).concat([...f.querySelectorAll("[data-new]")].map(i => i.value.trim()).filter(Boolean));
@@ -2979,8 +2981,7 @@ async function viewClassJoin(code){
     const list = names(), me = document.getElementById("cj-me").checked ? val("cj-me-name") : "";
     const bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
     if (!list.length && !document.getElementById("cj-me").checked) return bad("Please choose or add who is joining.");
-    if (document.getElementById("cj-me").checked && !me) return bad("Please type your first name.");
-    if (list.some(n => /\s/.test(n))) return bad("Please type the first name only (no last name).");
+    if (document.getElementById("cj-me").checked && !me) return bad("Please type your name.");
     if (list.length && val("cj-pname").length < 2) return bad("Please type your name.");
     if (!document.getElementById("cj-agree").checked) return bad("Please tick the box to give consent.");
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
