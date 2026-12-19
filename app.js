@@ -2255,6 +2255,7 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(x.teacher_name || "")}${x.owner_email ? " · " + esc(x.owner_email) : ""}</span>
         <span class="hint">${esc(artLabel(x) || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
+        <span class="ap-doc" data-doc="${x.id}" hidden></span>
         ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
           <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
         ${x.plan && roles.fullAdmin ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
@@ -2300,6 +2301,14 @@ function tApprove(pane, list, again){
     ${binned.length ? `<section class="card"><h2>Deleted schools (${binned.length})</h2><p class="hint m0">Hidden from everyone. Restore within 30 days, or they are gone for good.</p><ul class="ap-list">${binned.map(row).join("")}</ul></section>` : ""}
     ${pDone.length ? `<section class="card"><details><summary><strong>Confirmed teachers</strong> <span class="hint">(${pDone.length})</span></summary><ul class="ap-list">${pDone.map(prow).join("")}</ul></details></section>` : ""}
     ${pNo.length ? `<section class="card"><details><summary><strong>Declined</strong> <span class="hint">(${pNo.length})</span></summary><ul class="ap-list">${pNo.map(prow).join("")}</ul></details></section>` : ""}`;
+  // Each school's document (if it attached one): a link that opens it for a minute (private bucket, stage 34).
+  sb.from("group_private").select("group_id,doc_path,doc_name").not("doc_path", "is", null).then(({ data }) => (data || []).forEach(d => {
+    const el = pane.querySelector(`[data-doc="${d.group_id}"]`); if (!el) return;
+    el.hidden = false; el.innerHTML = `<button class="link-btn" type="button">${ICO.note}<span>${esc(d.doc_name || "Document")}</span></button>`;
+    el.querySelector("button").onclick = async () => { const w = window.open("", "_blank");
+      const { data: s } = await sb.storage.from("school-docs").createSignedUrl(d.doc_path, 60);
+      if (s?.signedUrl) { if (w) w.location = s.signedUrl; else location.href = s.signedUrl; } else if (w) w.close(); };
+  }), () => {});
   const out = document.getElementById("ap-out");
   const setP = async (id, approve, b) => {
     b.disabled = true;
@@ -3437,19 +3446,22 @@ function viewNewGroup(more = false, me = null){
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Set up your school</span></h1>
     ${me ? `<p class="m0 sr-as">Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
     <form id="ng">${groupForm(me ? { teacher_name: me.name } : {})}
-      <p class="hint m0" id="slug-prev"></p>
+      <label for="gf-doc">A document about your school (optional)<span class="hint">For example a registration or teaching certificate. Only ${BN} sees it. PDF or picture, up to 10 MB.</span>
+        <input id="gf-doc" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"></label>
       <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
       <div id="ng-out" role="status"></div></form></section>`;
   // The web address is made from the school name (people found the box confusing). A school page is made for them;
   // they can change it any time under "My page".
-  const name = document.getElementById("gf-name"), prev = document.getElementById("slug-prev");
+  const name = document.getElementById("gf-name");
   const base = () => { let x = slugify(name.value); if (x.length < 3) x = (x + "-school").replace(/^-/, ""); return x.slice(0, 40).replace(/-+$/, ""); };
-  const show = () => prev.textContent = name.value.trim().length > 1 ? "We'll make a page for your school at " + bare(groupUrl(base())) + ". You can add to it later under My page." : "";
-  name.addEventListener("input", show); show();
+  // (No sentence about the school page here: SURESH 18 Dec 2026, keep the form simple.)
   document.getElementById("ng").onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
     if (val("gf-art") === "other" && !val("gf-other")) { b.disabled = false; document.getElementById("ng-out").innerHTML = `<div class="notice">Please type the type of class.</div>`; document.getElementById("gf-other").focus(); return; }
+    const doc = document.getElementById("gf-doc").files[0];
+    const docBad = doc && (!/^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(doc.type) ? "Only a PDF or a picture (JPG, PNG) can be attached." : doc.size > 10485760 ? "That file is bigger than 10 MB. Please pick a smaller one." : "");
+    if (docBad) { b.disabled = false; document.getElementById("ng-out").innerHTML = `<div class="notice">${docBad}</div>`; return; }
     let data, error;
     for (let i = 1; i <= 6; i++) {   // name taken? try name-2, name-3 …
       const s = i === 1 ? base() : (base().slice(0, 36).replace(/-+$/, "") + "-" + (i === 6 ? Math.random().toString(36).slice(2, 6) : i));
@@ -3458,7 +3470,20 @@ function viewNewGroup(more = false, me = null){
     }
     b.disabled = false;
     if (error) { document.getElementById("ng-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
-    roles.teacher = true; store.set("riyaz.group", data.id); go("/teacher/classes");
+    roles.teacher = true; store.set("riyaz.group", data.id);
+    if (doc) {   // the school's own folder in a private bucket; only the owner and the Gurushishya admin can open it (stage 34)
+      const ext = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic" }[doc.type];
+      const path = `${data.id}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from("school-docs").upload(path, doc, { contentType: doc.type });
+      const r = up.error ? up : await sb.from("group_private").upsert({ group_id: data.id, doc_path: path, doc_name: doc.name.slice(0, 120) }, { onConflict: "group_id" });
+      if (r.error) {
+        if (!up.error) sb.storage.from("school-docs").remove([path]).then(() => {}, () => {});
+        document.getElementById("ng").innerHTML = `<div class="notice">Your school is set up, but the document didn't upload (${esc(friendly(r.error))}). You can send it to ${BN} later.</div>
+          <div class="row">${link("/teacher/classes", "Continue", "btn")}</div>`;
+        return;
+      }
+    }
+    go("/teacher/classes");
   };
 }
 

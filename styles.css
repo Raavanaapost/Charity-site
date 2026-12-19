@@ -1200,3 +1200,7 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 
 /* Family: a cancelled class shows on the class card */
 .cx-note{color:#9b1c1c;padding:8px 12px;margin-bottom:8px!important;border-radius:10px;background:#fbe9e7}
+
+/* Admin approvals: the school's document */
+.ap-doc .link-btn{display:inline-flex;align-items:center;gap:6px}
+.ap-doc svg{width:16px;height:16px}
