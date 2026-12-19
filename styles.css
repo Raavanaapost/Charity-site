@@ -1293,3 +1293,11 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .sub.node.ov-missed > summary > svg{background:#f9e5e4;color:#a33a35}
 .sub.node.ov-remind > summary > svg{background:#fbefd6;color:#a06a10}
 .sub.node.ov-wait > summary > svg{background:#e3eef9;color:#2f5f93}
+/* Join a class header: logo and "Join a class" on one line, class name below from the left (19 Dec 2026) */
+.cj-head{display:flex;flex-direction:column;gap:6px}
+.cj-top{display:flex;align-items:center;gap:12px}
+.cj-top .reg-mark{width:64px;margin:0}
+.cj-head .page-h{margin:4px 0 0}
+.cj-btns{flex-direction:column;align-items:center;gap:10px}
+.cj-btns .btn{min-width:240px;justify-content:center}
+.cj-head .eyebrow{color:#7d5208;letter-spacing:.12em}

@@ -3085,9 +3085,10 @@ async function viewClassJoin(code){
   if (!k) { $app.innerHTML = `<section class="card narrow stack"><h1 class="page-h">This link is not working</h1><p class="muted m0">The class link may have been changed. Please ask the teacher for the new one.</p></section>`; return; }
   document.title = "Join " + k.class_name + " · " + BN;
   const isWs = k.kind === "workshop";
-  const head = `<div class="reg-head">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
-    <div><span class="eyebrow">${isWs ? "Workshop" : "Join a class"}</span><h1 class="page-h">${esc(k.class_name)}</h1>
-    <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${isWs ? wsWhen(k) + " · " + wsLen(k.duration_min) + (k.place ? " · " + esc(k.place) : "") : `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`}</p></div></div>
+  // Logo and "Join a class" side by side; the class name and details below, from the left edge (SURESH, 19 Dec 2026).
+  const head = `<div class="cj-head"><div class="cj-top">${PS ? `<img class="reg-mark ps-mark" ${PS_MARK}>` : `<img class="reg-mark" src="/assets/gs-emblem.png" alt="" width="240" height="134">`}
+    <span class="eyebrow">${isWs ? "Workshop" : "Join a class"}</span></div><h1 class="page-h">${esc(k.class_name)}</h1>
+    <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${isWs ? wsWhen(k) + " · " + wsLen(k.duration_min) + (k.place ? " · " + esc(k.place) : "") : `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`}</p></div>
     ${isWs && k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}`;
   const direct = !!k.auto_join && !k.is_full;   // "Students join right away" is on (stage 38)
   if (k.is_closed) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This class is not taking new students right now. Please ask ${esc(k.teacher_name)}.</div></section>`; return; }
@@ -3097,7 +3098,7 @@ async function viewClassJoin(code){
   if (!user) {
     $app.innerHTML = `<section class="card narrow reg stack">${head}
       <p class="m0">To join, create an account with your email, or sign in if you already have one. Parents: use one email for all your children, in every school.</p>
-      <div class="row">${link("/signin?new=1&next=/c/" + code, "Create an account", "btn")}${link("/signin?next=/c/" + code, "I have an account", "btn ghost")}</div></section>`;
+      <div class="row cj-btns">${link("/signin?new=1&next=/c/" + code, "Create an account", "btn")}${link("/signin?next=/c/" + code, "I have an account", "btn ghost")}</div></section>`;
     return;
   }
   // Children already in this family (any class, any school), so the same child keeps one profile.
