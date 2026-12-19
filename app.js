@@ -2616,7 +2616,8 @@ async function viewAdmin(){
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
-  const [accR, stuR, remR, rolR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students"), sb.rpc("admin_removed_accounts"), sb.rpc("admin_account_roles")]);
+  const [accR, stuR, remR, rolR, tstR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students"), sb.rpc("admin_removed_accounts"), sb.rpc("admin_account_roles"), sb.rpc("admin_test_accounts")]);
+  const tests = tstR.error ? null : (tstR.data || []);   // stage 43
   const roleOf = new Map((rolR.error ? [] : rolR.data || []).map(r => [(r.email || "").toLowerCase(), r.roles]));   // stage 35
   const pane = document.getElementById("pane"); if (!pane || accR.error || stuR.error) return;
   const removed = remR.error ? [] : (remR.data || []), remSet = new Set(removed.map(r => (r.email || "").toLowerCase()));
@@ -2647,6 +2648,16 @@ async function viewAdmin(){
       <div class="nd-body"><ul class="ad-list">${removed.map(r => { const left = Math.max(0, Math.ceil((new Date(r.restore_until) - Date.now()) / 864e5));
         return `<li><strong>${esc(r.email)}</strong><span class="hint">Removed ${day(r.removed_at)} · ${left ? `${left} day${left === 1 ? "" : "s"} left to restore` : "will be deleted for good"}</span>
         <div class="row"><button class="btn small" type="button" data-restore-acc="${esc(r.email)}">Restore</button></div><div data-rs-out role="status"></div></li>`; }).join("")}</ul></div></details>` : ""}
+    ${tests ? `<details class="sub node ov-node" id="ad-tests" ${/#tests/.test(location.hash) ? "open" : ""}><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Test accounts</span><span class="ov-n has">${tests.length}</span></summary>
+      <div class="nd-body"><p class="hint m0">Emails you use to test the app. Only these can be erased for good, with their schools, classes and students, so you can sign up again and start fresh. Real accounts can't be erased here.</p>
+      <ul class="ad-list">${tests.map(x => `<li><strong>${esc(x.email)}</strong><span class="hint">${x.signed_up ? `Has an account${x.schools ? " · school: " + esc(x.schools) : ""}` : "No account now: ready to sign up as new"}</span>
+        <div class="row">${x.signed_up ? `<details class="ad-rm"><summary>Erase and start again</summary>
+          <p class="hint m0">Erases this account for good, with its schools, classes, students and practice. It can't be undone.</p>
+          <label>Type the email to confirm<input type="email" autocomplete="off" data-er-in="${esc(x.email)}"></label>
+          <button class="btn small danger" type="button" data-er="${esc(x.email)}" disabled>Erase for good</button><div data-er-out role="status"></div></details>` : ""}
+          <button class="btn tiny ghost" type="button" data-unt="${esc(x.email)}">Not a test account</button></div></li>`).join("") || `<li class="hint">No test accounts yet.</li>`}</ul>
+      <form class="row" id="ad-tadd"><label class="sr" for="ad-temail">Email</label><input id="ad-temail" type="email" required maxlength="120" placeholder="test email, e.g. raavanaabowling@gmail.com"><button class="btn small" type="submit">Mark as test account</button></form>
+      <div id="ad-tout" role="status"></div></div></details>` : ""}
     <details class="sub node ov-node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">Students</span><span class="ov-n has">${stu.length}</span></summary>
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-stu">Copy as a list</button></div>
       <ul class="ad-list">${stu.map(x => `<li><strong>${esc(x.first_name)} <span class="pill ${STATUS[x.status]?.cls || "grey"}">${STATUS[x.status]?.label || esc(x.status)}</span></strong>
@@ -2663,6 +2674,23 @@ async function viewAdmin(){
     if (error) { b.disabled = false; out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
     viewAdmin();
   });
+  // Test accounts (stage 43): mark an email, then erase: open, type the email, tap Erase. Three steps, as SURESH asked for deletions.
+  const tOut = m => { const o = document.getElementById("ad-tout"); if (o) o.innerHTML = m ? `<div class="notice">${esc(m)}</div>` : ""; };
+  const tAgain = () => { location.hash = "tests"; viewAdmin(); };
+  const tf = document.getElementById("ad-tadd");
+  if (tf) tf.onsubmit = async e => { e.preventDefault(); const b = tf.querySelector("button"); b.disabled = true;
+    const { error } = await sb.rpc("admin_set_test_account", { target_email: val("ad-temail"), is_test: true });
+    b.disabled = false; if (error) return tOut(friendly(error)); tAgain(); };
+  sec.querySelectorAll("[data-unt]").forEach(b => b.onclick = async () => { b.disabled = true;
+    const { error } = await sb.rpc("admin_set_test_account", { target_email: b.dataset.unt, is_test: false });
+    if (error) { b.disabled = false; return tOut(friendly(error)); } tAgain(); });
+  sec.querySelectorAll("[data-er-in]").forEach(inp => { const b = inp.closest(".ad-rm").querySelector("[data-er]");
+    inp.oninput = () => { b.disabled = inp.value.trim().toLowerCase() !== inp.dataset.erIn.toLowerCase(); }; });
+  sec.querySelectorAll("[data-er]").forEach(b => b.onclick = async () => {
+    const box = b.closest(".ad-rm"), typed = box.querySelector("[data-er-in]").value; b.disabled = true;
+    const { error } = await sb.rpc("admin_erase_test_account", { target_email: b.dataset.er, confirm_email: typed });
+    if (error) { b.disabled = false; box.querySelector("[data-er-out]").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    tAgain(); });
   sec.querySelectorAll("[data-restore-acc]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     const { error } = await sb.rpc("admin_restore_account", { target_email: b.dataset.restoreAcc });

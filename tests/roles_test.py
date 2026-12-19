@@ -341,6 +341,22 @@ r = expect_ok("11 Link preview", "A short code shows nothing", "select * from cl
 check("11 Link preview", "Short code returns no class", r == [], str(r))
 expect_refused("11 Link preview", "A visitor still cannot read class codes", "select join_code from classes")
 
+# ---------- 15: Test accounts the lead admin can erase and reuse (stage 43) ----------
+act("ownerB")
+expect_refused("15 Test accounts", "A school owner cannot mark a test account", "select admin_set_test_account('owner.c@test.example', true)")
+act("admin")
+expect_refused("15 Test accounts", "An unmarked account cannot be erased", "select admin_erase_test_account('owner.c@test.example', 'owner.c@test.example')")
+expect_ok("15 Test accounts", "The lead admin marks owner.c as a test account", "select admin_set_test_account('Owner.C@test.example', true)")
+expect_refused("15 Test accounts", "An admin cannot be marked as a test account", "select admin_set_test_account('admin@test.example', true)")
+expect_refused("15 Test accounts", "Erase refused when the typed email does not match", "select admin_erase_test_account('owner.c@test.example', 'owner.b@test.example')")
+r = expect_ok("15 Test accounts", "The test account list shows it", "select email, signed_up from admin_test_accounts()")
+check("15 Test accounts", "Listed and signed up", r and r[0][0] == "owner.c@test.example" and r[0][1] is True, str(r))
+expect_ok("15 Test accounts", "The lead admin erases the test account", "select admin_erase_test_account('owner.c@test.example', 'OWNER.C@test.example')")
+cur.execute("reset role")
+check("15 Test accounts", "The account is gone", count("select count(*) from auth.users where email='owner.c@test.example'") == 0)
+check("15 Test accounts", "Its school is gone", count("select count(*) from groups where name='School C'") == 0)
+check("15 Test accounts", "The email stays marked for next time", count("select count(*) from private.test_accounts where email='owner.c@test.example'") == 1)
+
 cur.execute("reset role"); cur.execute("rollback")
 
 # ---------- Report ----------
