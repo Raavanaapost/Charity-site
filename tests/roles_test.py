@@ -255,6 +255,16 @@ check("10 Class code", "A wrong code finds nothing", q("select find_class('zzzzz
 for i in range(9): q("select find_class('wrong%s1234')" % i)
 expect_refused("10 Class code", "After 10 wrong codes in an hour, it waits", "select find_class('codeC1xx')")
 
+# ---------- 11: Link preview (stage 37) ----------
+act(None)
+r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")
+check("11 Link preview", "Preview gives the right class", r and r[0][0] == "A1 Yoga" and r[0][1] == "yoga", str(r))
+r = expect_ok("11 Link preview", "A wrong code shows nothing", "select * from class_preview('nothere1')")
+check("11 Link preview", "Wrong code returns no class", r == [], str(r))
+r = expect_ok("11 Link preview", "A short code shows nothing", "select * from class_preview('code')")
+check("11 Link preview", "Short code returns no class", r == [], str(r))
+expect_refused("11 Link preview", "A visitor still cannot read class codes", "select join_code from classes")
+
 cur.execute("reset role"); cur.execute("rollback")
 
 # ---------- Report ----------

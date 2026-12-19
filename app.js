@@ -2873,7 +2873,7 @@ async function withCodes(gid, list){
 }
 /* A class code shown in two groups of four, e.g. 4AEC 9A9B (typing it with or without the space works). */
 const codeShow = c => String(c || "").toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");
-const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, create an account (or sign in) and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nOr go to ${bare(siteUrl("/"))}, create an account and enter the class code: ${codeShow(k.join_code)}\n\nI will approve your request.`;
+const classLinkText = (g, k, teacher) => `*Class registration: ${k.name}*\nTeacher: ${teacher} · ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}\n\nRegister here: ${classLinkUrl(k)}`;
 function requestsCard(D){
   const rq = D.studs.filter(s => s.status === "requested"); if (!rq.length) return "";
   return `<section class="card req-card"><h2>Asking to join <span class="count">${rq.length}</span></h2>
@@ -2900,7 +2900,7 @@ function classLinksCard(g, D){
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
       <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(classLinkText(g, k, teacher))}">WhatsApp</a>
-        <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Join " + k.name + " on " + BN)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
+        <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Class registration: " + k.name)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div></li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
