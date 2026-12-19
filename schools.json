@@ -1,7 +1,8 @@
 {
-  "_note": "School websites (SURESH 29 Nov 2026: 'a website for the school, just a basic website'). One entry per school; the page is /schools/<key>, the list is /schools. Facts only from the school's own sign, the principal's video and letters. Never children's names. 'projects' = raavanaa.org project slugs done with this school; 'photos_from' = the project whose approved photos show in the gallery (parents agreed); 'album' = private family album slug (/photos/<slug>, opens only with a family code).",
+  "_note": "School websites (SURESH 29 Nov 2026: 'a website for the school, just a basic website'). One entry per school; the page is /schools/<key>, the list is /schools. Facts only from the school's own sign, the principal's video and letters. Never children's names. 'projects' = raavanaa.org project slugs done with this school; 'photos_from' = the project whose approved photos show in the gallery (parents agreed); 'album' = private family album slug (/photos/<slug>, opens only with a family code). 'colour' = the school's own colour (from its crest) for the header and heading; 'staff' = names and roles only (no phone or email), added after a principal or teacher registers on the page.",
   "choughleigh": {
     "name": "Choughleigh Tamil Vidyalayam",
+    "colour": "#1c2a6e",
     "official": "CP/K/GAM/Choughleigh Tamil Vidyalayam",
     "name_ta": "சௌலி தமிழ் வித்தியாலயம், புசல்லாவ",
     "place": "Pussellawa",
@@ -11,20 +12,52 @@
     "picture": "/img/schools/choughleigh/sign.webp",
     "picture_caption": "The school's sign wall, with its vision, mission and school map",
     "facts": [
-      { "k": "School", "v": "Tamil primary school" },
-      { "k": "Pupils", "v": "52" },
-      { "k": "Teachers", "v": "6" },
-      { "k": "Where", "v": "Pussellawa, Kandy District" },
-      { "k": "Province", "v": "Central" },
-      { "k": "Zone · Division", "v": "Gampola · Udapalatha" },
-      { "k": "Census number", "v": "03678" },
-      { "k": "Principal", "v": "M. Agila, B.Ed" }
+      {
+        "k": "School",
+        "v": "Tamil primary school"
+      },
+      {
+        "k": "Pupils",
+        "v": "52"
+      },
+      {
+        "k": "Teachers",
+        "v": "6"
+      },
+      {
+        "k": "Where",
+        "v": "Pussellawa, Kandy District"
+      },
+      {
+        "k": "Province",
+        "v": "Central"
+      },
+      {
+        "k": "Zone · Division",
+        "v": "Gampola · Udapalatha"
+      },
+      {
+        "k": "Census number",
+        "v": "03678"
+      },
+      {
+        "k": "Principal",
+        "v": "M. Agila, B.Ed"
+      }
     ],
     "facts_note": "Pupil and teacher numbers as the principal gave them in October 2026.",
     "about": [
       "Choughleigh Tamil Vidyalayam is a small Tamil primary school in Pussellawa, in the tea country of the central hills.",
       "The principal calls it a fully disadvantaged school. Until November 2026 its pupils had never been on a school trip."
     ],
+    "staff": [
+      {
+        "name": "M. Agila",
+        "role": "Principal",
+        "note": "B.Ed"
+      }
+    ],
+    "staff_note": "Teachers of the school: register below and your name is added here. Only names and roles are shown, never phone numbers or emails.",
     "vision": {
       "en": "To give society primary pupils with sound skills and good character.",
       "ta": "தேர்ச்சிகளையும் சிறந்த ஆளுமைப் பண்புகளையும் கொண்ட ஆரம்பப்பிரிவு மாணவர்களைச் சமூகத்திற்கு வழங்கல்."
@@ -33,7 +66,13 @@
       "en": "To give every pupil who joins the school all the core skills, and the chance to go on to secondary education.",
       "ta": "பாடசாலைக்கு உள்வாங்கப்படும் மாணவர்களுக்கு சகல தேர்ச்சிகளையும் வழங்கி இரண்டாம்நிலைக் கல்விக்கான வாய்ப்பினைப் பெற்றுக்கொடுத்தல்."
     },
-    "grounds": ["Main hall", "Teachers' quarters", "Children's park", "Playground", "Toilets"],
+    "grounds": [
+      "Main hall",
+      "Teachers' quarters",
+      "Children's park",
+      "Playground",
+      "Toilets"
+    ],
     "news": [
       {
         "date": "2026-11-27",
@@ -53,7 +92,9 @@
       "words": "The excursion we went on today brought joy to everyone. Including students, parents, and teachers, all of us, a group of 70 members, visited the Peradeniya Children's Park and then the Dalada Maligawa (Temple of the Tooth), creating wonderful experiences and lasting memories. We are happy to share full details about this trip during class sessions.",
       "link": "/img/projects/pussellawa-kandy/principal-letter-27-nov.jpg"
     },
-    "projects": ["pussellawa-kandy-trip"],
+    "projects": [
+      "pussellawa-kandy-trip"
+    ],
     "photos_from": "pussellawa-kandy-trip",
     "album": "pussellawa-kandy-trip"
   }
