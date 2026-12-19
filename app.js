@@ -3137,7 +3137,8 @@ async function tClasses(pane, g, D, again){
     if (!cxOn || (g.staff && k.teacher_id !== user.id)) return "";
     const mine = cxAll.filter(c => c.class_id === k.id).map(c => c.day).sort().reverse(), done = new Set(mine);
     const from = new Date(Math.max(+new Date(k.created_at || 0), +addDays(today0(), -56))), to = addDays(today0(), 57);
-    const opts = classDates(k, from, to).map(d => ymd(d)).filter(d => !done.has(d)).reverse()
+    const all = classDates(k, from, to).map(d => ymd(d)).filter(d => !done.has(d)), td = ymd(today0());
+    const opts = [...all.filter(d => d >= td), ...all.filter(d => d < td).reverse()]
       .map(d => `<option value="${d}">${shortDate(new Date(d + "T00:00:00"))}${d === ymd(today0()) ? " (today)" : d > ymd(today0()) ? " (coming)" : ""}</option>`).join("");
     return `<details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.calendar}<span class="nd-t">Class cancelled</span>${mine.length ? `<span class="ov-n has">${mine.length}</span>` : ""}</summary><div class="nd-body">
       <span class="hint">A cancelled class is not counted in teaching hours.</span>
@@ -3209,7 +3210,7 @@ async function tClasses(pane, g, D, again){
       </div></details>
       ${cxBox(k)}
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
-        <form data-f="edit" class="ce-form">
+        <div class="nd-body"><form data-f="edit" class="ce-form">
           <div class="two"><label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
             ${artPicker("ce-art-" + k.id, k.art_type, k.art_other)}</div>
           <div class="two"><label for="ce-day-${k.id}">Day<select id="ce-day-${k.id}">${DAYS.map((d, i) => `<option value="${i}" ${i === k.day_of_week ? "selected" : ""}>${d}</option>`).join("")}</select></label>
@@ -3218,8 +3219,8 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save changes</button><span class="hint" data-eout role="status"></span></div>
         </form>
         ${feat(g, "recordings") ? `<label class="rec-len" for="rl-${k.id}">Longest practice recording<select id="rl-${k.id}" data-reclen>${REC_LENGTHS.map(([v, t]) => `<option value="${v}" ${(k.rec_max_sec || 30) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
-        <div class="row" style="margin-top:10px"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
-      </details></details></li>`;
+        <div class="row"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
+      </div></details></details></li>`;
   };
   const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
   // Teachers who have joined and been confirmed can be picked for a new class (owner only; "Me" = the owner).
