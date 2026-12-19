@@ -2504,7 +2504,8 @@ async function viewAdmin(){
   adminPractice(document.getElementById("pane"), (data || []).filter(x => x.approved));
   adminLog(document.getElementById("pane"));
   // Who has signed up: totals, every account, every student
-  const [accR, stuR, remR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students"), sb.rpc("admin_removed_accounts")]);
+  const [accR, stuR, remR, rolR] = await Promise.all([sb.rpc("admin_accounts"), sb.rpc("admin_students"), sb.rpc("admin_removed_accounts"), sb.rpc("admin_account_roles")]);
+  const roleOf = new Map((rolR.error ? [] : rolR.data || []).map(r => [(r.email || "").toLowerCase(), r.roles]));   // stage 35
   const pane = document.getElementById("pane"); if (!pane || accR.error || stuR.error) return;
   const removed = remR.error ? [] : (remR.data || []), remSet = new Set(removed.map(r => (r.email || "").toLowerCase()));
   const acc = (accR.data || []).filter(a => !remSet.has((a.email || "").toLowerCase())), stu = stuR.data || [], groups = data || [];
@@ -2523,7 +2524,7 @@ async function viewAdmin(){
     <details class="sub node ov-node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.people}<span class="nd-t">Accounts</span><span class="ov-n has">${acc.length}</span></summary>
       <div class="nd-body"><div class="row"><button class="btn small ghost" type="button" id="ad-copy-acc">Copy as a list</button></div>
       <ul class="ad-list">${acc.map(a => `<li><strong>${esc(a.email)}</strong>
-        <span>${kind(a)}${a.groups ? ` · ${groups.filter(x => x.owner_email === a.email).map(x => esc(x.name)).join(", ")}` : ""}${a.confirmed ? "" : ` <span class="pill wait">Email not confirmed</span>`}</span>
+        <span>${roleOf.size ? esc(roleOf.get((a.email || "").toLowerCase()) || "No school or class yet") : kind(a) + (a.groups ? ` · ${groups.filter(x => x.owner_email === a.email).map(x => esc(x.name)).join(", ")}` : "")}${a.confirmed ? "" : ` <span class="pill wait">Email not confirmed</span>`}</span>
         <span class="hint">Signed up ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at) || "never"}</span>
         ${(a.email || "").toLowerCase() === (user.email || "").toLowerCase() ? `<span class="pill ok">You (admin)</span>` : remR.error ? "" : `<details class="ad-rm"><summary>Remove account</summary>
           <p class="hint m0">They are signed out and can't sign in. You can restore it for 30 days; after that it is deleted for good.</p>
