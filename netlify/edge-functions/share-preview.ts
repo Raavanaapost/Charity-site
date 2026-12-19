@@ -158,6 +158,10 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         if (pr.stage === 2) { const w = happeningWhen(pr.day); const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           const d = pr.day ? new Date(pr.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : "";
           text = `Thank you ${who ? who + "," : "to everyone"} who made this possible.${d ? " " + d : ""}${pr.place ? ", " + pr.place : ""}.`; }
+      } else if (pr && pr.stage === 1) {
+        // No budget yet (SURESH 19 Dec 2026): the project's own picture and a bold headline, not the general Raavanaa card.
+        img = `${url.origin}/api/share-card/${slug}.jpg?v=n1`;
+        if (!share.projects[slug]) { title = pr.title; if (pr.blurb) text = pr.blurb; }
       } else if (pr && showsImpact(pr)) {
         // Impact (SURESH 27 Nov 2026): "52 smiles made", the givers by name, a picture from the day; no date.
         img = `${url.origin}/api/share-card/${slug}.jpg?v=i1`;

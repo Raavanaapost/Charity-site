@@ -257,10 +257,100 @@ function siteSVG(c: SiteCounts, art: string, stages: string[]) {
 </svg>`;
 }
 
-function toJpeg(svg: string) {
-  const r = new Resvg(svg, { font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: "Inter" }, fitTo: { mode: "width", value: 1200 } }).render();
+function toJpeg(svg: string, width = 1200) {
+  const r = new Resvg(svg, { font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: "Inter" }, fitTo: { mode: "width", value: width } }).render();
   return Buffer.from(jpeg.encode({ data: r.pixels, width: r.width, height: r.height }, 86).data);
 }
+// BIG POSTER (SURESH 19 Dec 2026: "half of the poster saying a very attractive thing ... covers a good portion of the
+// screen"). A WhatsApp link preview can only be a wide strip, so the big version is a tall picture (1080x1350, the
+// size that fills most of a phone screen) that goes into WhatsApp as a photo with the link under it. Phones get it
+// from the project's WhatsApp button. /api/share-card/<slug>.jpg?poster=1  (every stage, with or without a budget)
+// "25 to 50" says children on the page; the poster says it in words.
+const KIDS_ONLY = /^[\d\s,.+–-]*(to|and)?[\d\s,.+–-]*$/i;
+const firstBit = (s: string, max: number) => { const a = String(s || "").split(/[,(;]/)[0].trim(); return a.length <= max && !/confirm|\btb[cd]\b|not set/i.test(a) ? a : ""; };
+function posterSVG(pr: Progress, art: string) {
+  const W = 1080, H = 1350, PH = 690, x = 64;
+  const stage = pr.stage, full = stage === 2 || pr.pct >= 100;
+  const col = stage === 3 ? "#9c6604" : stage === 2 ? "#b8321a" : "#0f5132";
+  const accent = stage === 3 ? "#d08a00" : "#e5851a";
+  const w2 = stage === 2 ? happeningWhen(pr.day) : null;
+  const tag = (stage === 3 ? "MOMENT CREATED" : stage === 2 ? `${w2!.top} ${w2!.big}` : firstBit(pr.when, 26) ? `LET'S MAKE IT HAPPEN \u00b7 ${firstBit(pr.when, 26)}` : "LET'S MAKE IT HAPPEN").toUpperCase();
+  const tagW = Math.round(tag.length * 17.2 + 56);
+  // The title, as big as it fits in three lines.
+  const t = pr.title.length;
+  const fs = t <= 34 ? 84 : t <= 52 ? 72 : t <= 72 ? 62 : 54, per = Math.floor(952 / (fs * 0.56));
+  const title = wrap(pr.title, per, 3), lh = Math.round(fs * 1.08);
+  let y = PH + 50 + fs * 0.82;
+  const out: string[] = [];
+  title.forEach((l, i) => out.push(`<text x="${x}" y="${Math.round(y + i * lh)}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="-1" fill="${col}">${esc(l)}</text>`));
+  y += (title.length - 1) * lh + 62;
+  // Who it is for (in the warm colour), then the place.
+  const reach = stage === 3 ? smilesLine(pr) : pr.reach ? (KIDS_ONLY.test(pr.reach) ? `${pr.reach} children` : pr.reach) : "";
+  wrap(reach, 40, 2).forEach((l, i) => out.push(`<text x="${x}" y="${Math.round(y + i * 44)}" font-family="Inter" font-weight="800" font-size="38" fill="${accent}">${esc(l)}</text>`));
+  if (reach) y += (wrap(reach, 40, 2).length - 1) * 44 + 50;
+  const place = (pr.place || "").length <= 46 ? pr.place : (pr.place || "").split(",")[0];
+  if (place) { out.push(`<text x="${x}" y="${Math.round(y)}" font-family="Inter" font-weight="600" font-size="32" fill="#4d5a53">${esc(place)}</text>`); y += 46; }
+  // Money, while it is being raised: a bar with the % and what is still to go.
+  if (stage === 1 && pr.goal > 0) {
+    const bw = W - 2 * x, fill = Math.max(18, Math.round(bw * Math.min(100, pr.pct) / 100)), by = Math.min(y + 8, 1150);
+    out.push(`<rect x="${x}" y="${by}" width="${bw}" height="22" rx="11" fill="#e6dccb"/><rect x="${x}" y="${by}" width="${fill}" height="22" rx="11" fill="#2f9a5c"/>`);
+    out.push(`<text x="${x}" y="${by + 62}" font-family="Inter" font-weight="800" font-size="30" fill="#17603a">${full ? "Fully funded" : `${pr.pct}% funded`}<tspan font-weight="600" fill="#4d5a53">${full ? "" : `\u00a0\u00a0\u00b7\u00a0\u00a0${esc(money(pr, Math.max(0, pr.goal - pr.raised)))} still to go`}</tspan></text>`);
+    y = by + 72;
+  }
+  // Sit the words in the middle of the space between the picture and the button.
+  const used = y - (PH + 50), room = H - 150 - 40 - (PH + 50), shift = Math.max(0, Math.round((room - used) / 2) - 10);
+  const cta = stage === 3 ? "See the day" : stage === 2 ? "Follow the day" : "Help make it happen";
+  const cw = Math.round(cta.length * 21.5 + 120);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <clipPath id="pic"><rect x="0" y="0" width="${W}" height="${PH}"/></clipPath>
+    <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fdf6ea" stop-opacity="0"/><stop offset="1" stop-color="#fdf6ea"/></linearGradient>
+    <filter id="sh" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="${W}" height="${H}" fill="#fdf6ea"/>
+  ${art ? `<image x="0" y="0" width="${W}" height="${PH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#pic)" xlink:href="${art}" href="${art}"/>` : `<rect width="${W}" height="${PH}" fill="#e2efe6"/>`}
+  <rect x="0" y="${PH - 40}" width="${W}" height="40" fill="url(#fade)"/>
+  <rect x="36" y="36" width="${tagW}" height="58" rx="29" fill="#c8381e" filter="url(#sh)"/>
+  <text x="${36 + tagW / 2}" y="75" text-anchor="middle" font-family="Inter" font-weight="800" font-size="27" letter-spacing="1" fill="#fff">${esc(tag)}</text>
+  <g transform="translate(0 ${shift})">${out.join("\n  ")}</g>
+  <g transform="translate(${x} ${H - 150})">
+    <rect width="${cw}" height="96" rx="20" fill="${col}"/>
+    <text x="40" y="61" font-family="Inter" font-weight="800" font-size="38" fill="#fff">${esc(cta)}</text>
+    <path d="M${cw - 58} 34l16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <image x="${W - 64 - 270}" y="${H - 147}" width="270" height="90" href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"/>
+</svg>`;
+}
+export const renderPoster = (pr: Progress, art: string) => toJpeg(posterSVG(pr, art), 1080);
+
+// A project still being worked out, with no budget yet (SURESH 19 Dec 2026): the link preview was the general Raavanaa
+// picture. Now it is the project's own picture on the left and a bold headline with "Help make it happen".
+function introSVG(pr: Progress, art: string) {
+  const t = pr.title.length, fs = t <= 26 ? 62 : t <= 44 ? 54 : 48, per = Math.floor(550 / (fs * 0.47));
+  const title = wrap(pr.title, per, 3), lh = Math.round(fs * 1.1), x = 606;
+  const tag = (firstBit(pr.when, 20) ? `NEW \u00b7 ${firstBit(pr.when, 20)}` : "NEW PROJECT").toUpperCase(), tagW = Math.round(tag.length * 14 + 44);
+  const yT = 150 + fs * 0.8, yAfter = yT + (title.length - 1) * lh;
+  const reach = pr.reach ? wrap(KIDS_ONLY.test(pr.reach) ? `${pr.reach} children` : pr.reach, 34, 2) : [];
+  const place = (pr.place || "").length <= 34 ? pr.place : (pr.place || "").split(",")[0];
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs><clipPath id="left"><rect x="0" y="0" width="560" height="630"/></clipPath></defs>
+  <rect width="1200" height="630" fill="#fdf6ea"/>
+  ${art ? `<image x="0" y="0" width="560" height="630" preserveAspectRatio="xMidYMid slice" clip-path="url(#left)" xlink:href="${art}" href="${art}"/>` : `<rect width="560" height="630" fill="#e2efe6"/>`}
+  <rect x="${x}" y="48" width="${tagW}" height="46" rx="23" fill="#c8381e"/>
+  <text x="${x + tagW / 2}" y="79" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" letter-spacing="1" fill="#fff">${esc(tag)}</text>
+  ${title.map((l, i) => `<text x="${x}" y="${Math.round(yT + i * lh)}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="-.5" fill="#0f5132">${esc(l)}</text>`).join("")}
+  ${reach.map((l, i) => `<text x="${x}" y="${Math.round(yAfter + 54 + i * 34)}" font-family="Inter" font-weight="800" font-size="28" fill="#e5851a">${esc(l)}</text>`).join("")}
+  ${place ? `<text x="${x}" y="${Math.round(yAfter + 54 + reach.length * 34 + (reach.length ? 6 : 0))}" font-family="Inter" font-weight="600" font-size="25" fill="#4d5a53">${esc(place)}</text>` : ""}
+  <g transform="translate(${x} 506)">
+    <rect width="372" height="74" rx="16" fill="#0f5132"/>
+    <text x="30" y="47" font-family="Inter" font-weight="800" font-size="29" fill="#fff">Help make it happen</text>
+    <path d="M336 26l12 11-12 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <image x="${1200 - 36 - 165}" y="40" width="165" height="55" href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"/>
+</svg>`;
+}
+export const renderIntro = (pr: Progress, art: string) => toJpeg(introSVG(pr, art));
+
 export const renderCard = (pr: Progress, art: string) => toJpeg(cardSVG(pr, art));
 export const renderSite = (c: SiteCounts, art: string, stages: string[]) => toJpeg(siteSVG(c, art, stages));
 
@@ -329,6 +419,15 @@ export default async (req: Request, context: Context) => {
       "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" } });
   }
   const pr = all[slug];
+  const imgHeaders = { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
+    "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" };
+  // The big tall poster for WhatsApp (SURESH 19 Dec 2026), any stage.
+  if (pr && url.searchParams.has("poster")) {
+    const art = showsImpact(pr) && pr.pic.startsWith("/") ? await picData(url.origin, pr.pic).then((d) => d || artData(url.origin, pr)) : await artData(url.origin, pr);
+    return new Response(renderPoster(pr, art), { headers: imgHeaders });
+  }
+  // A project with no budget yet: its own picture and headline (SURESH 19 Dec 2026), not the general picture.
+  if (pr && pr.stage === 1 && !showsProgress(pr)) return new Response(renderIntro(pr, await artData(url.origin, pr)), { headers: imgHeaders });
   // Not a project with a budget (or Impact): send the project's usual picture instead.
   if (!showsProgress(pr) && !showsImpact(pr)) return Response.redirect(new URL(`/img/share/default.jpg`, url.origin), 302);
   // Impact: a picture from the day when there is one (photos shared with the parents' agreement), else the drawing.
