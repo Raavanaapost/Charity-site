@@ -2267,6 +2267,7 @@ function openMessage(list, mode, g, D, onDone){
 }
 
 function tOverview(pane, g, D, again){
+  ensurePosters(g, D);
   const act = D.studs.filter(s => s.status === "active");
   const waiting = D.studs.filter(s => ["waiting_consent", "consented", "invited"].includes(s.status)).length;
   const st = new Map(act.map(s => [s.id, practiceState(s, D)]));
@@ -2767,6 +2768,7 @@ function tStudents(pane, g, D, again){
     <div id="s-list"></div></section>`;
   pane.insertAdjacentHTML("afterbegin", requestsCard(D) + classLinksCard(g, D));
   wireRequests(pane, D, again); wireClassLinks(pane, g, D, again);
+  ensurePosters(g, D);   // each class's link preview poster
   const form = document.getElementById("add-form"), list = document.getElementById("s-list");
   const setWho = () => { const adult = document.getElementById("ns-adult").checked;
     document.getElementById("ns-pname-wrap").hidden = adult;
@@ -2995,7 +2997,7 @@ function workshopSignup(code, k, fullNote){
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
 /* Classes are read without their private link (stage 32); class_codes() gives the links this person may share. */
-const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join,art_type,art_other,archived_at,join_closed";
+const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join,art_type,art_other,archived_at,join_closed,poster_key";
 async function withCodes(gid, list){
   let r = await sb.rpc("class_codes", { gid });
   if (r.error) r = await sb.from("classes").select("id,join_code").eq("group_id", gid);   // before stage 32 is applied
@@ -3269,8 +3271,70 @@ async function tReport(pane, g, D, id, again){
   };
 }
 
+/* ---- Class posters (stage 46): each class's WhatsApp / email link preview, drawn here and kept in class-posters ----
+   Themed picture from SURESH's set (og/bg), the Gurushishya logo, "Class Registration", the class name, teacher, day and time,
+   and a Register button. Redrawn when any of those change. Families never see this screen; it only feeds the link preview. */
+const POSTER_THEMES = ["silambam", "karlakattai", "mridangam", "art", "violin", "yoga", "dance", "flute"];
+const posterTheme = a => POSTER_THEMES.includes(a) ? a : "all";
+const posterKey = (k, teacher) => { const s = ["p2", k.name, teacher, k.day_of_week, String(k.start_time || "").slice(0, 5), posterTheme(k.art_type)].join("|");
+  let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return "p2" + (h >>> 0).toString(36); };
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function drawClassPoster(k, teacher){
+  const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const [bg, logo] = await Promise.all([loadImg("/og/bg/" + posterTheme(k.art_type) + ".jpg"), loadImg("/assets/gs-lockup-light.png")]);
+  try { await Promise.all([document.fonts.load('700 64px "Playfair Display"'), document.fonts.load('600 30px Nunito'), document.fonts.load('800 30px Nunito')]); } catch (e) {}
+  x.drawImage(bg, 0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, 840, 0);
+  g.addColorStop(0, "rgba(34,9,4,.9)"); g.addColorStop(.55, "rgba(34,9,4,.66)"); g.addColorStop(1, "rgba(34,9,4,0)");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const lh = 96; x.drawImage(logo, 40, 30, logo.width * lh / logo.height, lh);              // the Gurushishya logo, big enough to stand out
+  const L = 56, MAXW = 480, display = '"Playfair Display", Georgia, serif', sans = 'Nunito, Arial, sans-serif';
+  x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 10;
+  x.fillStyle = "#f3cf6a"; x.font = `800 24px ${sans}`; if ("letterSpacing" in x) x.letterSpacing = "5px";
+  x.fillText("CLASS REGISTRATION", L, 205); if ("letterSpacing" in x) x.letterSpacing = "0px";
+  const words = String(k.name).split(/\s+/); let size = 68, lines = [];
+  for (; size >= 36; size -= 2) { x.font = `700 ${size}px ${display}`; lines = []; let cur = "";
+    for (const w of words) { const tt = cur ? cur + " " + w : w; if (x.measureText(tt).width > MAXW && cur) { lines.push(cur); cur = w; } else cur = tt; }
+    lines.push(cur); if (lines.length <= 2 && lines.every(l => x.measureText(l).width <= MAXW)) break; }
+  if (lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].replace(/\s*\S*$/, "") + "…"; }
+  x.fillStyle = "#fff6e6"; let y = 205 + size * 1.18;
+  for (const l of lines) { x.fillText(l, L, y); y += size * 1.12; }
+  x.shadowBlur = 0; y += 26 - size * 1.12;
+  x.fillStyle = "#d9a520"; x.fillRect(L, y, 70, 3); y += 46;
+  x.shadowBlur = 8; x.fillStyle = "#fff6e6"; x.font = `600 32px ${sans}`;
+  if (teacher) { x.fillText("Teacher: " + teacher, L, y); y += 46; }
+  x.fillStyle = "#f6e2b8"; x.fillText(`${DAYS[k.day_of_week]}s · ${fmtTime(k.start_time)}`, L, y);
+  x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 18; x.shadowOffsetY = 6;
+  const bx = L, by = 512, bw = 250, bh = 70, bgr = x.createLinearGradient(0, by, 0, by + bh); bgr.addColorStop(0, "#f6d35e"); bgr.addColorStop(1, "#d99a1f");
+  x.fillStyle = bgr; x.beginPath(); if (x.roundRect) x.roundRect(bx, by, bw, bh, bh / 2); else x.rect(bx, by, bw, bh); x.fill();
+  x.shadowBlur = 0; x.shadowOffsetY = 0; x.fillStyle = "#5a0f0c"; x.font = `800 32px ${sans}`; x.textAlign = "center";
+  x.fillText("Register  ›", bx + bw / 2, by + 46); x.textAlign = "left";
+  return new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
+}
+// Make or refresh the poster of every class this teacher looks after, quietly in the background.
+let postersBusy = false;
+async function ensurePosters(g, D){
+  if (postersBusy || g.adminView || !D.classes.length || !navigator.onLine) return; postersBusy = true;
+  try {
+    const { data: st } = await sb.from("staff").select("id,name,user_id,role").eq("group_id", g.id).eq("role", "teacher");
+    for (const k of D.classes) {
+      const t = (st || []).find(s => s.id === k.teacher_staff || (!k.teacher_staff && s.user_id && s.user_id === k.teacher_id));
+      const teacher = (t && t.name) || g.teacher_name || "";
+      const key = posterKey(k, teacher); if (k.poster_key === key) continue;
+      const blob = await drawClassPoster(k, teacher); if (!blob) continue;
+      const up = await sb.storage.from("class-posters").upload(`${k.id}/${key}.jpg`, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+      if (up.error && !/exists|duplicate/i.test(up.error.message || "")) continue;
+      const r = await sb.rpc("set_class_poster", { class: k.id, key }); if (r.error) continue;
+      if (k.poster_key) sb.storage.from("class-posters").remove([`${k.id}/${k.poster_key}.jpg`]).then(() => {}, () => {});
+      k.poster_key = key;
+    }
+  } catch (e) { /* a poster is a nice extra; never block the page */ }
+  postersBusy = false;
+}
+
 /* ---- Classes: practice, class board, who practised, settings ---- */
 async function tClasses(pane, g, D, again){
+  ensurePosters(g, D);
   const [{ data: posts }, cxR] = await Promise.all([
     sb.from("chat_messages").select("id,class_id,kind,body,sender_id,created_at,edited_at").eq("group_id", g.id).neq("kind", "chat").order("created_at", { ascending: false }).limit(100),
     sb.from("class_cancellations").select("class_id,day").in("class_id", D.classes.map(k => k.id).concat(["00000000-0000-0000-0000-000000000000"]))]);

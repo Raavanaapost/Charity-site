@@ -354,6 +354,16 @@ r = expect_ok("17 Share previews", "A short token shows nothing", "select count(
 check("17 Share previews", "Short token: no preview", r and r[0][0] == 0, str(r))
 expect_refused("17 Share previews", "A visitor still cannot read invite tokens", "select token from staff")
 
+# ---------- 18: Class posters (stage 46) ----------
+act("ownerA")
+expect_refused("18 Class posters", "Another school cannot set School B's poster", "select set_class_poster(%s, 'abc123def')", (cB1,))
+act("ownerB")
+expect_refused("18 Class posters", "A bad poster key is refused", "select set_class_poster(%s, 'Bad Key!')", (cB1,))
+expect_ok("18 Class posters", "School B sets its class poster", "select set_class_poster(%s, 'abc123def')", (cB1,))
+act(None)
+r = expect_ok("18 Class posters", "The link preview knows the poster", "select poster_key from class_preview('codeB1xx')")
+check("18 Class posters", "Preview has the poster key", r and r[0][0] == "abc123def", str(r))
+
 # ---------- 11: Link preview (stage 37) ----------
 act(None)
 r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")
