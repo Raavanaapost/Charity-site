@@ -592,7 +592,9 @@ function viewSignIn(){
   const land = () => { const n = safeNext(); return n === "/teacher" || n === "/practice" ? "/me" : n; };
   if (user) return redirect(land());
   const q = new URLSearchParams(location.search), admin = /^\/admin/.test(safeNext()), isNew = q.has("new");
-  const b = signInBlock(land, "password", null, { noCreate: !isNew });
+  // Someone who arrives from a teacher's or school's link (class, invite, buddy) can always create an account here.
+  const invited = /^\/(c|staff|buddy|join|invite)\//.test(safeNext());
+  const b = signInBlock(land, "password", null, { noCreate: !(isNew || invited) });
   document.title = "Sign in · " + BN;
   const h0 = admin ? "Admin sign in" : "Sign in";
   $app.innerHTML = `<section class="card narrow si-card${admin ? " si-admin" : ""}"><h1 class="page-h si-h" id="si-h">${h0}</h1>${b.html}
@@ -2898,8 +2900,8 @@ async function viewClassJoin(code){
   if (isWs) return workshopSignup(code, k, fullNote);
   if (!user) {
     $app.innerHTML = `<section class="card narrow reg stack">${head}
-      <p class="m0">To join, sign in or create an account with <strong>your personal email</strong>. Parents: use one email for all your children, in every school.</p>
-      <div class="row">${link("/signin?next=/c/" + code, "Sign in or create an account", "btn")}</div></section>`;
+      <p class="m0">To join, create an account with your email, or sign in if you already have one. Parents: use one email for all your children, in every school.</p>
+      <div class="row">${link("/signin?new=1&next=/c/" + code, "Create an account", "btn")}${link("/signin?next=/c/" + code, "I have an account", "btn ghost")}</div></section>`;
     return;
   }
   // Children already in this family (any class, any school), so the same child keeps one profile.
