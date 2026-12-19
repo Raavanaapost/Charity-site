@@ -16,9 +16,11 @@ export default async (req, ctx) => {
   let info = null;
   try {
     const r = await fetch(SUPA + "/rest/v1/rpc/class_preview", { method: "POST",
-      headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1].toLowerCase() }) });
+      headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1].toLowerCase() }), signal: AbortSignal.timeout(2500) });
+    if (!r.ok) console.log("class-preview: lookup failed", r.status, await r.text());
     if (r.ok) info = (await r.json())[0] || null;
   } catch (e) { info = null; }
+  console.log("class-preview:", m[1], info ? "found " + info.class_name + " (" + info.art_type + ")" : "not found");
   if (!info) return res;
   const origin = new URL(req.url).origin;
   const ws = info.kind === "workshop";
@@ -32,7 +34,9 @@ export default async (req, ctx) => {
     '<meta property="og:image" content="' + img + '">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' +
     '<meta property="og:url" content="' + esc(origin + "/c/" + m[1].toLowerCase()) + '">\n<meta name="twitter:card" content="summary_large_image">';
   html = html.replace(/<meta property="og:(title|description|image|url)"[^>]*>\s*/g, "").replace(/<title>[^<]*<\/title>/, "<title>" + esc(title) + "</title>\n" + meta);
-  const h = new Headers(res.headers); h.delete("content-length"); h.set("cache-control", "public, max-age=300");
+  const h = new Headers(res.headers); h.delete("content-length"); h.delete("content-encoding"); h.delete("etag");
+  h.set("content-type", "text/html; charset=utf-8"); h.set("cache-control", "public, max-age=300");
+  console.log("class-preview: sent", title, img);
   return new Response(html, { status: res.status, headers: h });
 };
 export const config = { path: "/c/*" };
