@@ -1267,3 +1267,12 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 #cj-form fieldset.choice{flex-direction:column;align-items:flex-start;gap:10px}
 #cj-form #cj-new{width:100%}
 #cj-form #cj-add{align-self:flex-start}
+/* Join a class: "Who is this registration for?" two choices (19 Dec 2026) */
+.cj-for{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cj-for legend{font-weight:700;margin-bottom:8px;padding:0}
+@media (max-width:480px){.cj-for{grid-template-columns:1fr}}
+.cj-opt{display:flex;flex-direction:row;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid var(--line-2);border-radius:14px;cursor:pointer;background:var(--card,#fff)}
+.cj-opt:has(input:checked){border-color:var(--maroon);background:var(--accent-soft)}
+.cj-opt input{margin:0;flex:none;width:20px;height:20px;accent-color:var(--maroon)}
+.cj-opt .hint{display:block;font-weight:400}
+.cj-mail{font-size:.92rem}

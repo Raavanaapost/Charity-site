@@ -3091,41 +3091,56 @@ async function viewClassJoin(code){
   // Children already in this family (any class, any school), so the same child keeps one profile.
   const { data: mine } = await sb.from("students").select("first_name,is_adult,status").eq("guardian_id", user.id).in("status", ["active", "requested"]);
   const kids = [...new Map((mine || []).filter(r => !r.is_adult).map(r => [r.first_name.trim().toLowerCase(), r.first_name.trim()])).values()];
+  // Who is it for comes first: myself (18 or over) or my child, like Mindbody's "Who is this booking for?" (SURESH, 19 Dec 2026).
+  const kidBoxes = kids.map((n, i) => `<label class="check" for="cj-k${i}"><input type="checkbox" id="cj-k${i}" data-kid="${esc(n)}">${esc(n)} <span class="hint">(already with you)</span></label>`).join("");
+  const contact = p => `<label for="cj-phone-${p}">Mobile number (optional)<input id="cj-phone-${p}" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" data-phone></label>
+        <p class="cj-mail m0">Email: <strong>${esc(user.email || "")}</strong> <button class="linkish" type="button" data-cj-switch>Use a different email</button></p>`;
   $app.innerHTML = `<section class="card narrow reg stack">${head}
-    ${fullNote}<p class="cj-who m0">Signed in as <strong>${esc(user.email || "")}</strong>. Not you? <button class="linkish" type="button" id="cj-switch">Use another email</button></p>
+    ${fullNote}
     <form id="cj-form" class="stack" novalidate>
-      <fieldset class="choice"><legend>Who is joining?</legend>
-        ${kids.map((n, i) => `<label class="check" for="cj-k${i}"><input type="checkbox" id="cj-k${i}" data-kid="${esc(n)}">${esc(n)}</label>`).join("")}
+      <fieldset class="cj-for"><legend>Who is this registration for?</legend>
+        <label class="cj-opt" for="cj-for-me"><input type="radio" name="cj-for" id="cj-for-me" value="me"><span><strong>Myself</strong><span class="hint">I am 18 or over</span></span></label>
+        <label class="cj-opt" for="cj-for-kid"><input type="radio" name="cj-for" id="cj-for-kid" value="kid"><span><strong>My child</strong><span class="hint">Under 18. I am the parent or guardian</span></span></label>
+      </fieldset>
+      <div id="cj-me-box" class="stack" hidden>
+        <label for="cj-me-name">Your full name<input id="cj-me-name" maxlength="40" autocomplete="name"></label>
+        ${contact("me")}
+        <label class="check" for="cj-agree-me"><input type="checkbox" id="cj-agree-me"><span>I am 18 or over and I agree to the ${legalLink("student", "Student Agreement")}.</span></label>
+      </div>
+      <div id="cj-kid-box" class="stack" hidden>
+        ${kidBoxes}
         <div id="cj-new" class="stack" style="gap:8px"></div>
-        <button class="btn small ghost" type="button" id="cj-add">+ Add ${kids.length ? "another" : "a"} child</button>
-        <label class="check" for="cj-me"><input type="checkbox" id="cj-me">Me (I am 18 or over)</label></fieldset>
-      <label for="cj-me-name" id="cj-me-wrap" hidden>Your name<input id="cj-me-name" maxlength="40" autocomplete="given-name"></label>
-      <label for="cj-pname" id="cj-pwrap">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
-      <label class="check" for="cj-agree"><input type="checkbox" id="cj-agree"><span id="cj-agree-t"></span></label>
-      <div class="row"><button class="btn" type="submit">${direct ? "Join the class" : "Send to the teacher"}</button></div>
+        <button class="btn small ghost" type="button" id="cj-add">+ Add ${kids.length ? "another" : "another"} child</button>
+        <label for="cj-pname">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
+        ${contact("kid")}
+        <label class="check" for="cj-agree-kid"><input type="checkbox" id="cj-agree-kid"><span>I am the parent or guardian of the child I am registering, and I agree to the ${legalLink("parent", "Parent Consent")}.</span></label>
+      </div>
+      <div class="row" id="cj-go" hidden><button class="btn" type="submit">${direct ? "Join the class" : "Send to the teacher"}</button></div>
       <div id="cj-out" role="status"></div></form></section>`;
   const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
   let nNew = 0;
-  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
-  if (!kids.length) addNew();
+  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's full name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
+  if (!kids.length) { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's full name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); }
   document.getElementById("cj-add").onclick = addNew;
+  const who = () => (f.querySelector("[name=cj-for]:checked") || {}).value || "";
+  const sync = () => { const w = who();
+    document.getElementById("cj-me-box").hidden = w !== "me"; document.getElementById("cj-kid-box").hidden = w !== "kid"; document.getElementById("cj-go").hidden = !w; };
+  f.querySelectorAll("[name=cj-for]").forEach(r => r.onchange = () => { sync(); const box = document.getElementById(r.value === "me" ? "cj-me-box" : "cj-kid-box"); box.querySelector("input:not([type=checkbox])")?.focus(); });
+  f.querySelectorAll("[data-cj-switch]").forEach(b => b.onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/signin?next=/c/" + code); });
   const names = () => [...f.querySelectorAll("[data-kid]:checked")].map(c => c.dataset.kid).concat([...f.querySelectorAll("[data-new]")].map(i => i.value.trim()).filter(Boolean));
-  const sync = () => { const me = document.getElementById("cj-me").checked, any = names().length;
-    document.getElementById("cj-me-wrap").hidden = !me; document.getElementById("cj-pwrap").hidden = !any && me;
-    document.getElementById("cj-agree-t").innerHTML = !any && me ? `I agree to the ${legalLink("student", "Student Agreement")}.`
-      : `I am the parent or guardian of the child${any > 1 ? "ren" : ""} I am adding${me ? ", and I agree for myself too," : ""} and I agree to the ${legalLink("parent", "Parent Consent")}${me ? ` and the ${legalLink("student", "Student Agreement")}` : ""}.`; };
-  f.addEventListener("input", sync); f.addEventListener("change", sync); sync();
-  document.getElementById("cj-switch").onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/signin?next=/c/" + code); };
   f.onsubmit = async e => {
     e.preventDefault(); out.innerHTML = "";
-    const list = names(), me = document.getElementById("cj-me").checked ? val("cj-me-name") : "";
-    const bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
-    if (!list.length && !document.getElementById("cj-me").checked) return bad("Please choose or add who is joining.");
-    if (document.getElementById("cj-me").checked && !me) return bad("Please type your name.");
-    if (list.length && val("cj-pname").length < 2) return bad("Please type your name.");
-    if (!document.getElementById("cj-agree").checked) return bad("Please tick the box to give consent.");
+    const w = who(), bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
+    if (!w) return bad("Please choose who this registration is for.");
+    const list = w === "kid" ? names() : [], me = w === "me" ? val("cj-me-name") : "";
+    const phone = val("cj-phone-" + w);
+    if (w === "me" && me.length < 2) return bad("Please type your full name.");
+    if (w === "kid" && !list.length) return bad("Please type your child's name.");
+    if (w === "kid" && val("cj-pname").length < 2) return bad("Please type your full name.");
+    if (phone && !/^[+]?[0-9 ().-]{7,20}$/.test(phone)) return bad("Please check the mobile number.");
+    if (!document.getElementById("cj-agree-" + w).checked) return bad("Please tick the box to agree.");
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
-    const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: val("cj-pname"), agree: true });
+    const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: w === "kid" ? val("cj-pname") : me, agree: true, phone: phone || null });
     if (error) { b.disabled = false; return bad(friendly(error)); }
     roles.family = true;
     $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're in.</strong> ${esc(k.class_name)} is on your page now.` : `<strong>Sent.</strong> ${esc(k.teacher_name)} will approve your request. Then the class shows up in ${BN}.`}</div>
