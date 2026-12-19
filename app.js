@@ -3381,6 +3381,16 @@ async function tClasses(pane, g, D, again){
         </div>
         ${url ? `<div class="row ci-go"><a class="btn small zoom" href="${esc(url)}" target="_blank" rel="noopener">${ICO.video}<span>Start online class</span></a></div>` : ""}
       </div>
+      ${(() => { // Students of this class, inside the class, like the People tab of a Google Classroom class (SURESH, 19 Dec 2026)
+        const mine = D.studs.filter(s => s.class_id === k.id && s.status !== "withdrawn" && s.status !== "declined")
+          .sort((a, b) => (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || a.first_name.localeCompare(b.first_name));
+        return `<details class="sub node t-green ci-people"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.people}<span class="nd-t">Students</span><span class="ov-n${mine.length ? " has" : ""}">${mine.length}</span></summary><div class="nd-body">
+          ${mine.length ? `<ul class="ci-plist">${mine.map(s => { const w = s.status === "active" ? D.weekOf(s, k) : null;
+            return `<li><a href="/teacher/students/${s.id}" data-link class="sl-main">${avatar(s.first_name, 32)}<span><strong>${esc(s.first_name)}</strong>${s.is_adult ? ` <span class="hint">adult</span>` : ""}
+              <span class="hint">${w ? `${w.n} day${w.n === 1 ? "" : "s"} · ${fmtMins(w.m)} this week` : ""}</span></span></a>${s.status === "active" ? "" : statusPill(s)}</li>`; }).join("")}</ul>`
+          : `<p class="muted m0">No students yet.</p>`}
+          <div class="row">${g.adminView ? "" : `<button class="btn small ghost" type="button" data-ci-invite="${k.id}">Invite students</button>`}${D.studs.some(s => s.class_id === k.id && (s.status === "requested" || PENDING.includes(s.status))) ? link("/teacher/students", "Review requests", "btn small") : ""}</div>
+        </div></details>`; })()}
       <details class="sub node t-green"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.note}<span class="nd-t">This week's practice</span></summary><div class="nd-body">
         <form data-f="task">
           <label for="pt-title-${k.id}">What to practise<input id="pt-title-${k.id}" required maxlength="200" value="${esc(cur?.title || "")}" placeholder="${esc(last?.title || "e.g. Tatta adavu 1 to 4, slow then medium speed")}"></label>
