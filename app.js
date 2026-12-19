@@ -205,6 +205,7 @@ function route(){
   if ((m = p.match(/^\/buddy\/([a-f0-9]{24,64})\/?$/))) return viewBuddy(m[1]);
   if ((m = p.match(/^\/c\/([a-z0-9]{8,16})\/?$/))) return viewClassJoin(m[1]);
   if (p === "/privacy" || p === "/privacy/") return viewLegal("privacy");
+  if (p === "/about" || p === "/about/") return viewAbout();
   if ((m = p.match(/^\/terms\/(teacher|parent|student)\/?$/))) return viewLegal(m[1]);
   if ((m = p.match(/^\/staff\/([a-f0-9]{24,64})\/?$/))) return viewJoin(m[1]);
   if (p === "/school/new" || p === "/school/new/") return viewSchoolRegister();
@@ -515,6 +516,39 @@ function viewLegal(k){
   $app.innerHTML = `<article class="card narrow wide legal"><span class="eyebrow">${BN}</span><h1 class="page-h">${pg.title}</h1>
     <p class="muted m0">Last updated: ${LG.updated}</p>${pg.body(BN)}
     <nav class="lg-more" aria-label="Other pages"><span>Also read:</span>${others}</nav></article>`;
+}
+
+/* ---------- About (footer link, SURESH 19 Dec 2026) ---------- */
+function viewAbout(){
+  document.title = "About · " + BN;
+  const li = a => `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  $app.innerHTML = `<article class="card narrow wide legal about">
+    <span class="eyebrow">About</span><h1 class="page-h">${BN}</h1>
+    <p class="lead m0">Teachers and students, practising together every day.</p>
+    <p>A class meets once a week, but the real learning happens in the days between. ${BN} helps teachers of the arts and their students keep up that daily practice, and keeps the teacher, the student and the family in step.</p>
+    <h2>The name</h2>
+    <p><em>Guru</em> is the teacher and <em>shishya</em> is the student: learning passed on from one to the other. In Tamil, a <em>kalai koodam</em> is a hall where the arts are taught and practised. ${BN} brings that hall online.</p>
+    <h2>For schools and teachers</h2>
+    ${li(["One place for your school: your classes, your students and your school page.",
+      "A class link and class code to share on WhatsApp. Families register their children, and you approve each one.",
+      "Set what to practise each week, post homework and notes, and see who practised.",
+      "Message families, mark a cancelled class, and keep track of teaching hours."])}
+    <h2>For students and families</h2>
+    ${li(["See what to practise this week and start a practice timer.",
+      "Build a daily streak and watch the minutes add up.",
+      "Message the teacher, and see homework and notes in one place.",
+      "A simple screen for children, with the parent in charge."])}
+    <h2>The arts</h2>
+    <p>Bharatanatyam and other dance, Veena, Mridangam, Violin, Flute, Vocal, Karlakattai, Silambam, yoga, art and more. Each class chooses what it teaches.</p>
+    <h2>Safety and privacy</h2>
+    ${li(["Parents register their children and give consent. The teacher approves each student.",
+      "We keep as little as we can. We never sell personal information and we show no advertising.",
+      "Families see only their own classes. Teachers see only their own students.",
+      `Read the full ${link("/privacy", "Privacy Policy", "")}.`])}
+    <h2>Who we are</h2>
+    <p>${BN} is made in Ontario, Canada, for the Tamil arts community and for everyone learning a traditional art. Questions or ideas? Email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a>.</p>
+    <div class="row">${link("/school/new", "Register your school", "btn")}${link("/join", "Join with a class code", "btn ghost")}</div>
+  </article>`;
 }
 
 function signInBlock(nextArg, startMode = "password", extra = null, opts = {}){
