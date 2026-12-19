@@ -3115,7 +3115,7 @@ async function viewClassJoin(code){
         ${contact("kid")}
         <label class="check" for="cj-agree-kid"><input type="checkbox" id="cj-agree-kid"><span>I am the parent or guardian of the child I am registering, and I agree to the ${legalLink("parent", "Parent Consent")}.</span></label>
       </div>
-      <div class="row" id="cj-go" hidden><button class="btn" type="submit">${direct ? "Join the class" : "Send to the teacher"}</button></div>
+      <div class="row" id="cj-go" hidden><button class="btn" type="submit">Register</button></div>
       <div id="cj-out" role="status"></div></form></section>`;
   const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
   let nNew = 0;
@@ -3143,7 +3143,7 @@ async function viewClassJoin(code){
     const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: w === "kid" ? val("cj-pname") : me, agree: true, phone: phone || null });
     if (error) { b.disabled = false; return bad(friendly(error)); }
     roles.family = true;
-    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're in.</strong> ${esc(k.class_name)} is on your page now.` : `<strong>Sent.</strong> ${esc(k.teacher_name)} will approve your request. Then the class shows up in ${BN}.`}</div>
+    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're registered.</strong> ${esc(k.class_name)} is on your page now.` : `<strong>Thank you, your registration is sent.</strong> ${esc(k.teacher_name)} will confirm it. Once it is confirmed, ${esc(k.class_name)} appears on your page in ${BN}, ready to start.`}</div>
       <div class="row">${link("/practice", "Go to my page", "btn")}</div></section>`;
   };
 }

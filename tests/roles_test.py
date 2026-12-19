@@ -331,6 +331,16 @@ check("14 Archive, close, move", "The moved student's record is kept", count("se
 act("ownerB")
 expect_ok("14 Archive, close, move", "The owner restores B2", "update classes set archived_at = null where id = %s", (cB2,))
 
+# ---------- 16: Join with a mobile number (stage 44) ----------
+act("teachT")
+expect_ok("16 Join with mobile", "A parent joins with a mobile number", "select request_join('codeA1xx', array['Kavi Raj'], null, 'Teacher T', true, '+1 416 555 0101')")
+cur.execute("reset role")
+check("16 Join with mobile", "The mobile number is saved with the child", count("select count(*) from students where first_name='Kavi Raj' and contact_phone='+1 416 555 0101'") == 1)
+act("teachT")
+expect_refused("16 Join with mobile", "A wrong mobile number is refused", "select request_join('codeA1xx', array['Mina'], null, 'Teacher T', true, 'call me')")
+expect_ok("16 Join with mobile", "The old call without a mobile still works", "select request_join('codeA1xx', array['Nimal'], null, 'Teacher T', true)")
+expect_ok("16 Join with mobile", "An adult joins for themselves with a mobile", "select request_join('codeA1xx', array[]::text[], 'Teacher T Self', 'Teacher T Self', true, '4165550102')")
+
 # ---------- 11: Link preview (stage 37) ----------
 act(None)
 r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")
