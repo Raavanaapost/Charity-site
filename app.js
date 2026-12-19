@@ -2890,14 +2890,14 @@ function wireRequests(box, D, again){
     again();
   });
 }
-// "Students join right away" (stage 38): only the lead Gurushishya admin turns it on; the school or teacher can turn it off.
-const autoHint = on => on ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full."
-  : roles.fullAdmin ? "Off: the teacher approves each person who joins." : `Off: you approve each person who joins. To turn this on, ask ${BN}.`;
+// "Students join right away" (stage 38): on by default, like Google Classroom; the school or the teacher can turn it off.
+const autoHint = on => on ? "On: anyone with the link or code joins straight away. Turn this off to approve each person yourself."
+  : "Off: you approve each person who joins.";
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
   return `<section class="card cl-card"><h2>Invite with your class link or code</h2>
-    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here.</p>
+    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and join straight away. To approve each person yourself, turn off "Students join right away".</p>
     <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
@@ -2905,7 +2905,7 @@ function classLinksCard(g, D){
         <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Class registration: " + k.name)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
-      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}${!k.auto_join && !roles.fullAdmin ? " disabled" : ""}>
+      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}>
         <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label></li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
@@ -2915,7 +2915,7 @@ function wireClassLinks(box, g, D, again){
     c.disabled = true; const { error } = await sb.rpc("set_class_auto_join", { class: c.dataset.clAuto, turn_on: on }); c.disabled = false;
     if (error) { c.checked = !on; hint.textContent = friendly(error); return; }
     const k = D.classOf(c.dataset.clAuto); if (k) k.auto_join = on;
-    hint.textContent = autoHint(on); if (!on && !roles.fullAdmin) c.disabled = true; });
+    hint.textContent = autoHint(on); });
   box.querySelectorAll("[data-cl-copy]").forEach(b => b.onclick = async () => { const k = D.classOf(b.dataset.clCopy), out = b.parentElement.querySelector("[role=status]");
     try { await navigator.clipboard.writeText(classLinkUrl(k)); out.textContent = "Copied"; } catch (e) { out.textContent = classLinkUrl(k); } });
   box.querySelectorAll("[data-cl-new]").forEach(b => b.onclick = async () => { const out = b.parentElement.querySelector("[role=status]");
