@@ -244,6 +244,17 @@ cur.execute("reset role")
 check("9 Admin removes accounts", "After 30 days the account is deleted for good", count("select count(*) from auth.users where id=%s", (U("parentO"),)) == 0)
 check("9 Admin removes accounts", "Every remove, restore and purge is in the admin log", count("select count(*) from admin_log where action in ('remove account','restore account','purged account')") == 4)
 
+# ---------- 10: Join with a class code (stage 36) ----------
+act(None)
+ok, r = tryq("select find_class('codeC1xx')")
+check("10 Class code", "A visitor (not signed in) cannot look up codes", not ok, r if not ok else "was allowed")
+act("parentO")
+check("10 Class code", "A signed-in parent finds a class by its code", q("select find_class('codeC1xx')")[0][0] == 'codeC1xx')
+check("10 Class code", "Spaces, dashes and capitals don't matter", q("select find_class(' CODE-C1XX ')")[0][0] is not None)
+check("10 Class code", "A wrong code finds nothing", q("select find_class('zzzzzzzz')")[0][0] is None)
+for i in range(9): q("select find_class('wrong%s1234')" % i)
+expect_refused("10 Class code", "After 10 wrong codes in an hour, it waits", "select find_class('codeC1xx')")
+
 cur.execute("reset role"); cur.execute("rollback")
 
 # ---------- Report ----------

@@ -1218,3 +1218,8 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .more-item{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:var(--card)}
 .more-item:hover{border-color:var(--gold)}
 .more-item strong{font-family:var(--display);color:var(--maroon);font-size:1.1rem}
+
+/* Join a class with its code */
+.jc-input{font-size:1.4rem;letter-spacing:.12em;text-transform:uppercase;text-align:center;font-weight:700}
+.cl-code{display:block;margin:4px 0 2px;font-size:.95rem}
+.cl-code strong{font-family:var(--display);font-size:1.25rem;letter-spacing:.08em;color:var(--maroon)}

@@ -196,6 +196,7 @@ function route(){
   if (p === "/account") return viewAccount();
   if (p === "/admin" || p === "/admin/") return viewAdmin();
   if (p === "/me") return redirect(homeSide());
+  if (p === "/join") return viewJoinCode();
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
   if ((m = p.match(/^\/teacher(?:\/(students|classes|workshops|chat|page|approve|team|hours|more)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
@@ -250,7 +251,7 @@ const GS_WAYS = [
 function homeSide(){
   let last = ""; try { last = localStorage.getItem("gs-side") || ""; } catch (e) {}
   if (roles.teacher && roles.family) return last === "s" ? "/practice" : "/teacher";
-  return roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/teacher";
+  return roles.teacher ? "/teacher" : roles.family ? "/practice" : roles.admin ? "/admin" : "/join";
 }
 function viewHomePS(){
   document.title = "Practysync · Practice makes perfect";
@@ -594,16 +595,44 @@ function viewSignIn(){
   const q = new URLSearchParams(location.search), admin = /^\/admin/.test(safeNext()), isNew = q.has("new");
   // Someone who arrives from a teacher's or school's link (class, invite, buddy) can always create an account here.
   const invited = /^\/(c|staff|buddy|join|invite)\//.test(safeNext());
-  const b = signInBlock(land, "password", null, { noCreate: !(isNew || invited) });
+  const b = signInBlock(land, "password", null, { noCreate: admin && !isNew });   // anyone can create an account (SURESH, 18 Dec 2026)
   document.title = "Sign in · " + BN;
   const h0 = admin ? "Admin sign in" : "Sign in";
   $app.innerHTML = `<section class="card narrow si-card${admin ? " si-admin" : ""}"><h1 class="page-h si-h" id="si-h">${h0}</h1>${b.html}
     ${admin ? "" : `<p class="si-new">New school or class? ${link("/school/new", "Register your school")}</p>
-    <p class="si-new hint m0">Parent or student? Use the link from your teacher.</p>`}</section>`;
+    <p class="si-new hint m0">Parent or student? Use your teacher's link, or create an account and enter the class code.</p>`}</section>`;
   const h = document.getElementById("si-h");
   b.onMode = m => { h.textContent = m === "signup" ? "Create an account" : m === "forgot" ? "Reset password" : h0; };
   b.wire();
   if (isNew) b.setMode("signup");
+}
+/* ---------- Join a class with its code (stage 36), like Google Classroom's "Join class" ---------- */
+function viewJoinCode(){
+  if (!user) return go("/signin?new=1&next=/join");
+  document.title = "Join a class · " + BN;
+  $app.innerHTML = `<section class="card narrow stack jc-card">
+    <h1 class="page-h">Join a class</h1>
+    <p class="m0">Type the class code from your teacher. Then add your child (or yourself) and the teacher approves.</p>
+    <form id="jc" class="stack" novalidate>
+      <label for="jc-code">Class code<input id="jc-code" class="jc-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="e.g. 4AEC 9A9B" required></label>
+      <button class="btn" type="submit">Find my class</button>
+      <div id="jc-out" role="status"></div>
+    </form>
+    <p class="hint m0">Got a link instead? Just open it.</p>
+    ${roles.teacher ? "" : `<p class="hint m0 jc-school">Starting a school? ${link("/school/new", "Register your school")}</p>`}
+  </section>`;
+  const inp = document.getElementById("jc-code"); inp.focus();
+  document.getElementById("jc").onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"), out = document.getElementById("jc-out");
+    const code = inp.value.replace(/[^A-Za-z0-9]/g, "");
+    if (code.length < 8) { out.innerHTML = `<div class="notice">A class code has 8 letters and numbers. Please check it.</div>`; return; }
+    b.disabled = true;
+    const { data, error } = await sb.rpc("find_class", { code });
+    b.disabled = false;
+    if (error) { out.innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    if (!data) { out.innerHTML = `<div class="notice">No class has that code. Please check it with your teacher.</div>`; inp.select(); return; }
+    go("/c/" + data);
+  };
 }
 /* ---------- Practice buddies (adult students only) ---------- */
 const BUDDY_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M15.5 14.2c3.4-.6 6.5 1.9 6.5 5.3"/></svg>`;
@@ -1257,7 +1286,8 @@ async function viewDesk(tab = ""){
     roles.family = true; roles.kids = true; roles.pending = Math.max(0, (roles.pending || 1) - 1); viewDesk(tab);
   });
   if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}${wsCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
-    <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : (reqs || []).length ? "Your class will open here once the teacher approves." : "Your teacher will send you a link to join. Open it on this device to start practising."}</p></section>`; wireApprovals(); return; }
+    <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : (reqs || []).length ? "Your class will open here once the teacher approves." : "Open your teacher's link, or enter the class code."}</p>
+    ${link("/join", "Enter a class code", "btn")}</section>`; wireApprovals(); return; }
   // One profile per first name; each profile can have several classes
   const people = [];
   enrols.forEach(r => { const key = r.first_name.trim().toLowerCase(); let p = people.find(x => x.key === key); if (!p) people.push(p = { key, name: r.first_name.trim(), enrols: [] }); p.enrols.push(r); });
@@ -1292,7 +1322,7 @@ async function viewDesk(tab = ""){
       <div class="row" style="gap:12px;flex-wrap:nowrap">${avatar(person.name, 56)}
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
           <span class="muted">${st ? `${st}-day streak · ` : ""}${fmtMins(monthMins)} this month</span></div></div>
-      <div class="row who-switch" data-kid-hide>${people.length > 1 ? `<span class="hint">Not ${esc(person.name)}?</span>${link("/practice/who", "Switch person", "btn small ghost")}` : ""}
+      <div class="row who-switch" data-kid-hide>${people.length > 1 ? `<span class="hint">Not ${esc(person.name)}?</span>${link("/practice/who", "Switch person", "btn small ghost")}` : ""}${link("/join", "Join another class", "btn small ghost")}
         ${KM && feat(g, "kidmode") ? `<button class="btn small" type="button" id="kid-go">${ICO.lock}<span>Kid mode</span></button>` : ""}</div>
     </section>
     ${person.enrols.length > 1 ? `<div class="chips" role="group" aria-label="Choose a class">${person.enrols.map(e => `<button type="button" class="chip" data-enrol="${e.id}" aria-pressed="${e === cur}">${esc(e.classes.name)}</button>`).join("")}</div>` : ""}
@@ -1691,7 +1721,7 @@ async function viewTeacher(sub = "", id = ""){
   if (!groups.length) {
     const mine = await myApplication();
     if (mine.error) return viewNewGroup();                     // registrations table not there (old database): earlier behaviour
-    if (!mine.data) return go(roles.admin ? "/admin" : "/school/new");   // an admin without a school of their own goes to the admin page
+    if (!mine.data) return go(roles.admin ? "/admin" : "/join");   // nothing yet: enter a class code, or register a school from there   // an admin without a school of their own goes to the admin page
     if (mine.data.status === "declined") return applyDeclined();
     if (mine.data.status !== "approved") return applyWaiting();
     return viewNewGroup(false, mine.data);
@@ -2841,7 +2871,9 @@ async function withCodes(gid, list){
   (list || []).forEach(k => { if (m.has(k.id)) k.join_code = m.get(k.id); });
   return list;
 }
-const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, sign in with your personal email and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nI will approve your request.`;
+/* A class code shown in two groups of four, e.g. 4AEC 9A9B (typing it with or without the space works). */
+const codeShow = c => String(c || "").toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");
+const classLinkText = (g, k, teacher) => `${g.name}: ${k.name} with ${teacher} (${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}).\n\nTo join on ${BN}, open this link, create an account (or sign in) and add your child (or yourself, if you are 18 or over):\n${classLinkUrl(k)}\n\nOr go to ${bare(siteUrl("/"))}, create an account and enter the class code: ${codeShow(k.join_code)}\n\nI will approve your request.`;
 function requestsCard(D){
   const rq = D.studs.filter(s => s.status === "requested"); if (!rq.length) return "";
   return `<section class="card req-card"><h2>Asking to join <span class="count">${rq.length}</span></h2>
@@ -2862,9 +2894,10 @@ function wireRequests(box, D, again){
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
-  return `<section class="card cl-card"><h2>Invite with your class link</h2>
-    <p class="muted m0">Send one link to your class group on WhatsApp or by email. Families add their children and you approve them here.</p>
+  return `<section class="card cl-card"><h2>Invite with your class link or code</h2>
+    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here.</p>
     <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
+        <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
       <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(classLinkText(g, k, teacher))}">WhatsApp</a>
         <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Join " + k.name + " on " + BN)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
