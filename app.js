@@ -2308,7 +2308,7 @@ function tOverview(pane, g, D, again){
     ${todays.length ? `<section class="card today-cls"><h2 class="with-ico">${ICO.calendar}Today's class${todays.length > 1 ? "es" : ""}</h2>
       <ul class="tc-list">${todays.map(k => { const u = D.linkOf(k.id), n = D.studs.filter(s => s.class_id === k.id && s.status === "active").length;
         return `<li><div class="tc-main"><strong>${esc(k.name)}</strong><span class="hint">${fmtTime(k.start_time)} · ${k.duration_min} min · ${n} student${n === 1 ? "" : "s"}${startsIn(k) ? " · " + startsIn(k) : ""}</span></div>
-          ${u ? `<a class="btn small zoom" href="${esc(u)}" target="_blank" rel="noopener">${ICO.video}<span>Start ${esc(meetingKind(u))} class</span></a>` : link("/teacher/classes", "Add online link", "btn small ghost")}</li>`; }).join("")}</ul></section>` : ""}
+          ${u ? `<a class="btn small zoom" href="${esc(u)}" target="_blank" rel="noopener">${ICO.video}<span>Start ${esc(meetingKind(u))} class</span></a>` : g.is_online ? link("/teacher/classes?online=" + k.id, "Add online link", "btn small ghost") : ""}</li>`; }).join("")}</ul></section>` : ""}
     <section class="card ov-card"><div class="row between"><h2>Students</h2><span class="hint">${act.length ? (expect ? `${doneN} of ${expect} practised today` : "Class day today") : ""}</span></div>
       ${D.studs.length ? `
       ${node("missed", ICO.clock, "Missed practice", missed, pRow, "Everyone has practised today.", `<div class="ps-bulk"><button class="btn small" type="button" data-all="notyet">${ICO.bell}<span>Remind all ${missed.length}</span></button></div>`)}
@@ -3277,7 +3277,7 @@ async function tClasses(pane, g, D, again){
           <div class="ci-stat">${ICO.people}<b>${act.length}</b><span>student${act.length === 1 ? "" : "s"}${waiting ? ` · ${waiting} waiting` : ""}</span></div>
           <div class="ci-stat">${ICO.check}<b>${doneToday}<small>/${act.length}</small></b><span>practised today</span></div>
           <div class="ci-stat">${ICO.clock}<b>${k.duration_min}</b><span>minutes</span></div>
-          <div class="ci-stat${url ? " on" : ""}">${ICO.video}<b>${url ? esc(kind) : "None"}</b><span>${url ? "online class" : "no online link"}</span></div>
+          ${g.is_online || url ? `<div class="ci-stat${url ? " on" : ""}">${ICO.video}<b>${url ? esc(kind) : "None"}</b><span>${url ? "online class" : "no online link"}</span></div>` : ""}
         </div>
         ${url ? `<div class="row ci-go"><a class="btn small zoom" href="${esc(url)}" target="_blank" rel="noopener">${ICO.video}<span>Start online class</span></a></div>` : ""}
       </div>
@@ -3307,7 +3307,7 @@ async function tClasses(pane, g, D, again){
             return `<tr><td><a href="/teacher/students/${s.id}" data-link class="who">${esc(s.first_name)}</a>${needsNudge(s, ds, k.day_of_week) ? `<br><span class="pill wait">Needs a nudge</span>` : ""}</td>${cells}<td class="num">${fmtMins(tot)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="empty">No active students yet. Add students from the Students tab.</div>`}
       </div></details>
-      <details class="sub node zoom-sub"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.video}<span class="nd-t">Online class</span>${url ? `<span class="pill ok">${esc(kind)} link saved</span>` : `<span class="pill grey">Not set</span>`}</summary><div class="nd-body">
+      <details class="sub node zoom-sub" data-online="${k.id}" ${!g.is_online && !url ? "hidden" : ""}><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.video}<span class="nd-t">Online class</span>${url ? `<span class="pill ok">${esc(kind)} link saved</span>` : `<span class="pill grey">Not set</span>`}</summary><div class="nd-body">
         ${url ? `<div class="row"><a class="btn small zoom" href="${esc(url)}" target="_blank" rel="noopener">${ICO.video}<span>Start online class</span></a>
             <button class="btn small ghost" type="button" data-copylink>Copy link</button>
             <a class="btn small wa" target="_blank" rel="noopener" href="${wa(`${k.name} online class, ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}\nJoin here: ${url}`)}">Share on WhatsApp</a></div>
@@ -3376,6 +3376,11 @@ async function tClasses(pane, g, D, again){
   pane.querySelectorAll("[data-ci-edit]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation();
     const li = b.closest(".class-item"), body = li.querySelector("details.ci-body"), ed = li.querySelector("details[data-edit]");
     body.open = true; if (ed) { ed.open = true; ed.scrollIntoView({ block: "start", behavior: "smooth" }); const n = ed.querySelector("input"); if (n) n.focus({ preventScroll: true }); } });
+  // Coming from "Add online link": open that class at its Online class box, ready to paste.
+  const wantOnline = (location.search.match(/[?&]online=([0-9a-z-]+)/i) || [])[1];
+  if (wantOnline) { const z = pane.querySelector(`details[data-online="${wantOnline}"]`);
+    if (z) { z.closest("details.ci-body").open = true; z.open = true; setTimeout(() => { z.scrollIntoView({ block: "center" }); z.querySelector("textarea")?.focus({ preventScroll: true }); }, 50); }
+    history.replaceState(history.state, "", location.pathname); }
   pane.querySelectorAll("[data-ci-invite]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); go("/teacher/students?invite=" + b.dataset.ciInvite); });
   if (D.classes.length > 1) pane.querySelector("h2").insertAdjacentHTML("afterend", `<div class="row ci-all"><button class="btn small ghost" type="button" data-allcls="1">Open all</button><button class="btn small ghost" type="button" data-allcls="0">Close all</button></div>`);
   pane.querySelectorAll("[data-allcls]").forEach(b => b.onclick = () => pane.querySelectorAll("details[data-open]").forEach(d => d.open = b.dataset.allcls === "1"));
