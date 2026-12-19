@@ -1264,6 +1264,10 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 /* the tab bar scrolls sideways on phones: a soft fade shows there are more tabs */
 .tabs{-webkit-mask-image:linear-gradient(90deg,#000000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000000 calc(100% - 28px),transparent)}
 @media (min-width:900px){.tabs{-webkit-mask-image:none;mask-image:none}}
+/* Join a class: who is joining, one item under another (the row layout stretched "+ Add a child" on wide screens) */
+#cj-form fieldset.choice{flex-direction:column;align-items:flex-start;gap:10px}
+#cj-form #cj-new{width:100%}
+#cj-form #cj-add{align-self:flex-start}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
