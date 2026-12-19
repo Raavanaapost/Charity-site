@@ -166,6 +166,10 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         // Associates (SURESH 26 Nov 2026): the group or organisation that runs it.
         const owner = await projectOwner(url.origin, slug).catch(() => "");
         if (owner) text = `Run by ${owner}. ` + text;
+      } else if (pr && pr.stage === 1) {
+        // No budget yet (SURESH 19 Dec 2026): the project's own picture and a bold headline, not the general Raavanaa card.
+        img = `${url.origin}/api/share-card/${slug}.jpg?v=n1`;
+        if (!share.projects[slug]) { title = pr.title; if (pr.blurb) text = pr.blurb; }
       } else if (pr && showsImpact(pr)) {
         // Impact (SURESH 27 Nov 2026): "52 smiles made", the givers by name, a picture from the day; no date.
         img = `${url.origin}/api/share-card/${slug}.jpg?v=i1${live ? "&gifts=live" : ""}`;
