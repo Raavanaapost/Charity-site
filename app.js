@@ -2935,8 +2935,10 @@ function wireRequests(box, D, again){
   });
 }
 // "Students join right away" (stage 38): on by default, like Google Classroom; the school or the teacher can turn it off.
+// Greyed out for now (SURESH, 19 Dec 2026): the teacher approves every student. Set AUTO_JOIN_ON to true to let schools switch it on.
+const AUTO_JOIN_ON = false;
 const autoHint = on => on ? "On: anyone with the link or code joins straight away. Turn this off to approve each person yourself."
-  : "Off: you approve each person who joins.";
+  : AUTO_JOIN_ON ? "Off: you approve each person who joins." : "Off: you approve each person who joins. (Coming later.)";
 const shutHint = on => on ? "On: the link and code say this class is not taking new students. Students already in the class are not affected." : "Off: new students can join with the link or code.";
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
@@ -2945,7 +2947,7 @@ function classLinksCard(g, D){
   const pick = D.classes.find(k => k.id === want) || D.classes[0];
   return `<section class="card cl-card" id="invite"><h2>Invite students to a class</h2>
     <label for="cl-pick">Class<select id="cl-pick">${D.classes.map(k => `<option value="${k.id}" ${k === pick ? "selected" : ""}>${esc(k.name)} · ${DAYS[k.day_of_week]}s ${fmtTime(k.start_time)}</option>`).join("")}</select></label>
-    <p class="muted m0">Send this class's link on WhatsApp or by email, or give families its class code. They add their children and join this class straight away. To approve each person yourself, turn off "Students join right away".</p>
+    <p class="muted m0">Send this class's link on WhatsApp or by email, or give families its class code. They add their children, and you approve each one here.</p>
     <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}" ${k === pick ? "" : "hidden"}><div>
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
@@ -2953,7 +2955,7 @@ function classLinksCard(g, D){
         <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Class registration: " + k.name)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
-      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}>
+      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}${AUTO_JOIN_ON ? "" : " disabled"}>
         <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label>
       ${g.staff ? "" : `<label class="check cl-auto" for="cl-shut-${k.id}"><input type="checkbox" id="cl-shut-${k.id}" data-cl-shut="${k.id}"${k.join_closed ? " checked" : ""}>
         <span><strong>Joining closed</strong><span class="hint">${shutHint(k.join_closed)}</span></span></label>`}</li>`).join("")}</ul>

@@ -256,11 +256,14 @@ check("10 Class code", "A wrong code finds nothing", q("select find_class('zzzzz
 for i in range(9): q("select find_class('wrong%s1234')" % i)
 expect_refused("10 Class code", "After 10 wrong codes in an hour, it waits", "select find_class('codeC1xx')")
 
-# ---------- 12: Join right away switch (stage 38) ----------
-cur.execute("reset role"); q("update classes set auto_join = default where id = %s", (cB1,))
+# ---------- 12: Join right away switch (stage 38; off by default since stage 42) ----------
+act("ownerB")
+r = expect_ok("12 Join right away", "A new class starts with teacher approval", "insert into classes(group_id,name,day_of_week,start_time,duration_min,join_code) values (%s,'B3 New',4,'17:00',60,'codeB3zz') returning auto_join", (gB,))
+check("12 Join right away", "New class: join right away is off", r and r[0][0] is False, str(r))
+cur.execute("reset role"); q("update classes set auto_join = true where id = %s", (cB1,))
 act("teachT")
-expect_ok("12 Join right away", "Switch on (default): a parent joins a child with a full name", "select request_join('codeB1xx', array['Sena Kumar'], '', 'Teacher T', true)")
-check("12 Join right away", "Default on: the child is in the class straight away", count("select count(*) from students where class_id=%s and first_name='Sena Kumar' and status='active'", (cB1,)) == 1)
+expect_ok("12 Join right away", "Switch on: a parent joins a child with a full name", "select request_join('codeB1xx', array['Sena Kumar'], '', 'Teacher T', true)")
+check("12 Join right away", "Switch on: the child is in the class straight away", count("select count(*) from students where class_id=%s and first_name='Sena Kumar' and status='active'", (cB1,)) == 1)
 r = expect_ok("12 Join right away", "The join page knows the switch is on", "select auto_join from class_link_info('codeB1xx')")
 check("12 Join right away", "Join page says join right away", r and r[0][0] is True, str(r))
 expect_refused("12 Join right away", "A teacher of another school cannot turn it off", "select set_class_auto_join(%s, false)", (cB1,))
