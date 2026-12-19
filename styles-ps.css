@@ -1308,6 +1308,10 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .ci-plist li:last-child{border-bottom:0}
 .ci-plist .sl-main{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;min-width:0}
 .ci-plist .sl-main > span:not(.avatar){display:flex;flex-direction:column;min-width:0}
+/* Admin: students waiting in every school (stage 47) — name and details first, buttons on their own line */
+#ap-joins .watch-list li { grid-template-columns: auto minmax(0,1fr); }
+#ap-joins .watch-list li > span:nth-child(2) .hint { display: block; margin-top: 2px; }
+#ap-joins .watch-list li > .row { grid-column: 2; }
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

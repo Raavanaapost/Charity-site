@@ -364,6 +364,23 @@ act(None)
 r = expect_ok("18 Class posters", "The link preview knows the poster", "select poster_key from class_preview('codeB1xx')")
 check("18 Class posters", "Preview has the poster key", r and r[0][0] == "abc123def", str(r))
 
+# ---------- 19: Lead admin sees and answers student requests (stage 47) ----------
+cur.execute("reset role")
+q("insert into students(class_id, first_name, is_adult, status) values (%s, 'Admin Check', true, 'requested')", (cB1,))
+act("ownerA")
+r = expect_ok("19 Admin requests", "Another school's owner sees no requests list", "select count(*) from admin_join_requests()")
+check("19 Admin requests", "Not an admin: empty list", r and r[0][0] == 0, str(r))
+act("admin")
+r = expect_ok("19 Admin requests", "The lead admin sees the request", "select id from admin_join_requests() where first_name='Admin Check'")
+check("19 Admin requests", "Admin list has it", r and len(r) == 1, str(r))
+act("ownerA")
+expect_refused("19 Admin requests", "Another school's owner cannot approve it", "select answer_join(%s, true)", (r[0][0],))
+act("admin")
+expect_ok("19 Admin requests", "The lead admin approves it", "select answer_join(%s, true)", (r[0][0],))
+cur.execute("reset role")
+check("19 Admin requests", "The student is in the class", count("select count(*) from students where first_name='Admin Check' and status='active'") == 1)
+check("19 Admin requests", "The admin's answer is recorded", count("select count(*) from admin_log where action='approve student request (admin)'") == 1)
+
 # ---------- 11: Link preview (stage 37) ----------
 act(None)
 r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")

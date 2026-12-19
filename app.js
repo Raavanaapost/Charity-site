@@ -2552,6 +2552,31 @@ async function adminLog(pane){
   pane.appendChild(box);
 }
 
+/* Lead admin: every student waiting for a school's approval, in all schools (stage 47).
+   The school normally answers; the lead admin sees them all and can answer for the school. Each answer is logged. */
+async function adminJoinRequests(pane){
+  const { data, error } = await sb.rpc("admin_join_requests");
+  if (error || !pane.isConnected) return;
+  const rows = data || [];
+  const box = document.createElement("section"); box.className = "card watch"; box.id = "ap-joins";
+  const ago = d => new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  box.innerHTML = `<h2>Students waiting for a school (${rows.length})</h2>
+    <p class="hint m0">The school or teacher normally approves these. You see every school's list and can answer for them; your answer is written in Admin activity.</p>
+    ${rows.length ? `<ul class="watch-list">${rows.map(r => `<li data-jr="${r.id}"><span class="pill new">${r.is_adult ? "Adult" : "Child"}</span>
+      <span><strong>${esc(r.first_name)}</strong> for <strong>${esc(r.class_name)}</strong> · ${esc(r.group_name)}${r.teacher_name ? " · teacher " + esc(r.teacher_name) : ""}
+        <span class="hint">Asked ${ago(r.created_at)}${r.contact_name ? " · parent " + esc(r.contact_name) : ""}${r.contact_email ? " · " + esc(r.contact_email) : ""}${r.contact_phone ? " · " + esc(r.contact_phone) : ""}</span></span>
+      <span class="row"><button class="btn small" type="button" data-jr-yes="${r.id}">Approve</button><button class="btn small ghost" type="button" data-jr-no="${r.id}">Decline</button></span></li>`).join("")}</ul>`
+    : `<p class="muted m0">No students are waiting in any school.</p>`}<div class="out" role="status"></div>`;
+  pane.prepend(box);
+  const go = async (b, id, yes) => {
+    if (!yes && b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to decline"; return; }
+    b.disabled = true; const { error } = await sb.rpc("answer_join", { student: id, approve: yes });
+    if (error) { b.disabled = false; box.querySelector(".out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    b.closest("li").innerHTML = `<span class="pill ${yes ? "ok" : "grey"}">${yes ? "Approved" : "Declined"}</span><span>${yes ? "They are in the class now and will see it on their page." : "The request is removed."}</span>`; };
+  box.querySelectorAll("[data-jr-yes]").forEach(b => b.onclick = () => go(b, b.dataset.jrYes, true));
+  box.querySelectorAll("[data-jr-no]").forEach(b => b.onclick = () => go(b, b.dataset.jrNo, false));
+}
+
 /* Lead admin: schools asking to be reactivated or recovered (stage 39). */
 async function adminReactivations(pane){
   const { data, error } = await sb.from("reactivation_requests").select("id,group_id,note,created_at").is("answered_at", null).order("created_at");
@@ -2585,6 +2610,7 @@ async function adminWatch(pane){
     : `<p class="muted m0">All good. Nothing needs you right now.</p>`}`;
   pane.prepend(box);
   adminReactivations(pane);
+  adminJoinRequests(pane);
   const list = ppl.data || [];
   const summary = x => {
     const out = [`Signed up ${dayOnly(x.created_at)}.`];
