@@ -1192,9 +1192,9 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 /* Class card: tree lines from the left rail to each item's arrow (├─ and └─ on the last) */
 .ci-body > .sub.node{position:relative}
 .ci-body > .sub.node > summary{position:relative}
-.ci-body > .sub.node > summary::before{content:"";position:absolute;left:-12px;top:50%;width:17px;height:2px;margin-top:-1px;background:var(--line-2);border-radius:2px}
+.ci-body > .sub.node > summary::before{content:"";position:absolute;left:-14px;top:50%;width:19px;height:2px;margin-top:-1px;background:var(--line-2);border-radius:2px}
 .ci-body > .sub.node:last-of-type{border-left-color:transparent}
-.ci-body > .sub.node:last-of-type::before{content:"";position:absolute;left:-2px;top:0;width:2px;height:20px;background:var(--line-2)}
+.ci-body > .sub.node:last-of-type > summary::after{content:"";position:absolute;left:-14px;top:0;width:2px;height:50%;background:var(--line-2)}
 .nd-chev{transition:transform .15s ease}
 @media (prefers-reduced-motion:reduce){.nd-chev{transition:none}}
 
