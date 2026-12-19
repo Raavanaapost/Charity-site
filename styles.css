@@ -1223,3 +1223,7 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .jc-input{font-size:1.4rem;letter-spacing:.12em;text-transform:uppercase;text-align:center;font-weight:700}
 .cl-code{display:block;margin:4px 0 2px;font-size:.95rem}
 .cl-code strong{font-family:var(--display);font-size:1.25rem;letter-spacing:.08em;color:var(--maroon)}
+/* "Students join right away" switch under each class link (stage 38) */
+.cl-auto{flex-basis:100%;display:flex;gap:10px;align-items:flex-start;margin:2px 0 0;padding:8px 10px;border-radius:10px;background:var(--cream,#fbf4e6)}
+.cl-auto input{margin-top:3px}
+.cl-auto .hint{display:block;font-weight:400}

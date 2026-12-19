@@ -2863,7 +2863,7 @@ function workshopSignup(code, k, fullNote){
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
 /* Classes are read without their private link (stage 32); class_codes() gives the links this person may share. */
-const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats";
+const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join";
 async function withCodes(gid, list){
   let r = await sb.rpc("class_codes", { gid });
   if (r.error) r = await sb.from("classes").select("id,join_code").eq("group_id", gid);   // before stage 32 is applied
@@ -2895,17 +2895,25 @@ function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
   return `<section class="card cl-card"><h2>Invite with your class link or code</h2>
-    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here.</p>
+    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and you approve them here, unless you turn on "Students join right away" for that class.</p>
     <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
       <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(classLinkText(g, k, teacher))}">WhatsApp</a>
         <a class="btn small ghost" href="mailto:?subject=${encodeURIComponent("Class registration: " + k.name)}&body=${encodeURIComponent(classLinkText(g, k, teacher))}">Email</a>
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
-        <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div></li>`).join("")}</ul>
+        <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
+      <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}>
+        <span><strong>Students join right away</strong><span class="hint">${k.auto_join ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full." : "Off: you approve each person who joins."}</span></span></label></li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
 function wireClassLinks(box, g, D, again){
+  box.querySelectorAll("[data-cl-auto]").forEach(c => c.onchange = async () => {
+    const on = c.checked, hint = c.parentElement.querySelector(".hint");
+    c.disabled = true; const { error } = await sb.rpc("set_class_auto_join", { class: c.dataset.clAuto, turn_on: on }); c.disabled = false;
+    if (error) { c.checked = !on; hint.textContent = friendly(error); return; }
+    const k = D.classOf(c.dataset.clAuto); if (k) k.auto_join = on;
+    hint.textContent = on ? "On: anyone with the link or code joins without your approval. Turn this off once your class is full." : "Off: you approve each person who joins."; });
   box.querySelectorAll("[data-cl-copy]").forEach(b => b.onclick = async () => { const k = D.classOf(b.dataset.clCopy), out = b.parentElement.querySelector("[role=status]");
     try { await navigator.clipboard.writeText(classLinkUrl(k)); out.textContent = "Copied"; } catch (e) { out.textContent = classLinkUrl(k); } });
   box.querySelectorAll("[data-cl-new]").forEach(b => b.onclick = async () => { const out = b.parentElement.querySelector("[role=status]");
@@ -2928,6 +2936,7 @@ async function viewClassJoin(code){
     <div><span class="eyebrow">${isWs ? "Workshop" : "Join a class"}</span><h1 class="page-h">${esc(k.class_name)}</h1>
     <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${isWs ? wsWhen(k) + " · " + wsLen(k.duration_min) + (k.place ? " · " + esc(k.place) : "") : `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`}</p></div></div>
     ${isWs && k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}`;
+  const direct = !!k.auto_join && !k.is_full;   // "Students join right away" is on (stage 38)
   const fullNote = k.is_full ? `<div class="notice">All places are taken. You can still ask; the school will tell you if a place opens.</div>` : "";
   if (k.is_over) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This workshop has finished. Ask ${esc(k.teacher_name)} about the next one.</div></section>`; return; }
   if (isWs) return workshopSignup(code, k, fullNote);
@@ -2951,7 +2960,7 @@ async function viewClassJoin(code){
       <label for="cj-me-name" id="cj-me-wrap" hidden>Your first name<input id="cj-me-name" maxlength="40" autocomplete="given-name"></label>
       <label for="cj-pname" id="cj-pwrap">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
       <label class="check" for="cj-agree"><input type="checkbox" id="cj-agree"><span id="cj-agree-t"></span></label>
-      <div class="row"><button class="btn" type="submit">Send to the teacher</button></div>
+      <div class="row"><button class="btn" type="submit">${direct ? "Join the class" : "Send to the teacher"}</button></div>
       <div id="cj-out" role="status"></div></form></section>`;
   const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
   let nNew = 0;
@@ -2978,7 +2987,7 @@ async function viewClassJoin(code){
     const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: val("cj-pname"), agree: true });
     if (error) { b.disabled = false; return bad(friendly(error)); }
     roles.family = true;
-    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok"><strong>Sent.</strong> ${esc(k.teacher_name)} will approve your request. Then the class shows up in ${BN}.</div>
+    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're in.</strong> ${esc(k.class_name)} is on your page now.` : `<strong>Sent.</strong> ${esc(k.teacher_name)} will approve your request. Then the class shows up in ${BN}.`}</div>
       <div class="row">${link("/practice", "Go to my page", "btn")}</div></section>`;
   };
 }
