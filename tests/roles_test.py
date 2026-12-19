@@ -341,6 +341,19 @@ expect_refused("16 Join with mobile", "A wrong mobile number is refused", "selec
 expect_ok("16 Join with mobile", "The old call without a mobile still works", "select request_join('codeA1xx', array['Nimal'], null, 'Teacher T', true)")
 expect_ok("16 Join with mobile", "An adult joins for themselves with a mobile", "select request_join('codeA1xx', array[]::text[], 'Teacher T Self', 'Teacher T Self', true, '4165550102')")
 
+# ---------- 17: Previews for every shared link (stage 45) ----------
+act("ownerB"); tokP = uuid.uuid4().hex; q("insert into staff(group_id,role,name,token,confirmed) values (%s,'teacher','Preview Teacher',%s,false)", (gB, tokP))
+act(None)
+r = expect_ok("17 Share previews", "A teacher invite link preview shows the school", "select school, role from share_preview('staff', %s)", (tokP,))
+check("17 Share previews", "Teacher invite preview: School B, teacher", r and r[0][0] == "School B" and r[0][1] == "teacher", str(r))
+r = expect_ok("17 Share previews", "A school page preview shows the school", "select school from share_preview('school', 'school-b')")
+check("17 Share previews", "School page preview: School B", r and r[0][0] == "School B", str(r))
+r = expect_ok("17 Share previews", "A wrong token shows nothing", "select count(*) from share_preview('staff', 'x')")
+check("17 Share previews", "Wrong token: no preview", r and r[0][0] == 0, str(r))
+r = expect_ok("17 Share previews", "A short token shows nothing", "select count(*) from share_preview('register', 'abc')")
+check("17 Share previews", "Short token: no preview", r and r[0][0] == 0, str(r))
+expect_refused("17 Share previews", "A visitor still cannot read invite tokens", "select token from staff")
+
 # ---------- 11: Link preview (stage 37) ----------
 act(None)
 r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")

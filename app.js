@@ -1892,7 +1892,7 @@ async function tTeam(pane, g, D, again){
   const staff = data || [], teachers = staff.filter(r => r.role === "teacher"), helpers = staff.filter(r => r.role !== "teacher");
   const joined = teachers.filter(r => r.user_id && r.confirmed);
   const roleWord = r => r.role === "teacher" ? "a teacher" : r.role === "assistant" ? "an assistant" : "a substitute teacher";
-  const inviteText = r => `Hello ${r.name},\n\n${g.teacher_name || g.name} has added you as ${roleWord(r)} at ${g.name} on ${BN}.\n\nPlease open this link to confirm you teach at ${g.name}:\n${siteUrl("/staff/" + r.token)}\n\nSign in with your personal email. After you join, you will see your classes and class times there.\n\nThank you,\n${g.name}`;
+  const inviteText = r => `*Teacher invitation: ${g.name}*\n\nHello ${r.name},\n\n${g.teacher_name || g.name} has added you as ${roleWord(r)} at ${g.name} on ${BN}.\n\nPlease open this link to confirm you teach at ${g.name}:\n${siteUrl("/staff/" + r.token)}\n\nSign in with your personal email. After you join, you will see your classes and class times there.\n\nThank you,\n${g.name}`;
   const inviteMail = r => `mailto:?subject=${encodeURIComponent("Please confirm you teach at " + g.name)}&body=${encodeURIComponent(inviteText(r))}`;
   const justAdded = staff0 => { const id = (tTeam.last || ""); tTeam.last = ""; return staff0.find(r => r.id === id && !r.user_id); };
   const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
@@ -3542,7 +3542,7 @@ function tPage(pane, g, again){
   pane.innerHTML = `<section class="card"><div class="row between"><h2>Your public page</h2>${g.approved ? `<span class="pill ok">Public</span>` : `<span class="pill wait">Waiting for approval</span>`}</div>
     <div class="code">${esc(bare(page))}</div>
     <div class="row"><a class="btn small ghost" href="${page}" ${C.rootDomain ? "" : "data-link"}>View page</a><button class="btn small ghost" type="button" data-copy="${esc(page)}">Copy link</button>
-      ${g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${wa(g.name + "\n" + page)}">Share on WhatsApp</a><a class="btn small ghost" href="mailto:?subject=${encodeURIComponent(g.name)}&body=${encodeURIComponent(g.name + "\n" + page)}">Email</a>` : ""}</div>
+      ${g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${wa("*" + g.name + "*\nClasses and registration\n\n" + page)}">Share on WhatsApp</a><a class="btn small ghost" href="mailto:?subject=${encodeURIComponent(g.name)}&body=${encodeURIComponent(g.name + "\n" + page)}">Email</a>` : ""}</div>
     <form id="pg" style="margin-top:8px">${groupForm(g)}<div class="row"><button class="btn" type="submit">Save</button><span class="hint" data-out role="status"></span></div></form>
     ${g.staff || g.adminView ? "" : `<div class="doc-box" id="doc-box"><strong>A document about your school</strong><span class="hint">Only you and ${BN} can see it.</span><div id="doc-in" class="row">${LOADING}</div></div>`}</section>
     <p class="hint m0">Run a completely separate school or group? <button class="link-btn" type="button" id="add-group">Add another group</button></p>`;
