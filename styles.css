@@ -1204,3 +1204,5 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 /* Admin approvals: the school's document */
 .ap-doc .link-btn{display:inline-flex;align-items:center;gap:6px}
 .ap-doc svg{width:16px;height:16px}
+
+.dash-title .page-h{overflow-wrap:anywhere}

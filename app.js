@@ -1693,7 +1693,11 @@ async function viewTeacher(sub = "", id = ""){
     return viewNewGroup(false, mine.data);
   }
   if (groups.some(x => !x.adminView)) roles.teacher = true;
-  const g = groups.find(x => x.id === store.get("riyaz.group")) || groups.find(x => !x.adminView) || groups[0];
+  // Open the school last chosen. Another school opened as admin is only remembered for this visit (browser tab),
+  // so after registering their own school an admin lands on it, not on a school they looked at earlier.
+  let admPick = ""; try { admPick = sessionStorage.getItem("gs.adm.pick") || ""; } catch (e) {}
+  const lastG = store.get("riyaz.group");
+  const g = groups.find(x => x.id === lastG && (!x.adminView || x.id === admPick)) || groups.find(x => !x.adminView) || groups.find(x => x.id === lastG) || groups[0];
   if (!g.adminView && g.suspended_at) return schoolPaused(g);
   if (!g.staff && !g.adminView && !g.approved) return schoolWaiting(g);
   if (g.adminView && sessionStorage.getItem("gs.adm.seen") !== g.id) { try { sessionStorage.setItem("gs.adm.seen", g.id); } catch (e) {} sb.rpc("admin_note", { action: "opened dashboard", target: g.id }).then(() => {}, () => {}); }
@@ -1708,7 +1712,8 @@ async function viewTeacher(sub = "", id = ""){
   if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "hours" && !hoursOn) || (sub === "chat" && !chatOn)) return go("/teacher");
   const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
   const active = sub ? "/teacher/" + sub : "/teacher";
-  const first = String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0];
+  // First name for the welcome; an email typed as the name becomes the part before @. The admin looking at a school sees its name.
+  const first = g.adminView ? "" : String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0].replace(/@.*$/, "").slice(0, 24);
   document.title = "Dashboard · " + BN + "";
   $app.innerHTML = `<section class="dash-head">
       ${MARK}
@@ -1730,7 +1735,7 @@ async function viewTeacher(sub = "", id = ""){
   const cur = $app.querySelector('.tab[aria-current="page"]');
   if (cur && cur.parentElement) cur.parentElement.scrollLeft = Math.max(0, cur.offsetLeft - 16);
   const sel = document.getElementById("grp");
-  if (sel) sel.onchange = () => { store.set("riyaz.group", sel.value); go("/teacher"); };
+  if (sel) sel.onchange = () => { store.set("riyaz.group", sel.value); try { sessionStorage.setItem("gs.adm.pick", sel.value); } catch (e) {} go("/teacher"); };
   const pane = document.getElementById("pane"), again = () => viewTeacher(sub, id);
   if (sub === "students" && id) return tReport(pane, g, D, id, again);
   if (sub === "students") return tStudents(pane, g, D, again);
@@ -2377,7 +2382,7 @@ async function adminPractice(pane, schools){
       <select id="ap-school" aria-label="School">${schools.map(x => `<option value="${x.id}" ${x.id === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
       <div class="row"><button class="btn small ghost" type="button" id="ap-open">Open this school's dashboard</button></div>`;
   const wire = () => { box.querySelector("#ap-school").onchange = e => { pick = e.target.value; store.set("gs.admin.school", pick); draw(); };
-    box.querySelector("#ap-open").onclick = () => { store.set("riyaz.group", pick); go("/teacher"); }; };
+    box.querySelector("#ap-open").onclick = () => { store.set("riyaz.group", pick); try { sessionStorage.setItem("gs.adm.pick", pick); } catch (e) {} go("/teacher"); }; };
   const draw = async () => {
     box.innerHTML = head() + LOADING; wire();
     const { data, error } = await sb.rpc("admin_practice", { target: pick, since: ymd(addDays(t0, -60)) });
