@@ -11,8 +11,21 @@ const ARTS = {
   dance:{label:"Dance",dot:"#e0607a"}, flute:{label:"Flute",dot:"#0f7c86"}, violin:{label:"Violin",dot:"#b5651d"},
   piano:{label:"Piano",dot:"#1b2350"}, veena:{label:"Veena",dot:"#8a4fb0"}, mridangam:{label:"Mridangam",dot:"#7a5230"},
   vocal:{label:"Vocal",dot:"#c4651a"}, karlakattai:{label:"Karlakattai",dot:"#7a1424"}, yoga:{label:"Yoga",dot:"#5a9e4b"},
-  art:{label:"Art",dot:"#f2a43a"}, other:{label:"Other",dot:"#6a7194"}
+  silambam:{label:"Silambam",dot:"#9a5b1e"}, art:{label:"Art",dot:"#f2a43a"}, other:{label:"Other",dot:"#6a7194"},
+  mixed:{label:"Arts school",dot:"#c9a227"}   // a school is not tied to one art; each class has its own (stage 40)
 };
+const CLASS_ARTS = Object.entries(ARTS).filter(([k]) => k !== "mixed");
+// The arts a school teaches: from its classes (stage 40), else the school's own older single art.
+const artsOf = g => { const s = new Set((g.classes || []).map(k => k.art_type).filter(Boolean)); if (!s.size && g.art_type && g.art_type !== "mixed") s.add(g.art_type); return [...s]; };
+const schoolArtLabel = g => { const a = artsOf(g); if (!a.length) return ARTS.mixed.label;
+  const other = (g.classes || []).find(k => k.art_type === "other" && k.art_other);
+  return a.slice(0, 3).map(x => x === "other" ? (other ? other.art_other : (g.art_other || "Other")) : ARTS[x].label).join(" · ") + (a.length > 3 ? " and more" : ""); };
+const schoolDot = g => (ARTS[artsOf(g)[0]] || ARTS.mixed).dot;
+const artPicker = (id, cur, other) => `<div class="stack" style="gap:8px"><label for="${id}">What is taught<select id="${id}" data-artpick required>
+    <option value="" ${cur ? "" : "selected"} disabled>Choose…</option>${CLASS_ARTS.map(([k, a]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
+    <label for="${id}-o" ${cur === "other" ? "" : "hidden"}>Please type it<input id="${id}-o" maxlength="40" value="${esc(other || "")}" placeholder="For example: Kolattam, Tabla"></label></div>`;
+const artValue = id => { const a = val(id) || null; return { art_type: a, art_other: a === "other" ? (val(id + "-o") || null) : null }; };
+document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-artpick]")) { const w = document.getElementById(e.target.id + "-o")?.parentElement; if (w) { w.hidden = e.target.value !== "other"; if (!w.hidden) w.querySelector("input").focus(); } } });
 const artLabel = g => (g && g.art_type === "other" && g.art_other) ? g.art_other : ((ARTS[g && g.art_type] || {}).label || "");
 /* Line icons for the front page (stroke = currentColor) */
 const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
@@ -34,7 +47,7 @@ const IC = {
 const FAMILIES = [
   { k:"dance", label:"Dance", types:["dance"], icon:IC.dance },
   { k:"music", label:"Music", types:["flute","violin","piano","veena","mridangam","vocal"], icon:IC.music },
-  { k:"karlakattai", label:"Karlakattai", types:["karlakattai"], icon:IC.clubs },
+  { k:"karlakattai", label:"Karlakattai & Silambam", types:["karlakattai","silambam"], icon:IC.clubs },
   { k:"yoga", label:"Yoga", types:["yoga"], icon:IC.yoga },
   { k:"creative", label:"Creative Classes", types:["art"], icon:IC.palette },
   { k:"more", label:"And Many More", types:["other"], icon:IC.more }
@@ -404,15 +417,15 @@ async function viewHome(layout = 1){
   const box = document.getElementById("groups"), chips = document.getElementById("chips"), title = document.getElementById("cls-title");
   let pick = "all", data = [];
   const draw = () => {
-    const used = FAMILIES.filter(f => f.k === pick || data.some(g => f.types.includes(g.art_type)));
+    const used = FAMILIES.filter(f => f.k === pick || data.some(g => artsOf(g).some(a => f.types.includes(a))));
     chips.innerHTML = [`<button type="button" class="chip" data-k="all" aria-pressed="${pick === "all"}">All</button>`,
       ...used.map(f => `<button type="button" class="chip" data-k="${f.k}" aria-pressed="${f.k === pick}">${f.label}</button>`)].join("");
     const fam = FAMILIES.find(f => f.k === pick);
     title.textContent = fam ? `${fam.label} classes` : "Find a class";
-    const list = data.filter(g => !fam || fam.types.includes(g.art_type));
+    const list = data.filter(g => !fam || artsOf(g).some(a => fam.types.includes(a)));
     box.innerHTML = list.length ? list.map(g => `
       <a class="card" style="text-decoration:none" href="${groupUrl(g.slug)}" ${C.rootDomain ? "" : "data-link"}>
-        <span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(artLabel(g))}</span></span>
+        <span class="row" style="gap:8px"><span class="dot" style="background:${schoolDot(g)}"></span><span class="eyebrow">${esc(schoolArtLabel(g))}</span></span>
         <h3>${esc(g.name)}</h3>
         <span class="muted">${esc(g.teacher_name)} · ${g.is_online ? "Online" : ""}${g.is_online && g.location ? " and " : ""}${esc(g.location || "")}</span>
       </a>`).join("")
@@ -423,7 +436,7 @@ async function viewHome(layout = 1){
     pick = b.dataset.fam; draw();
     document.getElementById("classes").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
-  const res = await sb.from("groups").select("slug,name,art_type,art_other,teacher_name,location,is_online").eq("approved", true).order("name");
+  const res = await sb.from("groups").select("slug,name,art_type,art_other,teacher_name,location,is_online,classes(art_type,art_other)").eq("approved", true).order("name");
   if (res.error) { box.innerHTML = `<p class="notice">${esc(friendly(res.error))}</p>`; return; }
   data = res.data || []; draw();
 }
@@ -434,8 +447,9 @@ async function viewGroup(slug){
   const { data: g } = await sb.from("groups").select("*").eq("slug", slug).maybeSingle();
   if (!g) { $app.innerHTML = `<section class="hero"><h1>Page not found</h1><p class="lead">This class page isn't available. It may not be approved yet.</p>${link("/","See all classes","btn ghost")}</section>`; return; }
   document.title = g.name + " · " + BN + "";
-  const { data: all0 } = await sb.from("classes").select("id,name,day_of_week,start_time,duration_min,kind,on_date,end_date,place").eq("group_id", g.id).order("day_of_week").order("start_time");
+  const { data: all0 } = await sb.from("classes").select("id,name,day_of_week,start_time,duration_min,kind,on_date,end_date,place,art_type,art_other").eq("group_id", g.id).order("day_of_week").order("start_time");
   const all = await withCodes(g.id, all0 || []);   // only workshop links come back for visitors
+  g.classes = all0 || [];
   // Weekly classes go in the timetable; workshops (one-off events) get their own list with a Register link, until they are over.
   const today = new Date().toISOString().slice(0, 10);
   const classes = (all || []).filter(k => k.kind !== "workshop");
@@ -443,7 +457,7 @@ async function viewGroup(slug){
   const mine = user && user.id === g.owner_id;
   $app.innerHTML = `
     ${!g.approved && mine ? `<p class="notice">Only you can see this page for now. It goes public once ${BN} approves it.</p>` : ""}
-    <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${ARTS[g.art_type]?.dot}"></span><span class="eyebrow">${esc(artLabel(g))}</span></span>
+    <section class="hero"><span class="row" style="gap:8px"><span class="dot" style="background:${schoolDot(g)}"></span><span class="eyebrow">${esc(schoolArtLabel(g))}</span></span>
       <h1>${esc(g.name)}</h1>
       ${g.location || g.is_online ? `<p class="lead">${[g.location ? esc(g.location) : "", g.is_online ? "Online classes" : ""].filter(Boolean).join(" · ")}</p>` : ""}</section>
     ${g.bio ? `<section class="card"><h2>About</h2><p style="margin:0;white-space:pre-line;max-width:65ch">${esc(g.bio)}</p></section>` : ""}
@@ -2881,7 +2895,7 @@ function workshopSignup(code, k, fullNote){
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
 /* Classes are read without their private link (stage 32); class_codes() gives the links this person may share. */
-const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join";
+const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join,art_type,art_other";
 async function withCodes(gid, list){
   let r = await sb.rpc("class_codes", { gid });
   if (r.error) r = await sb.from("classes").select("id,join_code").eq("group_id", gid);   // before stage 32 is applied
@@ -3196,7 +3210,8 @@ async function tClasses(pane, g, D, again){
       ${cxBox(k)}
       <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
         <form data-f="edit" class="ce-form">
-          <label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
+          <div class="two"><label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
+            ${artPicker("ce-art-" + k.id, k.art_type, k.art_other)}</div>
           <div class="two"><label for="ce-day-${k.id}">Day<select id="ce-day-${k.id}">${DAYS.map((d, i) => `<option value="${i}" ${i === k.day_of_week ? "selected" : ""}>${d}</option>`).join("")}</select></label>
             <label for="ce-time-${k.id}">Start time<input id="ce-time-${k.id}" type="time" required value="${String(k.start_time || "").slice(0, 5)}"></label>
             <label for="ce-len-${k.id}">Length (minutes)<input id="ce-len-${k.id}" type="number" min="10" max="300" required value="${k.duration_min}"></label></div>
@@ -3215,7 +3230,8 @@ async function tClasses(pane, g, D, again){
   pane.innerHTML = `<section class="card"><h2>Classes</h2>
     <details id="add-class" class="add-class no-sum" ${wantAdd ? "open" : ""}><summary class="sr">Add a class</summary><h3 class="m0">Add a class</h3>
       <form id="nc" style="margin-top:12px">
-        <label for="nc-name">Class name<input id="nc-name" required minlength="2" maxlength="80" placeholder="Beginners"></label>
+        <div class="two"><label for="nc-name">Class name<input id="nc-name" required minlength="2" maxlength="80" placeholder="Veena beginners"></label>
+          ${artPicker("nc-art", g.art_type && g.art_type !== "mixed" ? g.art_type : (D.classes[D.classes.length - 1] || {}).art_type, g.art_other)}</div>
         ${teacherPick}
         <div class="two"><label for="nc-day">Day<select id="nc-day">${DAYS.map((d, i) => `<option value="${i}" ${i === 6 ? "selected" : ""}>${d}</option>`).join("")}</select></label>
           <label for="nc-time">Start time<input id="nc-time" type="time" required value="10:00"></label>
@@ -3228,7 +3244,7 @@ async function tClasses(pane, g, D, again){
   document.getElementById("nc").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]"), b = e.target.querySelector("button"); b.disabled = true;
     const tsel = document.getElementById("nc-teacher"), tr = tsel && tj.find(x => x.id === tsel.value);
-    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tr ? { teacher_staff: tr.id, teacher_id: tr.user_id || null } : {}) }).select(KCOLS).single();
+    const { data: k, error } = await sb.from("classes").insert({ group_id: g.id, name: val("nc-name"), ...artValue("nc-art"), day_of_week: +val("nc-day"), start_time: val("nc-time"), duration_min: +val("nc-len"), ...(tr ? { teacher_staff: tr.id, teacher_id: tr.user_id || null } : {}) }).select(KCOLS).single();
     const ncu = meetingLink(val("nc-url"));
     if (!error && ncu) await sb.from("class_links").upsert({ class_id: k.id, meeting_url: ncu });
     b.disabled = false;
@@ -3292,7 +3308,7 @@ async function tClasses(pane, g, D, again){
     const cpl = li.querySelector("[data-copylink]"); if (cpl) cpl.onclick = e => copy(D.linkOf(id), e.currentTarget);
     li.querySelector('[data-f="edit"]').onsubmit = async e => {
       e.preventDefault(); const eo = e.target.querySelector("[data-eout]"), b = e.target.querySelector("button"); b.disabled = true;
-      const { error } = await sb.from("classes").update({ name: val("ce-name-" + id), day_of_week: +val("ce-day-" + id), start_time: val("ce-time-" + id), duration_min: +val("ce-len-" + id) }).eq("id", id);
+      const { error } = await sb.from("classes").update({ name: val("ce-name-" + id), ...artValue("ce-art-" + id), day_of_week: +val("ce-day-" + id), start_time: val("ce-time-" + id), duration_min: +val("ce-len-" + id) }).eq("id", id);
       b.disabled = false;
       if (error) { eo.textContent = friendly(error); return; }
       again();
@@ -3385,15 +3401,13 @@ function groupForm(g = {}){
   return `
     <div class="two"><label for="gf-name">School name<input id="gf-name" required minlength="2" maxlength="80" value="${esc(g.name)}" placeholder="Priya's Bharatanatyam School"></label>
     <label for="gf-teacher">School admin's name<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
-    <div class="two"><div class="stack" style="gap:8px"><label for="gf-art">Type of class<select id="gf-art">${Object.entries(ARTS).map(([k, a]) => `<option value="${k}" ${g.art_type === k ? "selected" : ""}>${a.label}</option>`).join("")}</select></label>
-      <label for="gf-other" id="gf-other-w" ${g.art_type === "other" ? "" : "hidden"}>Please type it<input id="gf-other" maxlength="40" value="${esc(g.art_other || "")}" placeholder="For example: Silambam, Kolattam, Tabla"></label></div>
     <div class="loc-wrap"><label for="gf-loc">City or town<input id="gf-loc" maxlength="120" value="${esc(g.location)}" placeholder="Start typing, e.g. Chennai" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gf-loc-list"></label>
       <ul id="gf-loc-list" class="loc-list" role="listbox" hidden></ul></div></div>
+    <p class="hint m0">You choose what is taught (Veena, Dance, Yoga and so on) for each class, when you add it.</p>
     <label class="check" for="gf-online"><input id="gf-online" type="checkbox" ${g.is_online ? "checked" : ""}>Classes are offered online</label>
     <label for="gf-bio">About your school<span class="hint">You can add more later.</span><textarea id="gf-bio" maxlength="1500" placeholder="For example: who teaches, what students learn, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
 }
-const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), art_type: val("gf-art"), art_other: val("gf-art") === "other" ? (val("gf-other") || null) : null, location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
-document.addEventListener("change", e => { if (e.target.id === "gf-art") { const w = document.getElementById("gf-other-w"); if (w) { w.hidden = e.target.value !== "other"; if (!w.hidden) document.getElementById("gf-other").focus(); } } });
+const groupValues = () => ({ name: val("gf-name"), teacher_name: val("gf-teacher"), location: val("gf-loc") || null, is_online: document.getElementById("gf-online").checked, bio: val("gf-bio") || null });
 
 /* ---------- Register your school: one page (account + school), then a "waiting for approval" screen ----------
    The form is kept in this tab while the account is being created, because signing in redraws the page. */
@@ -3567,7 +3581,6 @@ function viewNewGroup(more = false, me = null){
   // (No sentence about the school page here: SURESH 18 Dec 2026, keep the form simple.)
   document.getElementById("ng").onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector("button[type=submit]"); b.disabled = true;
-    if (val("gf-art") === "other" && !val("gf-other")) { b.disabled = false; document.getElementById("ng-out").innerHTML = `<div class="notice">Please type the type of class.</div>`; document.getElementById("gf-other").focus(); return; }
     const doc = document.getElementById("gf-doc").files[0];
     const docBad = doc && (!/^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(doc.type) ? "Only a PDF or a picture (JPG, PNG) can be attached." : doc.size > 10485760 ? "That file is bigger than 10 MB. Please pick a smaller one." : "");
     if (docBad) { b.disabled = false; document.getElementById("ng-out").innerHTML = `<div class="notice">${docBad}</div>`; return; }

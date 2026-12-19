@@ -4,7 +4,7 @@
 const SUPA = "https://ppoxitvzimilqvywrwpf.supabase.co";
 const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwb3hpdHZ6aW1pbHF2eXdyd3BmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwMDc3NzEsImV4cCI6MjEwOTU4Mzc3MX0.qzDnXYh0uSrYpE_Pwu5bjw_9j6faIpqjfWCC-sAi7M4";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const THEME = { dance: "dance", flute: "music", violin: "music", piano: "music", veena: "music", mridangam: "music", vocal: "music",
+const THEME = { silambam: "all", dance: "dance", flute: "music", violin: "music", piano: "music", veena: "music", mridangam: "music", vocal: "music",
   karlakattai: "karlakattai", art: "art", yoga: "yoga" };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const time12 = t => { const [h, m] = String(t || "").split(":").map(Number); if (isNaN(h)) return ""; return ((h % 12) || 12) + ":" + String(m || 0).padStart(2, "0") + (h < 12 ? " am" : " pm"); };
