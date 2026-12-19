@@ -3091,59 +3091,67 @@ async function viewClassJoin(code){
   // Children already in this family (any class, any school), so the same child keeps one profile.
   const { data: mine } = await sb.from("students").select("first_name,is_adult,status").eq("guardian_id", user.id).in("status", ["active", "requested"]);
   const kids = [...new Map((mine || []).filter(r => !r.is_adult).map(r => [r.first_name.trim().toLowerCase(), r.first_name.trim()])).values()];
-  // Who is it for comes first: myself (18 or over) or my child, like Mindbody's "Who is this booking for?" (SURESH, 19 Dec 2026).
+  // Who is it for comes first: myself (18 or over), my child, or both together, each opening its own details;
+  // one Register button at the bottom (SURESH, 19 Dec 2026; like Mindbody's "Who is this booking for?").
   const kidBoxes = kids.map((n, i) => `<label class="check" for="cj-k${i}"><input type="checkbox" id="cj-k${i}" data-kid="${esc(n)}">${esc(n)} <span class="hint">(already with you)</span></label>`).join("");
-  const contact = p => `<label for="cj-phone-${p}">Mobile number (optional)<input id="cj-phone-${p}" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" data-phone></label>
-        <p class="cj-mail m0">Email: <strong>${esc(user.email || "")}</strong> <button class="linkish" type="button" data-cj-switch>Use a different email</button></p>`;
   $app.innerHTML = `<section class="card narrow reg stack">${head}
     ${fullNote}
     <form id="cj-form" class="stack" novalidate>
-      <fieldset class="cj-for"><legend>Who is this registration for?</legend>
-        <label class="cj-opt" for="cj-for-me"><input type="radio" name="cj-for" id="cj-for-me" value="me"><span><strong>Myself</strong><span class="hint">I am 18 or over</span></span></label>
-        <label class="cj-opt" for="cj-for-kid"><input type="radio" name="cj-for" id="cj-for-kid" value="kid"><span><strong>My child</strong><span class="hint">Under 18. I am the parent or guardian</span></span></label>
+      <fieldset class="cj-for"><legend>Who is this registration for? <span class="hint">Tick one or both.</span></legend>
+        <label class="cj-opt" for="cj-for-me"><input type="checkbox" id="cj-for-me" value="me"><span><strong>Myself</strong><span class="hint">I am 18 or over</span></span></label>
+        <label class="cj-opt" for="cj-for-kid"><input type="checkbox" id="cj-for-kid" value="kid"><span><strong>My child</strong><span class="hint">Under 18. I am the parent or guardian</span></span></label>
       </fieldset>
-      <div id="cj-me-box" class="stack" hidden>
+      <div id="cj-me-box" class="cj-sec stack" hidden><h3 class="cj-h">Myself</h3>
         <label for="cj-me-name">Your full name<input id="cj-me-name" maxlength="40" autocomplete="name"></label>
-        ${contact("me")}
         <label class="check" for="cj-agree-me"><input type="checkbox" id="cj-agree-me"><span>I am 18 or over and I agree to the ${legalLink("student", "Student Agreement")}.</span></label>
       </div>
-      <div id="cj-kid-box" class="stack" hidden>
+      <div id="cj-kid-box" class="cj-sec stack" hidden><h3 class="cj-h">My child</h3>
         ${kidBoxes}
         <div id="cj-new" class="stack" style="gap:8px"></div>
-        <button class="btn small ghost" type="button" id="cj-add">+ Add ${kids.length ? "another" : "another"} child</button>
-        <label for="cj-pname">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
-        ${contact("kid")}
+        <button class="btn small ghost" type="button" id="cj-add">+ Add another child</button>
+        <label for="cj-pname" id="cj-pwrap">Your full name (parent or guardian)<input id="cj-pname" maxlength="80" autocomplete="name"></label>
         <label class="check" for="cj-agree-kid"><input type="checkbox" id="cj-agree-kid"><span>I am the parent or guardian of the child I am registering, and I agree to the ${legalLink("parent", "Parent Consent")}.</span></label>
       </div>
-      <div class="row" id="cj-go" hidden><button class="btn" type="submit">Register</button></div>
+      <div id="cj-go" class="stack" hidden>
+        <label for="cj-phone">Mobile number (optional)<input id="cj-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></label>
+        <p class="cj-mail m0">Email: <strong>${esc(user.email || "")}</strong> <button class="linkish" type="button" data-cj-switch>Use a different email</button></p>
+        <div class="row"><button class="btn" type="submit">Register</button></div>
+      </div>
       <div id="cj-out" role="status"></div></form></section>`;
   const f = document.getElementById("cj-form"), out = document.getElementById("cj-out"), newBox = document.getElementById("cj-new");
   let nNew = 0;
-  const addNew = () => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's full name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); document.getElementById("cj-n" + i).focus(); };
-  if (!kids.length) { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's full name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); }
-  document.getElementById("cj-add").onclick = addNew;
-  const who = () => (f.querySelector("[name=cj-for]:checked") || {}).value || "";
-  const sync = () => { const w = who();
-    document.getElementById("cj-me-box").hidden = w !== "me"; document.getElementById("cj-kid-box").hidden = w !== "kid"; document.getElementById("cj-go").hidden = !w; };
-  f.querySelectorAll("[name=cj-for]").forEach(r => r.onchange = () => { sync(); const box = document.getElementById(r.value === "me" ? "cj-me-box" : "cj-kid-box"); box.querySelector("input:not([type=checkbox])")?.focus(); });
+  const addKid = focus => { const i = nNew++; newBox.insertAdjacentHTML("beforeend", `<label for="cj-n${i}">Child's full name<input id="cj-n${i}" data-new maxlength="40" autocomplete="off"></label>`); if (focus) document.getElementById("cj-n" + i).focus(); };
+  if (!kids.length) addKid(false);
+  document.getElementById("cj-add").onclick = () => addKid(true);
+  const on = id => document.getElementById(id).checked;
+  const sync = () => { const me = on("cj-for-me"), kid = on("cj-for-kid");
+    document.getElementById("cj-me-box").hidden = !me; document.getElementById("cj-kid-box").hidden = !kid;
+    document.getElementById("cj-pwrap").hidden = me;            // registering yourself too: your name is already above
+    document.getElementById("cj-go").hidden = !me && !kid; };
+  ["cj-for-me", "cj-for-kid"].forEach(id => document.getElementById(id).onchange = e => { sync();
+    if (e.target.checked) document.getElementById(id === "cj-for-me" ? "cj-me-box" : "cj-kid-box").querySelector("input:not([type=checkbox])")?.focus(); });
+  sync();
   f.querySelectorAll("[data-cj-switch]").forEach(b => b.onclick = async () => { await sb.auth.signOut(); location.href = siteUrl("/signin?next=/c/" + code); });
   const names = () => [...f.querySelectorAll("[data-kid]:checked")].map(c => c.dataset.kid).concat([...f.querySelectorAll("[data-new]")].map(i => i.value.trim()).filter(Boolean));
   f.onsubmit = async e => {
     e.preventDefault(); out.innerHTML = "";
-    const w = who(), bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
-    if (!w) return bad("Please choose who this registration is for.");
-    const list = w === "kid" ? names() : [], me = w === "me" ? val("cj-me-name") : "";
-    const phone = val("cj-phone-" + w);
-    if (w === "me" && me.length < 2) return bad("Please type your full name.");
-    if (w === "kid" && !list.length) return bad("Please type your child's name.");
-    if (w === "kid" && val("cj-pname").length < 2) return bad("Please type your full name.");
+    const bad = t => { out.innerHTML = `<div class="notice">${esc(t)}</div>`; };
+    const wMe = on("cj-for-me"), wKid = on("cj-for-kid");
+    if (!wMe && !wKid) return bad("Please choose who this registration is for.");
+    const list = wKid ? names() : [], me = wMe ? val("cj-me-name") : "", pname = wMe ? me : val("cj-pname"), phone = val("cj-phone");
+    if (wMe && me.length < 2) return bad("Please type your full name.");
+    if (wMe && !on("cj-agree-me")) return bad("Please tick the box to agree to the Student Agreement.");
+    if (wKid && !list.length) return bad("Please type your child's name.");
+    if (wKid && pname.length < 2) return bad("Please type your full name.");
+    if (wKid && !on("cj-agree-kid")) return bad("Please tick the box to give parent consent.");
     if (phone && !/^[+]?[0-9 ().-]{7,20}$/.test(phone)) return bad("Please check the mobile number.");
-    if (!document.getElementById("cj-agree-" + w).checked) return bad("Please tick the box to agree.");
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
-    const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: w === "kid" ? val("cj-pname") : me, agree: true, phone: phone || null });
+    const { error } = await sb.rpc("request_join", { code, kids: list, me: me || null, parent_name: pname, agree: true, phone: phone || null });
     if (error) { b.disabled = false; return bad(friendly(error)); }
+    const who = [...list, ...(me ? [me] : [])];
+    const whoTxt = who.length > 1 ? who.slice(0, -1).join(", ") + " and " + who[who.length - 1] : who[0];
     roles.family = true;
-    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're registered.</strong> ${esc(k.class_name)} is on your page now.` : `<strong>Thank you, your registration is sent.</strong> ${esc(k.teacher_name)} will confirm it. Once it is confirmed, ${esc(k.class_name)} appears on your page in ${BN}, ready to start.`}</div>
+    $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice ok">${direct ? `<strong>You're registered.</strong> ${esc(whoTxt)} ${who.length > 1 ? "are" : "is"} in ${esc(k.class_name)}. You'll find it on your page.` : `<strong>Thank you! Your registration request is sent.</strong> Once ${esc(k.group_name || k.teacher_name)} reviews and approves it, ${esc(whoTxt)} will appear under ${esc(k.class_name)} on your page.`}</div>
       <div class="row">${link("/practice", "Go to my page", "btn")}</div></section>`;
   };
 }

@@ -1276,3 +1276,6 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .cj-opt input{margin:0;flex:none;width:20px;height:20px;accent-color:var(--maroon)}
 .cj-opt .hint{display:block;font-weight:400}
 .cj-mail{font-size:.92rem}
+.cj-sec{padding:12px 14px;border-left:3px solid var(--gold);background:var(--accent-soft);border-radius:0 12px 12px 0}
+.cj-h{margin:0;font-size:1rem}
+.cj-for legend .hint{font-weight:400}
