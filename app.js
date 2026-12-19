@@ -3509,11 +3509,10 @@ document.addEventListener("click", e => {
 
 function groupForm(g = {}){
   return `
-    <div class="two"><label for="gf-name">School name<input id="gf-name" required minlength="2" maxlength="80" value="${esc(g.name)}" placeholder="Priya's Bharatanatyam School"></label>
-    <label for="gf-teacher">School admin's name<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
+    <div class="two"><label for="gf-name">School name<input id="gf-name" required minlength="2" maxlength="80" value="${esc(g.name)}" placeholder="For example: Priya's Arts Academy"></label>
+    <label for="gf-teacher">Your name, as families will see it<input id="gf-teacher" required maxlength="80" value="${esc(g.teacher_name)}"></label></div>
     <div class="loc-wrap"><label for="gf-loc">City or town<input id="gf-loc" maxlength="120" value="${esc(g.location)}" placeholder="Start typing, e.g. Chennai" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gf-loc-list"></label>
       <ul id="gf-loc-list" class="loc-list" role="listbox" hidden></ul></div></div>
-    <p class="hint m0">You choose what is taught (Veena, Dance, Yoga and so on) for each class, when you add it.</p>
     <label class="check" for="gf-online"><input id="gf-online" type="checkbox" ${g.is_online ? "checked" : ""}>Classes are offered online</label>
     <label for="gf-bio">About your school<span class="hint">You can add more later.</span><textarea id="gf-bio" maxlength="1500" placeholder="For example: who teaches, what students learn, and who the classes are for.">${esc(g.bio)}</textarea></label>`;
 }
@@ -3679,7 +3678,7 @@ function viewNewGroup(more = false, me = null){
     <h1 class="page-h setup-h"><span class="si-ico setup-ico">${SCHOOL_ICON}</span><span>Set up your school</span></h1>
     ${me ? `<p class="m0 sr-as">Welcome, ${esc(String(me.name).split(/\s+/)[0])}. Tell us about your school.</p>` : ""}
     <form id="ng">${groupForm(me ? { teacher_name: me.name } : {})}
-      <label for="gf-doc">A document about your school<span class="hint">Only ${BN} sees it. PDF or picture, up to 10 MB.</span>
+      <label for="gf-doc">A document about your school (optional)<span class="hint">For example a brochure or flyer. Only ${BN} sees it, and it helps us approve your school faster. PDF or picture, up to 10 MB.</span>
         <input id="gf-doc" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"></label>
       <label class="check" for="gf-agree"><input id="gf-agree" type="checkbox" required><span>I have read and agree to the ${legalLink("teacher", "Teacher Agreement")} and the ${legalLink("privacy", "Privacy Policy")}.</span></label>
       <div class="row"><button class="btn" type="submit">Create my school</button>${more ? link("/teacher", "Cancel", "btn ghost") : ""}</div>
