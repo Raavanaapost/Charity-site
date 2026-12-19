@@ -608,7 +608,19 @@ function signInBlock(nextArg, startMode = "password", extra = null, opts = {}){
     const out = document.getElementById("si-out"), fail = m => out.innerHTML = `<div class="notice">${esc(m)}</div>`, ok = m => out.innerHTML = `<div class="notice ok">${esc(m)}</div>`;
     setMode(mode);
     if (linkError) { linkError = ""; setMode("password");
-      out.innerHTML = `<div class="notice"><strong>That email link has already been used, or it is too old.</strong> Each link works only once. If you already confirmed your email, just sign in here with your email and password.</div>`; }
+      // Most often an older email was opened (each new sign-up sends a new link and the old ones stop working),
+      // or the account was erased since. Like Slack and Notion: offer a fresh link right here.
+      out.innerHTML = `<div class="notice stack"><p class="m0"><strong>That email link no longer works.</strong> Each link works once, and only the newest email counts. If you already confirmed your email, just sign in with your email and password.</p>
+        <p class="m0">Or get a new link:</p>
+        <div class="row"><label class="sr" for="si-rs">Your email</label><input id="si-rs" type="email" autocomplete="email" placeholder="Your email" style="flex:1;min-width:200px"><button class="btn small" type="button" id="si-rs-go">Send a new link</button></div>
+        <div id="si-rs-out" role="status"></div></div>`;
+      document.getElementById("si-rs-go").onclick = async () => {
+        const em = val("si-rs"), o = document.getElementById("si-rs-out"), b = document.getElementById("si-rs-go");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { o.textContent = "Please check the email address."; return; }
+        b.disabled = true; const { error } = await sb.auth.resend({ type: "signup", email: em, options: { emailRedirectTo: siteUrl(nx()) } }); b.disabled = false;
+        o.innerHTML = error ? `<span class="hint">${esc(/already|confirmed/i.test(error.message || "") ? "This email is already confirmed. Just sign in above." : friendly(error))}</span>`
+          : `<span class="hint"><strong>Sent.</strong> Open the newest email from ${BN} and tap the link once.</span>`; };
+    }
     document.getElementById("si").onsubmit = async e => {
       e.preventDefault();
       const email = val("si-email"), pass = document.getElementById("si-pass").value;
