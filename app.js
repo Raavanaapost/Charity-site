@@ -300,10 +300,10 @@ function viewHomeSchool(){
           ${link("/school/new", `<span>Register your school</span>${IC.chev}`, "gs3-reg")}
         </div>
         <div class="gs3-ctas">
-          ${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a School or Teacher</span>${IC.chev}`, "gs2-btn maroon")}
-          ${link(studentHref, `${IC.student}<span>I'm a Student or Parent</span>${IC.chev}`, "gs2-btn ivory")}
+          ${user ? link(homeSide(), `<span>Open my dashboard</span>${IC.chev}`, "gs2-btn maroon") : `${link("/signin?next=/teacher", `${IC.teacher}<span>I'm a School or Teacher</span>${IC.chev}`, "gs2-btn maroon")}
+          ${link(studentHref, `${IC.student}<span>I'm a Student or Parent</span>${IC.chev}`, "gs2-btn ivory")}`}
         </div>
-        <p class="gs3-hint">New student? Open the link your teacher sent you.</p>
+        ${user ? "" : `<p class="gs3-hint">New student? Open the link your teacher sent you.</p>`}
       </div>
     </div>
   </section>`;
@@ -679,7 +679,7 @@ function viewJoinCode(){
     <h1 class="page-h">Join a class</h1>
     <p class="m0">Type the class code from your teacher. Then add your child (or yourself) and the teacher approves.</p>
     <form id="jc" class="stack" novalidate>
-      <label for="jc-code">Class code<input id="jc-code" class="jc-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="e.g. 4AEC 9A9B" required></label>
+      <label for="jc-code">Class code<input id="jc-code" class="jc-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="4AEC 9A9B" required></label>
       <button class="btn" type="submit">Find my class</button>
       <div id="jc-out" role="status"></div>
     </form>
@@ -2309,7 +2309,7 @@ function tOverview(pane, g, D, again){
       <ul class="tc-list">${todays.map(k => { const u = D.linkOf(k.id), n = D.studs.filter(s => s.class_id === k.id && s.status === "active").length;
         return `<li><div class="tc-main"><strong>${esc(k.name)}</strong><span class="hint">${fmtTime(k.start_time)} · ${k.duration_min} min · ${n} student${n === 1 ? "" : "s"}${startsIn(k) ? " · " + startsIn(k) : ""}</span></div>
           ${u ? `<a class="btn small zoom" href="${esc(u)}" target="_blank" rel="noopener">${ICO.video}<span>Start ${esc(meetingKind(u))} class</span></a>` : link("/teacher/classes", "Add online link", "btn small ghost")}</li>`; }).join("")}</ul></section>` : ""}
-    <section class="card ov-card"><div class="row between"><h2>Students</h2><span class="hint">${act.length ? `${doneN} of ${expect} practised today` : ""}</span></div>
+    <section class="card ov-card"><div class="row between"><h2>Students</h2><span class="hint">${act.length ? (expect ? `${doneN} of ${expect} practised today` : "Class day today") : ""}</span></div>
       ${D.studs.length ? `
       ${node("missed", ICO.clock, "Missed practice", missed, pRow, "Everyone has practised today.", `<div class="ps-bulk"><button class="btn small" type="button" data-all="notyet">${ICO.bell}<span>Remind all ${missed.length}</span></button></div>`)}
       ${node("remind", ICO.bell, "Send a reminder", remind, pRow, "No one has gone 3 days without practice.", `<p class="hint m0">No practice for 3 days or more.</p><div class="ps-bulk"><button class="btn small" type="button" data-all="remind">${ICO.bell}<span>Remind all ${remind.length}</span></button></div>`)}
@@ -2424,7 +2424,7 @@ function tApprove(pane, list, again){
           <div class="row"><button class="btn danger small" type="button" data-nogo="${x.user_id}">Decline</button><button class="btn small ghost" type="button" data-nocancel="${x.user_id}">Cancel</button></div></div>` : ""}</li>`;
   pane.innerHTML = `
     <section class="card"><h2>Waiting for you</h2>
-      <p class="hint m0">Call or message the person first. Once you confirm them, they can set up their school and invite students.</p>
+      <p class="hint m0">New teachers are confirmed by themselves once they confirm their email, and can set up their school straight away. Anyone listed here needs you; you can still decline someone afterwards.</p>
       ${pWait.length || wait.length ? `<ul class="ap-list">${pWait.map(prow).join("")}${wait.map(row).join("")}</ul>` : `<div class="empty">${ICO.lotus}<p class="m0">No one is waiting. All caught up.</p></div>`}
       <div id="ap-out" role="status"></div></section>
     <section class="card"><h2>Schools (${done.length})</h2>
@@ -3514,7 +3514,7 @@ function tPage(pane, g, again){
   pane.innerHTML = `<section class="card"><div class="row between"><h2>Your public page</h2>${g.approved ? `<span class="pill ok">Public</span>` : `<span class="pill wait">Waiting for approval</span>`}</div>
     <div class="code">${esc(bare(page))}</div>
     <div class="row"><a class="btn small ghost" href="${page}" ${C.rootDomain ? "" : "data-link"}>View page</a><button class="btn small ghost" type="button" data-copy="${esc(page)}">Copy link</button>
-      ${g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${wa(g.name + "\n" + page)}">Share on WhatsApp</a>` : ""}</div>
+      ${g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${wa(g.name + "\n" + page)}">Share on WhatsApp</a><a class="btn small ghost" href="mailto:?subject=${encodeURIComponent(g.name)}&body=${encodeURIComponent(g.name + "\n" + page)}">Email</a>` : ""}</div>
     <form id="pg" style="margin-top:8px">${groupForm(g)}<div class="row"><button class="btn" type="submit">Save</button><span class="hint" data-out role="status"></span></div></form>
     ${g.staff || g.adminView ? "" : `<div class="doc-box" id="doc-box"><strong>A document about your school</strong><span class="hint">Only you and ${BN} can see it.</span><div id="doc-in" class="row">${LOADING}</div></div>`}</section>
     <p class="hint m0">Run a completely separate school or group? <button class="link-btn" type="button" id="add-group">Add another group</button></p>`;

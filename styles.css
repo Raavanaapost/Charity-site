@@ -1251,3 +1251,15 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .file-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);background:var(--card,#fff);color:var(--maroon);font-size:20px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0}
 .file-x:hover{background:var(--accent-soft)}
 .file-x.sure{width:auto;border-radius:999px;padding:0 12px;font-size:.8rem;font-weight:700;background:#fde8e6;color:#9b1c1c}
+/* Phone fixes from the full screen check (19 Dec 2026) */
+@media (max-width:430px){
+  .b-gs .brand-word{height:28px}
+  .top #topnav .btn{padding:0 9px}
+  .top #topnav .seg-b{padding:0 9px}
+  /* class row: Invite and Edit go under the class name instead of squeezing it */
+  .ci-body > summary.ci-sum{flex-wrap:wrap}
+  .ci-sum .ci-acts{flex-basis:100%;padding-left:58px}
+}
+/* the tab bar scrolls sideways on phones: a soft fade shows there are more tabs */
+.tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+@media (min-width:900px){.tabs{-webkit-mask-image:none;mask-image:none}}
