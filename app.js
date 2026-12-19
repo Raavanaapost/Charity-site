@@ -677,9 +677,9 @@ function viewJoinCode(){
   document.title = "Join a class · " + BN;
   $app.innerHTML = `<section class="card narrow stack jc-card">
     <h1 class="page-h">Join a class</h1>
-    <p class="m0">Type the class code from your teacher. Then add your child (or yourself) and the teacher approves.</p>
+    <p class="m0">Have a class code from your teacher? Type it below. Then register yourself or your child, and the teacher approves.</p>
     <form id="jc" class="stack" novalidate>
-      <label for="jc-code">Class code<input id="jc-code" class="jc-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="4AEC 9A9B" required></label>
+      <label for="jc-code">Class code<span class="hint">8 letters and numbers, like 4AEC 9A9B. Ask your teacher for it.</span><input id="jc-code" class="jc-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Type the code" required></label>
       <button class="btn" type="submit">Find my class</button>
       <div id="jc-out" role="status"></div>
     </form>

@@ -1279,3 +1279,4 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .cj-sec{padding:12px 14px;border-left:3px solid var(--gold);background:var(--accent-soft);border-radius:0 12px 12px 0}
 .cj-h{margin:0;font-size:1rem}
 .cj-for legend .hint{font-weight:400}
+.jc-input::placeholder{text-transform:none;letter-spacing:normal;font-weight:400;font-size:1rem;color:#9a8f80}
