@@ -3270,7 +3270,7 @@ async function tClasses(pane, g, D, again){
     const all = classDates(k, from, to).map(d => ymd(d)).filter(d => !done.has(d)), td = ymd(today0());
     const opts = [...all.filter(d => d >= td), ...all.filter(d => d < td).reverse()]
       .map(d => `<option value="${d}">${shortDate(new Date(d + "T00:00:00"))}${d === ymd(today0()) ? " (today)" : d > ymd(today0()) ? " (coming)" : ""}</option>`).join("");
-    return `<details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.calendar}<span class="nd-t">Class cancelled</span>${mine.length ? `<span class="ov-n has">${mine.length}</span>` : ""}</summary><div class="nd-body">
+    return `<details class="sub node t-rose"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.calendar}<span class="nd-t">Class cancelled</span>${mine.length ? `<span class="ov-n has">${mine.length}</span>` : ""}</summary><div class="nd-body">
       <span class="hint">A cancelled class is not counted in teaching hours.</span>
       <form data-f="cx" class="cx-form"><label for="cx-${k.id}">Which day<select id="cx-${k.id}">${opts}</select></label>
         <button class="btn small" type="submit" ${opts ? "" : "disabled"}>Mark as cancelled</button><span class="hint" data-cxout role="status"></span></form>
@@ -3304,7 +3304,7 @@ async function tClasses(pane, g, D, again){
         </div>
         ${url ? `<div class="row ci-go"><a class="btn small zoom" href="${esc(url)}" target="_blank" rel="noopener">${ICO.video}<span>Start online class</span></a></div>` : ""}
       </div>
-      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.note}<span class="nd-t">This week's practice</span></summary><div class="nd-body">
+      <details class="sub node t-green"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.note}<span class="nd-t">This week's practice</span></summary><div class="nd-body">
         <form data-f="task">
           <label for="pt-title-${k.id}">What to practise<input id="pt-title-${k.id}" required maxlength="200" value="${esc(cur?.title || "")}" placeholder="${esc(last?.title || "e.g. Tatta adavu 1 to 4, slow then medium speed")}"></label>
           <div class="two"><label for="pt-min-${k.id}">Goal: minutes a day<input id="pt-min-${k.id}" type="number" min="1" max="180" required value="${cur?.minutes || last?.minutes || 10}"></label>
@@ -3312,7 +3312,7 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">${cur ? "Update practice" : "Set practice"}</button>
             ${cur && g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${shareTask}">Share on WhatsApp</a>` : ""}<span class="hint" data-out role="status"></span></div>
         </form></div></details>
-      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.bell}<span class="nd-t">Post to the class</span></summary><div class="nd-body"><span class="hint">Everyone in ${esc(k.name)} sees it under Homework &amp; notes.</span>
+      <details class="sub node t-blue"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.bell}<span class="nd-t">Post to the class</span></summary><div class="nd-body"><span class="hint">Everyone in ${esc(k.name)} sees it under Homework &amp; notes.</span>
         <form data-f="post">
           <div class="two"><label for="pk-${k.id}">Type<select id="pk-${k.id}"><option value="homework">Homework</option><option value="class_note">Class notes</option><option value="post">Announcement</option></select></label></div>
           <label for="pb-${k.id}" class="sr">Post</label><textarea id="pb-${k.id}" rows="3" maxlength="2000" required placeholder="e.g. Today we learned… / Homework for next class…"></textarea>
@@ -3322,7 +3322,7 @@ async function tClasses(pane, g, D, again){
         </form>
         ${kp.length ? `<ul class="posts">${kp.map(p => `<li><div class="row between"><span class="pill ${POST_KINDS[p.kind].cls}">${POST_KINDS[p.kind].label}</span><span class="hint">${timeAgo(p.created_at)}${editedTag(p)}${g.adminView ? "" : ` <button class="link-btn edit" type="button" data-editpost="${p.id}">Edit</button>`} <button class="link-btn" type="button" data-delpost="${p.id}">Delete</button></span></div><p>${esc(p.body)}</p>${filesHtml(pfiles[p.id])}</li>`).join("")}</ul>` : ""}
       </div></details>
-      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">${classToday ? "How last week went" : "Who practised this week"}</span></summary><div class="nd-body"><span class="hint">Minutes each day</span>
+      <details class="sub node t-amber"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.check}<span class="nd-t">${classToday ? "How last week went" : "Who practised this week"}</span></summary><div class="nd-body"><span class="hint">Minutes each day</span>
         ${act.length ? `<div class="scroll"><table class="chart"><thead><tr><th>Student</th>${days.map(d => `<th scope="col">${SHORT[d.getDay()].slice(0, 2)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
           ${act.map(s => { const ds = D.done(s.id); let tot = 0;
             const cells = days.map(d => { const key = ymd(d), on = ds.has(key), m = D.mins(s.id, key); tot += m;
@@ -3330,7 +3330,7 @@ async function tClasses(pane, g, D, again){
             return `<tr><td><a href="/teacher/students/${s.id}" data-link class="who">${esc(s.first_name)}</a>${needsNudge(s, ds, k.day_of_week) ? `<br><span class="pill wait">Needs a nudge</span>` : ""}</td>${cells}<td class="num">${fmtMins(tot)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="empty">No active students yet. Add students from the Students tab.</div>`}
       </div></details>
-      <details class="sub node zoom-sub" data-online="${k.id}" ${!g.is_online && !url ? "hidden" : ""}><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.video}<span class="nd-t">Online class</span>${url ? `<span class="pill ok">${esc(kind)} link saved</span>` : `<span class="pill grey">Not set</span>`}</summary><div class="nd-body">
+      <details class="sub node zoom-sub t-purple" data-online="${k.id}" ${!g.is_online && !url ? "hidden" : ""}><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.video}<span class="nd-t">Online class</span>${url ? `<span class="pill ok">${esc(kind)} link saved</span>` : `<span class="pill grey">Not set</span>`}</summary><div class="nd-body">
         ${url ? `<div class="row"><a class="btn small zoom" href="${esc(url)}" target="_blank" rel="noopener">${ICO.video}<span>Start online class</span></a>
             <button class="btn small ghost" type="button" data-copylink>Copy link</button>
             <a class="btn small wa" target="_blank" rel="noopener" href="${wa(`${k.name} online class, ${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}\nJoin here: ${url}`)}">Share on WhatsApp</a></div>
@@ -3340,7 +3340,7 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
       ${cxBox(k)}
-      <details class="sub node" data-edit><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or archive class</span></summary>
+      <details class="sub node t-grey" data-edit><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or archive class</span></summary>
         <div class="nd-body"><form data-f="edit" class="ce-form">
           <div class="two"><label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
             ${artPicker("ce-art-" + k.id, k.art_type, k.art_other)}</div>
