@@ -2939,7 +2939,9 @@ function wireRequests(box, D, again){
 const AUTO_JOIN_ON = false;
 const autoHint = on => on ? "On: anyone with the link or code joins straight away. Turn this off to approve each person yourself."
   : AUTO_JOIN_ON ? "Off: you approve each person who joins." : "Off: you approve each person who joins. (Coming later.)";
-const shutHint = on => on ? "On: the link and code say this class is not taking new students. Students already in the class are not affected." : "Off: new students can join with the link or code.";
+// Greyed out for now (SURESH, 19 Dec 2026). Set JOIN_CLOSE_ON to true to let schools close joining.
+const JOIN_CLOSE_ON = false;
+const shutHint = on => !JOIN_CLOSE_ON && !on ? "Off: new students can join with the link or code. (Coming later.)" : on ? "On: the link and code say this class is not taking new students. Students already in the class are not affected." : "Off: new students can join with the link or code.";
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
@@ -2957,7 +2959,7 @@ function classLinksCard(g, D){
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
       <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}${AUTO_JOIN_ON ? "" : " disabled"}>
         <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label>
-      ${g.staff ? "" : `<label class="check cl-auto" for="cl-shut-${k.id}"><input type="checkbox" id="cl-shut-${k.id}" data-cl-shut="${k.id}"${k.join_closed ? " checked" : ""}>
+      ${g.staff ? "" : `<label class="check cl-auto" for="cl-shut-${k.id}"><input type="checkbox" id="cl-shut-${k.id}" data-cl-shut="${k.id}"${k.join_closed ? " checked" : ""}${JOIN_CLOSE_ON ? "" : " disabled"}>
         <span><strong>Joining closed</strong><span class="hint">${shutHint(k.join_closed)}</span></span></label>`}</li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
