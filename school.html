@@ -9,12 +9,16 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&family=Literata:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Playfair+Display:wght@800;900&family=Inter:wght@400;600;700&family=Literata:ital,wght@0,400;0,500;1,400&display=swap">
 <!-- School websites (SURESH 29 Nov 2026: "create a website for the school, just a basic website ... then we go from there").
      /schools/<key> = one school's simple site; /schools = all schools. Everything comes from /schools.json
      (school facts, vision, mission, news) and /projects.json (the school's projects and approved day photos).
      A new school = one new entry in schools.json, nothing else. Cream bridge look (members / coming-soon pages).
-     Never children's names. Later (not built): school's own sign-in to add news and photos, education tracking. -->
+     Never children's names. Later (not built): school's own sign-in to add news and photos, education tracking.
+     SURESH 19 Dec 2026 (school template v2): Raavanaa only small at the bottom; bold school name in the header;
+     two menu items + "More" drop-down; standout crest + name banner in the school's own colour; Staff section
+     (names and roles only); gallery behind the school's code; registration form for the principal and teachers;
+     "Talk to Raavanaa" message box. Both forms go to Netlify Forms (email alert to the team). -->
 <style>
 :root{--bg:#fbf6ea;--card:#fffdf7;--ink:#2b2520;--soft:#6d6157;--green:#1f4d3a;--gold:#c99a2e;--gold-deep:#8a5c12;--line:#ead7a4;
   --init:#1f7a47;--act:#b97a06;--imp:#c8381e}
@@ -24,22 +28,36 @@ body{margin:0;background:var(--bg) radial-gradient(1200px 520px at 50% -120px,#f
 a{color:var(--green)}
 img{max-width:100%;height:auto}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
-/* top bar: Raavanaa home + school name */
-.top{position:sticky;top:0;z-index:5;background:rgba(251,246,234,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:10px;min-height:56px}
-.top .rv img{display:block;height:30px;width:auto}
-.top .sname{margin-left:auto;font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--green);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;max-width:900px;margin:0 auto;scrollbar-width:none}
-nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs a{flex:none;text-decoration:none;font-weight:600;font-size:14px;color:var(--green);background:#f3ead2;border-radius:999px;padding:6px 13px}
-nav.tabs a:hover{background:#ecdfbd}
+/* top bar: the school's own bold name (Raavanaa is only small, in the footer) */
+:root{--sc:#1f4d3a}
+.top{position:sticky;top:0;z-index:5;background:rgba(251,246,234,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:58px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.top .mini{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
+.top .mini.letters{display:grid;place-items:center;background:var(--sc);color:#fff;font:700 13px Cinzel,Georgia,serif}
+.top .sname{font-family:Cinzel,Georgia,serif;font-weight:900;color:var(--sc);font-size:clamp(15px,4.3vw,19px);line-height:1.15;letter-spacing:.02em;text-transform:uppercase;text-decoration:none;flex:1;min-width:0}
+nav.tabs{display:flex;gap:6px;align-items:center;margin-left:auto}
+nav.tabs>a,nav.tabs summary{flex:none;text-decoration:none;font-weight:700;font-size:14px;color:var(--sc);background:#f3ead2;border-radius:999px;padding:7px 14px;cursor:pointer;list-style:none;user-select:none}
+nav.tabs summary::-webkit-details-marker{display:none}
+nav.tabs>a:hover,nav.tabs summary:hover{background:#ecdfbd}
+nav.tabs details{position:relative}
+nav.tabs details[open] summary{background:var(--sc);color:#fff}
+nav.tabs .drop{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 18px 36px -18px #0006;padding:6px;display:grid}
+nav.tabs .drop a{display:block;text-decoration:none;color:var(--ink);font-weight:600;padding:10px 12px;border-radius:10px}
+nav.tabs .drop a:hover{background:#f3ead2;color:var(--sc)}
+@media(max-width:620px){nav.tabs{width:100%;margin-left:44px}}
 /* school heading */
 .head{text-align:center;padding:26px 0 8px}
-.crest{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 4px #fffbf1,0 0 0 6px var(--gold),0 14px 30px -14px #0006;display:block;margin:0 auto 14px;object-fit:cover;background:#22306b}
+.crest{width:132px;height:132px;border-radius:50%;box-shadow:0 0 0 4px #fffbf1,0 0 0 6px var(--gold),0 14px 30px -14px #0006;display:block;margin:0 auto 14px;object-fit:cover;background:#22306b}
 .crest.letters{display:grid;place-items:center;background:var(--green);color:#fffbf1;font-family:Cinzel,Georgia,serif;font-size:40px;font-weight:700}
 h1{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:clamp(1.55rem,5.4vw,2.3rem);line-height:1.2;margin:0}
-.ta{font-size:1.05rem;color:var(--gold-deep);margin:.3rem 0 0;font-weight:600}
-.place{color:var(--soft);margin:.15rem 0 0;font-size:.95rem}
+/* standout name banner in the school's colour, with gold edges and notched ribbon ends */
+.banner{position:relative;display:inline-block;max-width:100%;margin:4px auto 0;padding:16px 34px 14px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 88%,#fff) 0,var(--sc) 100%);
+  clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);box-shadow:inset 0 3px 0 var(--gold),inset 0 -3px 0 var(--gold)}
+.banner h1{font-family:"Playfair Display",Georgia,serif;font-weight:900;color:#fff;font-size:clamp(1.6rem,6.6vw,2.7rem);line-height:1.08;letter-spacing:.01em;text-shadow:0 2px 0 #0003}
+.banner h1 span{display:block;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:.42em;letter-spacing:.34em;color:#f3d27a;margin-top:6px;text-transform:uppercase}
+.ta{display:inline-block;font-size:1.08rem;color:var(--gold-deep);margin:12px 0 0;font-weight:700;border-bottom:2px solid var(--gold);padding:0 4px 3px}
+.place{color:var(--soft);margin:.5rem 0 0;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.place small{display:block;text-transform:none;letter-spacing:0;font-weight:400;font-size:.82rem;opacity:.85}
 .tag{max-width:36rem;margin:14px auto 0;font-family:Literata,Georgia,serif;font-style:italic;color:var(--soft);font-size:1.05rem;border-left:3px solid var(--gold);padding-left:12px;text-align:left}
 .hero{margin:22px 0 0;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px -26px #5a3c0a99;background:#e9dfc9}
 .hero img{display:block;width:100%;aspect-ratio:16/7.2;object-fit:cover}
@@ -94,7 +112,7 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .album .ic{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fffbf1;font-size:22px}
 .album p{margin:0;color:var(--soft);font-size:.93rem}
 .album strong{color:var(--green);display:block}
-.btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:14px;padding:11px 18px;background:var(--green);color:#fff;border:0}
+.btn{display:inline-block;text-decoration:none;font:inherit;font-weight:700;cursor:pointer;border-radius:14px;padding:11px 18px;background:var(--green);color:#fff;border:0}
 .btn.gold{background:var(--gold);color:#2b2520}
 .btn.line{background:transparent;color:var(--green);border:1.5px solid var(--green)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -104,6 +122,32 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .scard img,.scard .crest{width:64px;height:64px;margin:0;flex:none;font-size:24px;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold)}
 .scard b{font-family:Cinzel,Georgia,serif;color:var(--green);display:block}
 .scard small{color:var(--soft)}
+/* staff */
+.staff{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.staff{grid-template-columns:repeat(3,1fr)}}
+.person{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.person .av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sc);color:#fff;font:700 15px Cinzel,Georgia,serif;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
+.person b{display:block;color:var(--ink);line-height:1.25}
+.person small{color:var(--gold-deep);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.person.wait .av{background:#e9dfc9;color:var(--soft)}
+.person.wait b{color:var(--soft);font-weight:600}
+/* forms */
+.fm{display:grid;gap:12px}
+.fm label{display:grid;gap:4px;font-weight:600;font-size:.93rem}
+.fm input,.fm select,.fm textarea{font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.fm textarea{min-height:96px;resize:vertical}
+.fm .two{display:grid;gap:12px}
+@media(min-width:600px){.fm .two{grid-template-columns:1fr 1fr}}
+.fm .tick{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.fm .tick input{margin-top:5px}
+.fm .opt{font-weight:400;color:var(--soft)}
+.fm .msg{margin:0;font-weight:600}
+.fm .msg.ok{color:var(--init)}.fm .msg.bad{color:var(--imp)}
+.lock{display:flex;gap:14px;align-items:center}
+.lock .ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--sc);color:#fff;font-size:22px;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold)}
+.lock p{margin:0;color:var(--soft);font-size:.93rem}.lock strong{color:var(--ink);display:block;font-size:1.02rem}
+footer .made{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--soft);text-decoration:none;margin-top:10px}
+footer .made img{height:18px;width:auto;opacity:.85}
 footer{margin:46px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);color:var(--soft);font-size:.88rem;text-align:center}
 footer a{font-weight:600}
 .empty{padding:60px 0;text-align:center;color:var(--soft)}
@@ -113,25 +157,36 @@ footer a{font-weight:600}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="rv" href="/" aria-label="Raavanaa home"><img src="/img/logo-450.webp?v=6" alt="Raavanaa" width="450" height="149"></a>
-    <span class="sname" id="topName"></span>
+    <span id="topMini"></span>
+    <a class="sname" id="topName" href="#top"></a>
+    <nav class="tabs" id="tabs" hidden aria-label="School menu">
+      <a href="#about">About</a>
+      <a href="#staff">Staff</a>
+      <details id="more"><summary>More ▾</summary>
+        <div class="drop">
+          <a href="#vision">Vision &amp; mission</a>
+          <a href="#news">News &amp; events</a>
+          <a href="#projects">Days with Raavanaa</a>
+          <a href="#photos">School gallery 🔒</a>
+          <a href="#join">Principal &amp; teachers: register</a>
+          <a href="#contact">Talk to Raavanaa</a>
+        </div>
+      </details>
+    </nav>
   </div>
-  <nav class="tabs" id="tabs" hidden>
-    <a href="#about">About</a>
-    <a href="#vision">Vision &amp; mission</a>
-    <a href="#news">News</a>
-    <a href="#projects">Projects</a>
-    <a href="#photos">Photos</a>
-    <a href="#contact">Contact</a>
-  </nav>
 </header>
+<span id="top"></span>
+<!-- Forms Netlify reads when the site is built (the visible ones are drawn by the script below). -->
+<form name="school-staff" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="role"><input name="teaches"><input name="phone"><input name="email"><input name="show_name"><input name="bot-field"></form>
+<form name="school-message" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="reach"><input name="about"><textarea name="message"></textarea><input name="bot-field"></form>
 
 <main class="wrap" id="main">
   <p class="empty" id="loading">Loading…</p>
 </main>
 
 <div class="wrap"><footer id="foot">
-  A school working with <a href="/">Raavanaa</a> · <a href="/schools">All schools</a> · <a href="/projects">Projects</a> · <a href="mailto:info@raavanaa.org">info@raavanaa.org</a>
+  <span id="footSchool"></span><a href="/schools">All schools</a> · <a href="mailto:info@raavanaa.org">info@raavanaa.org</a><br>
+  <a class="made" href="/"><img src="/img/logo-450.webp?v=6" alt="" width="450" height="149">raavanaa.org</a>
 </footer></div>
 
 <script>
@@ -175,8 +230,18 @@ footer a{font-weight:600}
   function renderSchool(s, projects){
     document.title = s.name + ", " + s.place + " · Raavanaa";
     const md = document.querySelector('meta[name="description"]'); if (md && s.tagline) md.content = s.tagline;
+    if (s.colour) document.documentElement.style.setProperty("--sc", s.colour);
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc && s.colour) tc.content = s.colour;
     document.getElementById("topName").textContent = s.name;
+    document.getElementById("topMini").innerHTML = s.crest ? `<img class="mini" src="${esc(s.crest)}" alt="" width="68" height="68">` : `<span class="mini letters">${esc(initials(s.name))}</span>`;
+    document.getElementById("footSchool").innerHTML = `${esc(s.name)}, ${esc(s.place)} · `;
     document.getElementById("tabs").hidden = false;
+    // The drop-down closes after a pick, or a tap anywhere else.
+    const more = document.getElementById("more");
+    more.querySelectorAll("a").forEach(a => a.addEventListener("click", () => more.open = false));
+    document.addEventListener("click", e => { if (more.open && !more.contains(e.target)) more.open = false; });
+    const words = String(s.name).split(" ");
+    const last = words.length > 2 ? words.pop() : ""; // "Choughleigh Tamil" + "VIDYALAYAM" as a smaller spaced line
 
     const mine = (s.projects || []).map(slug => projects.find(p => p.slug === slug)).filter(Boolean);
     const photoProj = projects.find(p => p.slug === s.photos_from);
@@ -186,9 +251,9 @@ footer a{font-weight:600}
     parts.push(`
       <div class="head">
         ${crestHTML(s)}
-        <h1>${esc(s.name)}</h1>
-        ${s.name_ta ? `<p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
-        <p class="place">${esc(s.place)}${s.district ? ", " + esc(s.district) : ""}${s.official ? " · " + esc(s.official) : ""}</p>
+        <div class="banner"><h1>${esc(words.join(" "))}${last ? `<span>${esc(last)}</span>` : ""}</h1></div>
+        ${s.name_ta ? `<br><p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
+        <p class="place">${esc(s.place)}${s.district ? " · " + esc(s.district) : ""}${s.official ? `<small>${esc(s.official)}</small>` : ""}</p>
         ${s.tagline ? `<p class="tag">${esc(s.tagline)}</p>` : ""}
       </div>
       ${s.picture ? `<figure class="hero"><img src="${esc(s.picture)}" alt="${esc(s.picture_caption || s.name)}" width="1200" height="538"><figcaption>${esc(s.picture_caption || "")}</figcaption></figure>` : ""}`);
@@ -198,6 +263,15 @@ footer a{font-weight:600}
         <div class="card story">${(s.about || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>
         ${(s.facts || []).length ? `<div class="facts">${s.facts.map(f => `<div class="fact"><small>${esc(f.k)}</small><b>${esc(f.v)}</b></div>`).join("")}</div>` : ""}
         ${s.facts_note ? `<p class="note">${esc(s.facts_note)}</p>` : ""}
+      </section>`);
+
+    const staff = s.staff || [];
+    parts.push(`
+      <section id="staff"><h2>Our staff</h2>
+        <div class="staff">${staff.map(m => `<div class="person"><span class="av" aria-hidden="true">${esc(initials(m.name) || "?")}</span><span><small>${esc(m.role)}</small><b>${esc(m.name)}</b>${m.note ? `<span class="note" style="margin:0">${esc(m.note)}</span>` : ""}</span></div>`).join("")}
+          <a class="person wait" href="#join" style="text-decoration:none"><span class="av" aria-hidden="true">+</span><span><small>Teacher</small><b>Add your name</b></span></a>
+        </div>
+        ${s.staff_note ? `<p class="note">${esc(s.staff_note)}</p>` : ""}
       </section>`);
 
     if (s.vision || s.mission) parts.push(`
@@ -210,10 +284,10 @@ footer a{font-weight:600}
       </section>`);
 
     parts.push(`
-      <section id="news"><h2>News</h2>
+      <section id="news"><h2>News &amp; events</h2>
         <div class="news">${(s.news || []).map(n => {
           const inner = `<time datetime="${esc(n.date)}">${day(n.date)}</time><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>`;
-          return n.link ? `<a class="card" href="${esc(n.link)}">${inner}</a>` : `<div class="card">${inner}</div>`; }).join("") || '<p class="note">News from the school will appear here.</p>'}
+          return n.link ? `<a class="card" href="${esc(n.link)}">${inner}</a>` : `<div class="card">${inner}</div>`; }).join("") || '<p class="note">News, events and competitions from the school will appear here.</p>'}
         </div>
         ${s.letter ? `<div class="card letter"><blockquote>“${esc(s.letter.words)}”</blockquote><p class="who">${esc(s.letter.from)}${s.letter.link ? ` · <a href="${esc(s.letter.link)}" target="_blank" rel="noopener">See the letter</a>` : ""}</p></div>` : ""}
       </section>`);
@@ -225,24 +299,75 @@ footer a{font-weight:600}
         </div>
       </section>`);
 
+    // The school's gallery is private (SURESH 19 Dec 2026): it opens only with the code the school was given.
     if (photos.length || s.album) parts.push(`
-      <section id="photos"><h2>Photos</h2>
-        ${photos.length ? `<div class="gallery">${photos.map(ph => `<figure><img src="${esc(ph.image)}" alt="${esc(ph.caption || "")}" loading="lazy"><figcaption>${esc(ph.caption || "")}</figcaption></figure>`).join("")}</div>` : ""}
-        ${s.album ? `<div class="card album"><span class="ic" aria-hidden="true">🔒</span><div><strong>Family album</strong><p>All the photos and videos of the day, kept private for the school's families. Open it with the family code you received on WhatsApp.</p><div class="row"><a class="btn" href="/photos/${esc(s.album)}">Open the family album</a></div></div></div>` : ""}
+      <section id="photos"><h2>School gallery</h2>
+        <div class="card lock"><span class="ic" aria-hidden="true">🔒</span><div><strong>Photos and videos of our days</strong>
+          <p>Kept private for the school, its teachers and its families. Open it with the code the school received from Raavanaa.</p>
+          ${s.album ? `<div class="row"><a class="btn" href="/photos/${esc(s.album)}">Open the gallery</a></div>` : `<p class="note">The gallery opens soon.</p>`}</div></div>
       </section>`);
 
+    // Registration for the principal and teachers: goes to the team; names (never phones) are then added to Our staff.
     parts.push(`
-      <section id="contact"><h2>Contact</h2>
+      <section id="join"><h2>Principal &amp; teachers</h2>
         <div class="card">
-          <p style="margin:0 0 6px">To reach ${esc(s.name)}, or to help its children, write to Raavanaa and a volunteer will put you in touch.</p>
-          <div class="row">
-            <a class="btn" href="mailto:info@raavanaa.org?subject=${encodeURIComponent(s.name)}">Email info@raavanaa.org</a>
-            <a class="btn line" href="/initiate">Submit a need for this school</a>
-          </div>
+          <p style="margin:0 0 12px">Are you the principal or a teacher at ${esc(s.name)}? Register here. We will add your name to <a href="#staff">Our staff</a>, keep you posted on the school's projects, and plan events and competitions for the children with you.</p>
+          <form class="fm" name="school-staff" data-sform data-done="Thank you! You are registered. A Raavanaa volunteer will message you soon, and your name will be added to Our staff.">
+            <input type="hidden" name="form-name" value="school-staff">
+            <input type="hidden" name="school" value="${esc(key)}"><input type="hidden" name="school_name" value="${esc(s.name)}">
+            <p hidden><label>Leave empty <input name="bot-field"></label></p>
+            <div class="two">
+              <label>Your name <input name="name" required autocomplete="name" placeholder="As it should show on the page"></label>
+              <label>Your role <select name="role" required><option value="">Choose…</option><option>Principal</option><option>Deputy principal</option><option>Teacher</option><option>Other staff</option></select></label>
+            </div>
+            <label>Grade or subject you teach <span class="opt">(if you like)</span> <input name="teaches" placeholder="For example: Grade 3, or Tamil"></label>
+            <div class="two">
+              <label>WhatsApp number <input name="phone" type="tel" required autocomplete="tel" placeholder="07X XXX XXXX"></label>
+              <label>Email <span class="opt">(if you have one)</span> <input name="email" type="email" autocomplete="email"></label>
+            </div>
+            <label class="tick"><input type="checkbox" name="show_name" value="yes" checked> <span>Show my name and role on this page. Your number and email are never shown.</span></label>
+            <div><button class="btn" type="submit">Register</button></div>
+            <p class="msg" data-msg hidden></p>
+          </form>
+        </div>
+      </section>`);
+
+    // A direct line from the school to the Raavanaa team (no chat app needed yet).
+    parts.push(`
+      <section id="contact"><h2>Talk to Raavanaa</h2>
+        <div class="card">
+          <p style="margin:0 0 12px">A question, an event, a competition idea or a need for the children? Write to us here. The Raavanaa team reads every message and replies on WhatsApp or email.</p>
+          <form class="fm" name="school-message" data-sform data-done="Thank you! Your message reached the Raavanaa team. We will reply soon.">
+            <input type="hidden" name="form-name" value="school-message">
+            <input type="hidden" name="school" value="${esc(key)}"><input type="hidden" name="school_name" value="${esc(s.name)}">
+            <p hidden><label>Leave empty <input name="bot-field"></label></p>
+            <div class="two">
+              <label>Your name <input name="name" required autocomplete="name"></label>
+              <label>WhatsApp or email <input name="reach" required placeholder="So we can reply"></label>
+            </div>
+            <label>About <select name="about"><option>A question</option><option>An event at the school</option><option>A competition idea</option><option>A need for the children</option><option>Something else</option></select></label>
+            <label>Your message <textarea name="message" required></textarea></label>
+            <div class="row" style="margin:0"><button class="btn" type="submit">Send to Raavanaa</button><a class="btn line" href="/initiate">Submit a need</a></div>
+            <p class="msg" data-msg hidden></p>
+          </form>
         </div>
       </section>`);
 
     main.innerHTML = parts.join("");
+    main.querySelectorAll("form[data-sform]").forEach(f => f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = f.querySelector("button[type=submit]"), msg = f.querySelector("[data-msg]");
+      btn.disabled = true; msg.hidden = false; msg.className = "msg"; msg.textContent = "Sending…";
+      try {
+        const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() });
+        if (!r.ok) throw new Error(r.status);
+        f.querySelectorAll("input:not([type=hidden]):not([type=checkbox]),textarea").forEach(i => i.value = "");
+        msg.className = "msg ok"; msg.textContent = f.dataset.done;
+      } catch (err) {
+        msg.className = "msg bad"; msg.textContent = "Sorry, it did not send. Please try again, or email info@raavanaa.org.";
+      }
+      btn.disabled = false;
+    }));
     if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }
 })();
