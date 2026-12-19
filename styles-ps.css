@@ -1214,6 +1214,12 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .ci-body > .sub.node[open] > summary > svg{opacity:1}
 .ci-body > .sub.node > summary .nd-t{font-family:var(--display);font-size:1.12rem;font-weight:700;color:var(--maroon);letter-spacing:-.005em}
 
+/* Teacher dashboard: More */
+.more-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.more-item{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:var(--card)}
+.more-item:hover{border-color:var(--gold)}
+.more-item strong{font-family:var(--display);color:var(--maroon);font-size:1.1rem}
+
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
   --bg:#F7FAFD; --card:#FFFFFF; --ink:#0B1F44; --muted:#4B5A75; --line:#DEE6F0; --line-2:#C3CEDD;

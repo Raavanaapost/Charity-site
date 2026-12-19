@@ -197,7 +197,7 @@ function route(){
   if (p === "/admin" || p === "/admin/") return viewAdmin();
   if (p === "/me") return redirect(homeSide());
   if ((m = p.match(/^\/practice(?:\/(notes|chat|who))?\/?$/))) return viewDesk(m[1] || "");
-  if ((m = p.match(/^\/teacher(?:\/(students|classes|workshops|chat|page|approve|team|hours)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
+  if ((m = p.match(/^\/teacher(?:\/(students|classes|workshops|chat|page|approve|team|hours|more)(?:\/([0-9a-f-]{36}))?)?\/?$/))) return viewTeacher(m[1] || "", m[2] || "");
   if (p === "/v2") return viewHome(2);
   if (p === "/v1") return viewHome(1);
   return viewHomeSimple();
@@ -1710,7 +1710,15 @@ async function viewTeacher(sub = "", id = ""){
   const baseTabs = g.staff ? [...tt.filter(([h]) => h !== "/teacher/classes" && h !== "/teacher/page"), ...(hoursOn ? [["/teacher/hours", "Hours"]] : [])]
     : teamOn ? [...tt.slice(0, 4), ["/teacher/team", "Teachers"], ...(hoursOn ? [["/teacher/hours", "Hours"]] : []), ...tt.slice(4)] : tt;
   if ((g.staff && (sub === "classes" || sub === "page")) || (sub === "team" && (g.staff || !teamOn)) || (sub === "hours" && !hoursOn) || (sub === "chat" && !chatOn)) return go("/teacher");
-  const tabs = roles.admin ? [...baseTabs, ["/teacher/approve", "Approvals"]] : baseTabs;
+  // Fewer tabs for a new school (like ClassDojo's "More"): Workshops and Teachers stay under More until the school uses them.
+  let tabs0 = baseTabs;
+  if (!g.staff) {
+    const staffN = teamOn ? (await sb.from("staff").select("id", { count: "exact", head: true }).eq("group_id", g.id)).count || 0 : 0;
+    const used = { "/teacher/workshops": D.workshops.length > 0, "/teacher/team": staffN > 0 };
+    const tucked = baseTabs.filter(([h]) => h in used && !used[h] && h !== "/teacher/" + sub);
+    if (tucked.length) { tabs0 = [...baseTabs.filter(x => !tucked.includes(x)), ["/teacher/more", "More"]]; D.moreTabs = tucked; }
+  }
+  const tabs = roles.admin ? [...tabs0, ["/teacher/approve", "Approvals"]] : tabs0;
   const active = sub ? "/teacher/" + sub : "/teacher";
   // First name for the welcome; an email typed as the name becomes the part before @. The admin looking at a school sees its name.
   const first = g.adminView ? "" : String((g.staff ? g.staff.name : g.teacher_name) || "").trim().split(/\s+/)[0].replace(/@.*$/, "").slice(0, 24);
@@ -1746,7 +1754,19 @@ async function viewTeacher(sub = "", id = ""){
   if (sub === "team") return tTeam(pane, g, D, again);
   if (sub === "hours") return tHours(pane, g, D, again);
   if (sub === "approve" && roles.admin) return tApprove(pane, approvals, again);
+  if (sub === "more") return tMore(pane, D);
   return tOverview(pane, g, D, again);
+}
+
+/* More: the extra parts of the dashboard a school hasn't started using yet. Once used, each becomes its own tab. */
+const MORE_INFO = {
+  "/teacher/workshops": ["Workshops", "One-day or weekend events with a sign-up link anyone can use, even without an account. Good for posters and WhatsApp."],
+  "/teacher/team": ["Teachers", "Invite other teachers to your school and choose who teaches each class."]
+};
+function tMore(pane, D){
+  const list = D.moreTabs || [];
+  pane.innerHTML = `<section class="card stack"><h2 class="m0">More</h2><p class="hint m0">Extra parts of ${BN}. Each one gets its own tab once you start using it.</p>
+    <ul class="more-list">${list.map(([h]) => `<li>${link(h, `<strong>${MORE_INFO[h][0]}</strong><span class="hint">${MORE_INFO[h][1]}</span>`, "more-item")}</li>`).join("") || `<li class="hint">You're using everything already.</li>`}</ul></section>`;
 }
 
 /* Teachers tab (school owner only): invite teachers, pick each class's teacher, add an assistant or a substitute. */
