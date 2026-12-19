@@ -95,7 +95,8 @@ async function copy(text, btn){
 }
 function friendly(err){
   const m = (err && (err.message || err.error_description)) || "Something went wrong. Please try again.";
-  if (/duplicate key|groups_slug_key/i.test(m)) return "That web address is already taken. Please try another.";
+  if (/groups_slug_key/i.test(m)) return "That web address is already taken. Please try another.";
+  if (/duplicate key/i.test(m)) return "That is already saved.";
   if (/email rate limit/i.test(m)) return "We can't send the confirmation email right now, because too many were sent this hour. Your account has not been created yet. Please try again in about an hour.";
   if (/rate limit/i.test(m)) return "Too many tries. Please wait a minute and try again.";
   if (/invalid login credentials/i.test(m)) return "Email or password doesn't match. Please try again, or tap Forgot password.";
@@ -551,6 +552,15 @@ function viewAbout(){
     <div class="row">${link("/school/new", "Register your school", "btn")}${link("/join", "Join with a class code", "btn ghost")}</div>
   </article>`;
 }
+
+// Every file picker gets a "Remove" button once a file is chosen, so a wrong file can be taken off before saving (SURESH, 19 Dec 2026).
+document.addEventListener("change", e => {
+  const f = e.target; if (!(f instanceof HTMLInputElement) || f.type !== "file") return;
+  let rm = f.nextElementSibling && f.nextElementSibling.matches && f.nextElementSibling.matches(".file-rm") ? f.nextElementSibling : null;
+  if (!f.files || !f.files.length) { if (rm) rm.remove(); return; }
+  if (!rm) { rm = document.createElement("button"); rm.type = "button"; rm.className = "btn tiny ghost file-rm"; rm.textContent = "Remove file";
+    rm.onclick = () => { f.value = ""; rm.remove(); f.focus(); }; f.after(rm); }
+});
 
 function signInBlock(nextArg, startMode = "password", extra = null, opts = {}){
   const nx = () => typeof nextArg === "function" ? nextArg() : nextArg;
@@ -3461,6 +3471,39 @@ async function tChat(pane, g, D, id){
     <p class="hint m0">For homework and class notes for everyone, use the Classes tab.</p></section>`;
 }
 
+/* School document (stage 34): the owner can open it, remove it, or add one later. */
+async function schoolDoc(g){
+  const box = document.getElementById("doc-in"); if (!box) return;
+  const { data } = await sb.from("group_private").select("doc_path,doc_name").eq("group_id", g.id).maybeSingle();
+  const d = data && data.doc_path ? data : null;
+  box.innerHTML = d ? `<span>${ICO.note} ${esc(d.doc_name || "Document")}</span><button class="btn tiny ghost" type="button" data-doc-open>Open</button><button class="btn tiny ghost danger" type="button" data-doc-rm>Remove</button><span class="hint" data-doc-out role="status"></span>`
+    : `<input type="file" id="doc-new" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"><button class="btn tiny" type="button" data-doc-up>Upload</button><span class="hint" data-doc-out role="status"></span>`;
+  const out = m => { const o = box.querySelector("[data-doc-out]"); if (o) o.textContent = m; };
+  const op = box.querySelector("[data-doc-open]");
+  if (op) op.onclick = async () => { const { data: s } = await sb.storage.from("school-docs").createSignedUrl(d.doc_path, 60); if (s && s.signedUrl) window.open(s.signedUrl, "_blank", "noopener"); };
+  const rm = box.querySelector("[data-doc-rm]");
+  if (rm) rm.onclick = async () => {
+    if (!rm.dataset.sure) { rm.dataset.sure = "1"; rm.textContent = "Tap again to remove"; return; }
+    rm.disabled = true;
+    const r = await sb.from("group_private").update({ doc_path: null, doc_name: null }).eq("group_id", g.id);
+    if (r.error) { rm.disabled = false; return out(friendly(r.error)); }
+    sb.storage.from("school-docs").remove([d.doc_path]).then(() => {}, () => {});
+    schoolDoc(g); };
+  const upb = box.querySelector("[data-doc-up]");
+  if (upb) upb.onclick = async () => {
+    const f = document.getElementById("doc-new").files[0];
+    if (!f) return out("Please choose a file first.");
+    if (!/^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(f.type)) return out("Only a PDF or a picture (JPG, PNG) can be attached.");
+    if (f.size > 10485760) return out("That file is bigger than 10 MB. Please pick a smaller one.");
+    upb.disabled = true; out("Uploading…");
+    const ext = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic" }[f.type];
+    const path = `${g.id}/${crypto.randomUUID()}.${ext}`;
+    const up = await sb.storage.from("school-docs").upload(path, f, { contentType: f.type });
+    const r = up.error ? up : await sb.from("group_private").upsert({ group_id: g.id, doc_path: path, doc_name: f.name.slice(0, 120) }, { onConflict: "group_id" });
+    if (r.error) { upb.disabled = false; if (!up.error) sb.storage.from("school-docs").remove([path]).then(() => {}, () => {}); return out(friendly(r.error)); }
+    schoolDoc(g); };
+}
+
 /* ---- My page (public group page) ---- */
 function tPage(pane, g, again){
   const page = groupUrl(g.slug);
@@ -3468,9 +3511,11 @@ function tPage(pane, g, again){
     <div class="code">${esc(bare(page))}</div>
     <div class="row"><a class="btn small ghost" href="${page}" ${C.rootDomain ? "" : "data-link"}>View page</a><button class="btn small ghost" type="button" data-copy="${esc(page)}">Copy link</button>
       ${g.approved ? `<a class="btn small wa" target="_blank" rel="noopener" href="${wa(g.name + "\n" + page)}">Share on WhatsApp</a>` : ""}</div>
-    <form id="pg" style="margin-top:8px">${groupForm(g)}<div class="row"><button class="btn" type="submit">Save</button><span class="hint" data-out role="status"></span></div></form></section>
+    <form id="pg" style="margin-top:8px">${groupForm(g)}<div class="row"><button class="btn" type="submit">Save</button><span class="hint" data-out role="status"></span></div></form>
+    ${g.staff || g.adminView ? "" : `<div class="doc-box" id="doc-box"><strong>A document about your school</strong><span class="hint">Only you and ${BN} can see it.</span><div id="doc-in" class="row">${LOADING}</div></div>`}</section>
     <p class="hint m0">Run a completely separate school or group? <button class="link-btn" type="button" id="add-group">Add another group</button></p>`;
   document.getElementById("add-group").onclick = () => viewNewGroup(true);
+  if (document.getElementById("doc-box")) schoolDoc(g);
   pane.querySelector("[data-copy]").onclick = e => copy(page, e.currentTarget);
   document.getElementById("pg").onsubmit = async e => {
     e.preventDefault(); const out = e.target.querySelector("[data-out]");
@@ -3583,8 +3628,8 @@ async function viewSchoolRegister(){
       try { sessionStorage.removeItem(SR_KEY); } catch (e) {}
       const src = draft && draft.go ? { name: draft.owner, phone: draft.phone } : meta;
       draft = draft || { owner: src.name, phone: src.phone };
-      const r = await sb.from("applicants").insert({ name: src.name, phone: src.phone || null });
-      if (!r.error) return viewSchoolRegister();
+      const r = await sb.from("applicants").upsert({ name: src.name, phone: src.phone || null }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (!r.error || /applicants_pkey|duplicate key/i.test(r.error.message || "")) return viewSchoolRegister();   // already filed (the page can draw twice while signing in)
       draft.go = false; draft.err = friendly(r.error);
     }
   }
@@ -3650,8 +3695,8 @@ async function viewSchoolRegister(){
     if (!$("sr-agree").checked) return fail("Please tick the box to agree.", "sr-agree");
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; out.innerHTML = "";
     if (user) {
-      const r = await sb.from("applicants").insert({ name: v.owner, phone: v.phone || null }); btn.disabled = false;
-      if (r.error) return fail(friendly(r.error));
+      const r = await sb.from("applicants").upsert({ name: v.owner, phone: v.phone || null }, { onConflict: "user_id", ignoreDuplicates: true }); btn.disabled = false;
+      if (r.error && !/applicants_pkey|duplicate key/i.test(r.error.message || "")) return fail(friendly(r.error));
       return viewSchoolRegister();
     }
     // Keep the form, then create the account. Signing in redraws this page, which then files the registration.

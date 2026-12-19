@@ -1240,3 +1240,8 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .foot-links{display:flex;gap:18px;align-items:center}
 .about h2{margin-top:6px}
 .about .lead{font-size:1.15rem}
+/* School document box on My page, and "Remove file" next to file pickers (19 Dec 2026) */
+.doc-box{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px}
+.doc-box .row{align-items:center;gap:8px;flex-wrap:wrap}
+.doc-box svg{width:16px;height:16px;vertical-align:-3px}
+.file-rm{align-self:flex-start;margin-top:6px}
