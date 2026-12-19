@@ -14,6 +14,9 @@ const ARTS = {
   silambam:{label:"Silambam",dot:"#9a5b1e"}, art:{label:"Art",dot:"#f2a43a"}, other:{label:"Other",dot:"#6a7194"},
   mixed:{label:"Arts school",dot:"#c9a227"}   // a school is not tied to one art; each class has its own (stage 40)
 };
+// Teachers adding students themselves is switched off for now (SURESH, 19 Dec 2026): parents register with the class link,
+// so families get involved and used to the app. Set to true to bring the "Add a student" form back.
+const TEACHER_ADDS = false;
 const CLASS_ARTS = Object.entries(ARTS).filter(([k]) => k !== "mixed");
 // The arts a school teaches: from its classes (stage 40), else the school's own older single art.
 const artsOf = g => { const s = new Set((g.classes || []).map(k => k.art_type).filter(Boolean)); if (!s.size && g.art_type && g.art_type !== "mixed") s.add(g.art_type); return [...s]; };
@@ -1275,10 +1278,12 @@ async function viewDesk(tab = ""){
   if (!user) return go("/signin?next=/practice");
   $app.innerHTML = LOADING;
   const { data: rows, error } = await sb.from("students")
-    .select("id,first_name,is_adult,class_id,rec_ok_at,classes(id,name,kind,on_date,end_date,place,day_of_week,start_time,duration_min,rec_max_sec,groups(name,teacher_name,features))")
+    .select("id,first_name,is_adult,class_id,rec_ok_at,classes(id,name,kind,on_date,end_date,place,day_of_week,start_time,duration_min,rec_max_sec,archived_at,groups(name,teacher_name,features))")
     .eq("guardian_id", user.id).eq("status", "active").order("created_at");
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
-  const enrols = (rows || []).filter(r => r.classes && r.classes.kind !== "workshop");
+  const enrols = (rows || []).filter(r => r.classes && r.classes.kind !== "workshop" && !r.classes.archived_at);
+  const ended = (rows || []).filter(r => r.classes && r.classes.archived_at);   // archived by the school (stage 41)
+  const endedCard = ended.length ? `<section class="card" data-kid-hide><h2>Ended classes</h2><ul class="req-list">${ended.map(r => `<li><strong>${esc(r.classes.name)}</strong> · ${esc(r.is_adult ? "You" : r.first_name)} <span class="hint">at ${esc(r.classes.groups?.name || "")} has ended. The practice record is kept.</span></li>`).join("")}</ul></section>` : "";
   const todayY = ymd(today0()), wsMine = (rows || []).filter(r => r.classes && r.classes.kind === "workshop" && (r.classes.end_date || r.classes.on_date) >= todayY)
     .sort((a, b) => a.classes.on_date.localeCompare(b.classes.on_date));
   const wsCard = wsMine.length ? `<section class="card ws-mine" data-kid-hide><h2>Your workshops</h2><ul class="req-list">${wsMine.map(r => `<li><strong>${esc(r.classes.name)}</strong> · ${esc(r.is_adult ? "You" : r.first_name)}
@@ -1298,7 +1303,7 @@ async function viewDesk(tab = ""){
     if (error) { b.disabled = false; out.textContent = friendly(error); return; }
     roles.family = true; roles.kids = true; roles.pending = Math.max(0, (roles.pending || 1) - 1); viewDesk(tab);
   });
-  if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}${wsCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
+  if (!enrols.length) { $app.innerHTML = `${approvals}${waitingCard}${wsCard}${endedCard}<section class="card narrow"><h1 class="page-h">No classes yet</h1>
     <p class="muted m0">${pend && pend.length ? "Approve the request above to start." : (reqs || []).length ? "Your class will open here once the teacher approves." : "Open your teacher's link, or enter the class code."}</p>
     ${link("/join", "Enter a class code", "btn")}</section>`; wireApprovals(); return; }
   // One profile per first name; each profile can have several classes
@@ -1330,7 +1335,7 @@ async function viewDesk(tab = ""){
   const seenKey = "riyaz.seen." + cur.id, seen = store.get(seenKey) || "";
   const newPosts = posts.filter(p => p.created_at > seen).length, unread = unreadR.count || 0;
 
-  $app.innerHTML = `${approvals}${waitingCard}${wsCard}
+  $app.innerHTML = `${approvals}${waitingCard}${wsCard}${endedCard}
     <section class="me-head">
       <div class="row" style="gap:12px;flex-wrap:nowrap">${avatar(person.name, 56)}
         <div style="min-width:0"><h1 class="page-h">${esc(person.name)}</h1>
@@ -1565,11 +1570,14 @@ function openManage(s, g, D, again, after){
   acts.push(active
     ? { id: "delete", cls: "ghost danger", label: `Delete ${s.first_name} and all their records`, note: `Removes ${nm} from your class, with their practice record, chat and your notes. This can't be undone.` }
     : { id: "delete", cls: "ghost danger", label: "Delete this request", note: `Removes ${nm} from your list completely. Any link you sent stops working.` });
+  const others = (D.classes || []).filter(k => k.id !== s.class_id);
+  const moveBox = others.length && (active || pending) ? `<div class="mg-item"><label for="mv-to">Move to another class<select id="mv-to">${others.map(k => `<option value="${k.id}">${esc(k.name)} · ${DAYS[k.day_of_week]}s ${fmtTime(k.start_time)}</option>`).join("")}</select></label>
+      <button class="btn" type="button" data-act="move">Move ${s.first_name.length > 20 ? "" : nm}</button><p class="hint m0">${nm}'s practice record moves too. Nothing is lost.</p></div>` : "";
   const dlg = document.createElement("dialog"); dlg.className = "dlg"; dlg.setAttribute("aria-labelledby", "dlg-h");
   dlg.innerHTML = `<div class="dlg-in">
     <h2 id="dlg-h">${nm}</h2>
     <p class="muted m0">${esc(D.classOf(s.class_id).name)} · ${STATUS[s.status]?.label || esc(s.status)}</p>
-    <div class="mg-list">${acts.map(a => `<div class="mg-item"><button class="btn ${a.cls}" type="button" data-act="${a.id}">${a.label}</button><p class="hint m0">${a.note}</p></div>`).join("")}</div>
+    <div class="mg-list">${moveBox}${acts.map(a => `<div class="mg-item"><button class="btn ${a.cls}" type="button" data-act="${a.id}">${a.label}</button><p class="hint m0">${a.note}</p></div>`).join("")}</div>
     <div class="out" role="status"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn small ghost" type="button" data-close>Cancel</button></div></div>`;
   document.body.appendChild(dlg);
@@ -1582,12 +1590,13 @@ function openManage(s, g, D, again, after){
     const a = b.dataset.act;
     if ((a === "delete" || a === "withdraw") && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = a === "delete" ? "Tap again to delete" : "Tap again to withdraw"; return; }
     dlg.querySelectorAll("[data-act]").forEach(x => x.disabled = true);
-    const r = a === "withdraw" ? await sb.rpc("withdraw_invite", { student: s.id })
+    const r = a === "move" ? await sb.rpc("move_student", { student: s.id, to_class: dlg.querySelector("#mv-to").value })
+      : a === "withdraw" ? await sb.rpc("withdraw_invite", { student: s.id })
       : a === "relink" ? await sb.rpc("new_invite_links", { student: s.id })
       : await sb.from("students").delete().eq("id", s.id);
     if (r.error) { out.innerHTML = `<div class="notice">${esc(friendly(r.error))}</div>`; dlg.querySelectorAll("[data-act]").forEach(x => x.disabled = false); return; }
     changed = a;
-    out.innerHTML = `<div class="notice ok">${a === "withdraw" ? "Request withdrawn. The link no longer works." : a === "relink" ? "New link ready. Tap \"Send registration link\" to send it." : `${nm} has been deleted.`}</div>`;
+    out.innerHTML = `<div class="notice ok">${a === "move" ? `${nm} is now in ${esc(D.classOf(dlg.querySelector("#mv-to").value).name)}.` : a === "withdraw" ? "Request withdrawn. The link no longer works." : a === "relink" ? "New link ready. Tap \"Send registration link\" to send it." : `${nm} has been deleted.`}</div>`;
     setTimeout(close, 1200);
   });
   dlg.showModal();
@@ -1598,7 +1607,8 @@ async function loadGroup(g){
   const { data: classes0 } = await sb.from("classes").select(KCOLS).eq("group_id", g.id).order("day_of_week").order("start_time");
   const classes = await withCodes(g.id, classes0 || []);
   const mineK = k => !g.staff || (g.staff.teacher && k.teacher_id === user.id) || g.staff.classIds.includes(k.id);
-  const allK = (classes || []).filter(mineK), cl = allK.filter(k => k.kind !== "workshop"), cids = cl.map(k => k.id);
+  const archived = (classes || []).filter(k => mineK(k) && k.archived_at && k.kind !== "workshop");   // stage 41: archived, kept for restore
+  const allK = (classes || []).filter(k => mineK(k) && !k.archived_at), cl = allK.filter(k => k.kind !== "workshop"), cids = cl.map(k => k.id);
   const wsK = allK.filter(k => k.kind === "workshop").sort((a, b) => (a.on_date || "").localeCompare(b.on_date || ""));
   const [links, studs, tasks, unread, recNew, wst] = await Promise.all([
     cids.length ? sb.from("class_links").select("*").in("class_id", cids) : none,
@@ -1610,7 +1620,7 @@ async function loadGroup(g){
   ]);
   const st = studs.data || [], act = st.filter(s => s.status === "active").map(s => s.id);
   const logs = act.length ? ((await sb.from("practice_logs").select("student_id,day,minutes,sessions").in("student_id", act).gte("day", ymd(addDays(today0(), -63)))).data || []) : [];
-  const D = { classes: cl, workshops: wsK, wstuds: wst.data || [], links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0, recNew: {} };
+  const D = { classes: cl, archived, workshops: wsK, wstuds: wst.data || [], links: links.data || [], studs: st, tasks: tasks.data || [], logs, unread: unread.count || 0, recNew: {} };
   (recNew.data || []).forEach(r => { D.recNew[r.student_id] = (D.recNew[r.student_id] || 0) + 1; });
   D.classOf = id => cl.find(k => k.id === id) || { name: "", day_of_week: 0, start_time: "00:00", duration_min: 60 };
   D.linkOf = id => D.links.find(l => l.class_id === id)?.meeting_url || "";
@@ -1775,7 +1785,8 @@ async function viewTeacher(sub = "", id = ""){
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
         <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")}</div></section>
+      ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : TEACHER_ADDS ? link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")
+        : `<button class="btn with-ico add-stu" type="button" disabled title="For now, families register themselves with your class link (Students, Invite).">${ADD_ICON}<span>Add a student</span></button>`}</div></section>
     ${g.adminView ? `<div class="ap-banner adm-view">${ICO.bell}<span><strong>Viewing as admin.</strong> You can look at everything here. Changes stay with the school. This visit is recorded.</span></div>` : ""}
     ${user.user_metadata?.has_password ? "" : `<div class="pw-tip"><span>Set a password so you can sign in any time without waiting for an email.</span>${link("/account", "Set password", "btn small ghost")}</div>`}
     ${D.waitingTeachers && sub !== "approve" ? `<div class="ap-banner">${ICO.bell}<span><strong>${D.waitingTeachers} new teacher${D.waitingTeachers === 1 ? " is" : "s are"} waiting for your approval</strong></span>${link("/teacher/approve", "Review", "btn small")}</div>` : ""}
@@ -2209,7 +2220,7 @@ function tOverview(pane, g, D, again){
   if (wsAsk) todo.push({ hot: true, text: `${wsAsk} ${wsAsk === 1 ? "request" : "requests"} for a workshop`, btn: link("/teacher/workshops", "Review", "btn small") });
   if (D.unread) todo.push({ hot: true, text: `${D.unread} new message${D.unread === 1 ? "" : "s"} from students`, btn: link("/teacher/chat", "Open chat", "btn small") });
   if (!D.classes.length) todo.push({ text: "Add your first class", btn: link("/teacher/classes", "Add a class", "btn small") });
-  else if (!D.studs.length) todo.push({ text: "Add your first student", btn: link("/teacher/students", "Add a student", "btn small") });
+  else if (!D.studs.length) todo.push({ text: "Invite your first students: share your class link", btn: link("/teacher/students", "Invite", "btn small") });
   D.classes.forEach(k => { if (!D.taskFor(k.id) && D.studs.some(s => s.class_id === k.id)) todo.push({ text: `Set this week's practice for ${k.name}`, btn: link("/teacher/classes", "Set practice", "btn small ghost") }); });
   D.studs.forEach(s => {
     if (s.status === "waiting_consent" && !s.consent_sent_at) todo.push({ s, which: "consent", text: `Send ${s.contact_name || "the parent"} the registration link for ${s.first_name}`, label: "Send link" });
@@ -2674,7 +2685,7 @@ function tStudents(pane, g, D, again){
     document.getElementById("ns-email-l").textContent = adult ? "Student's email" : "Parent's email";
     document.getElementById("ns-hint").textContent = adult ? "You'll send a registration link. Adults fill in the form and agree for themselves." : `You'll send the parent a registration link. If the parent already uses ${BN} with this email, they can also approve it in the app. The child joins once the parent approves. Add a mobile number or an email.`; };
   form.querySelectorAll('input[name="ns-who"]').forEach(r => r.onchange = setWho);
-  if (/[?&]add=1/.test(location.search) && D.classes.length) { form.hidden = false; form.scrollIntoView({ block: "start" }); document.getElementById("ns-name").focus({ preventScroll: true }); }
+  if (TEACHER_ADDS && /[?&]add=1/.test(location.search) && D.classes.length) { form.hidden = false; form.scrollIntoView({ block: "start" }); document.getElementById("ns-name").focus({ preventScroll: true }); }
   document.getElementById("ns-cancel").onclick = () => { form.reset(); setWho(); form.hidden = true; history.replaceState(null, "", location.pathname); };
   form.onsubmit = async e => {
     e.preventDefault(); const out = document.getElementById("ns-out"), adult = document.getElementById("ns-adult").checked;
@@ -2895,7 +2906,7 @@ function workshopSignup(code, k, fullNote){
 /* ---- One class link per class: families ask to join, the teacher approves (stage23.sql) ---- */
 const classLinkUrl = k => siteUrl("/c/" + k.join_code);
 /* Classes are read without their private link (stage 32); class_codes() gives the links this person may share. */
-const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join,art_type,art_other";
+const KCOLS = "id,group_id,name,day_of_week,start_time,duration_min,created_at,rec_max_sec,teacher_id,teacher_staff,kind,on_date,end_date,place,details,seats,auto_join,art_type,art_other,archived_at,join_closed";
 async function withCodes(gid, list){
   let r = await sb.rpc("class_codes", { gid });
   if (r.error) r = await sb.from("classes").select("id,join_code").eq("group_id", gid);   // before stage 32 is applied
@@ -2926,6 +2937,7 @@ function wireRequests(box, D, again){
 // "Students join right away" (stage 38): on by default, like Google Classroom; the school or the teacher can turn it off.
 const autoHint = on => on ? "On: anyone with the link or code joins straight away. Turn this off to approve each person yourself."
   : "Off: you approve each person who joins.";
+const shutHint = on => on ? "On: the link and code say this class is not taking new students. Students already in the class are not affected." : "Off: new students can join with the link or code.";
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
@@ -2942,10 +2954,17 @@ function classLinksCard(g, D){
         <button class="btn small ghost" type="button" data-cl-copy="${k.id}">Copy link</button>
         <button class="btn small ghost" type="button" data-cl-new="${k.id}">New link</button><span class="hint" role="status"></span></div>
       <label class="check cl-auto" for="cl-auto-${k.id}"><input type="checkbox" id="cl-auto-${k.id}" data-cl-auto="${k.id}"${k.auto_join ? " checked" : ""}>
-        <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label></li>`).join("")}</ul>
+        <span><strong>Students join right away</strong><span class="hint">${autoHint(k.auto_join)}</span></span></label>
+      ${g.staff ? "" : `<label class="check cl-auto" for="cl-shut-${k.id}"><input type="checkbox" id="cl-shut-${k.id}" data-cl-shut="${k.id}"${k.join_closed ? " checked" : ""}>
+        <span><strong>Joining closed</strong><span class="hint">${shutHint(k.join_closed)}</span></span></label>`}</li>`).join("")}</ul>
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
 function wireClassLinks(box, g, D, again){
+  box.querySelectorAll("[data-cl-shut]").forEach(c => c.onchange = async () => {
+    const on = c.checked, hint = c.parentElement.querySelector(".hint");
+    c.disabled = true; const { error } = await sb.from("classes").update({ join_closed: on }).eq("id", c.dataset.clShut); c.disabled = false;
+    if (error) { c.checked = !on; hint.textContent = friendly(error); return; }
+    const k = D.classOf(c.dataset.clShut); if (k) k.join_closed = on; hint.textContent = shutHint(on); });
   const pk = box.querySelector("#cl-pick");
   if (pk) { pk.onchange = () => box.querySelectorAll(".cl-row[data-cl]").forEach(li => li.hidden = li.dataset.cl !== pk.value);
     if (/[?&]invite=/.test(location.search)) setTimeout(() => document.getElementById("invite")?.scrollIntoView({ block: "start" }), 50); }
@@ -2978,6 +2997,7 @@ async function viewClassJoin(code){
     <p class="muted m0">${esc(k.group_name)} with ${esc(k.teacher_name)} · ${isWs ? wsWhen(k) + " · " + wsLen(k.duration_min) + (k.place ? " · " + esc(k.place) : "") : `${DAYS[k.day_of_week]}s at ${fmtTime(k.start_time)}`}</p></div></div>
     ${isWs && k.details ? `<p class="ws-details m0">${esc(k.details)}</p>` : ""}`;
   const direct = !!k.auto_join && !k.is_full;   // "Students join right away" is on (stage 38)
+  if (k.is_closed) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This class is not taking new students right now. Please ask ${esc(k.teacher_name)}.</div></section>`; return; }
   const fullNote = k.is_full ? `<div class="notice">All places are taken. You can still ask; the school will tell you if a place opens.</div>` : "";
   if (k.is_over) { $app.innerHTML = `<section class="card narrow reg stack">${head}<div class="notice">This workshop has finished. Ask ${esc(k.teacher_name)} about the next one.</div></section>`; return; }
   if (isWs) return workshopSignup(code, k, fullNote);
@@ -3216,7 +3236,7 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
       ${cxBox(k)}
-      <details class="sub node" data-edit><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
+      <details class="sub node" data-edit><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or archive class</span></summary>
         <div class="nd-body"><form data-f="edit" class="ce-form">
           <div class="two"><label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
             ${artPicker("ce-art-" + k.id, k.art_type, k.art_other)}</div>
@@ -3226,7 +3246,8 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save changes</button><span class="hint" data-eout role="status"></span></div>
         </form>
         ${feat(g, "recordings") ? `<label class="rec-len" for="rl-${k.id}">Longest practice recording<select id="rl-${k.id}" data-reclen>${REC_LENGTHS.map(([v, t]) => `<option value="${v}" ${(k.rec_max_sec || 30) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
-        <div class="row"><button class="btn small ghost danger" type="button" data-del>Remove class</button><span class="hint" data-msg role="status"></span></div>
+        <div class="row"><button class="btn small ghost" type="button" data-del>Archive class</button><span class="hint" data-msg role="status"></span></div>
+        <p class="hint m0">Archiving hides the class and switches off its link. Students' practice records are kept, and you can restore it any time.</p>
       </div></details></details></li>`;
   };
   const wantAdd = /[?&]add=1/.test(location.search);   // the form stays closed until "Add a class" is tapped
@@ -3246,7 +3267,16 @@ async function tClasses(pane, g, D, again){
           <label for="nc-len">Length (minutes)<input id="nc-len" type="number" min="10" max="300" value="60" required></label></div>
         <label for="nc-url">Zoom, Meet or Teams link (optional). You can paste the whole invitation.<textarea id="nc-url" rows="2" maxlength="3000" placeholder="https://us05web.zoom.us/j/…"></textarea></label>
         <div class="row"><button class="btn" type="submit">Add class</button><button class="btn ghost" type="button" id="nc-cancel">Cancel</button><span class="hint" data-out role="status"></span></div></form></details>
-    ${D.classes.length ? `<ul class="list">${D.classes.map(card).join("")}</ul>` : `<div class="empty">No classes yet. Add your first one above.</div>`}</section>`;
+    ${D.classes.length ? `<ul class="list">${D.classes.map(card).join("")}</ul>` : `<div class="empty">No classes yet. Add your first one above.</div>`}
+    ${(D.archived || []).length ? `<details class="arch"><summary>Archived classes (${D.archived.length})</summary><ul class="req-list">${D.archived.map(k => `<li data-arch="${k.id}"><span><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]}s ${fmtTime(k.start_time)} · archived ${new Date(k.archived_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></span>
+      <span class="row">${g.staff ? "" : `<button class="btn tiny" type="button" data-unarch="${k.id}">Restore</button><button class="btn tiny ghost danger" type="button" data-purge="${k.id}">Delete for good</button>`}</span></li>`).join("")}</ul><span class="hint" data-archout role="status"></span></details>` : ""}</section>`;
+  pane.querySelectorAll("[data-unarch]").forEach(b => b.onclick = async () => { b.disabled = true;
+    const { error } = await sb.from("classes").update({ archived_at: null }).eq("id", b.dataset.unarch);
+    if (error) { b.disabled = false; pane.querySelector("[data-archout]").textContent = friendly(error); return; } again(); });
+  pane.querySelectorAll("[data-purge]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: delete the class and its students' records for good"; return; }
+    b.disabled = true; const { error } = await sb.from("classes").delete().eq("id", b.dataset.purge);
+    if (error) { b.disabled = false; pane.querySelector("[data-archout]").textContent = friendly(error); return; } again(); });
   document.getElementById("nc-cancel").onclick = () => { document.getElementById("add-class").open = false; history.replaceState(null, "", location.pathname); };
   if (wantAdd) { const n = document.getElementById("nc-name"); if (n) { n.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } }
   document.getElementById("nc").onsubmit = async e => {
@@ -3329,8 +3359,8 @@ async function tClasses(pane, g, D, again){
     const del = li.querySelector("[data-del]");
     del.onclick = async () => {
       const n = D.studs.filter(x => x.class_id === id).length;
-      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = n ? `Tap again to remove this class and its ${n} student${n === 1 ? "" : "s"} with their practice record` : "Tap again to remove this class"; return; }
-      const { error } = await sb.from("classes").delete().eq("id", id);
+      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Tap again to archive"; return; }
+      const { error } = await sb.from("classes").update({ archived_at: new Date().toISOString() }).eq("id", id);
       if (error) { li.querySelector("[data-msg]").textContent = friendly(error); return; }
       again();
     };

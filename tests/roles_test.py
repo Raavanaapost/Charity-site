@@ -54,7 +54,8 @@ def check(area, name, ok, detail=""):
     RESULTS.append((area, name, bool(ok), detail))
 
 def expect_ok(area, name, sql, args=()):
-    ok, r = tryq(sql, args); check(area, name, ok, "" if ok else f"refused: {r}"); return r if ok else None
+    ok, r = tryq(sql, args); check(area, name, ok, "" if ok else f"refused: {r}")
+    return r if ok else None
 
 def expect_refused(area, name, sql, args=()):
     ok, r = tryq(sql, args); check(area, name, not ok, f"was allowed (should be refused)" if ok else f"refused as expected: {r}"); return r
@@ -300,6 +301,32 @@ expect_ok("13 Reactivate", "The lead admin says yes", "select admin_answer_react
 check("13 Reactivate", "School B is back and running", count("select count(*) from groups where id=%s and deleted_at is null and suspended_at is null and approved", (gB,)) == 1)
 act("ownerB")
 expect_refused("13 Reactivate", "A running school cannot ask", "select request_reactivation(%s, '')", (gB,))
+
+# ---------- 14: Archive a class, close joining, move a student (stage 41) ----------
+act("ownerB")
+check("14 Archive, close, move", "School B has a second class", cB2 is not None)
+expect_ok("14 Archive, close, move", "The owner closes joining for B2", "update classes set join_closed = true where id = %s", (cB2,))
+act("teachT")
+expect_refused("14 Archive, close, move", "Joining a closed class is refused", "select request_join('codeB2xx', array['Ravi'], '', 'Teacher T', true)")
+r = expect_ok("14 Archive, close, move", "The join page says joining is closed", "select is_closed from class_link_info('codeB2xx')")
+check("14 Archive, close, move", "Join page knows it is closed", r and r[0][0] is True, str(r))
+act("ownerB")
+expect_ok("14 Archive, close, move", "The owner opens joining again", "update classes set join_closed = false where id = %s", (cB2,))
+sid = count("select id from students where class_id=%s and first_name='Sena Kumar'", (cB1,))
+act("ownerA")
+expect_refused("14 Archive, close, move", "Another school cannot move B's student", "select move_student(%s, %s)", (sid, cB2))
+expect_refused("14 Archive, close, move", "A student cannot be moved into another school's class", "select move_student(%s, %s)", (sid, cA1))
+act("ownerB")
+expect_ok("14 Archive, close, move", "The owner moves a student to B2", "select move_student(%s, %s)", (sid, cB2))
+check("14 Archive, close, move", "The student is now in B2", count("select count(*) from students where id=%s and class_id=%s", (sid, cB2)) == 1)
+expect_ok("14 Archive, close, move", "The owner archives B2", "update classes set archived_at = now() where id = %s", (cB2,))
+r = expect_ok("14 Archive, close, move", "An archived class link shows nothing", "select count(*) from class_link_info('codeB2xx')")
+check("14 Archive, close, move", "Archived link is switched off", r and r[0][0] == 0, str(r))
+act("teachT")
+expect_refused("14 Archive, close, move", "Joining an archived class is refused", "select request_join('codeB2xx', array['Ravi'], '', 'Teacher T', true)")
+check("14 Archive, close, move", "The moved student's record is kept", count("select count(*) from students where id=%s", (sid,)) == 1)
+act("ownerB")
+expect_ok("14 Archive, close, move", "The owner restores B2", "update classes set archived_at = null where id = %s", (cB2,))
 
 # ---------- 11: Link preview (stage 37) ----------
 act(None)

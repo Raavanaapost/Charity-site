@@ -1232,6 +1232,11 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .ci-sum .ci-title{flex:1;min-width:0}
 .ci-acts{display:flex;gap:6px;flex:none}
 @media (max-width:480px){.ci-acts .btn{padding:6px 10px}}
+/* Archived classes at the end of the Classes tab (stage 41) */
+.arch{margin-top:16px;padding:12px 14px;border:1px dashed var(--line-2);border-radius:12px}
+.arch > summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.arch .req-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.add-stu:disabled{filter:grayscale(1);opacity:.45}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{
