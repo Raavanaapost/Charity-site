@@ -2465,6 +2465,24 @@ async function adminLog(pane){
   pane.appendChild(box);
 }
 
+/* Lead admin: schools asking to be reactivated or recovered (stage 39). */
+async function adminReactivations(pane){
+  const { data, error } = await sb.from("reactivation_requests").select("id,group_id,note,created_at").is("answered_at", null).order("created_at");
+  if (error || !(data || []).length || !pane.isConnected) return;
+  const { data: gs } = await sb.from("groups").select("id,name,deleted_at,suspended_at").in("id", data.map(r => r.group_id));
+  const G = Object.fromEntries((gs || []).map(g => [g.id, g]));
+  const box = document.createElement("section"); box.className = "card watch";
+  box.innerHTML = `<h2>Asking to come back</h2><ul class="watch-list">${data.map(r => { const g = G[r.group_id] || {};
+    return `<li><span class="pill new">${g.deleted_at ? "Deleted" : "Paused"}</span><span><strong>${esc(g.name || "School")}</strong> asked ${new Date(r.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${r.note ? `: “${esc(r.note)}”` : ""}</span>
+      <span class="row"><button class="btn small" type="button" data-re-yes="${r.id}">${g.deleted_at ? "Recover" : "Reactivate"}</button><button class="btn small ghost" type="button" data-re-no="${r.id}">Say no</button></span></li>`; }).join("")}</ul><div class="out" role="status"></div>`;
+  pane.prepend(box);
+  const go = async (b, id, yes) => { b.disabled = true; const { error } = await sb.rpc("admin_answer_reactivation", { req: id, approve: yes });
+    if (error) { b.disabled = false; box.querySelector(".out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    b.closest("li").innerHTML = `<span class="pill ${yes ? "ok" : "grey"}">${yes ? "Done" : "Declined"}</span><span>${yes ? "The school is running again." : "The owner will see it was not approved."}</span>`; };
+  box.querySelectorAll("[data-re-yes]").forEach(b => b.onclick = () => go(b, b.dataset.reYes, true));
+  box.querySelectorAll("[data-re-no]").forEach(b => b.onclick = () => go(b, b.dataset.reNo, false));
+}
+
 /* Lead admin: what needs attention, and every account with its stage, summary and timeline. */
 async function adminWatch(pane){
   const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
@@ -2479,6 +2497,7 @@ async function adminWatch(pane){
     ? `<ul class="watch-list">${items.map(x => `<li><span class="pill ${(LV[x.level] || ["", "grey"])[1]}">${(LV[x.level] || [x.level])[0]}</span><span>${esc(x.what)}</span>${x.user_id ? `<button class="link-btn" type="button" data-goto="${x.user_id}">Open</button>` : ""}</li>`).join("")}</ul>`
     : `<p class="muted m0">All good. Nothing needs you right now.</p>`}`;
   pane.prepend(box);
+  adminReactivations(pane);
   const list = ppl.data || [];
   const summary = x => {
     const out = [`Signed up ${dayOnly(x.created_at)}.`];
@@ -3400,14 +3419,31 @@ function applyDeclined(){
     <h1 class="page-h">Your registration was not approved</h1>
     <p class="m0">${BN} could not confirm this registration. If you think this is a mistake, please email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a>.</p></section>`;
 }
-function schoolPaused(g){
-  document.title = "Paused · " + BN;
+// A paused or deleted school: the owner can ask Gurushishya to bring it back (stage 39). The lead admin answers on the admin page.
+async function schoolPaused(g){
+  const gone = !!g.deleted_at;
+  document.title = (gone ? "Deleted · " : "Paused · ") + BN;
+  const { data } = await sb.from("reactivation_requests").select("created_at,answered_at,approved").eq("group_id", g.id).order("created_at", { ascending: false }).limit(1);
+  const last = (data || [])[0], open = last && !last.answered_at;
+  const day = d => new Date(d).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   $app.innerHTML = `<section class="card narrow stack sr-done">
-    <span class="eyebrow">${esc(g.name)}</span><h1 class="page-h">Your school is paused</h1>
-    <p class="m0"><span class="pill wait">Paused by ${BN}</span></p>
-    <p class="m0">Your school's page and registration links are switched off for now. Nothing has been lost.</p>
-    <p class="m0">Please email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a> to talk about it.</p>
-    ${roles.admin ? `<div class="row">${link("/admin", "Open the admin page", "btn")}</div>` : ""}</section>`;
+    <span class="eyebrow">${esc(g.name)}</span><h1 class="page-h">${gone ? "Your school was deleted" : "Your school is paused"}</h1>
+    <p class="m0"><span class="pill wait">${gone ? "Deleted" : "Paused"} by ${BN}</span></p>
+    <p class="m0">${gone ? `Your school's page, classes and links are switched off. It can be brought back for 30 days after it was deleted.`
+      : `Your school's page and registration links are switched off for now. Nothing has been lost.`}</p>
+    <div id="re-box">${open ? `<div class="notice ok"><strong>Request sent ${day(last.created_at)}.</strong> ${BN} will look at it and let you know.</div>`
+      : `${last && last.approved === false ? `<p class="hint m0">Your last request was not approved. You can ask again with a short note.</p>` : ""}
+      <form id="re-form" class="stack"><label for="re-note">A short note for ${BN} (optional)<textarea id="re-note" rows="2" maxlength="500"></textarea></label>
+        <div class="row"><button class="btn" type="submit">${gone ? "Ask to recover my school" : "Ask to reactivate my school"}</button></div><div id="re-out" role="status"></div></form>`}</div>
+    <p class="hint m0">Questions? Email <a href="mailto:${LEGAL_EMAIL()}">${LEGAL_EMAIL()}</a>.</p>
+    ${roles.admin ? `<div class="row">${link("/admin", "Open the admin page", "btn ghost")}</div>` : ""}</section>`;
+  const f = document.getElementById("re-form");
+  if (f) f.onsubmit = async ev => {
+    ev.preventDefault(); const b = f.querySelector("button"); b.disabled = true;
+    const { error } = await sb.rpc("request_reactivation", { gid: g.id, note: document.getElementById("re-note").value });
+    if (error) { b.disabled = false; document.getElementById("re-out").innerHTML = `<div class="notice">${esc(friendly(error))}</div>`; return; }
+    schoolPaused(g);
+  };
 }
 function LEGAL_EMAIL(){ return (window.LEGAL && window.LEGAL.email) || "practysync@gmail.com"; }     // a school registered the earlier way and not yet approved sees the same screen
 async function viewSchoolRegister(){
