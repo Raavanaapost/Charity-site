@@ -1897,7 +1897,7 @@ async function tTeam(pane, g, D, again){
   const justAdded = staff0 => { const id = (tTeam.last || ""); tTeam.last = ""; return staff0.find(r => r.id === id && !r.user_id); };
   const row = r => `<li class="tm-row"><div class="tm-who"><strong>${esc(r.name)}</strong>
       <span class="muted">${r.role === "teacher" ? "" : ROLE_NAME[r.role] + " · " + esc(D.classOf(r.class_id).name)}${r.role === "substitute" ? " · until " + new Date(r.ends_on + "T00:00:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : ""}</span></div>
-      ${r.user_id ? (r.confirmed ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Joined, not confirmed</span><button class="btn small" type="button" data-conf="${r.id}">Confirm</button>`) : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><button class="btn ghost small" type="button" data-tm-copy="${esc(siteUrl("/staff/" + r.token))}">Copy link</button><a class="btn ghost small" href="${inviteMail(r)}">Email</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
+      ${r.user_id ? (r.confirmed ? `<span class="tm-pill ok">Joined</span>` : `<span class="tm-pill">Joined, not confirmed</span><button class="btn small" type="button" data-conf="${r.id}">Confirm</button>`) : `<span class="tm-pill">Invited</span><a class="btn wa small" target="_blank" rel="noopener" href="${wa(inviteText(r))}">WhatsApp</a><a class="btn ghost small" href="${inviteMail(r)}">Email</a><button class="btn ghost small" type="button" data-copy="${r.id}">Copy link</button>`}
       <button class="btn ghost small" type="button" data-rm="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button>
       ${r.user_id ? `<span class="hint tm-mail">${r.confirmed ? "Signed in as" : "Joined with"} <strong>${esc(emailOf[r.id] || "an account")}</strong>${r.confirmed ? "" : ". Confirm only if this is the right person."}</span>` : ""}
       ${r.role === "teacher" ? refBox(r, refs[r.id], r.user_id && SHOW_TEACHER_HOURS_TO_SCHOOL ? hoursOf(r.user_id) : null) : ""}</li>`;
@@ -1906,7 +1906,7 @@ async function tTeam(pane, g, D, again){
   pane.innerHTML = `
     ${fresh ? `<section class="card stack tm-fresh"><h2 class="m0">Now send ${esc(fresh.name)} the invite</h2>
       <p class="m0 muted">They open the link, sign in with their personal email and confirm. Then you tap Confirm here and pick their classes.</p>
-      <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="${wa(inviteText(fresh))}">Send on WhatsApp</a><button class="btn ghost" type="button" data-tm-copy="${esc(siteUrl("/staff/" + fresh.token))}">Copy link</button><a class="btn ghost" href="${inviteMail(fresh)}">Send by email</a></div>
+      <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="${wa(inviteText(fresh))}">Send on WhatsApp</a><a class="btn ghost" href="${inviteMail(fresh)}">Send by email</a><button class="btn ghost" type="button" data-tm-copy="${esc(siteUrl("/staff/" + fresh.token))}">Copy link</button></div>
       <details class="tm-prev"><summary>See the message</summary><pre class="tm-msg">${esc(inviteText(fresh))}</pre></details></section>` : ""}
     <section class="card stack"><h2 class="m0">Teachers</h2>
       <form id="tm-add" class="tm-form"><label class="sr" for="tm-name">Teacher's name</label><input id="tm-name" maxlength="60" placeholder="Teacher's name" autocomplete="off" required>
