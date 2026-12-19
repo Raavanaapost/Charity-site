@@ -3387,7 +3387,9 @@ window.RAAV_FEATURES = (function () {
     wa.href = `https://wa.me/?text=${enc(waText)}`;
     if (proj && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
       let cardP = null, cardFile = null;
-      const getCard = () => cardP || (cardP = fetch(glancePic(proj, own)).then(r => r.ok ? r.blob() : null).catch(() => null)
+      // SURESH 19 Dec 2026: the big tall poster (fills most of the phone screen in a WhatsApp group) instead of the wide card.
+      const posterPic = `/api/share-card/${slug}.jpg?poster=1&v=${(glancePic(proj, own).match(/[?&]v=([^&]+)/) || [, "n1"])[1]}`;
+      const getCard = () => cardP || (cardP = fetch(posterPic).then(r => r.ok ? r.blob() : null).catch(() => null)
         .then(b => { if (b) cardFile = new File([b], `raavanaa-${slug}.jpg`, { type: "image/jpeg" }); else cardP = null; return b; }));
       if ("IntersectionObserver" in window) { const io2 = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io2.disconnect(); getCard(); } }, { rootMargin: "400px" }); io2.observe(box); } else getCard();
       wa.addEventListener("pointerdown", getCard);
