@@ -1245,7 +1245,13 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .doc-box{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px}
 .doc-box .row{align-items:center;gap:8px;flex-wrap:wrap}
 .doc-box svg{width:16px;height:16px;vertical-align:-3px}
-.file-rm{align-self:flex-start;margin-top:6px}
+/* × at the end of a chosen file (19 Dec 2026) */
+.file-wrap{position:relative;display:block}
+.file-wrap > input[type=file]{width:100%;padding-right:44px}
+.file-wrap > .file-x{position:absolute;right:8px;top:50%;transform:translateY(-50%)}
+.file-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);background:var(--card,#ffffff);color:var(--maroon);font-size:20px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+.file-x:hover{background:var(--accent-soft)}
+.file-x.sure{width:auto;border-radius:999px;padding:0 12px;font-size:.8rem;font-weight:700;background:#fde8e6;color:#9b1c1c}
 
 /* ---------- Practysync only (added by tools/make_ps.py) ---------- */
 :root{

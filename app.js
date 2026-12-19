@@ -553,13 +553,16 @@ function viewAbout(){
   </article>`;
 }
 
-// Every file picker gets a "Remove" button once a file is chosen, so a wrong file can be taken off before saving (SURESH, 19 Dec 2026).
+// Every file picker gets an × at the end of the chosen file, like Gmail and WhatsApp attachments, so a wrong file
+// can be taken off before saving (SURESH, 19 Dec 2026).
 document.addEventListener("change", e => {
   const f = e.target; if (!(f instanceof HTMLInputElement) || f.type !== "file") return;
-  let rm = f.nextElementSibling && f.nextElementSibling.matches && f.nextElementSibling.matches(".file-rm") ? f.nextElementSibling : null;
-  if (!f.files || !f.files.length) { if (rm) rm.remove(); return; }
-  if (!rm) { rm = document.createElement("button"); rm.type = "button"; rm.className = "btn tiny ghost file-rm"; rm.textContent = "Remove file";
-    rm.onclick = () => { f.value = ""; rm.remove(); f.focus(); }; f.after(rm); }
+  let wrap = f.parentElement && f.parentElement.classList.contains("file-wrap") ? f.parentElement : null;
+  if (!wrap) { wrap = document.createElement("span"); wrap.className = "file-wrap"; f.before(wrap); wrap.appendChild(f); }
+  let x = wrap.querySelector(".file-x");
+  if (!f.files || !f.files.length) { if (x) x.remove(); return; }
+  if (!x) { x = document.createElement("button"); x.type = "button"; x.className = "file-x"; x.setAttribute("aria-label", "Remove file"); x.title = "Remove file"; x.textContent = "\u00d7";
+    x.onclick = ev => { ev.preventDefault(); f.value = ""; x.remove(); f.focus(); }; wrap.appendChild(x); }
 });
 
 function signInBlock(nextArg, startMode = "password", extra = null, opts = {}){
@@ -3476,14 +3479,14 @@ async function schoolDoc(g){
   const box = document.getElementById("doc-in"); if (!box) return;
   const { data } = await sb.from("group_private").select("doc_path,doc_name").eq("group_id", g.id).maybeSingle();
   const d = data && data.doc_path ? data : null;
-  box.innerHTML = d ? `<span>${ICO.note} ${esc(d.doc_name || "Document")}</span><button class="btn tiny ghost" type="button" data-doc-open>Open</button><button class="btn tiny ghost danger" type="button" data-doc-rm>Remove</button><span class="hint" data-doc-out role="status"></span>`
+  box.innerHTML = d ? `<span>${ICO.note} ${esc(d.doc_name || "Document")}</span><button class="btn tiny ghost" type="button" data-doc-open>Open</button><button class="file-x" type="button" data-doc-rm aria-label="Remove document" title="Remove document">\u00d7</button><span class="hint" data-doc-out role="status"></span>`
     : `<input type="file" id="doc-new" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"><button class="btn tiny" type="button" data-doc-up>Upload</button><span class="hint" data-doc-out role="status"></span>`;
   const out = m => { const o = box.querySelector("[data-doc-out]"); if (o) o.textContent = m; };
   const op = box.querySelector("[data-doc-open]");
   if (op) op.onclick = async () => { const { data: s } = await sb.storage.from("school-docs").createSignedUrl(d.doc_path, 60); if (s && s.signedUrl) window.open(s.signedUrl, "_blank", "noopener"); };
   const rm = box.querySelector("[data-doc-rm]");
   if (rm) rm.onclick = async () => {
-    if (!rm.dataset.sure) { rm.dataset.sure = "1"; rm.textContent = "Tap again to remove"; return; }
+    if (!rm.dataset.sure) { rm.dataset.sure = "1"; rm.classList.add("sure"); rm.textContent = "Tap again to remove"; return; }
     rm.disabled = true;
     const r = await sb.from("group_private").update({ doc_path: null, doc_name: null }).eq("group_id", g.id);
     if (r.error) { rm.disabled = false; return out(friendly(r.error)); }
