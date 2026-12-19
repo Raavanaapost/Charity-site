@@ -1227,3 +1227,7 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .cl-auto{flex-basis:100%;display:flex;gap:10px;align-items:flex-start;margin:2px 0 0;padding:8px 10px;border-radius:10px;background:var(--cream,#fbf4e6)}
 .cl-auto input{margin-top:3px}
 .cl-auto .hint{display:block;font-weight:400}
+/* Invite and Edit at the end of each class row (19 Dec 2026) */
+.ci-sum .ci-title{flex:1;min-width:0}
+.ci-acts{display:flex;gap:6px;flex:none}
+@media (max-width:480px){.ci-acts .btn{padding:6px 10px}}

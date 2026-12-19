@@ -2929,9 +2929,12 @@ const autoHint = on => on ? "On: anyone with the link or code joins straight awa
 function classLinksCard(g, D){
   if (!D.classes.length || !g.approved || g.adminView) return "";
   const teacher = g.staff ? g.staff.name : g.teacher_name;
-  return `<section class="card cl-card"><h2>Invite with your class link or code</h2>
-    <p class="muted m0">Send the link to your class group on WhatsApp or by email, or give families the class code. They add their children and join straight away. To approve each person yourself, turn off "Students join right away".</p>
-    <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}"><div><strong>${esc(k.name)}</strong> <span class="hint">${DAYS[k.day_of_week]} ${fmtTime(k.start_time)}</span>
+  const want = (location.search.match(/[?&]invite=([0-9a-f-]{36})/) || [])[1];
+  const pick = D.classes.find(k => k.id === want) || D.classes[0];
+  return `<section class="card cl-card" id="invite"><h2>Invite students to a class</h2>
+    <label for="cl-pick">Class<select id="cl-pick">${D.classes.map(k => `<option value="${k.id}" ${k === pick ? "selected" : ""}>${esc(k.name)} · ${DAYS[k.day_of_week]}s ${fmtTime(k.start_time)}</option>`).join("")}</select></label>
+    <p class="muted m0">Send this class's link on WhatsApp or by email, or give families its class code. They add their children and join this class straight away. To approve each person yourself, turn off "Students join right away".</p>
+    <ul class="cl-list">${D.classes.map(k => `<li class="cl-row" data-cl="${k.id}" ${k === pick ? "" : "hidden"}><div>
         <span class="cl-code">Class code: <strong>${esc(codeShow(k.join_code))}</strong></span>
         <span class="cl-url">${esc(classLinkUrl(k))}</span></div>
       <div class="row cl-acts"><a class="btn small wa" target="_blank" rel="noopener" href="${wa(classLinkText(g, k, teacher))}">WhatsApp</a>
@@ -2943,6 +2946,9 @@ function classLinksCard(g, D){
     <p class="hint m0">New link: the old one stops working. Use it if a link was shared with people outside your class.</p></section>`;
 }
 function wireClassLinks(box, g, D, again){
+  const pk = box.querySelector("#cl-pick");
+  if (pk) { pk.onchange = () => box.querySelectorAll(".cl-row[data-cl]").forEach(li => li.hidden = li.dataset.cl !== pk.value);
+    if (/[?&]invite=/.test(location.search)) setTimeout(() => document.getElementById("invite")?.scrollIntoView({ block: "start" }), 50); }
   box.querySelectorAll("[data-cl-auto]").forEach(c => c.onchange = async () => {
     const on = c.checked, hint = c.parentElement.querySelector(".hint");
     c.disabled = true; const { error } = await sb.rpc("set_class_auto_join", { class: c.dataset.clAuto, turn_on: on }); c.disabled = false;
@@ -3163,7 +3169,8 @@ async function tClasses(pane, g, D, again){
       <details class="ci-body" data-open="${k.id}" ${clsOpen(k.id) ? "open" : ""}>
       <summary class="ci-head ci-sum">
         <span class="ci-chev" aria-hidden="true"></span><span class="ci-ico" aria-hidden="true">${ICO.folder}${ICO.folderOpen}</span>
-        <div class="ci-title"><h3>${esc(k.name)}</h3><span class="ci-when">${tj.length ? (() => { const t = tj.find(r => r.id === k.teacher_staff) || tj.find(r => r.user_id && r.user_id === k.teacher_id); return "Teacher: " + esc(t ? t.name : (g.teacher_name || "me")) + " · "; })() : ""}${DAYS[k.day_of_week]}s · ${fmtTime(k.start_time)} · ${act.length} student${act.length === 1 ? "" : "s"}${classToday ? ` · <strong>today${startsIn(k) ? ", " + startsIn(k) : ""}</strong>` : ""}</span></div></summary>
+        <div class="ci-title"><h3>${esc(k.name)}</h3><span class="ci-when">${tj.length ? (() => { const t = tj.find(r => r.id === k.teacher_staff) || tj.find(r => r.user_id && r.user_id === k.teacher_id); return "Teacher: " + esc(t ? t.name : (g.teacher_name || "me")) + " · "; })() : ""}${DAYS[k.day_of_week]}s · ${fmtTime(k.start_time)} · ${act.length} student${act.length === 1 ? "" : "s"}${classToday ? ` · <strong>today${startsIn(k) ? ", " + startsIn(k) : ""}</strong>` : ""}</span></div>
+        <span class="ci-acts">${g.adminView ? "" : `<button class="btn tiny ghost" type="button" data-ci-invite="${k.id}">Invite</button>`}<button class="btn tiny ghost" type="button" data-ci-edit="${k.id}">Edit</button></span></summary>
       <div class="ci-dash">
         <div class="ci-stats">
           <div class="ci-stat">${ICO.people}<b>${act.length}</b><span>student${act.length === 1 ? "" : "s"}${waiting ? ` · ${waiting} waiting` : ""}</span></div>
@@ -3209,7 +3216,7 @@ async function tClasses(pane, g, D, again){
           <div class="row"><button class="btn small" type="submit">Save link</button>${url ? `<button class="btn small ghost" type="button" data-rmlink>Remove link</button>` : ""}<span class="hint" data-lmsg role="status"></span></div></form>
       </div></details>
       ${cxBox(k)}
-      <details class="sub node"><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
+      <details class="sub node" data-edit><summary><span class="nd-chev" aria-hidden="true"></span>${ICO.gear}<span class="nd-t">Edit or remove class</span></summary>
         <div class="nd-body"><form data-f="edit" class="ce-form">
           <div class="two"><label for="ce-name-${k.id}">Class name<input id="ce-name-${k.id}" required minlength="2" maxlength="80" value="${esc(k.name)}"></label>
             ${artPicker("ce-art-" + k.id, k.art_type, k.art_other)}</div>
@@ -3254,6 +3261,11 @@ async function tClasses(pane, g, D, again){
     again();
   };
   pane.querySelectorAll("details[data-open]").forEach(d => d.addEventListener("toggle", () => store.set(openKey(d.dataset.open), d.open ? "1" : "0")));
+  // Edit at the end of the class row opens the class and its "Edit or remove class" section; Invite goes to that class's link.
+  pane.querySelectorAll("[data-ci-edit]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation();
+    const li = b.closest(".class-item"), body = li.querySelector("details.ci-body"), ed = li.querySelector("details[data-edit]");
+    body.open = true; if (ed) { ed.open = true; ed.scrollIntoView({ block: "start", behavior: "smooth" }); const n = ed.querySelector("input"); if (n) n.focus({ preventScroll: true }); } });
+  pane.querySelectorAll("[data-ci-invite]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); go("/teacher/students?invite=" + b.dataset.ciInvite); });
   if (D.classes.length > 1) pane.querySelector("h2").insertAdjacentHTML("afterend", `<div class="row ci-all"><button class="btn small ghost" type="button" data-allcls="1">Open all</button><button class="btn small ghost" type="button" data-allcls="0">Close all</button></div>`);
   pane.querySelectorAll("[data-allcls]").forEach(b => b.onclick = () => pane.querySelectorAll("details[data-open]").forEach(d => d.open = b.dataset.allcls === "1"));
   pane.querySelectorAll(".class-item[data-id]").forEach(li => {
