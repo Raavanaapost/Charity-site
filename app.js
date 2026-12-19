@@ -1672,8 +1672,10 @@ async function viewTeacher(sub = "", id = ""){
   const error = own.error;
   if (error) { $app.innerHTML = `<p class="notice">${esc(friendly(error))}</p>`; return; }
   // Schools where I am a teacher, assistant or substitute (not the owner). A substitute's access ends after its last day.
-  const groups = [...own.data], todayKey = ymd(today0());
-  (st.data || []).filter(r => r.groups && (!r.ends_on || r.ends_on >= todayKey)).forEach(r => {
+  // A deleted school (kept 30 days in case it's restored) is left out when the person has another school.
+  const live = own.data.filter(x => !x.deleted_at);
+  const groups = live.length ? live : [...own.data], todayKey = ymd(today0());
+  (st.data || []).filter(r => r.groups && !r.groups.deleted_at && (!r.ends_on || r.ends_on >= todayKey)).forEach(r => {
     if (own.data.some(x => x.id === r.groups.id)) return;
     let x = groups.find(y => y.id === r.groups.id);
     if (!x) { x = { ...r.groups, staff: { teacher: false, classIds: [], name: r.name } }; groups.push(x); }
