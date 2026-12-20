@@ -1,0 +1,53 @@
+import { PGlite } from '@electric-sql/pglite'; import fs from 'fs'; import assert from 'assert/strict';
+const pg = new PGlite();
+await pg.exec(`CREATE TABLE portal_access (email text, name text, role text);`);
+await pg.exec(fs.readFileSync(new URL('../../netlify/database/migrations/20261220120000_schools_network.sql', import.meta.url),'utf8'));
+globalThis.__db = { sql: async (s, ...v) => (await pg.query(s.reduce((a, x, i) => a + '$' + i + x), v)).rows };
+globalThis.Netlify = { env: { get: k => k === 'PORTAL_ADMINS' ? 'boss@x.org' : '' } };
+const mod = await import('../../netlify/functions/schools-network.mts');
+const h = mod.default;
+const call = async (path, method = 'GET', body) => { const r = await h(new Request('https://x.org' + path, { method, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
+let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
+// public
+let [st, j] = await call('/api/schools/choughleigh'); ok(st === 200 && j.staff.length === 0, 'public empty');
+[st, j] = await call('/api/schools/kalaimagal-junior-school'); ok(st === 404, 'prospect not public');
+[st, j] = await call('/api/schools/NOPE'); ok(st === 404, 'bad key');
+[st, j] = await call('/api/schools/kalaimagal-junior-school/register', 'POST', { name: 'A', role: 'Teacher', phone: '0771234567' }); ok(st === 404, 'no register on prospect');
+[st, j] = await call('/api/schools/choughleigh/register', 'POST', { name: 'Test Teacher', role: 'Teacher', phone: '077 123 4567', show_name: 'yes' }); ok(st === 200 && j.ok, 'register');
+[st, j] = await call('/api/schools/choughleigh/register', 'POST', { name: 'Test Teacher', role: 'Teacher', phone: '0771234567', show_name: 'yes' }); ok(j.again, 'dup updates');
+[st, j] = await call('/api/schools/choughleigh/register', 'POST', { name: 'X', role: 'Teacher', phone: '07' }); ok(st === 400, 'validation');
+[st, j] = await call('/api/schools/choughleigh/register', 'POST', { name: 'Robot', role: 'Teacher', phone: '0771111111', 'bot-field': 'x' }); ok(st === 200, 'bot thanked');
+[st, j] = await call('/api/schools/choughleigh/register', 'POST', { name: 'Private P', role: 'Principal', phone: '0772222222', email: 'p@s.lk' }); ok(st === 200, 'principal no show');
+[st, j] = await call('/api/schools/choughleigh/message', 'POST', { name: 'Test Teacher', reach: '0771234567', about: 'A question', message: 'Hello <b>there</b>' }); ok(st === 200, 'message');
+[st, j] = await call('/api/schools/choughleigh'); ok(j.staff.length === 0, 'nothing public before approval');
+// team auth
+[st, j] = await call('/api/schools/team'); ok(st === 401, 'team needs sign-in');
+globalThis.__user = { email: 'stranger@x.org', roles: [] }; [st, j] = await call('/api/schools/team'); ok(st === 401, 'stranger refused');
+globalThis.__user = { email: 'boss@x.org', roles: [] }; [st, j] = await call('/api/schools/team'); ok(st === 200 && j.totals.schools === 104 && j.totals.waiting_people === 2 && j.totals.new_messages === 1, 'team data');
+ok(j.messages[0].message === 'Hello bthere/b' || !/[<>]/.test(j.messages[0].message), 'no html');
+const t = j.people.find(p => p.name === 'Test Teacher'), pr = j.people.find(p => p.name === 'Private P');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'person', id: t.id, version: t.version, status: 'approved' }); ok(st === 200, 'approve');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'person', id: t.id, version: t.version, status: 'private' }); ok(st === 409 && j.schools, 'stale save refused');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'person', id: pr.id, version: pr.version, status: 'approved' }); ok(st === 200, 'approve principal');
+[st, j] = await call('/api/schools/choughleigh'); ok(j.staff.length === 1 && j.staff[0].name === 'Test Teacher' && !('phone' in j.staff[0]), 'only show_name staff, no phone');
+// posts
+[st, j] = await call('/api/schools/team', 'POST', { action: 'post', school_id: 1, kind: 'event', title: 'Sports day' }); ok(st === 400, 'event needs date');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'post', school_id: 1, kind: 'event', title: 'Sports day', event_date: '2027-02-14', body: 'All welcome', link: 'javascript:alert(1)' }); ok(st === 200, 'post');
+[st, j] = await call('/api/schools'); 
+[st, j] = await call('/api/schools/choughleigh'); ok(j.posts.length === 1 && j.posts[0].date === '2027-02-14' && j.posts[0].link === '', 'post public, bad link dropped');
+const p = (await call('/api/schools/team'))[1].posts[0];
+[st, j] = await call('/api/schools/team', 'POST', { action: 'post', id: p.id, version: p.version, status: 'hidden' }); ok(st === 200, 'hide post');
+[st, j] = await call('/api/schools/choughleigh'); ok(j.posts.length === 0, 'hidden post gone');
+// school pipeline
+[st, j] = await call('/api/schools/team'); const k = j.schools.find(s => s.key === 'kalaimagal-junior-school');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'school', id: k.id, version: k.version, status: 'live' }); ok(st === 400 && /page is not made/.test(j.error), 'live needs page');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'school', id: k.id, version: k.version, status: 'contacted', organiser: 'Bala', notes: 'Called principal' }); ok(st === 200, 'contacted');
+const k2 = j.schools.find(s => s.id === k.id); ok(k2.contacted_at && k2.organiser === 'Bala' && k2.version === 2, 'contacted saved');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'school', name: 'New Tamil Vidyalayam', district: 'Colombo' }); ok(st === 200 && j.schools.some(s => s.key === 'new-tamil-vidyalayam'), 'add school');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'school', name: 'New Tamil Vidyalayam' }); ok(st === 400, 'dup school');
+const m = j.messages[0];
+[st, j] = await call('/api/schools/team', 'POST', { action: 'message', id: m.id, version: m.version, status: 'replied', reply_note: 'Called back' }); ok(st === 200 && j.totals.new_messages === 0, 'reply');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'person', school_id: 1, name: 'Added By Team', role: 'Teacher', phone: '0773333333' }); ok(st === 200 && j.people.find(x => x.name === 'Added By Team').source === 'team', 'team add');
+[st, j] = await call('/api/schools/team/log?school=1'); ok(j.log.length >= 8, 'log ' + j.log.length);
+[st, j] = await call('/api/schools/team', 'POST', { action: 'nope' }); ok(st === 400, 'unknown');
+console.log('passed', pass);
