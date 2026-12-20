@@ -1,8 +1,8 @@
 # Schools network tests
 
-33 checks of `netlify/functions/schools-network.mts` against the real migration, on an in-memory Postgres (PGlite):
+45 checks of `netlify/functions/schools-network.mts` against the real migration, on an in-memory Postgres (PGlite):
 public page data, registration and message validation, robots, duplicates, privacy (no phones public), team sign-in,
-approve / private / removed, refused stale saves (version check), posts, pipeline status, log.
+approve / private / removed, refused stale saves (version check), posts, pipeline status, log, wish list, old students.
 
 Run from a folder whose node_modules has `@electric-sql/pglite` and small stubs for `@netlify/database`
 (`getDatabase = () => globalThis.__db`), `@netlify/identity` (`getUser = async () => globalThis.__user`) and

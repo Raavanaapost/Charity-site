@@ -3,8 +3,9 @@
 //   GET   /api/schools/:key                 public: staff who agreed to show their name (name + role only) and shown posts
 //   POST  /api/schools/:key/register        public: principal / teacher registers {name, role, teaches, phone, email, show_name}
 //   POST  /api/schools/:key/message         public: "Talk to Raavanaa" {name, reach, about, message}
+//   POST  /api/schools/:key/follow          public: an old student follows the school {name, batch, country, reach, show_name}
 //   GET   /api/schools/team                 team: every school with its staff, messages, posts and counts
-//   POST  /api/schools/team                 team: { action: "school" | "person" | "message" | "post", ... }
+//   POST  /api/schools/team                 team: { action: "school" | "person" | "message" | "post" | "need" | "follower", ... }
 //   GET   /api/schools/team/log?school=ID   team: the change log of one school
 // Rules: staff phones, emails and messages are never public. Every editable save sends the version it was read at and is
 // refused (409) if someone changed the row since (hub rule 7). Every change is written to school_log; nothing is deleted
@@ -43,8 +44,13 @@ async function publicSchool(db: DB, s: Row) {
     WHERE school_id = ${s.id} AND status = 'approved' AND show_name ORDER BY (role = 'Principal') DESC, (role = 'Deputy principal') DESC, name`) as Row[];
   const posts = (await db.sql<Row>`SELECT id, kind, title, body, event_date, link, created_at FROM school_posts
     WHERE school_id = ${s.id} AND status = 'shown' ORDER BY COALESCE(event_date, created_at::date) DESC, id DESC LIMIT 60`) as Row[];
+  const needs = (await db.sql<Row>`SELECT id, title, title_ta, details, cost_lkr, status, project_slug FROM school_needs
+    WHERE school_id = ${s.id} AND status <> 'hidden' ORDER BY (status = 'open') DESC, (status = 'promised') DESC, id DESC LIMIT 40`) as Row[];
+  const fol = (await db.sql<Row>`SELECT name, batch, country, show_name FROM school_followers WHERE school_id = ${s.id} AND status = 'approved' ORDER BY batch, name`) as Row[];
   return {
     key: s.key, name: s.name, status: s.status,
+    needs: needs.map((n) => ({ id: n.id, title: n.title, title_ta: n.title_ta, details: n.details, cost_lkr: n.cost_lkr, status: n.status, project: n.project_slug })),
+    old_students: { count: fol.length, shown: fol.filter((f) => f.show_name).map((f) => ({ name: f.name, batch: f.batch, country: f.country })) },
     staff: people.map(publicPerson),
     posts: posts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, date: p.event_date ? new Date(p.event_date).toISOString().slice(0, 10) : new Date(p.created_at).toISOString().slice(0, 10), link: p.link })),
   };
@@ -86,19 +92,39 @@ export async function message(db: DB, s: Row, b: Row) {
   return { ok: true };
 }
 
+export async function follow(db: DB, s: Row, b: Row) {
+  if (clip(b["bot-field"], 10)) return { ok: true };
+  const name = clip(b.name, 80), reach = clip(b.reach, 120);
+  if (name.length < 2) return { error: "Please write your name." };
+  if (!reach) return { error: "Please write a WhatsApp number or email, so we can reply." };
+  const show = b.show_name === true || b.show_name === "yes" || b.show_name === "on";
+  const same = (await db.sql<Row>`SELECT id FROM school_followers WHERE school_id = ${s.id} AND status <> 'removed' AND lower(reach) = lower(${reach}) LIMIT 1`) as Row[];
+  if (same.length) {
+    await db.sql`UPDATE school_followers SET name = ${name}, batch = ${clip(b.batch, 40)}, country = ${clip(b.country, 60)}, show_name = ${show}, version = version + 1, updated_at = NOW() WHERE id = ${same[0].id}`;
+    return { ok: true, again: true };
+  }
+  const [row] = (await db.sql<Row>`INSERT INTO school_followers (school_id, name, batch, country, reach, show_name)
+    VALUES (${s.id}, ${name}, ${clip(b.batch, 40)}, ${clip(b.country, 60)}, ${reach}, ${show}) RETURNING id`) as Row[];
+  await log(db, s.id, name, "follower.joined", { id: row.id });
+  return { ok: true };
+}
+
 // ---------- team ----------
 export async function teamData(db: DB) {
   const schools = (await db.sql<Row>`SELECT * FROM schools ORDER BY (status = 'live') DESC, (status = 'agreed') DESC, (status = 'contacted') DESC, zone, division, name`) as Row[];
   const people = (await db.sql<Row>`SELECT * FROM school_people WHERE status <> 'removed' ORDER BY created_at DESC`) as Row[];
   const messages = (await db.sql<Row>`SELECT * FROM school_messages ORDER BY (status = 'new') DESC, created_at DESC LIMIT 500`) as Row[];
   const posts = (await db.sql<Row>`SELECT * FROM school_posts WHERE status <> 'hidden' ORDER BY COALESCE(event_date, created_at::date) DESC LIMIT 500`) as Row[];
+  const needs = (await db.sql<Row>`SELECT * FROM school_needs WHERE status <> 'hidden' ORDER BY id DESC LIMIT 500`) as Row[];
+  const followers = (await db.sql<Row>`SELECT * FROM school_followers WHERE status <> 'removed' ORDER BY created_at DESC LIMIT 2000`) as Row[];
   const count = (k: string) => schools.filter((s) => s.status === k).length;
   return {
-    schools, people, messages, posts,
+    schools, people, messages, posts, needs, followers,
     totals: {
       schools: schools.length, ...Object.fromEntries(STATUSES.map((k) => [k, count(k)])),
       staff: people.filter((p) => p.status === "approved").length, waiting_people: people.filter((p) => p.status === "new").length,
-      new_messages: messages.filter((m) => m.status === "new").length, pupils_live: schools.filter((s) => s.status === "live").reduce((a, s) => a + (s.pupils || 0), 0),
+      new_messages: messages.filter((m) => m.status === "new").length, waiting_followers: followers.filter((f) => f.status === "new").length,
+      old_students: followers.filter((f) => f.status === "approved").length, open_needs: needs.filter((n) => n.status === "open").length, pupils_live: schools.filter((s) => s.status === "live").reduce((a, s) => a + (s.pupils || 0), 0),
     },
   };
 }
@@ -194,6 +220,33 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
       await log(db, old.school_id, actor, "post.changed", { id, status: { from: old.status, to: status } });
       return { ok: true };
     }
+    case "need": {
+      const title = clip(b.title, 140), cost = Number(String(b.cost_lkr ?? "").replace(/[^\d]/g, "")) || null, slug = KEY.test(clip(b.project_slug, 60)) ? clip(b.project_slug, 60) : "";
+      if (!id) {
+        const sid = Number(b.school_id) || 0; const [s] = (await db.sql<Row>`SELECT id FROM schools WHERE id = ${sid}`) as Row[];
+        if (!s) return { error: "Choose the school." };
+        if (title.length < 3) return { error: "Write what the school needs." };
+        const [n] = (await db.sql<Row>`INSERT INTO school_needs (school_id, title, title_ta, details, cost_lkr, project_slug, created_by)
+          VALUES (${sid}, ${title}, ${clip(b.title_ta, 140)}, ${text(b.details, 1000)}, ${cost}, ${slug}, ${actor}) RETURNING id`) as Row[];
+        await log(db, sid, actor, "need.added", { id: n.id, title });
+        return { ok: true };
+      }
+      const [old] = (await db.sql<Row>`SELECT * FROM school_needs WHERE id = ${id}`) as Row[];
+      if (!old) return { error: "That need is not in the list." };
+      const status = ["open", "promised", "done", "hidden"].includes(b.status) ? b.status : old.status;
+      stale(await db.sql<Row>`UPDATE school_needs SET status = ${status}, project_slug = ${b.project_slug !== undefined ? slug : old.project_slug},
+        version = version + 1, updated_at = NOW() WHERE id = ${id} AND version = ${v} RETURNING id`);
+      await log(db, old.school_id, actor, "need.changed", { id, status: { from: old.status, to: status } });
+      return { ok: true };
+    }
+    case "follower": {
+      const [old] = (await db.sql<Row>`SELECT * FROM school_followers WHERE id = ${id}`) as Row[];
+      if (!old) return { error: "That person is not in the list." };
+      const status = ["new", "approved", "removed"].includes(b.status) ? b.status : old.status;
+      stale(await db.sql<Row>`UPDATE school_followers SET status = ${status}, version = version + 1, updated_at = NOW() WHERE id = ${id} AND version = ${v} RETURNING id`);
+      await log(db, old.school_id, actor, "follower.changed", { id, status: { from: old.status, to: status } });
+      return { ok: true };
+    }
   }
   return { error: "Unknown action." };
 }
@@ -231,10 +284,10 @@ export default async (req: Request) => {
       if (s.status !== "live" && !s.has_page) return bad("No such school.", 404);
       return json(await publicSchool(db, s), 200, "public, max-age=60");
     }
-    if (req.method === "POST" && (parts[1] === "register" || parts[1] === "message")) {
+    if (req.method === "POST" && ["register", "message", "follow"].includes(parts[1])) {
       if (!s.has_page) return bad("No such school.", 404);
       const b = await req.json().catch(() => ({}));
-      const r = parts[1] === "register" ? await register(db, s, b) : await message(db, s, b);
+      const r = parts[1] === "register" ? await register(db, s, b) : parts[1] === "follow" ? await follow(db, s, b) : await message(db, s, b);
       return r.error ? bad(r.error) : json(r);
     }
     return bad("Not found.", 404);
