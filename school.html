@@ -89,6 +89,7 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .news h3{margin:2px 0 4px;color:var(--green);font-size:1.08rem}
 .news p{margin:0;color:var(--soft)}
 .news a.card:hover{border-color:var(--gold)}
+.news .kind{display:inline-block;background:var(--sc);color:#fff;border-radius:999px;padding:1px 8px;font-size:.72rem;margin-right:4px}
 .letter{margin-top:12px;background:#fff;border-left:4px solid var(--gold)}
 .letter blockquote{margin:0;font-family:Literata,Georgia,serif;font-style:italic;font-size:1.04rem}
 .letter .who{margin:10px 0 0;font-weight:600;color:var(--green);font-size:.92rem}
@@ -206,14 +207,16 @@ footer a{font-weight:600}
 
   Promise.all([
     fetch("/schools.json", {cache:"no-cache"}).then(r => r.json()),
-    fetch("/projects.json", {cache:"no-cache"}).then(r => r.json()).catch(() => ({projects:[]}))
-  ]).then(([schools, pj]) => {
+    fetch("/projects.json", {cache:"no-cache"}).then(r => r.json()).catch(() => ({projects:[]})),
+    // The network database (20 Dec 2026): staff the team approved, and news / events / competitions the team posted.
+    key ? fetch("/api/schools/" + encodeURIComponent(key)).then(r => r.ok ? r.json() : null).catch(() => null) : null
+  ]).then(([schools, pj, live]) => {
     const projects = (pj.projects || pj || []).filter(p => p && !p.hidden);
     const list = Object.keys(schools).filter(k => k[0] !== "_");
     if (!key) return renderList(schools, list);
     const s = schools[key];
     if (!s) { location.replace("/schools"); return; }
-    renderSchool(s, projects);
+    renderSchool(s, projects, live);
   }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
 
   function renderList(schools, list){
@@ -227,7 +230,7 @@ footer a{font-weight:600}
       </div>`;
   }
 
-  function renderSchool(s, projects){
+  function renderSchool(s, projects, live){
     document.title = s.name + ", " + s.place + " · Raavanaa";
     const md = document.querySelector('meta[name="description"]'); if (md && s.tagline) md.content = s.tagline;
     if (s.colour) document.documentElement.style.setProperty("--sc", s.colour);
@@ -265,7 +268,9 @@ footer a{font-weight:600}
         ${s.facts_note ? `<p class="note">${esc(s.facts_note)}</p>` : ""}
       </section>`);
 
-    const staff = s.staff || [];
+    // Staff from schools.json, then those who registered and the team approved (names and roles only).
+    const staff = [...(s.staff || [])];
+    ((live && live.staff) || []).forEach(m => { if (!staff.some(x => x.name.toLowerCase() === m.name.toLowerCase())) staff.push({ name: m.name, role: m.role, note: m.teaches }); });
     parts.push(`
       <section id="staff"><h2>Our staff</h2>
         <div class="staff">${staff.map(m => `<div class="person"><span class="av" aria-hidden="true">${esc(initials(m.name) || "?")}</span><span><small>${esc(m.role)}</small><b>${esc(m.name)}</b>${m.note ? `<span class="note" style="margin:0">${esc(m.note)}</span>` : ""}</span></div>`).join("")}
@@ -285,8 +290,9 @@ footer a{font-weight:600}
 
     parts.push(`
       <section id="news"><h2>News &amp; events</h2>
-        <div class="news">${(s.news || []).map(n => {
-          const inner = `<time datetime="${esc(n.date)}">${day(n.date)}</time><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>`;
+        <div class="news">${[...(s.news || []), ...((live && live.posts) || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(n => {
+          const tag = n.kind === "event" ? "Event" : n.kind === "competition" ? "Competition" : "";
+          const inner = `<time datetime="${esc(n.date)}">${tag ? `<span class="kind">${tag}</span> ` : ""}${day(n.date)}</time><h3>${esc(n.title)}</h3><p style="white-space:pre-line">${esc(n.body)}</p>`;
           return n.link ? `<a class="card" href="${esc(n.link)}">${inner}</a>` : `<div class="card">${inner}</div>`; }).join("") || '<p class="note">News, events and competitions from the school will appear here.</p>'}
         </div>
         ${s.letter ? `<div class="card letter"><blockquote>“${esc(s.letter.words)}”</blockquote><p class="who">${esc(s.letter.from)}${s.letter.link ? ` · <a href="${esc(s.letter.link)}" target="_blank" rel="noopener">See the letter</a>` : ""}</p></div>` : ""}
@@ -358,9 +364,16 @@ footer a{font-weight:600}
       e.preventDefault();
       const btn = f.querySelector("button[type=submit]"), msg = f.querySelector("[data-msg]");
       btn.disabled = true; msg.hidden = false; msg.className = "msg"; msg.textContent = "Sending…";
+      const fd = new FormData(f), data = Object.fromEntries(fd.entries());
+      data.show_name = fd.get("show_name") === "yes";
       try {
-        const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() });
-        if (!r.ok) throw new Error(r.status);
+        // Saved in the network database (the team approves it in the portal) and copied to Netlify Forms (email alert).
+        const path = f.getAttribute("name") === "school-staff" ? "register" : "message";
+        const [db, forms] = await Promise.all([
+          fetch(`/api/schools/${encodeURIComponent(key)}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).catch(() => null),
+          fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fd).toString() }).catch(() => null)]);
+        if (db && db.status === 400) { const j = await db.json().catch(() => ({})); msg.className = "msg bad"; msg.textContent = j.error || "Please check the form."; btn.disabled = false; return; }
+        if (!(db && db.ok) && !(forms && forms.ok)) throw new Error("not sent");
         f.querySelectorAll("input:not([type=hidden]):not([type=checkbox]),textarea").forEach(i => i.value = "");
         msg.className = "msg ok"; msg.textContent = f.dataset.done;
       } catch (err) {
