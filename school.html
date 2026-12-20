@@ -171,6 +171,8 @@ footer a{font-weight:600}
           <a href="#vision" data-l="Vision & mission">Vision &amp; mission</a>
           <a href="#news" data-l="News & events">News &amp; events</a>
           <a href="#projects" data-l="Days with Raavanaa">Days with Raavanaa</a>
+          <a href="#wish" data-l="Wish list">Wish list</a>
+          <a href="#old" data-l="Old students">Old students</a>
           <a href="#photos" data-l="School gallery 🔒">School gallery 🔒</a>
           <a href="#join" data-l="Principal & teachers: register">Principal &amp; teachers: register</a>
           <a href="#contact" data-l="Talk to Raavanaa">Talk to Raavanaa</a>
@@ -183,6 +185,7 @@ footer a{font-weight:600}
 <span id="top"></span>
 <!-- Forms Netlify reads when the site is built (the visible ones are drawn by the script below). -->
 <form name="school-staff" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="role"><input name="teaches"><input name="phone"><input name="email"><input name="show_name"><input name="bot-field"></form>
+<form name="school-follow" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="batch"><input name="country"><input name="reach"><input name="show_name"><input name="bot-field"></form>
 <form name="school-message" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="reach"><input name="about"><textarea name="message"></textarea><input name="bot-field"></form>
 
 <main class="wrap" id="main">
@@ -239,6 +242,15 @@ footer a{font-weight:600}
     "School": "பாடசாலை", "Pupils": "மாணவர்கள்", "Teachers": "ஆசிரியர்கள்", "Where": "இடம்", "Province": "மாகாணம்", "Zone · Division": "வலயம் · கோட்டம்", "Census number": "பாடசாலை இலக்கம்",
     "Tamil primary school": "தமிழ் ஆரம்பப் பாடசாலை", "Pussellawa, Kandy District": "புசல்லாவ, கண்டி மாவட்டம்", "Central": "மத்திய", "Gampola · Udapalatha": "கம்பளை · உடபலாத்த",
     "Pussellawa": "புசல்லாவ", "Kandy District": "கண்டி மாவட்டம்", "Loading…": "ஏற்றுகிறது…",
+    "Wish list": "தேவைப் பட்டியல்", "Old students": "பழைய மாணவர்கள்", "Our wish list": "எமது தேவைப் பட்டியல்",
+    "Small things the school needs. To help, press the button and a Raavanaa volunteer will contact you.": "பாடசாலைக்குத் தேவையான சிறிய பொருட்கள். உதவ, பொத்தானை அழுத்துங்கள்; இராவணா தொண்டர் ஒருவர் உங்களைத் தொடர்பு கொள்வார்.",
+    "I'd like to help": "நான் உதவ விரும்புகிறேன்", "Someone is helping": "ஒருவர் உதவுகிறார்", "Done, thank you": "முடிந்தது, நன்றி", "about": "சுமார்",
+    "I'd like to help with": "இதற்கு உதவ விரும்புகிறேன்", "See the project": "திட்டத்தைப் பார்க்க",
+    "Did you study here? Join the old students of this school: follow its news and help its children.": "நீங்கள் இங்கே படித்தீர்களா? இப்பாடசாலையின் பழைய மாணவர்களுடன் இணையுங்கள்: அதன் செய்திகளைப் பின்தொடர்ந்து பிள்ளைகளுக்கு உதவுங்கள்.",
+    "old students follow this school": "பழைய மாணவர்கள் இப்பாடசாலையைப் பின்தொடர்கின்றனர்", "Be the first old student to join.": "இணையும் முதல் பழைய மாணவராகுங்கள்.",
+    "Your batch or years here": "உங்கள் வகுப்பு அல்லது ஆண்டுகள்", "For example: 1998 O/L, or Grade 1-5, 2001-2005": "உதாரணம்: 1998 சா/த, அல்லது தரம் 1-5, 2001-2005",
+    "Where you live now": "இப்போது வசிக்கும் நாடு", "Show my name and batch on this page. Your contact is never shown.": "எனது பெயரையும் வகுப்பையும் இப்பக்கத்தில் காட்டவும். உங்கள் தொடர்பு விபரம் ஒருபோதும் காட்டப்படாது.",
+    "Join the old students": "பழைய மாணவர்களுடன் இணைக", "Thank you! The team will add you to the old students of this school.": "நன்றி! குழு உங்களை இப்பாடசாலையின் பழைய மாணவர்களுடன் சேர்க்கும்.",
     "Please write your name.": "உங்கள் பெயரை எழுதுங்கள்.", "Please choose your role.": "உங்கள் பதவியைத் தெரிவு செய்யுங்கள்.",
     "Please write your WhatsApp number.": "உங்கள் WhatsApp இலக்கத்தை எழுதுங்கள்.", "That email does not look right.": "மின்னஞ்சல் முகவரி சரியாகத் தெரியவில்லை.",
     "Please write a WhatsApp number or email, so we can reply.": "பதிலளிக்க WhatsApp இலக்கம் அல்லது மின்னஞ்சலை எழுதுங்கள்.", "Please write your message.": "உங்கள் செய்தியை எழுதுங்கள்."
@@ -349,6 +361,44 @@ footer a{font-weight:600}
         ${s.letter ? `<div class="card letter"><blockquote>“${esc(s.letter.words)}”</blockquote><p class="who">${esc(s.letter.from)}${s.letter.link ? ` · <a href="${esc(s.letter.link)}" target="_blank" rel="noopener">${L("See the letter")}</a>` : ""}</p></div>` : ""}
       </section>`);
 
+    // Wish list (20 Dec 2026): small needs; "I'd like to help" fills the Talk to Raavanaa form, a volunteer replies.
+    const needs = (live && live.needs) || [];
+    if (needs.length) parts.push(`
+      <section id="wish"><h2>${L("Our wish list")}</h2>
+        <p class="note" style="margin:0 0 10px">${L("Small things the school needs. To help, press the button and a Raavanaa volunteer will contact you.")}</p>
+        <div class="news">${needs.map(n => `<div class="card need ${n.status}"><h3>${esc(LANG === "ta" && n.title_ta ? n.title_ta : n.title)}</h3>
+          ${n.details ? `<p>${esc(n.details)}</p>` : ""}${n.cost_lkr ? `<p class="note" style="margin:4px 0 0">${L("about")} Rs ${Number(n.cost_lkr).toLocaleString("en-LK")}</p>` : ""}
+          <div class="row">${n.status === "open" ? `<button type="button" class="btn gold" data-help="${esc(n.title)}">${L("I'd like to help")}</button>` : `<span class="pill" style="--s:${n.status === "done" ? "var(--init)" : "var(--act)"}">${L(n.status === "done" ? "Done, thank you" : "Someone is helping")}</span>`}
+          ${n.project ? `<a class="btn line" href="/projects/${esc(n.project)}">${L("See the project")}</a>` : ""}</div></div>`).join("")}</div>
+      </section>`);
+
+    // Old students (20 Dec 2026): follow the old school; names and batch show after the team approves (if they agreed).
+    const olds = (live && live.old_students) || { count: 0, shown: [] };
+    parts.push(`
+      <section id="old"><h2>${L("Old students")}</h2>
+        <div class="card">
+          <p style="margin:0 0 8px">${L("Did you study here? Join the old students of this school: follow its news and help its children.")}</p>
+          <p style="margin:0 0 12px;font-weight:700;color:var(--sc)">${olds.count ? `${olds.count} ${L(olds.count === 1 && LANG !== "ta" ? "old student follows this school" : "old students follow this school")}` : L("Be the first old student to join.")}</p>
+          ${olds.shown.length ? `<div class="grounds" style="margin-bottom:14px">${olds.shown.map(o => `<span>${esc(o.name)}${o.batch ? " · " + esc(o.batch) : ""}${o.country ? " · " + esc(o.country) : ""}</span>`).join("")}</div>` : ""}
+          <form class="fm" name="school-follow" data-sform data-done="${esc(L("Thank you! The team will add you to the old students of this school."))}">
+            <input type="hidden" name="form-name" value="school-follow">
+            <input type="hidden" name="school" value="${esc(key)}"><input type="hidden" name="school_name" value="${esc(s.name)}">
+            <p hidden><label>Leave empty <input name="bot-field"></label></p>
+            <div class="two">
+              <label>${L("Your name")} <input name="name" required autocomplete="name"></label>
+              <label>${L("Your batch or years here")} <input name="batch" placeholder="${esc(L("For example: 1998 O/L, or Grade 1-5, 2001-2005"))}"></label>
+            </div>
+            <div class="two">
+              <label>${L("Where you live now")} <input name="country" autocomplete="country-name"></label>
+              <label>${L("WhatsApp or email")} <input name="reach" required placeholder="${esc(L("So we can reply"))}"></label>
+            </div>
+            <label class="tick"><input type="checkbox" name="show_name" value="yes" checked> <span>${L("Show my name and batch on this page. Your contact is never shown.")}</span></label>
+            <div><button class="btn" type="submit">${L("Join the old students")}</button></div>
+            <p class="msg" data-msg hidden></p>
+          </form>
+        </div>
+      </section>`);
+
     parts.push(`
       <section id="projects"><h2>${L("Days with Raavanaa")}</h2>
         <div class="projects">${mine.map(p => { const [st, col] = stage(p.status); const pic = (p.impact_page && p.impact_page.picture && p.impact_page.picture.image) || p.cover || "";
@@ -423,7 +473,7 @@ footer a{font-weight:600}
       data.show_name = fd.get("show_name") === "yes";
       try {
         // Saved in the network database (the team approves it in the portal) and copied to Netlify Forms (email alert).
-        const path = f.getAttribute("name") === "school-staff" ? "register" : "message";
+        const path = { "school-staff": "register", "school-follow": "follow" }[f.getAttribute("name")] || "message";
         const [db, forms] = await Promise.all([
           fetch(`/api/schools/${encodeURIComponent(key)}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).catch(() => null),
           fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fd).toString() }).catch(() => null)]);
@@ -435,6 +485,12 @@ footer a{font-weight:600}
         msg.className = "msg bad"; msg.textContent = L("Sorry, it did not send. Please try again, or email info@raavanaa.org.");
       }
       btn.disabled = false;
+    }));
+    main.querySelectorAll("[data-help]").forEach(b => b.addEventListener("click", () => {
+      const f = main.querySelector('form[name="school-message"]'); if (!f) return;
+      f.about.value = "A need for the children";
+      f.message.value = L("I'd like to help with") + ": " + b.dataset.help + "\n";
+      document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); setTimeout(() => f.name.focus(), 500);
     }));
     if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }

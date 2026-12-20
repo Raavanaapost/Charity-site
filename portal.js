@@ -1149,7 +1149,7 @@
     if (SCH.error && !SCH.schools) return head + `<p class="pt-sub">${esc(SCH.error)}</p>`;
     const T = SCH.totals, when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
     const byId = id => SCH.schools.find(s => s.id === id) || {};
-    const waitP = SCH.people.filter(p => p.status === "new"), waitM = SCH.messages.filter(m => m.status === "new");
+    const waitP = SCH.people.filter(p => p.status === "new"), waitM = SCH.messages.filter(m => m.status === "new"), waitF = (SCH.followers || []).filter(f => f.status === "new");
     const zones = [...new Set(SCH.schools.map(s => s.zone).filter(Boolean))].sort();
     const count = k => SCH.schools.filter(s => s.status === k).length;
     const list = SCH.schools.filter(s => (schF === "all" || schF === "waiting" || s.status === schF) && (!schZone || s.zone === schZone) &&
@@ -1163,6 +1163,10 @@
         <p class="pt-sub" style="white-space:pre-line">${esc(m.message)}</p><p class="pt-champ-meta">Reply to: ${reach(m.reach)}</p></div>
         <form class="pt-actions-row" data-sm="${m.id}"><input class="pt-search" name="reply_note" placeholder="What you replied (team only)" style="max-width:320px">
         <button class="pt-btn" data-st="replied">Mark replied</button><button class="pt-btn ghost" data-st="closed">Close</button></form></article>`;
+    const folCard = f => `<article class="pt-card pt-champ"><div><h3>${esc(f.name)} <small>· old student of ${esc(byId(f.school_id).name)}${f.batch ? " · " + esc(f.batch) : ""}${f.country ? " · " + esc(f.country) : ""} · ${when(f.created_at)}</small></h3>
+        <p class="pt-champ-meta">${reach(f.reach)} · ${f.show_name ? "Agreed to show name and batch" : "Wants the name kept private (counted only)"}</p></div>
+        <div class="pt-actions-row"><button type="button" class="pt-btn" data-sfo="${f.id}:approved">Approve</button><button type="button" class="pt-btn ghost danger" data-sfo="${f.id}:removed">Not real: remove</button></div></article>`;
+    const NEED_SAY = { open: "Open", promised: "Someone is helping", done: "Done" };
     const detail = s => {
       const staff = SCH.people.filter(p => p.school_id === s.id && p.status !== "new"), posts = SCH.posts.filter(p => p.school_id === s.id);
       const log = SCHLOG[s.id];
@@ -1192,6 +1196,13 @@
           <label class="pt-field">Words <textarea name="body" rows="3" placeholder="What happened or what is coming. Never a child's full name."></textarea></label>
           <label class="pt-field">Link (optional) <input name="link" placeholder="/projects/... or https://..."></label>
           <button class="pt-btn">${s.has_page ? "Put it on the school's page" : "Save (shows once the page is made)"}</button></form>
+        <h3>Wish list</h3>
+        ${SCH.needs.filter(n => n.school_id === s.id).map(n => `<p class="pt-sub"><b>${esc(n.title)}</b>${n.cost_lkr ? " · about Rs " + Number(n.cost_lkr).toLocaleString() : ""} · ${NEED_SAY[n.status]}${n.project_slug ? " · project " + esc(n.project_slug) : ""}
+          ${["open", "promised", "done"].filter(k => k !== n.status).map(k => `<button type="button" class="pt-btn sm ghost" data-sneed="${n.id}:${k}">${NEED_SAY[k]}</button>`).join(" ")} <button type="button" class="pt-btn sm ghost danger" data-sneed="${n.id}:hidden">Take off</button></p>`).join("") || `<p class="pt-sub">No needs listed.</p>`}
+        <form class="pt-pfs" data-sneedadd="${s.id}"><div class="pt-actions-row"><input class="pt-search" name="title" placeholder="What the school needs, e.g. Tamil library books" required style="max-width:320px">
+          <input class="pt-search" name="cost_lkr" placeholder="About Rs" style="max-width:120px"><input class="pt-search" name="project_slug" placeholder="Project address (optional)" style="max-width:200px"><button class="pt-btn">Add to wish list</button></div></form>
+        <h3>Old students (${(SCH.followers || []).filter(f => f.school_id === s.id && f.status === "approved").length})</h3>
+        ${(SCH.followers || []).filter(f => f.school_id === s.id && f.status === "approved").map(f => `<p class="pt-sub">${esc(f.name)}${f.batch ? " · " + esc(f.batch) : ""}${f.country ? " · " + esc(f.country) : ""} · ${reach(f.reach)}${f.show_name ? "" : " · name private"}</p>`).join("") || `<p class="pt-sub">None yet.</p>`}
         <p><button type="button" class="pt-btn sm ghost" data-slog="${s.id}">${log ? "Hide" : "Show"} the change log</button></p>
         ${log ? `<ul class="pt-sub">${log.map(l => `<li>${when(l.at)} · ${esc(l.actor)} · ${esc(l.action)}</li>`).join("") || "<li>Nothing yet.</li>"}</ul>` : ""}
       </div>`;
@@ -1203,12 +1214,15 @@
         <div class="pt-stat st1"><b>${T.live}</b><span>Schools live</span></div>
         <div class="pt-stat st2"><b>${T.contacted + T.agreed}</b><span>Contacted or agreed</span></div>
         <div class="pt-stat st3"><b>${T.staff}</b><span>Staff registered</span></div>
-        <div class="pt-stat s1"><b>${waitP.length + waitM.length}</b><span>Waiting for you</span></div>
+        <div class="pt-stat s1"><b>${waitP.length + waitM.length + waitF.length}</b><span>Waiting for you</span></div>
+        <div class="pt-stat"><b>${T.old_students || 0}</b><span>Old students following</span></div>
+        <div class="pt-stat"><b>${T.open_needs || 0}</b><span>Open wish-list needs</span></div>
       </section>
-      <div class="pt-chips">${chip("waiting", "Waiting for you", waitP.length + waitM.length)}${chip("live", "Live", count("live"))}${chip("agreed", "Agreed", count("agreed"))}${chip("contacted", "Contacted", count("contacted"))}${chip("prospect", "Not contacted", count("prospect"))}${chip("paused", "Paused", count("paused"))}${chip("all", "All", SCH.schools.length)}</div>
+      <div class="pt-chips">${chip("waiting", "Waiting for you", waitP.length + waitM.length + waitF.length)}${chip("live", "Live", count("live"))}${chip("agreed", "Agreed", count("agreed"))}${chip("contacted", "Contacted", count("contacted"))}${chip("prospect", "Not contacted", count("prospect"))}${chip("paused", "Paused", count("paused"))}${chip("all", "All", SCH.schools.length)}</div>
       ${schF === "waiting" ? `
         <h2>Teachers and principals who registered</h2>${waitP.length ? `<section class="pt-champs">${waitP.map(personCard).join("")}</section>` : `<p class="pt-sub">Nobody is waiting.</p>`}
-        <h2>Messages from schools</h2>${waitM.length ? `<section class="pt-champs">${waitM.map(msgCard).join("")}</section>` : `<p class="pt-sub">No new messages.</p>`}` : `
+        <h2>Messages from schools</h2>${waitM.length ? `<section class="pt-champs">${waitM.map(msgCard).join("")}</section>` : `<p class="pt-sub">No new messages.</p>`}
+        <h2>Old students who joined</h2>${waitF.length ? `<section class="pt-champs">${waitF.map(folCard).join("")}</section>` : `<p class="pt-sub">Nobody is waiting.</p>`}` : `
         <div class="pt-actions-row" style="margin:12px 0"><input class="pt-search" type="search" placeholder="Search school, place, organiser" value="${esc(schQ)}" data-sq>
           <select class="pt-search" data-sz style="max-width:200px"><option value="">Every zone</option>${zones.map(z => `<option ${z === schZone ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></div>
         <p class="pt-sub">${list.length} schools · ${list.reduce((a, s) => a + (s.pupils || 0), 0).toLocaleString()} pupils</p>
@@ -1244,6 +1258,10 @@
     app.querySelectorAll("[data-sadd]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "post", school_id: +f.dataset.sadd, kind: f.kind.value, event_date: f.event_date.value, title: f.title.value, body: f.body.value, link: f.link.value }, "Posted"); });
     app.querySelectorAll("[data-spost]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.spost.split(":"); save({ action: "post", id: +id, version: ver("posts", +id), status }, status === "hidden" ? "Taken off the page" : "Shown"); });
     app.querySelectorAll("[data-slog]").forEach(b => b.onclick = async () => { const id = +b.dataset.slog; if (SCHLOG[id]) { delete SCHLOG[id]; render(); return; } try { SCHLOG[id] = (await api("/api/schools/team/log?school=" + id)).log; } catch (e) { toast(e.message); } render(); });
+    app.querySelectorAll("[data-sfo]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sfo.split(":"); if (status === "removed" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; }
+      save({ action: "follower", id: +id, version: ver("followers", +id), status }, status === "approved" ? "Approved" : "Removed"); });
+    app.querySelectorAll("[data-sneed]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sneed.split(":"); save({ action: "need", id: +id, version: ver("needs", +id), status }, status === "hidden" ? "Taken off the wish list" : "Saved"); });
+    app.querySelectorAll("[data-sneedadd]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "need", school_id: +f.dataset.sneedadd, title: f.elements.title.value, cost_lkr: f.elements.cost_lkr.value, project_slug: f.elements.project_slug.value }, "Added to the wish list"); });
     const no = app.querySelector("[data-snewo]"); if (no) no.onclick = () => { schAdd = true; render(); };
     const nf = app.querySelector("[data-snew]"); if (nf) nf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(nf).entries()); schAdd = false; schF = "prospect"; save({ action: "school", ...d }, "School added to the network"); };
   }
