@@ -4,6 +4,9 @@
 //   POST  /api/schools/:key/register        public: principal / teacher registers {name, role, teaches, phone, email, show_name}
 //   POST  /api/schools/:key/message         public: "Talk to Raavanaa" {name, reach, about, message}
 //   POST  /api/schools/:key/follow          public: an old student follows the school {name, batch, country, reach, show_name}
+//   POST  /api/schools/:key/entry           public: a teacher sends a photo entry to a competition {post_id, entrant, teacher, phone, note, photo (data URL)}
+//   GET   /api/schools/photo/:id            public: an entry photo, only once the team has shown it (or made it a winner)
+//   GET   /api/schools/team/photo/:id       team: any entry photo (to check it before showing it)
 //   GET   /api/schools/team                 team: every school with its staff, messages, posts and counts
 //   POST  /api/schools/team                 team: { action: "school" | "person" | "message" | "post" | "need" | "follower", ... }
 //   GET   /api/schools/team/log?school=ID   team: the change log of one school
@@ -12,6 +15,7 @@
 // (people are "removed", posts "hidden"). Public sends also go to Netlify Forms from the page, so the team gets an email.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { getStore } from "@netlify/blobs";
 import { teamAccess } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -30,6 +34,19 @@ const dateOr = (v: unknown) => { const s = clip(v, 10); return /^\d{4}-\d{2}-\d{
 const link = (v: unknown) => { const s = clip(v, 300); return !s ? "" : s.startsWith("/") ? s.replace(/^\/\//, "/") : /^https:\/\/[\w.-]+\.\w+/.test(s) ? s : ""; };
 const phoneOk = (s: string) => (s.match(/\d/g) || []).length >= 7;
 const emailOk = (s: string) => !s || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const today = () => new Date().toISOString().slice(0, 10);
+const iso = (d: unknown) => (d ? new Date(d as string).toISOString().slice(0, 10) : null);
+// Entry photos: the live site and previews keep separate stores, like request evidence.
+const photoStore = (context?: { deploy?: { context?: string } }) =>
+  getStore({ name: context?.deploy?.context === "production" ? "school-entries" : "school-entries-preview", consistency: "strong" });
+export const MAX_PHOTO = 3 * 1024 * 1024;
+// Only real JPEG, PNG or WebP pictures (checked by their first bytes, not by what the browser says).
+export function photoType(b: Uint8Array) {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP") return "image/webp";
+  return "";
+}
 
 async function log(db: DB, schoolId: number | null, actor: string, action: string, detail: Row) {
   await db.sql`INSERT INTO school_log (school_id, actor, action, detail) VALUES (${schoolId}, ${actor}, ${action}, ${JSON.stringify(detail)}::jsonb)`;
@@ -47,8 +64,20 @@ async function publicSchool(db: DB, s: Row) {
   const needs = (await db.sql<Row>`SELECT id, title, title_ta, details, cost_lkr, status, project_slug FROM school_needs
     WHERE school_id = ${s.id} AND status <> 'hidden' ORDER BY (status = 'open') DESC, (status = 'promised') DESC, id DESC LIMIT 40`) as Row[];
   const fol = (await db.sql<Row>`SELECT name, batch, country, show_name FROM school_followers WHERE school_id = ${s.id} AND status = 'approved' ORDER BY batch, name`) as Row[];
+  // Competitions: this school's own, plus any open to the whole network. Entries show once the team approved them.
+  const comps = (await db.sql<Row>`SELECT p.id, p.title, p.body, p.event_date, p.link, p.open_network, p.school_id, h.name AS host FROM school_posts p
+    JOIN schools h ON h.id = p.school_id WHERE p.kind = 'competition' AND p.status = 'shown' AND (p.school_id = ${s.id} OR p.open_network)
+    ORDER BY p.event_date DESC NULLS LAST, p.id DESC LIMIT 20`) as Row[];
+  const ids = comps.map((c) => c.id);
+  const entries = ids.length ? (await db.sql<Row>`SELECT e.id, e.post_id, e.entrant, e.status, e.place, sc.name AS school FROM school_entries e JOIN schools sc ON sc.id = e.school_id
+    WHERE e.post_id = ANY(${ids}::int[]) AND e.status IN ('shown','winner') ORDER BY e.place NULLS LAST, e.id`) as Row[] : [];
   return {
     key: s.key, name: s.name, status: s.status,
+    competitions: comps.map((c) => ({
+      id: c.id, title: c.title, body: c.body, closes: iso(c.event_date), link: c.link, network: !!c.open_network, host: c.school_id === s.id ? "" : c.host,
+      open: !!c.event_date && iso(c.event_date)! >= today(),
+      entries: entries.filter((e) => e.post_id === c.id).map((e) => ({ id: e.id, entrant: e.entrant, school: e.school, winner: e.status === "winner", place: e.place, photo: `/api/schools/photo/${e.id}` })),
+    })),
     needs: needs.map((n) => ({ id: n.id, title: n.title, title_ta: n.title_ta, details: n.details, cost_lkr: n.cost_lkr, status: n.status, project: n.project_slug })),
     old_students: { count: fol.length, shown: fol.filter((f) => f.show_name).map((f) => ({ name: f.name, batch: f.batch, country: f.country })) },
     staff: people.map(publicPerson),
@@ -109,6 +138,39 @@ export async function follow(db: DB, s: Row, b: Row) {
   return { ok: true };
 }
 
+export async function entry(db: DB, s: Row, b: Row, save: (key: string, bytes: Uint8Array, type: string) => Promise<void>) {
+  if (clip(b["bot-field"], 10)) return { ok: true };
+  const postId = Number(b.post_id) || 0;
+  const [c] = (await db.sql<Row>`SELECT * FROM school_posts WHERE id = ${postId} AND kind = 'competition' AND status = 'shown'`) as Row[];
+  if (!c || (c.school_id !== s.id && !c.open_network)) return { error: "Choose the competition." };
+  if (!c.event_date || iso(c.event_date)! < today()) return { error: "This competition is closed." };
+  const entrant = clip(b.entrant, 60), teacher = clip(b.teacher, 80), phone = clip(b.phone, 30);
+  if (entrant.length < 2) return { error: "Write the class or team, not a child's full name." };
+  if (teacher.length < 2) return { error: "Please write your name." };
+  if (!phoneOk(phone)) return { error: "Please write your WhatsApp number." };
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.photo || ""));
+  if (!m) return { error: "Please add a photo of the work." };
+  const bytes = Uint8Array.from(Buffer.from(m[2], "base64"));
+  if (bytes.length > MAX_PHOTO) return { error: "That photo is too big. Please choose a smaller one." };
+  const type = photoType(bytes);
+  if (!type) return { error: "Please add a photo (JPEG, PNG or WebP)." };
+  // The same teacher sending the same class again (a double tap) is one entry: the newer photo replaces the older one.
+  const same = (await db.sql<Row>`SELECT id, photo_key FROM school_entries WHERE post_id = ${postId} AND school_id = ${s.id} AND status <> 'hidden'
+    AND lower(entrant) = lower(${entrant}) AND regexp_replace(phone, '\\D', '', 'g') = ${phone.replace(/\D/g, "")} LIMIT 1`) as Row[];
+  const key = `${s.key}/${postId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await save(key, bytes, type);
+  if (same.length) {
+    await db.sql`UPDATE school_entries SET photo_key = ${key}, photo_type = ${type}, photo_size = ${bytes.length}, note = ${text(b.note, 600)}, teacher = ${teacher},
+      status = 'new', version = version + 1, updated_at = NOW() WHERE id = ${same[0].id}`;
+    await log(db, s.id, teacher, "entry.resent", { id: same[0].id, post: postId, old_photo: same[0].photo_key });
+    return { ok: true, again: true };
+  }
+  const [row] = (await db.sql<Row>`INSERT INTO school_entries (post_id, school_id, entrant, teacher, phone, note, photo_key, photo_type, photo_size)
+    VALUES (${postId}, ${s.id}, ${entrant}, ${teacher}, ${phone}, ${text(b.note, 600)}, ${key}, ${type}, ${bytes.length}) RETURNING id`) as Row[];
+  await log(db, s.id, teacher, "entry.sent", { id: row.id, post: postId, entrant });
+  return { ok: true };
+}
+
 // ---------- team ----------
 export async function teamData(db: DB) {
   const schools = (await db.sql<Row>`SELECT * FROM schools ORDER BY (status = 'live') DESC, (status = 'agreed') DESC, (status = 'contacted') DESC, zone, division, name`) as Row[];
@@ -117,14 +179,16 @@ export async function teamData(db: DB) {
   const posts = (await db.sql<Row>`SELECT * FROM school_posts WHERE status <> 'hidden' ORDER BY COALESCE(event_date, created_at::date) DESC LIMIT 500`) as Row[];
   const needs = (await db.sql<Row>`SELECT * FROM school_needs WHERE status <> 'hidden' ORDER BY id DESC LIMIT 500`) as Row[];
   const followers = (await db.sql<Row>`SELECT * FROM school_followers WHERE status <> 'removed' ORDER BY created_at DESC LIMIT 2000`) as Row[];
+  const entries = (await db.sql<Row>`SELECT e.id, e.post_id, e.school_id, e.entrant, e.teacher, e.phone, e.note, e.status, e.place, e.version, e.created_at
+    FROM school_entries e WHERE e.status <> 'hidden' ORDER BY e.created_at DESC LIMIT 1000`) as Row[];
   const count = (k: string) => schools.filter((s) => s.status === k).length;
   return {
-    schools, people, messages, posts, needs, followers,
+    schools, people, messages, posts, needs, followers, entries,
     totals: {
       schools: schools.length, ...Object.fromEntries(STATUSES.map((k) => [k, count(k)])),
       staff: people.filter((p) => p.status === "approved").length, waiting_people: people.filter((p) => p.status === "new").length,
       new_messages: messages.filter((m) => m.status === "new").length, waiting_followers: followers.filter((f) => f.status === "new").length,
-      old_students: followers.filter((f) => f.status === "approved").length, open_needs: needs.filter((n) => n.status === "open").length, pupils_live: schools.filter((s) => s.status === "live").reduce((a, s) => a + (s.pupils || 0), 0),
+      old_students: followers.filter((f) => f.status === "approved").length, waiting_entries: entries.filter((e) => e.status === "new").length, open_needs: needs.filter((n) => n.status === "open").length, pupils_live: schools.filter((s) => s.status === "live").reduce((a, s) => a + (s.pupils || 0), 0),
     },
   };
 }
@@ -206,8 +270,8 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
         if (!s) return { error: "Choose the school." };
         if (title.length < 3) return { error: "Write a title." };
         if (kind !== "news" && !date) return { error: "Events and competitions need a date." };
-        const [p] = (await db.sql<Row>`INSERT INTO school_posts (school_id, kind, title, body, event_date, link, status, created_by)
-          VALUES (${sid}, ${kind}, ${title}, ${body}, ${date}, ${href}, ${b.status === "draft" ? "draft" : "shown"}, ${actor}) RETURNING id`) as Row[];
+        const [p] = (await db.sql<Row>`INSERT INTO school_posts (school_id, kind, title, body, event_date, link, status, created_by, open_network)
+          VALUES (${sid}, ${kind}, ${title}, ${body}, ${date}, ${href}, ${b.status === "draft" ? "draft" : "shown"}, ${actor}, ${kind === "competition" && !!b.open_network}) RETURNING id`) as Row[];
         await log(db, sid, actor, "post.added", { id: p.id, kind, title });
         return { ok: true };
       }
@@ -216,6 +280,7 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
       const status = ["draft", "shown", "hidden"].includes(b.status) ? b.status : old.status;
       stale(await db.sql<Row>`UPDATE school_posts SET status = ${status}, kind = ${b.kind ? kind : old.kind}, title = ${b.title !== undefined ? title || old.title : old.title},
         body = ${b.body !== undefined ? body : old.body}, event_date = ${b.event_date !== undefined ? date : old.event_date ? new Date(old.event_date).toISOString().slice(0, 10) : null}, link = ${b.link !== undefined ? href : old.link},
+        open_network = ${b.open_network !== undefined ? (b.kind || old.kind) === "competition" && !!b.open_network : old.open_network},
         version = version + 1, updated_at = NOW() WHERE id = ${id} AND version = ${v} RETURNING id`);
       await log(db, old.school_id, actor, "post.changed", { id, status: { from: old.status, to: status } });
       return { ok: true };
@@ -239,6 +304,17 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
       await log(db, old.school_id, actor, "need.changed", { id, status: { from: old.status, to: status } });
       return { ok: true };
     }
+    case "entry": {
+      const [old] = (await db.sql<Row>`SELECT * FROM school_entries WHERE id = ${id}`) as Row[];
+      if (!old) return { error: "That entry is not in the list." };
+      const status = ["new", "shown", "winner", "hidden"].includes(b.status) ? b.status : old.status;
+      const place = status !== "winner" ? null : [1, 2, 3].includes(Number(b.place)) ? Number(b.place) : old.place;
+      const entrant = b.entrant !== undefined ? clip(b.entrant, 60) || old.entrant : old.entrant;
+      stale(await db.sql<Row>`UPDATE school_entries SET status = ${status}, place = ${place}, entrant = ${entrant}, version = version + 1, updated_at = NOW()
+        WHERE id = ${id} AND version = ${v} RETURNING id`);
+      await log(db, old.school_id, actor, "entry.changed", { id, status: { from: old.status, to: status }, place: { from: old.place, to: place }, entrant });
+      return { ok: true };
+    }
     case "follower": {
       const [old] = (await db.sql<Row>`SELECT * FROM school_followers WHERE id = ${id}`) as Row[];
       if (!old) return { error: "That person is not in the list." };
@@ -251,7 +327,16 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
   return { error: "Unknown action." };
 }
 
-export default async (req: Request) => {
+async function sendPhoto(db: DB, context: any, id: number, team: boolean) {
+  const [e] = (await db.sql<Row>`SELECT photo_key, photo_type, status FROM school_entries WHERE id = ${id}`) as Row[];
+  if (!e || (!team && !["shown", "winner"].includes(e.status))) return bad("Not found.", 404);
+  const buf = await photoStore(context).get(e.photo_key, { type: "arrayBuffer" });
+  if (!buf) return bad("Not found.", 404);
+  return new Response(buf as ArrayBuffer, { headers: { "Content-Type": e.photo_type, "Cache-Control": team ? "private, max-age=600" : "public, max-age=3600",
+    "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'" } });
+}
+
+export default async (req: Request, context?: any) => {
   const db = getDatabase();
   const parts = new URL(req.url).pathname.replace(/^\/api\/schools\/?/, "").split("/").filter(Boolean);
   try {
@@ -262,6 +347,7 @@ export default async (req: Request) => {
         const sid = Number(new URL(req.url).searchParams.get("school")) || 0;
         return json({ log: await db.sql`SELECT actor, action, detail, at FROM school_log WHERE school_id = ${sid} ORDER BY at DESC LIMIT 200` });
       }
+      if (parts[1] === "photo" && req.method === "GET") return await sendPhoto(db, context, Number(parts[2]) || 0, true);
       if (req.method === "GET") return json(await teamData(db));
       if (req.method === "POST") {
         const b = await req.json().catch(() => ({}));
@@ -276,6 +362,7 @@ export default async (req: Request) => {
       }
       return bad("Not allowed.", 405);
     }
+    if (parts[0] === "photo" && req.method === "GET") return await sendPhoto(db, context, Number(parts[1]) || 0, false);
     const key = parts[0] || "";
     if (!KEY.test(key)) return bad("No such school.", 404);
     const s = await schoolBy(db, key);
@@ -288,6 +375,13 @@ export default async (req: Request) => {
       if (!s.has_page) return bad("No such school.", 404);
       const b = await req.json().catch(() => ({}));
       const r = parts[1] === "register" ? await register(db, s, b) : parts[1] === "follow" ? await follow(db, s, b) : await message(db, s, b);
+      return r.error ? bad(r.error) : json(r);
+    }
+    if (req.method === "POST" && parts[1] === "entry") {
+      if (!s.has_page) return bad("No such school.", 404);
+      const b = await req.json().catch(() => ({}));
+      const store = photoStore(context);
+      const r = await entry(db, s, b, (k, bytes, type) => store.set(k, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, { metadata: { type } }));
       return r.error ? bad(r.error) : json(r);
     }
     return bad("Not found.", 404);
