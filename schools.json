@@ -1,5 +1,5 @@
 {
-  "_note": "School websites (SURESH 29 Nov 2026: 'a website for the school, just a basic website'). One entry per school; the page is /schools/<key>, the list is /schools. Facts only from the school's own sign, the principal's video and letters. Never children's names. 'projects' = raavanaa.org project slugs done with this school; 'photos_from' = the project whose approved photos show in the gallery (parents agreed); 'album' = private family album slug (/photos/<slug>, opens only with a family code). 'colour' = the school's own colour (from its crest) for the header and heading; 'staff' = names and roles only (no phone or email), added after a principal or teacher registers on the page.",
+  "_note": "School websites (SURESH 29 Nov 2026: 'a website for the school, just a basic website'). One entry per school; the page is /schools/<key>, the list is /schools. Facts only from the school's own sign, the principal's video and letters. Never children's names. 'projects' = raavanaa.org project slugs done with this school; 'photos_from' = the project whose approved photos show in the gallery (parents agreed); 'album' = private family album slug (/photos/<slug>, opens only with a family code). 'colour' = the school's own colour (from its crest) for the header and heading; 'staff' = names and roles only (no phone or email), added after a principal or teacher registers on the page. Tamil: any text field may have a <field>_ta twin (tagline_ta, about_ta, news[].title_ta ...), shown when the page is in Tamil (?lang=ta or the தமிழ் button). Tamil not yet checked by a Tamil speaker.",
   "choughleigh": {
     "name": "Choughleigh Tamil Vidyalayam",
     "colour": "#1c2a6e",
@@ -8,9 +8,11 @@
     "place": "Pussellawa",
     "district": "Kandy District",
     "tagline": "A small Tamil primary school in the tea hills of Pussellawa, giving every child the skills and the chance to go on to secondary school.",
+    "tagline_ta": "புசல்லாவ தேயிலை மலைகளில் உள்ள ஒரு சிறிய தமிழ் ஆரம்பப் பாடசாலை; ஒவ்வொரு பிள்ளைக்கும் திறன்களையும் இடைநிலைக் கல்விக்கான வாய்ப்பையும் வழங்குகிறது.",
     "crest": "/img/schools/choughleigh/crest.webp",
     "picture": "/img/schools/choughleigh/sign.webp",
     "picture_caption": "The school's sign wall, with its vision, mission and school map",
+    "picture_caption_ta": "தூரநோக்கு, பணிக்கூற்று, பாடசாலை வரைபடத்துடன் பாடசாலையின் பெயர்ச் சுவர்",
     "facts": [
       {
         "k": "School",
@@ -46,9 +48,14 @@
       }
     ],
     "facts_note": "Pupil and teacher numbers as the principal gave them in October 2026.",
+    "facts_note_ta": "மாணவர், ஆசிரியர் எண்ணிக்கைகள் 2026 ஒக்டோபரில் அதிபர் வழங்கியவை.",
     "about": [
       "Choughleigh Tamil Vidyalayam is a small Tamil primary school in Pussellawa, in the tea country of the central hills.",
       "The principal calls it a fully disadvantaged school. Until November 2026 its pupils had never been on a school trip."
+    ],
+    "about_ta": [
+      "சௌலி தமிழ் வித்தியாலயம், மத்திய மலைநாட்டின் தேயிலைப் பகுதியான புசல்லாவையில் உள்ள ஒரு சிறிய தமிழ் ஆரம்பப் பாடசாலை.",
+      "அதிபர் இதனை முழுமையாகப் பின்தங்கிய பாடசாலை என்று கூறுகிறார். 2026 நவம்பர் வரை இதன் மாணவர்கள் ஒருபோதும் பாடசாலைச் சுற்றுலா சென்றதில்லை."
     ],
     "staff": [
       {
@@ -58,6 +65,7 @@
       }
     ],
     "staff_note": "Teachers of the school: register below and your name is added here. Only names and roles are shown, never phone numbers or emails.",
+    "staff_note_ta": "பாடசாலை ஆசிரியர்களே: கீழே பதிவு செய்யுங்கள், உங்கள் பெயர் இங்கே சேர்க்கப்படும். பெயரும் பதவியும் மட்டுமே காட்டப்படும்; தொலைபேசி இலக்கமோ மின்னஞ்சலோ ஒருபோதும் காட்டப்படாது.",
     "vision": {
       "en": "To give society primary pupils with sound skills and good character.",
       "ta": "தேர்ச்சிகளையும் சிறந்த ஆளுமைப் பண்புகளையும் கொண்ட ஆரம்பப்பிரிவு மாணவர்களைச் சமூகத்திற்கு வழங்கல்."
@@ -78,13 +86,17 @@
         "date": "2026-11-27",
         "title": "Our first school trip: a day in Kandy",
         "body": "Seventy of us, pupils, parents and teachers, went to the Peradeniya gardens and the Temple of the Tooth. Raavanaa covered the bus and food for everyone.",
-        "link": "/projects/pussellawa-kandy-trip"
+        "link": "/projects/pussellawa-kandy-trip",
+        "title_ta": "எமது முதல் பாடசாலைச் சுற்றுலா: கண்டியில் ஒரு நாள்",
+        "body_ta": "மாணவர்கள், பெற்றோர், ஆசிரியர்கள் என எழுபது பேர் பேராதனைப் பூங்காவுக்கும் தலதா மாளிகைக்கும் சென்றோம். அனைவருக்குமான பேருந்து, உணவுச் செலவை இராவணா ஏற்றுக்கொண்டது."
       },
       {
         "date": "2026-10-21",
         "title": "The principal asks for a first trip",
         "body": "Our principal and teachers decided together to give the children a new experience, and asked Raavanaa's hill-country organiser for help with a trip to Kandy.",
-        "link": "/projects/pussellawa-kandy-trip"
+        "link": "/projects/pussellawa-kandy-trip",
+        "title_ta": "அதிபர் முதல் சுற்றுலாவைக் கேட்கிறார்",
+        "body_ta": "பிள்ளைகளுக்குப் புதிய அனுபவம் ஒன்றை வழங்க எமது அதிபரும் ஆசிரியர்களும் சேர்ந்து முடிவெடுத்து, கண்டிச் சுற்றுலாவுக்கு உதவுமாறு இராவணாவின் மலையக ஒருங்கிணைப்பாளரிடம் கேட்டனர்."
       }
     ],
     "letter": {
