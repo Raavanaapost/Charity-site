@@ -381,6 +381,16 @@ cur.execute("reset role")
 check("19 Admin requests", "The student is in the class", count("select count(*) from students where first_name='Admin Check' and status='active'") == 1)
 check("19 Admin requests", "The admin's answer is recorded", count("select count(*) from admin_log where action='approve student request (admin)'") == 1)
 
+# ---------- 20: Lead admin sees one school in full (stage 48) ----------
+act("ownerA")
+expect_refused("20 School details", "A school owner cannot open the admin school details", "select admin_school_detail(%s)", (gB,))
+act("admin")
+r = expect_ok("20 School details", "The lead admin opens School B's details", "select admin_school_detail(%s)", (gB,))
+d = r[0][0] if r else {}
+check("20 School details", "Classes, teachers and owner are in it", bool(d) and len(d.get("classes", [])) >= 1 and "staff" in d and d.get("owner", {}).get("email"), str(d)[:200])
+cur.execute("reset role")
+check("20 School details", "The visit is recorded", count("select count(*) from admin_log where action='viewed school details'") == 1)
+
 # ---------- 11: Link preview (stage 37) ----------
 act(None)
 r = expect_ok("11 Link preview", "A visitor's link preview shows the class, teacher and art", "select class_name, art_type, teacher_name from class_preview('CODEA1XX')")

@@ -1319,3 +1319,14 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 .ap-names .chip{font-size:.85rem;padding:2px 10px;border-radius:999px;background:var(--soft, #f6efe0);border:1px solid var(--line)}
 .ap-names .chip.wait{background:#fff4d6;border-color:#e6c46b}
 .ap-clist .hint strong{font:inherit;font-weight:700;color:inherit}
+.ap-det{display:grid;gap:10px;margin-top:8px}
+.ap-det h4{margin:6px 0 0;font-size:1rem}
+.ap-miss{border:1px solid #e6c46b;background:#fff8e6;border-radius:12px;padding:10px 12px}
+.ap-miss.ok{border-color:var(--line);background:transparent}
+.ap-miss ul{margin:4px 0 0;padding-left:18px}
+.ap-st{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:4px}
+.ap-st th{text-align:left;font-weight:600;color:var(--muted,#6b5a4a);padding:4px 6px 4px 0;border-bottom:1px solid var(--line)}
+.ap-st td{padding:4px 6px 4px 0;border-bottom:1px solid var(--line)}
+.ap-st tr.wait td{background:#fff8e6}
+/* School's plan, shown quietly next to the school name (20 Dec) */
+.plan-chip{display:inline-block;margin-left:4px;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.02em;color:var(--gold-ink,#8a6512);background:#f8ecd0;border:1px solid #e6cf98;vertical-align:1px}

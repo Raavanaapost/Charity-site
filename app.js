@@ -1843,7 +1843,7 @@ async function viewTeacher(sub = "", id = ""){
   $app.innerHTML = `<section class="dash-head">
       ${MARK}
       <div class="dash-title"><span class="eyebrow">Dashboard</span><h1 class="page-h">${first ? `Welcome, ${esc(first)}` : esc(g.name)}</h1>
-        <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}</p></div>
+        <p class="muted m0">${esc(g.name)} · ${today0().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" })}${!g.staff && (g.plan || "free") !== "paid" ? ` <span class="plan-chip" title="Your school's current plan">${g.plan === "trial" ? "Trial plan" : "Free plan"}</span>` : ""}</p></div>
       <div class="row dash-tools">${groups.length > 1 ? `<label class="sr" for="grp">Choose group</label><select id="grp" class="grp">${groups.map(x => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
       ${g.staff || g.adminView ? "" : link("/teacher/classes?add=1", `${FOLDER_ADD}<span>Add a class</span>`, "btn with-ico")}${g.adminView ? "" : TEACHER_ADDS ? link("/teacher/students?add=1", `${ADD_ICON}<span>Add a student</span>`, "btn with-ico add-stu")
         : `<button class="btn with-ico add-stu" type="button" disabled title="For now, families register themselves with your class link (Students, Invite).">${ADD_ICON}<span>Add a student</span></button>`}</div></section>
@@ -2401,7 +2401,7 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(artLabel(x) || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
         <span class="ap-doc" data-doc="${x.id}" hidden></span>
-        ${x.approved && !x.deleted_at && x.classes ? `<details class="ap-set ap-cls"><summary>Classes and students (${x.classes})</summary><div data-cls="${x.id}" data-tn="${esc(x.teacher_name || "")}">${LOADING}</div></details>
+        ${x.approved && !x.deleted_at ? `<details class="ap-set ap-cls"><summary>Classes, students and teachers</summary><div data-cls="${x.id}" data-tn="${esc(x.teacher_name || "")}">${LOADING}</div></details>
           <button class="link-btn" type="button" data-opendash="${x.id}">Open their dashboard</button>` : ""}
         ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
           <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
@@ -2453,24 +2453,9 @@ function tApprove(pane, list, again){
   pane.querySelectorAll("[data-opendash]").forEach(b => b.onclick = () => { const id = b.dataset.opendash; store.set("riyaz.group", id); try { sessionStorage.setItem("gs.adm.pick", id); } catch (e) {} go("/teacher"); });
   pane.querySelectorAll("details.ap-cls").forEach(d => d.addEventListener("toggle", async () => {
     const box = d.querySelector("[data-cls]"); if (!d.open || box.dataset.done) return; box.dataset.done = "1";
-    const gid = box.dataset.cls;
-    const [kq, tq] = await Promise.all([
-      sb.from("classes").select("id,name,kind,day_of_week,start_time,duration_min,on_date,art_type,art_other,archived_at,teacher_staff,teacher_id,seats").eq("group_id", gid).order("created_at"),
-      sb.from("staff").select("id,user_id,name,role").eq("group_id", gid)]);
-    if (kq.error) { box.innerHTML = `<p class="notice m0">${esc(friendly(kq.error))}</p>`; return; }
-    const ks = kq.data || [];
-    const st = ks.length ? await sb.from("students").select("class_id,first_name,is_adult,status").in("class_id", ks.map(k => k.id)).order("first_name") : { data: [] };
-    const staff = tq.data || [];
-    const who = k => { const s = staff.find(y => y.id === k.teacher_staff) || staff.find(y => !k.teacher_staff && y.user_id === k.teacher_id && y.role === "teacher"); return s ? s.name : (!k.teacher_staff ? box.dataset.tn : ""); };
-    const when = k => k.kind === "workshop" ? (k.on_date ? new Date(k.on_date + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Workshop")
-      : `${DAYS[k.day_of_week] || ""}${k.start_time ? " · " + fmtTime(k.start_time) : ""}${k.duration_min ? " · " + k.duration_min + " min" : ""}`;
-    box.innerHTML = ks.length ? `<ul class="ap-clist">${ks.map(k => { const ss = (st.data || []).filter(s => s.class_id === k.id);
-      const act = ss.filter(s => s.status === "active"), wait = ss.filter(s => s.status === "requested");
-      return `<li><span><strong>${esc(k.name)}</strong>${k.archived_at ? ` <span class="pill grey">Archived</span>` : ""}</span>
-        <span class="hint">${esc(when(k))}${k.art_type ? " · " + esc(k.art_type === "other" ? (k.art_other || "Other") : k.art_type) : ""}${who(k) ? " · teacher " + esc(who(k)) : ""}${k.seats ? " · " + k.seats + " places" : ""}</span>
-        <span class="hint">${act.length} in class${wait.length ? ` · <strong>${wait.length} waiting</strong>` : ""}</span>
-        ${ss.length ? `<span class="ap-names">${ss.map(s => `<span class="chip${s.status === "requested" ? " wait" : ""}">${esc(s.first_name)}${s.is_adult ? "" : " (child)"}${s.status === "requested" ? " · waiting" : ""}</span>`).join("")}</span>` : ""}</li>`; }).join("")}</ul>`
-      : `<p class="muted m0">No classes yet.</p>`;
+    const { data: S, error } = await sb.rpc("admin_school_detail", { target: box.dataset.cls });
+    if (error || !S) { box.dataset.done = ""; box.innerHTML = `<p class="notice m0">${esc(friendly(error || {}))}</p>`; return; }
+    box.innerHTML = adminSchoolDetail(S);
   }));
   sb.from("group_private").select("group_id,doc_path,doc_name").not("doc_path", "is", null).then(({ data }) => (data || []).forEach(d => {
     const el = pane.querySelector(`[data-doc="${d.group_id}"]`); if (!el) return;
@@ -2575,6 +2560,42 @@ async function adminLog(pane){
     ${(data || []).length ? `<ul class="hr-list">${data.map(r => `<li><span>${new Date(r.at).toLocaleString(undefined, { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })}</span><span>${esc(r.email || "")} ${esc(r.action)}${r.school ? ": " + esc(r.school) : ""}</span></li>`).join("")}</ul>` : `<p class="muted m0">No admin visits yet.</p>`}
     <p class="hint m0">Every time an admin opens a school's dashboard it is recorded here, so admins keep each other in check.</p></details>`;
   pane.appendChild(box);
+}
+
+/* Lead admin: one school in full (stage 48): what needs attention, classes with schedule, teacher and each student's
+   practice, then teachers and helpers. Read-only; each opening is written in Admin activity. */
+function adminSchoolDetail(S){
+  const d = v => v ? new Date(String(v).length === 10 ? v + "T12:00" : v).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  const ks = S.classes || [], live = ks.filter(k => !k.archived), staff = S.staff || [];
+  const all = live.flatMap(k => k.students), act = all.filter(s => s.status === "active"), wait = all.filter(s => s.status === "requested");
+  const weekAgo = Date.now() - 7 * 864e5, quiet = act.filter(s => !s.last || new Date(s.last + "T12:00").getTime() < weekAgo);
+  const when = k => k.kind === "workshop" ? `Workshop ${d(k.on_date)}`.trim() : [DAYS[k.day], fmtTime(k.time), k.mins ? k.mins + " min" : ""].filter(Boolean).join(" · ");
+  const miss = [];
+  if (!live.length) miss.push("No classes yet");
+  live.filter(k => k.kind !== "workshop" && (k.day == null || !k.time)).forEach(k => miss.push(`"${k.name}" has no day or time`));
+  live.filter(k => !k.teacher).forEach(k => miss.push(`"${k.name}" has no teacher`));
+  live.filter(k => !k.students.some(s => s.status === "active")).forEach(k => miss.push(`"${k.name}" has no students yet`));
+  if (wait.length) miss.push(`${wait.length} waiting for approval`);
+  if (quiet.length) miss.push(`${quiet.length} of ${act.length} students have not practised in 7 days`);
+  staff.filter(s => !s.joined).forEach(s => miss.push(`${s.name || "A teacher"} has not accepted the invite`));
+  if (!S.about || !S.about.bio) miss.push("School page has no About text");
+  const o = S.owner || {};
+  return `<div class="ap-det">
+    <p class="hint m0">Owner ${esc(o.name || "")}${o.email ? " · " + esc(o.email) : ""}${o.last_sign_in ? " · last signed in " + d(o.last_sign_in) : " · never signed in"}</p>
+    <div class="ap-miss ${miss.length ? "" : "ok"}"><strong>${miss.length ? "Needs attention" : "All set"}</strong>${miss.length ? `<ul>${miss.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : `<span class="hint"> Classes, teachers and students are in place.</span>`}</div>
+    <h4>Classes (${live.length}${ks.length > live.length ? ` + ${ks.length - live.length} archived` : ""})</h4>
+    ${ks.length ? `<ul class="ap-clist">${ks.map(k => { const a = k.students.filter(s => s.status === "active"), w = k.students.filter(s => s.status === "requested");
+      return `<li><span><strong>${esc(k.name)}</strong>${k.archived ? ` <span class="pill grey">Archived</span>` : ""}</span>
+        <span class="hint">${esc(when(k) || "No day or time set")}${k.art ? " · " + esc(k.art === "other" ? (k.art_other || "Other") : k.art) : ""} · teacher ${esc(k.teacher || "not set")}${k.seats ? " · " + k.seats + " places" : ""}</span>
+        <span class="hint">${a.length} in class${w.length ? ` · <strong>${w.length} waiting</strong>` : ""}</span>
+        ${k.students.length ? `<table class="ap-st"><thead><tr><th>Student</th><th>Last practice</th><th>7 days</th></tr></thead><tbody>${k.students.map(s => `<tr${s.status === "requested" ? ` class="wait"` : ""}>
+          <td>${esc(s.name)}${s.adult ? "" : " <span class='hint'>(child)</span>"}${s.status === "requested" ? " <span class='hint'>· waiting</span>" : ""}</td>
+          <td>${s.last ? d(s.last) : "<span class='hint'>never</span>"}</td><td>${s.week ? s.week + " min" : "–"}</td></tr>`).join("")}</tbody></table>` : ""}</li>`; }).join("")}</ul>` : `<p class="muted m0">No classes yet.</p>`}
+    <h4>Teachers and helpers (${staff.length})</h4>
+    ${staff.length ? `<ul class="ap-clist">${staff.map(s => `<li><span><strong>${esc(s.name || "Unnamed")}</strong> <span class="pill ${s.joined ? "ok" : "wait"}">${s.joined ? "Joined" : "Invite not accepted"}</span></span>
+      <span class="hint">${esc(s.role === "helper" ? "Helper" : "Teacher")}${s.class ? " · " + esc(s.class) : ""}${s.email ? " · " + esc(s.email) : ""} · added ${d(s.since)}${s.ends_on ? " · until " + d(s.ends_on) : ""}</span></li>`).join("")}</ul>`
+      : `<p class="muted m0">Only the owner teaches here.</p>`}
+  </div>`;
 }
 
 /* Lead admin: every student waiting for a school's approval, in all schools (stage 47).
