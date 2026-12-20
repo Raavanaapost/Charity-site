@@ -72,6 +72,7 @@
     members: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c.6-4 3.2-6.3 7-6.3s6.4 2.3 7 6.3"/><path d="M18.5 4.5v4M16.5 6.5h4"/>',
     groups: '<circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><circle cx="12" cy="5.5" r="2.3"/><path d="M3 19c.4-3.2 2.3-5 5-5 1.6 0 2.9.6 3.8 1.8M21 19c-.4-3.2-2.3-5-5-5-1.6 0-2.9.6-3.8 1.8M8.5 20c.4-2.6 1.6-3.8 3.5-3.8s3.1 1.2 3.5 3.8"/>',
     villages: '<path d="M3 20h18M5 20v-7l4-3 4 3v7M13 20v-9l3-2.5 3 2.5v9M8 20v-3h2v3"/><path d="M9 6.5V4M16 6V3.5"/>',
+    schools: '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12.2V17c1.4 1.4 3 2 5 2s3.6-.6 5-2v-4.8"/><path d="M21 10v5"/>',
     traffic: '<path d="M4 19V11M9.3 19V6M14.6 19v-5M20 19V9"/><path d="M3 21h18"/>',
     drafts: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h4.5"/><path d="M8.5 9.5h3" stroke-dasharray="1.5 1.8"/>',
     albums: '<path d="M4 7h5l2 2h9v10H4z"/><circle cx="12" cy="14" r="2.4"/><path d="M10 4h4"/>',
@@ -85,7 +86,7 @@
   const MENU = [
     ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["requesters", "Who sent what", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true], ["agreements", "People in charge", true],
     ["sponsors", "Sponsors & pledges", true], ["books", "Money books", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["drafts", "Draft pages", true], ["team", "Team & logins", true]
+    ["schools", "Schools", true], ["people", "People", true], ["champions", "Champions", true], ["members", "Members", true], ["volunteers", "Volunteers", true], ["groups", "Groups", true], ["villages", "Villages & news", true], ["orgs", "Organisations", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["drafts", "Draft pages", true], ["team", "Team & logins", true]
   ];
 
   // Groups screen: on the draft preview (SURESH 26 Nov 2026); on raavanaa.org once released (set GROUPS_ON = true).
@@ -130,7 +131,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "agreements", "albums", "sponsors", "books", "day", "close", "schools", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -1130,6 +1131,121 @@
     const wr = app.querySelector("[data-vwrite]"); if (wr) wr.onsubmit = e => { e.preventDefault(); save({ action: "write", village_id: +wr.dataset.vwrite, ...form(wr) }, "News is on the village page"); };
     const av = app.querySelector("[data-vaddvil]"); if (av) av.onsubmit = e => { e.preventDefault(); save({ action: "village", ...form(av) }, "Village added (not public yet)"); };
     const ar = app.querySelector("[data-vaddrep]"); if (ar) ar.onsubmit = e => { e.preventDefault(); const f = form(ar); save({ action: "reporter", name: f.name, email: f.email, village_ids: [...ar.querySelectorAll("[name=v]:checked")].map(x => +x.value) }, "Reporter added. Ask them to sign in with that email."); };
+  }
+  // Schools network (SURESH 20 Dec 2026, plan https://claude.ai/artifact/PHxYTjaaLArNbosRBKF6pR): every Tamil school,
+  // Kandy first, in one pipeline (prospect -> contacted -> agreed -> live). Staff who register on a school page and
+  // "Talk to Raavanaa" messages wait here; news, events and competitions posted here show on the school's page.
+  // Phones and emails are for the team only. A save from an old screen is refused and the screen refreshes.
+  let SCH = null, schF = "waiting", schZone = "", schQ = "", schOpen = 0, schAdd = false, SCHLOG = {};
+  const SCH_SAY = { prospect: "Not contacted", contacted: "Contacted", agreed: "Agreed", live: "Live", paused: "Paused" };
+  const SCH_NEXT = { prospect: ["contacted"], contacted: ["agreed", "paused"], agreed: ["live", "paused"], live: ["paused"], paused: ["contacted"] };
+  const waLink = v => { const d = String(v || "").replace(/\D/g, ""); if (d.length < 9) return ""; const n = d.startsWith("0") ? "94" + d.slice(1) : d; return "https://wa.me/" + n; };
+  async function loadSchools() { try { SCH = await api("/api/schools/team"); } catch (e) { SCH = { error: e.message || "Could not load." }; } render(); }
+  function schools() {
+    const head = `<header class="pt-head"><div><p class="pt-kicker">Schools network</p><h1>Schools</h1>
+      <p class="pt-sub">Every Tamil school we work with, Kandy first. Move a school along as the organiser contacts it. Teachers who register on a school page wait here until you approve them; only their name and role ever show on the page.</p></div></header>`;
+    if (!LIVE) return head + `<p class="pt-sub">The Schools screen works when you are signed in on raavanaa.org or the draft preview.</p>`;
+    if (SCH === null) { loadSchools(); return head + `<p class="pt-sub">Loading…</p>`; }
+    if (SCH.error && !SCH.schools) return head + `<p class="pt-sub">${esc(SCH.error)}</p>`;
+    const T = SCH.totals, when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const byId = id => SCH.schools.find(s => s.id === id) || {};
+    const waitP = SCH.people.filter(p => p.status === "new"), waitM = SCH.messages.filter(m => m.status === "new");
+    const zones = [...new Set(SCH.schools.map(s => s.zone).filter(Boolean))].sort();
+    const count = k => SCH.schools.filter(s => s.status === k).length;
+    const list = SCH.schools.filter(s => (schF === "all" || schF === "waiting" || s.status === schF) && (!schZone || s.zone === schZone) &&
+      (!schQ || [s.name, s.place, s.division, s.organiser].join(" ").toLowerCase().includes(schQ)));
+    const reach = v => { const w = waLink(v); return w ? `<a href="${w}" target="_blank" rel="noopener">${esc(v)} (WhatsApp)</a>` : /@/.test(v) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : esc(v); };
+    const personCard = p => `<article class="pt-card pt-champ"><div><h3>${esc(p.name)} <small>· ${esc(p.role)}${p.teaches ? " · " + esc(p.teaches) : ""} · ${esc(byId(p.school_id).name)} · ${when(p.created_at)}</small></h3>
+        <p class="pt-champ-meta">${reach(p.phone)}${p.email ? " · " + reach(p.email) : ""} · ${p.show_name ? "Agreed to show name and role" : "Wants the name kept private"}</p></div>
+        <div class="pt-actions-row"><button type="button" class="pt-btn" data-sp="${p.id}:approved">${p.show_name ? "Approve: show on page" : "Approve (name stays private)"}</button>
+        <button type="button" class="pt-btn ghost" data-sp="${p.id}:private">Approve, keep private</button><button type="button" class="pt-btn ghost danger" data-sp="${p.id}:removed">Not real: remove</button></div></article>`;
+    const msgCard = m => `<article class="pt-card pt-champ"><div><h3>${esc(m.about || "Message")} <small>· ${esc(byId(m.school_id).name)} · from ${esc(m.name)} · ${when(m.created_at)}</small></h3>
+        <p class="pt-sub" style="white-space:pre-line">${esc(m.message)}</p><p class="pt-champ-meta">Reply to: ${reach(m.reach)}</p></div>
+        <form class="pt-actions-row" data-sm="${m.id}"><input class="pt-search" name="reply_note" placeholder="What you replied (team only)" style="max-width:320px">
+        <button class="pt-btn" data-st="replied">Mark replied</button><button class="pt-btn ghost" data-st="closed">Close</button></form></article>`;
+    const detail = s => {
+      const staff = SCH.people.filter(p => p.school_id === s.id && p.status !== "new"), posts = SCH.posts.filter(p => p.school_id === s.id);
+      const log = SCHLOG[s.id];
+      return `<div class="pt-sch-detail">
+        <p class="pt-champ-meta">${esc([s.place, s.zone && s.zone + " zone", s.division && s.division + " division", s.pupils ? s.pupils + " pupils" : "", s.grades].filter(Boolean).join(" · "))}${s.census_id ? ` · census ${s.census_id}` : ""} · ${s.community === "T" ? (s.confirmed ? "Tamil school (confirmed)" : "Likely Tamil (guess, confirm with the circle)") : "Community not known"}</p>
+        ${s.has_page ? `<p><a class="pt-btn sm ghost" href="/schools/${esc(s.key)}" target="_blank" rel="noopener">Open the school's page</a></p>` : `<p class="pt-champ-meta">No page yet. When the school agrees, send its name board, crest and facts to Claude to make the page.</p>`}
+        <div class="pt-actions-row">${(SCH_NEXT[s.status] || []).map(n => `<button type="button" class="pt-btn ${n === "paused" ? "ghost" : ""}" data-sst="${s.id}:${n}">Move to ${SCH_SAY[n]}</button>`).join("")}</div>
+        <form class="pt-pfs" data-sedit="${s.id}" style="margin-top:12px">
+          <label class="pt-field">Looked after by (organiser) <input name="organiser" value="${esc(s.organiser)}" placeholder="Name from the trusted circle"></label>
+          <label class="pt-field">Tamil name <input name="name_ta" value="${esc(s.name_ta)}"></label>
+          <label class="pt-field" style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirmed" ${s.confirmed ? "checked" : ""} style="width:auto"> The circle confirmed it is a Tamil school</label>
+          <label class="pt-field">Team notes <textarea name="notes" rows="3">${esc(s.notes)}</textarea></label>
+          <button class="pt-btn">Save</button></form>
+        <h3>Staff (${staff.filter(p => p.status === "approved").length})</h3>
+        ${staff.length ? `<ul class="pt-sub">${staff.map(p => `<li><b>${esc(p.name)}</b> · ${esc(p.role)}${p.champion ? " · ★ Champion teacher" : ""} · ${p.status === "approved" ? (p.show_name ? "on the page" : "approved, name private") : SCH_SAY[p.status] || p.status} · ${reach(p.phone)}
+          <button type="button" class="pt-btn sm ghost" data-sch="${p.id}">${p.champion ? "Not champion" : "Make champion"}</button> <button type="button" class="pt-btn sm ghost danger" data-sp="${p.id}:removed">Remove</button></li>`).join("")}</ul>` : `<p class="pt-sub">Nobody registered yet.</p>`}
+        <form class="pt-pfs" data-saddp="${s.id}"><p class="pt-champ-meta">Add a staff member yourself (for example after a call):</p>
+          <div class="pt-actions-row"><input class="pt-search" name="name" placeholder="Name" required style="max-width:200px"><select name="role" class="pt-search" style="max-width:170px"><option>Principal</option><option>Deputy principal</option><option selected>Teacher</option><option>Other staff</option></select>
+          <input class="pt-search" name="phone" placeholder="WhatsApp" required style="max-width:160px"><button class="pt-btn">Add</button></div></form>
+        <h3>News, events and competitions</h3>
+        ${posts.length ? `<ul class="pt-sub">${posts.map(p => `<li><b>${esc(p.title)}</b> · ${esc(p.kind)}${p.event_date ? " · " + when(p.event_date) : ""} · ${p.status === "draft" ? "draft, not shown" : "on the page"}
+          ${p.status === "draft" ? `<button type="button" class="pt-btn sm" data-spost="${p.id}:shown">Show</button>` : ""} <button type="button" class="pt-btn sm ghost" data-spost="${p.id}:hidden">Take off</button></li>`).join("")}</ul>` : ""}
+        <form class="pt-pfs" data-sadd="${s.id}">
+          <div class="pt-actions-row"><select name="kind" class="pt-search" style="max-width:170px"><option value="news">News</option><option value="event">Event</option><option value="competition">Competition</option></select>
+          <input class="pt-search" type="date" name="event_date" style="max-width:170px" aria-label="Date"></div>
+          <label class="pt-field">Title <input name="title" required></label>
+          <label class="pt-field">Words <textarea name="body" rows="3" placeholder="What happened or what is coming. Never a child's full name."></textarea></label>
+          <label class="pt-field">Link (optional) <input name="link" placeholder="/projects/... or https://..."></label>
+          <button class="pt-btn">${s.has_page ? "Put it on the school's page" : "Save (shows once the page is made)"}</button></form>
+        <p><button type="button" class="pt-btn sm ghost" data-slog="${s.id}">${log ? "Hide" : "Show"} the change log</button></p>
+        ${log ? `<ul class="pt-sub">${log.map(l => `<li>${when(l.at)} · ${esc(l.actor)} · ${esc(l.action)}</li>`).join("") || "<li>Nothing yet.</li>"}</ul>` : ""}
+      </div>`;
+    };
+    const chip = (k, l, n) => `<button type="button" data-sf="${k}" aria-pressed="${schF === k}">${l}${n !== undefined ? ` <b>${n}</b>` : ""}</button>`;
+    return head + `
+      ${SCH.error ? `<p class="pt-sub" style="color:var(--flame)"><b>${esc(SCH.error)}</b></p>` : ""}
+      <section class="pt-stats">
+        <div class="pt-stat st1"><b>${T.live}</b><span>Schools live</span></div>
+        <div class="pt-stat st2"><b>${T.contacted + T.agreed}</b><span>Contacted or agreed</span></div>
+        <div class="pt-stat st3"><b>${T.staff}</b><span>Staff registered</span></div>
+        <div class="pt-stat s1"><b>${waitP.length + waitM.length}</b><span>Waiting for you</span></div>
+      </section>
+      <div class="pt-chips">${chip("waiting", "Waiting for you", waitP.length + waitM.length)}${chip("live", "Live", count("live"))}${chip("agreed", "Agreed", count("agreed"))}${chip("contacted", "Contacted", count("contacted"))}${chip("prospect", "Not contacted", count("prospect"))}${chip("paused", "Paused", count("paused"))}${chip("all", "All", SCH.schools.length)}</div>
+      ${schF === "waiting" ? `
+        <h2>Teachers and principals who registered</h2>${waitP.length ? `<section class="pt-champs">${waitP.map(personCard).join("")}</section>` : `<p class="pt-sub">Nobody is waiting.</p>`}
+        <h2>Messages from schools</h2>${waitM.length ? `<section class="pt-champs">${waitM.map(msgCard).join("")}</section>` : `<p class="pt-sub">No new messages.</p>`}` : `
+        <div class="pt-actions-row" style="margin:12px 0"><input class="pt-search" type="search" placeholder="Search school, place, organiser" value="${esc(schQ)}" data-sq>
+          <select class="pt-search" data-sz style="max-width:200px"><option value="">Every zone</option>${zones.map(z => `<option ${z === schZone ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></div>
+        <p class="pt-sub">${list.length} schools · ${list.reduce((a, s) => a + (s.pupils || 0), 0).toLocaleString()} pupils</p>
+        <section class="pt-champs">${list.map(s => `<article class="pt-card pt-champ ${s.status === "paused" ? "off" : ""}">
+          <div><h3><button type="button" class="pt-sch-open" data-so="${s.id}" aria-expanded="${schOpen === s.id}">${esc(s.name)}</button> <small>· ${SCH_SAY[s.status]}${s.organiser ? " · " + esc(s.organiser) : ""} · ${esc(s.division || s.district)}${s.pupils ? " · " + s.pupils + " pupils" : ""}</small></h3>
+          ${schOpen === s.id ? detail(s) : ""}</div></article>`).join("") || `<p class="pt-sub">No schools here.</p>`}</section>`}
+      <h2>Add a school</h2>
+      ${schAdd ? `<form class="pt-card pt-pfs" data-snew>
+        <label class="pt-field">School name <input name="name" required></label>
+        <label class="pt-field">Place <input name="place"></label>
+        <div class="pt-actions-row"><input class="pt-search" name="district" placeholder="District" style="max-width:180px"><input class="pt-search" name="zone" placeholder="Education zone" style="max-width:180px"><input class="pt-search" name="division" placeholder="Division" style="max-width:180px"><input class="pt-search" name="pupils" type="number" placeholder="Pupils" style="max-width:120px"></div>
+        <label class="pt-field" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="community" value="T" style="width:auto"> Tamil school</label>
+        <button class="pt-btn">Add to the network</button></form>` : `<button type="button" class="pt-btn ghost" data-snewo>Add a school (for example in the Western Province)</button>`}`;
+  }
+  function wireSchools() {
+    if (!SCH || !SCH.schools) return;
+    const save = async (body, msg) => {
+      try { SCH = await api("/api/schools/team", { method: "POST", body: JSON.stringify(body) }); render(); toast(msg); }
+      catch (e) { if (e.status === 409 || e.status === 400) { await loadSchools(); } toast(e.message || "Could not save."); }
+    };
+    const ver = (list, id) => (SCH[list].find(x => x.id === id) || {}).version;
+    app.querySelectorAll("[data-sf]").forEach(b => b.onclick = () => { schF = b.dataset.sf; render(); });
+    const q = app.querySelector("[data-sq]"); if (q) q.oninput = () => { schQ = q.value.trim().toLowerCase(); const pos = q.selectionStart; render(); const n = app.querySelector("[data-sq]"); n.focus(); n.setSelectionRange(pos, pos); };
+    const z = app.querySelector("[data-sz]"); if (z) z.onchange = () => { schZone = z.value; render(); };
+    app.querySelectorAll("[data-so]").forEach(b => b.onclick = () => { const id = +b.dataset.so; schOpen = schOpen === id ? 0 : id; render(); });
+    app.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sp.split(":"); if (status === "removed" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; }
+      save({ action: "person", id: +id, version: ver("people", +id), status }, status === "approved" ? "Approved" : status === "private" ? "Approved, kept private" : "Removed"); });
+    app.querySelectorAll("[data-sch]").forEach(b => b.onclick = () => { const p = SCH.people.find(x => x.id === +b.dataset.sch); save({ action: "person", id: p.id, version: p.version, champion: !p.champion }, p.champion ? "No longer champion" : "Champion teacher set"); });
+    app.querySelectorAll("[data-sm]").forEach(f => f.querySelectorAll("button").forEach(b => b.onclick = e => { e.preventDefault(); const id = +f.dataset.sm; save({ action: "message", id, version: ver("messages", id), status: b.dataset.st, reply_note: f.reply_note.value }, b.dataset.st === "replied" ? "Marked replied" : "Closed"); }));
+    app.querySelectorAll("[data-sst]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sst.split(":"); save({ action: "school", id: +id, version: ver("schools", +id), status }, "Moved to " + SCH_SAY[status]); });
+    app.querySelectorAll("[data-sedit]").forEach(f => f.onsubmit = e => { e.preventDefault(); const id = +f.dataset.sedit; save({ action: "school", id, version: ver("schools", id), organiser: f.organiser.value, name_ta: f.name_ta.value, notes: f.notes.value, confirmed: f.confirmed.checked }, "Saved"); });
+    app.querySelectorAll("[data-saddp]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "person", school_id: +f.dataset.saddp, name: f.name.value, role: f.role.value, phone: f.phone.value, show_name: true }, "Added. Press Approve to show the name."); });
+    app.querySelectorAll("[data-sadd]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "post", school_id: +f.dataset.sadd, kind: f.kind.value, event_date: f.event_date.value, title: f.title.value, body: f.body.value, link: f.link.value }, "Posted"); });
+    app.querySelectorAll("[data-spost]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.spost.split(":"); save({ action: "post", id: +id, version: ver("posts", +id), status }, status === "hidden" ? "Taken off the page" : "Shown"); });
+    app.querySelectorAll("[data-slog]").forEach(b => b.onclick = async () => { const id = +b.dataset.slog; if (SCHLOG[id]) { delete SCHLOG[id]; render(); return; } try { SCHLOG[id] = (await api("/api/schools/team/log?school=" + id)).log; } catch (e) { toast(e.message); } render(); });
+    const no = app.querySelector("[data-snewo]"); if (no) no.onclick = () => { schAdd = true; render(); };
+    const nf = app.querySelector("[data-snew]"); if (nf) nf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(nf).entries()); schAdd = false; schF = "prospect"; save({ action: "school", ...d }, "School added to the network"); };
   }
   // Members (SURESH, 23 Nov 2026): "a dashboard with all the sign in users we have in our members sign in. Name, email,
   // phone. We have to make as many people as possible to sign in. That is our success." Admins only. Real accounts
@@ -3108,11 +3224,12 @@
 
   function render() {
     const [page, id] = route();
-    const cur = ["requesters", "voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(page) ? page : "dashboard";
+    const cur = ["requesters", "voices", "followers", "materials", "albums", "agreements", "books", "suggestions", "reports", "projects", "sponsors", "day", "close", "schools", "people", "champions", "members", "volunteers", "groups", "villages", "orgs", "circles", "traffic", "drafts", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
     else if (page === "requesters") { app.innerHTML = requesters(id); wireRequesters(); }
+    else if (page === "schools") { app.innerHTML = schools(); wireSchools(); }
     else if (page === "people") { app.innerHTML = people(); wirePeople(); }
     else if (page === "champions") { app.innerHTML = champions(); wireChampions(); }
     else if (page === "circles") { app.innerHTML = circles(); wireCircles(); }

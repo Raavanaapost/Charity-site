@@ -636,3 +636,9 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .pt-rqtext{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;line-height:1.5;padding:10px 12px;border:1px solid var(--line,#d9d2c2);border-radius:10px;background:#fff}
 .pt-rqrefs{display:grid;gap:4px;margin:0 0 10px}
 .pt-rqreply .pt-chips{flex-wrap:wrap;overflow:visible}
+/* Schools network (20 Dec 2026) */
+.pt-sch-open{all:unset;cursor:pointer;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.pt-sch-open:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+.pt-sch-detail{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.pt-sch-detail h3{font-size:15px;margin:16px 0 6px}
+.pt-sch-detail li{margin:6px 0}
