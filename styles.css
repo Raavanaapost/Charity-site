@@ -1311,3 +1311,11 @@ body.ws-art::before{background:var(--ws-bg) 50% 30%/cover no-repeat;opacity:.16;
 #ap-joins .watch-list li { grid-template-columns: auto minmax(0,1fr); }
 #ap-joins .watch-list li > span:nth-child(2) .hint { display: block; margin-top: 2px; }
 #ap-joins .watch-list li > .row { grid-column: 2; }
+/* Admin: a school's classes, opened from its row */
+.ap-clist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.ap-clist li{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+.ap-clist li:first-child{border-top:0}
+.ap-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ap-names .chip{font-size:.85rem;padding:2px 10px;border-radius:999px;background:var(--soft, #f6efe0);border:1px solid var(--line)}
+.ap-names .chip.wait{background:#fff4d6;border-color:#e6c46b}
+.ap-clist .hint strong{font:inherit;font-weight:700;color:inherit}

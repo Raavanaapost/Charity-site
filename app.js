@@ -2401,6 +2401,8 @@ function tApprove(pane, list, again){
         <span class="hint">${esc(artLabel(x) || x.art_type || "")} · ${plural(x.classes, "class").replace("classs", "classes")} · ${plural(x.students, "student")} · joined ${day(x.created_at)}</span>
         ${x.approved ? `<a class="link-btn" href="${groupUrl(x.slug)}" ${C.rootDomain ? "" : "data-link"}>View their page</a>` : ""}
         <span class="ap-doc" data-doc="${x.id}" hidden></span>
+        ${x.approved && !x.deleted_at && x.classes ? `<details class="ap-set ap-cls"><summary>Classes and students (${x.classes})</summary><div data-cls="${x.id}" data-tn="${esc(x.teacher_name || "")}">${LOADING}</div></details>
+          <button class="link-btn" type="button" data-opendash="${x.id}">Open their dashboard</button>` : ""}
         ${x.phone ? `<span class="hint">Phone: <a href="tel:${esc(x.phone.replace(/[^+0-9]/g, ""))}">${esc(x.phone)}</a></span>
           <a class="btn wa small ap-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits(x.phone)}?text=${encodeURIComponent(x.approved ? welcomeMsg(x) : confirmMsg(x))}">${x.approved ? "Send welcome on WhatsApp" : "Message on WhatsApp"}</a>` : ""}
         ${x.plan && roles.fullAdmin ? `<details class="ap-set"><summary>Plan and features · <strong>${PLAN_NAME[x.plan] || x.plan}</strong></summary>
@@ -2447,6 +2449,29 @@ function tApprove(pane, list, again){
     ${pDone.length ? `<section class="card"><details><summary><strong>Confirmed teachers</strong> <span class="hint">(${pDone.length})</span></summary><ul class="ap-list">${pDone.map(prow).join("")}</ul></details></section>` : ""}
     ${pNo.length ? `<section class="card"><details><summary><strong>Declined</strong> <span class="hint">(${pNo.length})</span></summary><ul class="ap-list">${pNo.map(prow).join("")}</ul></details></section>` : ""}`;
   // Each school's document (if it attached one): a link that opens it for a minute (private bucket, stage 34).
+  // Each school's classes, with day, time, teacher and students (admin view, 19 Dec): loaded when the fold is opened.
+  pane.querySelectorAll("[data-opendash]").forEach(b => b.onclick = () => { const id = b.dataset.opendash; store.set("riyaz.group", id); try { sessionStorage.setItem("gs.adm.pick", id); } catch (e) {} go("/teacher"); });
+  pane.querySelectorAll("details.ap-cls").forEach(d => d.addEventListener("toggle", async () => {
+    const box = d.querySelector("[data-cls]"); if (!d.open || box.dataset.done) return; box.dataset.done = "1";
+    const gid = box.dataset.cls;
+    const [kq, tq] = await Promise.all([
+      sb.from("classes").select("id,name,kind,day_of_week,start_time,duration_min,on_date,art_type,art_other,archived_at,teacher_staff,teacher_id,seats").eq("group_id", gid).order("created_at"),
+      sb.from("staff").select("id,user_id,name,role").eq("group_id", gid)]);
+    if (kq.error) { box.innerHTML = `<p class="notice m0">${esc(friendly(kq.error))}</p>`; return; }
+    const ks = kq.data || [];
+    const st = ks.length ? await sb.from("students").select("class_id,first_name,is_adult,status").in("class_id", ks.map(k => k.id)).order("first_name") : { data: [] };
+    const staff = tq.data || [];
+    const who = k => { const s = staff.find(y => y.id === k.teacher_staff) || staff.find(y => !k.teacher_staff && y.user_id === k.teacher_id && y.role === "teacher"); return s ? s.name : (!k.teacher_staff ? box.dataset.tn : ""); };
+    const when = k => k.kind === "workshop" ? (k.on_date ? new Date(k.on_date + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Workshop")
+      : `${DAYS[k.day_of_week] || ""}${k.start_time ? " · " + fmtTime(k.start_time) : ""}${k.duration_min ? " · " + k.duration_min + " min" : ""}`;
+    box.innerHTML = ks.length ? `<ul class="ap-clist">${ks.map(k => { const ss = (st.data || []).filter(s => s.class_id === k.id);
+      const act = ss.filter(s => s.status === "active"), wait = ss.filter(s => s.status === "requested");
+      return `<li><span><strong>${esc(k.name)}</strong>${k.archived_at ? ` <span class="pill grey">Archived</span>` : ""}</span>
+        <span class="hint">${esc(when(k))}${k.art_type ? " · " + esc(k.art_type === "other" ? (k.art_other || "Other") : k.art_type) : ""}${who(k) ? " · teacher " + esc(who(k)) : ""}${k.seats ? " · " + k.seats + " places" : ""}</span>
+        <span class="hint">${act.length} in class${wait.length ? ` · <strong>${wait.length} waiting</strong>` : ""}</span>
+        ${ss.length ? `<span class="ap-names">${ss.map(s => `<span class="chip${s.status === "requested" ? " wait" : ""}">${esc(s.first_name)}${s.is_adult ? "" : " (child)"}${s.status === "requested" ? " · waiting" : ""}</span>`).join("")}</span>` : ""}</li>`; }).join("")}</ul>`
+      : `<p class="muted m0">No classes yet.</p>`;
+  }));
   sb.from("group_private").select("group_id,doc_path,doc_name").not("doc_path", "is", null).then(({ data }) => (data || []).forEach(d => {
     const el = pane.querySelector(`[data-doc="${d.group_id}"]`); if (!el) return;
     el.hidden = false; el.innerHTML = `<button class="link-btn" type="button">${ICO.note}<span>${esc(d.doc_name || "Document")}</span></button>`;
