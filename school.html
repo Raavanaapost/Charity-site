@@ -118,6 +118,11 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .album strong{color:var(--green);display:block}
 .btn{display:inline-block;text-decoration:none;font:inherit;font-weight:700;cursor:pointer;border-radius:14px;padding:11px 18px;background:var(--green);color:#fff;border:0}
 .btn.gold{background:var(--gold);color:#2b2520}
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+.entries figure{margin:0}.entries img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}
+.entries figcaption{font-size:.85rem;margin-top:4px}.entries figcaption small{display:block;color:var(--soft)}
+details.enter{margin-top:10px}details.enter summary{list-style:none;display:inline-block}details.enter summary::-webkit-details-marker{display:none}
+details.enter[open] summary{margin-bottom:12px}
 .btn.line{background:transparent;color:var(--green);border:1.5px solid var(--green)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 /* list of schools */
@@ -171,6 +176,7 @@ footer a{font-weight:600}
           <a href="#vision" data-l="Vision & mission">Vision &amp; mission</a>
           <a href="#news" data-l="News & events">News &amp; events</a>
           <a href="#projects" data-l="Days with Raavanaa">Days with Raavanaa</a>
+          <a href="#comp" data-l="Competitions">Competitions</a>
           <a href="#wish" data-l="Wish list">Wish list</a>
           <a href="#old" data-l="Old students">Old students</a>
           <a href="#photos" data-l="School gallery 🔒">School gallery 🔒</a>
@@ -185,6 +191,7 @@ footer a{font-weight:600}
 <span id="top"></span>
 <!-- Forms Netlify reads when the site is built (the visible ones are drawn by the script below). -->
 <form name="school-staff" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="role"><input name="teaches"><input name="phone"><input name="email"><input name="show_name"><input name="bot-field"></form>
+<form name="school-entry" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="competition"><input name="entrant"><input name="teacher"><input name="phone"><textarea name="note"></textarea><input name="bot-field"></form>
 <form name="school-follow" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="batch"><input name="country"><input name="reach"><input name="show_name"><input name="bot-field"></form>
 <form name="school-message" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="school"><input name="school_name"><input name="name"><input name="reach"><input name="about"><textarea name="message"></textarea><input name="bot-field"></form>
 
@@ -242,6 +249,17 @@ footer a{font-weight:600}
     "School": "பாடசாலை", "Pupils": "மாணவர்கள்", "Teachers": "ஆசிரியர்கள்", "Where": "இடம்", "Province": "மாகாணம்", "Zone · Division": "வலயம் · கோட்டம்", "Census number": "பாடசாலை இலக்கம்",
     "Tamil primary school": "தமிழ் ஆரம்பப் பாடசாலை", "Pussellawa, Kandy District": "புசல்லாவ, கண்டி மாவட்டம்", "Central": "மத்திய", "Gampola · Udapalatha": "கம்பளை · உடபலாத்த",
     "Pussellawa": "புசல்லாவ", "Kandy District": "கண்டி மாவட்டம்", "Loading…": "ஏற்றுகிறது…",
+    "Competitions": "போட்டிகள்", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
+    "Entries close": "விண்ணப்ப இறுதி நாள்", "Closed": "முடிந்தது", "Send an entry": "ஒரு பதிவை அனுப்புக", "Winner": "வெற்றியாளர்",
+    "1st": "முதலாம்", "2nd": "இரண்டாம்", "3rd": "மூன்றாம்",
+    "Teachers: send a photo of the children's work. Write the class or team, never a child's full name, and no faces in the photo. The team checks every entry before it shows here.": "ஆசிரியர்களே: பிள்ளைகளின் படைப்பின் படத்தை அனுப்புங்கள். வகுப்பு அல்லது அணியின் பெயரை எழுதுங்கள்; பிள்ளையின் முழுப் பெயர் வேண்டாம், படத்தில் முகங்களும் வேண்டாம். ஒவ்வொரு பதிவையும் குழு பார்த்த பின்பே இங்கே காட்டப்படும்.",
+    "Class or team": "வகுப்பு அல்லது அணி", "For example: Grade 5, or Team Lotus": "உதாரணம்: தரம் 5, அல்லது தாமரை அணி", "Teacher's name": "ஆசிரியரின் பெயர்",
+    "Photo of the work": "படைப்பின் படம்", "A few words (optional)": "சில வார்த்தைகள் (விரும்பினால்)", "Send the entry": "பதிவை அனுப்புக",
+    "Thank you! Your entry reached the Raavanaa team. It will show here once checked.": "நன்றி! உங்கள் பதிவு இராவணா குழுவுக்குக் கிடைத்தது. சரிபார்த்த பின் இங்கே காட்டப்படும்.",
+    "Preparing the photo…": "படம் தயாராகிறது…", "Please add a photo of the work.": "படைப்பின் படத்தைச் சேர்க்கவும்.",
+    "Write the class or team, not a child's full name.": "வகுப்பு அல்லது அணியை எழுதுங்கள், பிள்ளையின் முழுப் பெயரை அல்ல.", "This competition is closed.": "இந்தப் போட்டி முடிந்துவிட்டது.",
+    "That photo is too big. Please choose a smaller one.": "அந்தப் படம் மிகப் பெரியது. சிறியதைத் தேர்ந்தெடுக்கவும்.", "Choose the competition.": "போட்டியைத் தேர்ந்தெடுக்கவும்.",
+    "Please add a photo (JPEG, PNG or WebP).": "ஒரு படத்தைச் சேர்க்கவும் (JPEG, PNG அல்லது WebP).",
     "Wish list": "தேவைப் பட்டியல்", "Old students": "பழைய மாணவர்கள்", "Our wish list": "எமது தேவைப் பட்டியல்",
     "Small things the school needs. To help, press the button and a Raavanaa volunteer will contact you.": "பாடசாலைக்குத் தேவையான சிறிய பொருட்கள். உதவ, பொத்தானை அழுத்துங்கள்; இராவணா தொண்டர் ஒருவர் உங்களைத் தொடர்பு கொள்வார்.",
     "I'd like to help": "நான் உதவ விரும்புகிறேன்", "Someone is helping": "ஒருவர் உதவுகிறார்", "Done, thank you": "முடிந்தது, நன்றி", "about": "சுமார்",
@@ -353,12 +371,40 @@ footer a{font-weight:600}
 
     parts.push(`
       <section id="news"><h2>${L("News & events")}</h2>
-        <div class="news">${[...(s.news || []), ...((live && live.posts) || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(n => {
+        <div class="news">${[...(s.news || []), ...((live && live.posts) || []).filter(n => n.kind !== "competition")].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(n => {
           const tag = n.kind === "event" ? L("Event") : n.kind === "competition" ? L("Competition") : "";
           const inner = `<time datetime="${esc(n.date)}">${tag ? `<span class="kind">${tag}</span> ` : ""}${day(n.date)}</time><h3>${esc(T(n, "title"))}</h3><p style="white-space:pre-line">${esc(T(n, "body"))}</p>`;
           return n.link ? `<a class="card" href="${esc(n.link)}">${inner}</a>` : `<div class="card">${inner}</div>`; }).join("") || `<p class="note">${L("News, events and competitions from the school will appear here.")}</p>`}
         </div>
         ${s.letter ? `<div class="card letter"><blockquote>“${esc(s.letter.words)}”</blockquote><p class="who">${esc(s.letter.from)}${s.letter.link ? ` · <a href="${esc(s.letter.link)}" target="_blank" rel="noopener">${L("See the letter")}</a>` : ""}</p></div>` : ""}
+      </section>`);
+
+    // Competitions (20 Dec 2026): this school's and the network's; teachers send a photo of the work, the team approves it.
+    const comps = (live && live.competitions) || [];
+    if (comps.length) parts.push(`
+      <section id="comp"><h2>${L("Competitions")}</h2>
+        <div class="news">${comps.map(c => `<div class="card comp">
+          <time>${c.network ? `<span class="kind">${L("Open to every school")}</span> ` : ""}${c.open ? `${L("Entries close")} ${day(c.closes)}` : L("Closed")}</time>
+          <h3>${esc(c.title)}</h3>${c.host ? `<p class="note" style="margin:0 0 6px">${L("Run by")} ${esc(c.host)}</p>` : ""}${c.body ? `<p style="white-space:pre-line">${esc(c.body)}</p>` : ""}
+          ${c.entries.length ? `<div class="entries">${c.entries.map(e => `<figure><a href="${esc(e.photo)}" target="_blank" rel="noopener"><img src="${esc(e.photo)}" alt="${esc(e.entrant)}" loading="lazy"></a>
+            <figcaption>${e.winner ? `<span class="pill" style="--s:var(--gold-deep)">${L(["", "1st", "2nd", "3rd"][e.place] || "Winner")}</span> ` : ""}<b>${esc(e.entrant)}</b><small>${esc(e.school)}</small></figcaption></figure>`).join("")}</div>` : ""}
+          ${c.open ? `<details class="enter"><summary class="btn gold">${L("Send an entry")}</summary>
+            <form class="fm" data-entry="${c.id}" data-title="${esc(c.title)}">
+              <p class="note" style="margin:0">${L("Teachers: send a photo of the children's work. Write the class or team, never a child's full name, and no faces in the photo. The team checks every entry before it shows here.")}</p>
+              <p hidden><label>Leave empty <input name="bot-field"></label></p>
+              <div class="two">
+                <label>${L("Class or team")} <input name="entrant" required maxlength="60" placeholder="${esc(L("For example: Grade 5, or Team Lotus"))}"></label>
+                <label>${L("Teacher's name")} <input name="teacher" required autocomplete="name"></label>
+              </div>
+              <div class="two">
+                <label>${L("WhatsApp number")} <input name="phone" required inputmode="tel" autocomplete="tel"></label>
+                <label>${L("Photo of the work")} <input name="photo" type="file" accept="image/*" required></label>
+              </div>
+              <label>${L("A few words (optional)")} <textarea name="note" rows="2" maxlength="600"></textarea></label>
+              <div><button class="btn" type="submit">${L("Send the entry")}</button></div>
+              <p class="msg" data-msg hidden></p>
+            </form></details>` : ""}
+        </div>`).join("")}</div>
       </section>`);
 
     // Wish list (20 Dec 2026): small needs; "I'd like to help" fills the Talk to Raavanaa form, a volunteer replies.
@@ -481,6 +527,36 @@ footer a{font-weight:600}
         if (!(db && db.ok) && !(forms && forms.ok)) throw new Error("not sent");
         f.querySelectorAll("input:not([type=hidden]):not([type=checkbox]),textarea").forEach(i => i.value = "");
         msg.className = "msg ok"; msg.textContent = f.dataset.done;
+      } catch (err) {
+        msg.className = "msg bad"; msg.textContent = L("Sorry, it did not send. Please try again, or email info@raavanaa.org.");
+      }
+      btn.disabled = false;
+    }));
+    // A phone photo can be 5-10 MB: shrink it to 1600 px JPEG in the browser before sending (also drops the photo's location data).
+    const shrink = file => new Promise((ok, no) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.82)); };
+      img.onerror = () => { URL.revokeObjectURL(u); no(new Error("not a picture")); }; img.src = u;
+    });
+    main.querySelectorAll("form[data-entry]").forEach(f => f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = f.querySelector("button[type=submit]"), msg = f.querySelector("[data-msg]"), file = f.elements.photo.files[0];
+      msg.hidden = false; msg.className = "msg";
+      if (!file) { msg.className = "msg bad"; msg.textContent = L("Please add a photo of the work."); return; }
+      btn.disabled = true; msg.textContent = L("Preparing the photo…");
+      try {
+        const photo = await shrink(file); msg.textContent = L("Sending…");
+        const data = { post_id: Number(f.dataset.entry), entrant: f.elements.entrant.value, teacher: f.elements.teacher.value, phone: f.elements.phone.value, note: f.elements.note.value, "bot-field": f.elements["bot-field"].value, photo };
+        const r = await fetch(`/api/schools/${encodeURIComponent(key)}/entry`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 400) { msg.className = "msg bad"; msg.textContent = L(j.error || "Please check the form."); btn.disabled = false; return; }
+        if (!r.ok) throw new Error("not sent");
+        // Email alert copy (no photo): the photo is in the portal.
+        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ "form-name": "school-entry", school: key, school_name: s.name,
+          competition: f.dataset.title, entrant: data.entrant, teacher: data.teacher, phone: data.phone, note: data.note }).toString() }).catch(() => null);
+        f.reset(); msg.className = "msg ok"; msg.textContent = L("Thank you! Your entry reached the Raavanaa team. It will show here once checked.");
       } catch (err) {
         msg.className = "msg bad"; msg.textContent = L("Sorry, it did not send. Please try again, or email info@raavanaa.org.");
       }
