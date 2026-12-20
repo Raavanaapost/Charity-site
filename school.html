@@ -249,7 +249,8 @@ footer a{font-weight:600}
     "School": "பாடசாலை", "Pupils": "மாணவர்கள்", "Teachers": "ஆசிரியர்கள்", "Where": "இடம்", "Province": "மாகாணம்", "Zone · Division": "வலயம் · கோட்டம்", "Census number": "பாடசாலை இலக்கம்",
     "Tamil primary school": "தமிழ் ஆரம்பப் பாடசாலை", "Pussellawa, Kandy District": "புசல்லாவ, கண்டி மாவட்டம்", "Central": "மத்திய", "Gampola · Udapalatha": "கம்பளை · உடபலாத்த",
     "Pussellawa": "புசல்லாவ", "Kandy District": "கண்டி மாவட்டம்", "Loading…": "ஏற்றுகிறது…",
-    "Competitions": "போட்டிகள்", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
+    "Competitions": "போட்டிகள்", "Suggest a competition": "ஒரு போட்டியைப் பரிந்துரைக்க", "My idea for a competition": "போட்டிக்கான என் யோசனை",
+    "No competition is open right now. Teachers: have an idea for one? Tell us and we will run it with you.": "இப்போது எந்தப் போட்டியும் இல்லை. ஆசிரியர்களே: ஒரு போட்டிக்கான யோசனை இருக்கிறதா? எங்களுக்குச் சொல்லுங்கள், உங்களுடன் சேர்ந்து நடத்துவோம்.", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
     "Entries close": "விண்ணப்ப இறுதி நாள்", "Closed": "முடிந்தது", "Send an entry": "ஒரு பதிவை அனுப்புக", "Winner": "வெற்றியாளர்",
     "1st": "முதலாம்", "2nd": "இரண்டாம்", "3rd": "மூன்றாம்",
     "Teachers: send a photo of the children's work. Write the class or team, never a child's full name, and no faces in the photo. The team checks every entry before it shows here.": "ஆசிரியர்களே: பிள்ளைகளின் படைப்பின் படத்தை அனுப்புங்கள். வகுப்பு அல்லது அணியின் பெயரை எழுதுங்கள்; பிள்ளையின் முழுப் பெயர் வேண்டாம், படத்தில் முகங்களும் வேண்டாம். ஒவ்வொரு பதிவையும் குழு பார்த்த பின்பே இங்கே காட்டப்படும்.",
@@ -381,8 +382,10 @@ footer a{font-weight:600}
 
     // Competitions (20 Dec 2026): this school's and the network's; teachers send a photo of the work, the team approves it.
     const comps = (live && live.competitions) || [];
-    if (comps.length) parts.push(`
+    parts.push(`
       <section id="comp"><h2>${L("Competitions")}</h2>
+        ${comps.length ? "" : `<div class="card"><p style="margin:0 0 10px">${L("No competition is open right now. Teachers: have an idea for one? Tell us and we will run it with you.")}</p>
+          <button type="button" class="btn gold" data-idea>${L("Suggest a competition")}</button></div>`}
         <div class="news">${comps.map(c => `<div class="card comp">
           <time>${c.network ? `<span class="kind">${L("Open to every school")}</span> ` : ""}${c.open ? `${L("Entries close")} ${day(c.closes)}` : L("Closed")}</time>
           <h3>${esc(c.title)}</h3>${c.host ? `<p class="note" style="margin:0 0 6px">${L("Run by")} ${esc(c.host)}</p>` : ""}${c.body ? `<p style="white-space:pre-line">${esc(c.body)}</p>` : ""}
@@ -561,6 +564,11 @@ footer a{font-weight:600}
         msg.className = "msg bad"; msg.textContent = L("Sorry, it did not send. Please try again, or email info@raavanaa.org.");
       }
       btn.disabled = false;
+    }));
+    main.querySelectorAll("[data-idea]").forEach(b => b.addEventListener("click", () => {
+      const f = main.querySelector('form[name="school-message"]'); if (!f) return;
+      f.elements.about.value = "A competition idea"; f.elements.message.value = L("My idea for a competition") + ": ";
+      document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); setTimeout(() => f.elements.message.focus(), 500);
     }));
     main.querySelectorAll("[data-help]").forEach(b => b.addEventListener("click", () => {
       const f = main.querySelector('form[name="school-message"]'); if (!f) return;
