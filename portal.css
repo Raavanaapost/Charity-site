@@ -642,3 +642,17 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .pt-sch-detail{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .pt-sch-detail h3{font-size:15px;margin:16px 0 6px}
 .pt-sch-detail li{margin:6px 0}
+
+/* Campaign kit (Social Media Studio pilot, 21 Dec 2026) */
+.sk-pick{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}.sk-pick select{width:100%;min-width:0}
+.sk-pics{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;align-items:start}
+.sk-pics figure{margin:0}.sk-pics img{width:100%;border-radius:12px;border:1px solid var(--line);background:#fbf6ea}
+.sk-pics figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+[data-skform] textarea,.sk-muse{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;line-height:1.45;resize:vertical}
+.sk-ticks{display:grid;gap:8px;margin:6px 0 12px}.sk-tick{display:flex;gap:8px;align-items:center;font-size:14px}
+.sk-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.sk-shared{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;align-items:end;margin-top:10px}
+.sk-posted,.sk-all,.sk-log{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:14px}
+.sk-log time{color:var(--muted);font-size:12.5px;margin-right:6px}
+[data-skform] code{font-size:12px;word-break:break-all}
+@media (max-width:700px){.sk-pick,.sk-pics,.sk-shared{grid-template-columns:1fr}}
