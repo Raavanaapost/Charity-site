@@ -6,6 +6,7 @@
 //   POST  /api/schools/:key/follow          public: an old student follows the school {name, batch, country, reach, show_name}
 //   POST  /api/schools/:key/entry           public: a teacher sends a photo entry to a competition {post_id, entrant, teacher, phone, note, photo (data URL)}
 //   GET   /api/schools/:key/me              signed in (raavanaa.org members sign-in): my rights at this school, and its waiting items
+//   GET   /api/schools/:key/me/photo/:id    principal / team: a waiting entry photo of this school's competition
 //   POST  /api/schools/:key/me              signed in: { action: "claim" | "post" | "person" | "need" | "entry" | "follower", ... } (see staffAction)
 //   GET   /api/schools/photo/:id            public: an entry photo, only once the team has shown it (or made it a winner)
 //   GET   /api/schools/team/photo/:id       team: any entry photo (to check it before showing it)
@@ -481,6 +482,12 @@ export default async (req: Request, context?: any) => {
       const u = await getUser().catch(() => null);
       const user = u && u.email ? { email: u.email.toLowerCase(), name: (u as any).user_metadata?.full_name || (u as any).userMetadata?.full_name || u.email.split("@")[0] } : null;
       const team = !!(user && (await teamAccess()));
+      if (parts[2] === "photo" && req.method === "GET") { // a waiting entry photo, for the principal to check
+        const v = await staffView(db, s, user, team);
+        const [e] = (await db.sql<Row>`SELECT p.school_id FROM school_entries e JOIN school_posts p ON p.id = e.post_id WHERE e.id = ${Number(parts[3]) || 0}`) as Row[];
+        if (!v.head || !e || e.school_id !== s.id) return bad("Not found.", 404);
+        return await sendPhoto(db, context, Number(parts[3]) || 0, true);
+      }
       if (req.method === "GET") return json(await staffView(db, s, user, team));
       if (req.method !== "POST") return bad("Not allowed.", 405);
       if (!user) return bad("Please sign in first.", 401);
