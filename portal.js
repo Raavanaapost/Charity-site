@@ -3202,7 +3202,9 @@
   let FAALL = null; const FA = {}, faLoading = {}, FACHK = {};
   const faLoad = (key, url, store) => { if (faLoading[key]) return; faLoading[key] = true;
     api(url).then(d => { store(d); faLoading[key] = false; render(); }).catch(e => { faLoading[key] = false; toast(e.message || "Could not load"); }); };
-  const faMsg = (title, link, code) => `Hello from Raavanaa! The photos from ${title} are ready in your family album.\n\nOpen: ${link}\nYour family code: ${code}\n\nThis code is just for your family. Please do not share the code or post the photos on Facebook, Instagram or WhatsApp groups. Thank you!\n\nRaavanaa-விலிருந்து வணக்கம்! ${title} புகைப்படங்கள் உங்கள் குடும்ப ஆல்பத்தில் தயாராக உள்ளன.\nதிறக்க: ${link}\nஉங்கள் குடும்பக் குறியீடு: ${code}\nஇந்தக் குறியீட்டை யாருடனும் பகிர வேண்டாம். நன்றி!`;
+  // SURESH 21 Dec 2026: every code is sent with its name ("Choughleigh Tamil Vidyalayam album code: 123456"), so the
+  // person (a parent or a whole school) knows which album and whose code it is.
+  const faMsg = (title, link, code, who) => `Hello from Raavanaa! The photos from ${title} are ready in the private album.\n\n${who} album code: ${code}\nOpen: ${link}\n\nThis code is just for ${who}. Please do not post the photos on Facebook, Instagram or WhatsApp groups. Thank you!\n\nRaavanaa-விலிருந்து வணக்கம்! ${title} புகைப்படங்கள் தனிப்பட்ட ஆல்பத்தில் தயாராக உள்ளன.\n${who} ஆல்பக் குறியீடு: ${code}\nதிறக்க: ${link}\nபுகைப்படங்களை Facebook, Instagram, WhatsApp குழுக்களில் பகிர வேண்டாம். நன்றி!`;
   function albums(slugIn) {
     const head = sub => `<header class="pt-head"><div><h1>Family albums</h1><p class="pt-sub">${sub}</p></div></header>`;
     if (!LIVE) return head("This screen works on the real portal once you are signed in.");
@@ -3230,17 +3232,17 @@
         ${chk ? `<p class="pt-sub">${chk.error ? `⚠ ${esc(chk.error)}` : `✓ Found <b>${chk.photos}</b> photo${chk.photos === 1 ? "" : "s"}${chk.videos ? ` and ${chk.videos} video${chk.videos === 1 ? "" : "s"}` : ""} in “${esc(chk.name)}”${chk.folders.length ? ` (sections: ${chk.folders.map(esc).join(", ")})` : ""}.`}</p>` : ""}
         ${a && a.folderId ? `<p class="pt-sub">Album page: <a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a> · ${a.closed ? "<b>Closed</b>: families see “This album is closed”." : "<b>Open</b>"}</p>` : ""}</section>`;
     const live = d.codes.filter(c => !c.stopped), stopped = d.codes.filter(c => c.stopped);
-    const row = c => { const msg = faMsg(title, d.link, c.code);
-      return `<li class="fa-code"><div><b>${esc(c.family)}</b>${c.phone ? ` <small>${esc(c.phone)}</small>` : ""}<br><span class="fa-pin">${esc(c.code)}</span>
+    const row = c => { const msg = faMsg(title, d.link, c.code, c.family);
+      return `<li class="fa-code"><div><b>${esc(c.family)}</b> album code${c.phone ? ` <small>${esc(c.phone)}</small>` : ""}<br><span class="fa-pin">${esc(c.code)}</span>
         <small class="pt-sub">${c.opens ? `Opened ${c.opens} time${c.opens === 1 ? "" : "s"}, last ${when(c.lastSeen)}` : "Not opened yet"}${c.downloads ? ` · ${c.downloads} download${c.downloads === 1 ? "" : "s"}` : ""}</small></div>
-        ${c.stopped ? `<small class="pt-sub">Stopped</small>` : `<span class="mt-acts">${c.phone ? `<a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>` : ""}
+        ${c.stopped ? `<small class="pt-sub">Stopped</small>` : `<span class="mt-acts"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${c.phone ? digits(c.phone) : ""}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
           <button type="button" class="pt-btn ghost sm" data-facopy="${esc(msg)}">Copy message</button>
           <button type="button" class="pt-btn ghost sm" data-farenew="${c.id}">New code</button>
           <button type="button" class="pt-btn ghost sm" data-fastop="${c.id}">Stop</button></span>`}</li>`; };
     const fams = `<section class="pt-card"><h2>2 · Families <span class="pt-count">${live.length}</span></h2>
-        <p class="pt-sub">One code for each family. If a code is passed around, press <b>New code</b> (the old one stops at once) or <b>Stop</b>. Use the parent's name, never a child's.</p>
-        <form data-faadd class="fa-add"><label class="pt-field">Parent's name<input name="family" maxlength="80" required placeholder="e.g. Mrs Kamala (Grade 4 parent)"></label>
-        <label class="pt-field">WhatsApp number<input name="phone" inputmode="tel" placeholder="07X XXX XXXX"></label>
+        <p class="pt-sub">One code for each family, or one for a whole school. Its name goes with the code in the message. If a code is passed around, press <b>New code</b> (the old one stops at once) or <b>Stop</b>. Use a parent's or the school's name, never a child's.</p>
+        <form data-faadd class="fa-add"><label class="pt-field">Name for this code<input name="family" maxlength="80" required placeholder="e.g. Choughleigh Tamil Vidyalayam, or Mrs Kamala (Grade 4 parent)"></label>
+        <label class="pt-field">WhatsApp number (optional)<input name="phone" inputmode="tel" placeholder="07X XXX XXXX"></label>
         <button class="pt-btn sm" type="submit" ${a && a.folderId ? "" : "disabled"}>Make a code</button></form>
         ${live.length ? `<ul class="fa-codes">${live.map(row).join("")}</ul>` : `<p class="pt-sub">No families yet.</p>`}
         ${stopped.length ? `<details><summary class="pt-sub">Stopped codes (${stopped.length})</summary><ul class="fa-codes">${stopped.map(row).join("")}</ul></details>` : ""}</section>`;
