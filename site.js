@@ -3757,6 +3757,27 @@ window.RAAV_FEATURES = (function () {
       <div class="imp-draw">${((dr.pick || []).length ? dr.pick : im).slice(0, 4).map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(imgUrl(src, 600))}" alt="A child's drawing of the day"></a>`).join("")}</div>
       <p><button type="button" class="btn ghost imp-draw-all" data-go-media>More drawings and photos</button></p>`;
   }
+  // Letters tab (SURESH 21 Dec 2026): the project's correspondence kept with its impact: the school's letter to the
+  // sponsors, and Raavanaa's reply on the sponsors' behalf, each in English and Tamil, set like a handwritten letter.
+  // projects.json letters [{date, from, to, title, en: [paragraphs], ta: [paragraphs], sign_en, sign_ta, image}].
+  // The school's own page is linked at the bottom when the project names its school.
+  function lettersHTML(p) {
+    const list = p.letters || [];
+    if (!list.length) return "";
+    const day = d => { try { return new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return d || ""; } };
+    const body = (paras, sign) => (paras || []).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("") + (sign ? `<p class="ltr-sign">${esc(sign).replace(/\n/g, "<br>")}</p>` : "");
+    return `<div class="ltrs">${list.map((l, k) => `<article class="ltr" data-ltr>
+        <header class="ltr-head"><div><p class="ltr-k">${esc(l.title || "Letter")}</p><p class="ltr-meta">${esc(l.from || "")}${l.to ? ` → ${esc(l.to)}` : ""}${l.date ? ` · ${esc(day(l.date))}` : ""}</p></div>
+        ${l.ta && l.en ? `<div class="ltr-lang" role="group" aria-label="Language"><button type="button" data-ltr-l="en" aria-pressed="true">English</button><button type="button" data-ltr-l="ta" aria-pressed="false">தமிழ்</button></div>` : ""}</header>
+        <div class="ltr-paper">
+          ${l.en ? `<div class="ltr-text" lang="en" data-ltr-t="en">${body(l.en, l.sign_en)}</div>` : ""}
+          ${l.ta ? `<div class="ltr-text ta" lang="ta" data-ltr-t="ta"${l.en ? " hidden" : ""}>${body(l.ta, l.sign_ta)}</div>` : ""}
+        </div>
+        ${l.image ? `<a class="ltr-img" href="${esc(l.image)}" target="_blank" rel="noopener">See the letter as it came</a>` : ""}
+      </article>`).join("")}
+      ${p.school && p.school.key ? `<a class="ltr-school" href="/schools/${esc(p.school.key)}"><b>${esc(p.school.name || "The school")}</b><span>Visit the school's own page</span><i aria-hidden="true">→</i></a>` : ""}
+    </div>`;
+  }
   function impactTopHTML(p, site, i) {
     const ip = p.impact_page || {}, b = budgetOf(p), money = n => moneyOf(site, n, p), ex = !!ip.example;
     const exTag = ex ? `<span class="imp-ex">Example words</span>` : "";
@@ -3901,7 +3922,8 @@ window.RAAV_FEATURES = (function () {
       updates: ic('<path d="M12 20s-7-4.4-7-9.600A4.2 4.2 0 0 1 12 7.700a4.2 4.2 0 0 1 7 2.700C19 15.6 12 20 12 20z"/>'),
       pictures: ic('<path d="M4 8h3.200l1.5-2h6.600l1.5 2H20v11H4z"/><circle cx="12" cy="13.2" r="3.3"/>'),
       media: ic('<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M10.2 9.300v5.400l4.6-2.700z" fill="currentColor"/>'),
-      budget: ic('<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17"/><path d="M7 14.500h4"/>')
+      budget: ic('<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17"/><path d="M7 14.500h4"/>'),
+      letters: ic('<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M4 7l8 6 8-6"/>')
     };
     // Under the picture: the story, cut to three lines, with an inviting link to open the rest.
     const st = stageNum(p);
@@ -3934,9 +3956,10 @@ window.RAAV_FEATURES = (function () {
         <ul>${icard.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       </section>` : "";
     // Story first, then Impact, Budget, Media: the same order as on RaavanaaPost (SURESH, 6 Nov 2026).
-    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length + (((p.impact_page || {}).drawings || {}).images || []).length)}`]];
+    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length + (((p.impact_page || {}).drawings || {}).images || []).length)}`], ...((p.letters || []).length ? [["letters", `Letters${count(p.letters.length)}`]] : [])];
 
     const panes = {
+      letters: lettersHTML(p),
       // The story tab: the opening paragraph in full, the rest behind "See how this smile begins".
       story: overviewHTML + (taleHTML || (overviewHTML ? "" : `<p class="empty">The story is on its way.</p>`)) + docsHTML(p),
       updates: impactCardHTML + expectHTML(p) + (updates.length ? updates.map(u => `<article class="update"><div class="meta">${fmtDate(u.date)}${u.at ? ` · ${lkTime(u.at)}` : ""}</div><h3>${esc(u.title)}</h3>${u.image ? `<img class="update-img" src="${esc(u.image)}" alt="" loading="lazy">` : ""}<div>${md(u.body)}</div></article>`).join("") : `<p class="empty">No impact updates yet.</p>`) + (p.sample || FEAT.voices ? "" : commentsHTML(slugOf(p))),
@@ -4029,6 +4052,10 @@ ${st === 3 ? lowHTML : ""}
         </div>`;
       wireForms(app);
       app.querySelectorAll(".tab").forEach(b => b.onclick = () => { draw(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
+      if (app.querySelector("[data-ltr]") && !document.getElementById("ltr-fonts")) { const f = document.createElement("link"); f.id = "ltr-fonts"; f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Kavivanar&display=swap"; document.head.appendChild(f); }
+      app.querySelectorAll("[data-ltr]").forEach(card => card.querySelectorAll("[data-ltr-l]").forEach(b => b.onclick = () => {
+        card.querySelectorAll("[data-ltr-l]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        card.querySelectorAll("[data-ltr-t]").forEach(t => { t.hidden = t.dataset.ltrT !== b.dataset.ltrL; }); }));
       app.querySelectorAll("[data-draw-show]").forEach(sh => { const l = sh.querySelector(".ds-link"); if (l) { sh.style.cursor = "pointer"; sh.onclick = ev => { if (ev.target !== l) l.click(); }; } });
       app.querySelectorAll("[data-go-media]").forEach(b => b.onclick = () => { draw("media"); history.replaceState(null, "", "#media");
         const t = (b.dataset.goMedia === "photos" && app.querySelector(".photos")) || app.querySelector(".tab.t-media");

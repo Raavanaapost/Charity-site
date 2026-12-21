@@ -3903,3 +3903,22 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .phead .byline:empty{display:none}
 :root[data-theme="dark"] .pwho b{color:var(--ink)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pwho b{color:var(--ink)}}
+
+/* Letters tab (21 Dec 2026): light paper, handwritten-style letters in English and Tamil */
+.tab.t-letters,.folder.t-letters{--c:#2f7f86}
+.ltrs{display:grid;gap:22px}
+.ltr-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.ltr-k{margin:0;font:700 18px/1.2 var(--display);color:var(--ink)}
+.ltr-meta{margin:3px 0 0;font-size:14px;color:var(--muted)}
+.ltr-lang{display:flex;gap:4px;background:#eef6f6;padding:3px;border-radius:999px}
+.ltr-lang button{border:0;background:none;border-radius:999px;padding:8px 16px;min-height:40px;font-family:inherit;font-weight:600;font-size:15px;color:#2f7f86;cursor:pointer}
+.ltr-lang button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#1f4f54}
+.ltr-paper{background:#fffaf0;border:1px solid #efe3c8;border-radius:10px;padding:clamp(18px,5vw,40px);color:#2b2a26;box-shadow:0 6px 18px -10px rgba(120,90,30,.35);overflow-wrap:break-word}
+.ltr-text{font-family:"Dancing Script",cursive;font-size:clamp(20px,5vw,24px);line-height:1.55}
+.ltr-text.ta{font-family:Kavivanar,"Dancing Script",cursive;font-size:clamp(17px,4.4vw,20px);line-height:1.85}
+.ltr-text p{margin:0 0 .85em}
+.ltr-text p:last-child{margin-bottom:0}
+.ltr-sign{margin-top:1.2em!important;color:#2f6b4a}
+.ltr-img{display:inline-block;margin-top:8px;font-size:15px}
+.ltr-school{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#eef6f6;color:#1f4f54;text-decoration:none}
+.ltr-school b{font-size:16px}.ltr-school span{flex:1;font-size:14px}.ltr-school i{font-style:normal;font-size:20px}
