@@ -3765,15 +3765,19 @@ window.RAAV_FEATURES = (function () {
     const list = p.letters || [];
     if (!list.length) return "";
     const day = d => { try { return new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return d || ""; } };
-    const body = (paras, sign) => (paras || []).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("") + (sign ? `<p class="ltr-sign">${esc(sign).replace(/\n/g, "<br>")}</p>` : "");
+    // {sponsors} in a letter is filled with the sponsors' names from the letter's own "sponsors" words (from the gift records).
+    const fill = (x, l, ta) => String(x || "").replace(/\{sponsors\}/g, (ta ? l.sponsors_ta : l.sponsors) || l.sponsors || (ta ? "அன்பளிப்பாளர்கள்" : "our sponsors"));
+    const body = (paras, sign, l, ta) => (paras || []).map(x => `<p>${esc(fill(x, l, ta)).replace(/\n/g, "<br>")}</p>`).join("") + (sign ? `<p class="ltr-sign">${esc(sign).replace(/\n/g, "<br>")}</p>` : "");
+    // SURESH 21 Dec 2026: when the original letter exists, always show it, framed, first; the typed words come under it.
+    const framed = l => `<figure class="ltr-frame"><a href="${esc(l.image)}" target="_blank" rel="noopener" aria-label="Open the original letter full size"><img src="${esc(imgUrl(l.image, 1200))}" alt="The original letter" loading="lazy"></a><figcaption>The original letter</figcaption></figure>`;
     return `<div class="ltrs">${list.map((l, k) => `<article class="ltr" data-ltr>
         <header class="ltr-head"><div><p class="ltr-k">${esc(l.title || "Letter")}</p><p class="ltr-meta">${esc(l.from || "")}${l.to ? ` → ${esc(l.to)}` : ""}${l.date ? ` · ${esc(day(l.date))}` : ""}</p></div>
         ${l.ta && l.en ? `<div class="ltr-lang" role="group" aria-label="Language"><button type="button" data-ltr-l="en" aria-pressed="true">English</button><button type="button" data-ltr-l="ta" aria-pressed="false">தமிழ்</button></div>` : ""}</header>
-        <div class="ltr-paper">
-          ${l.en ? `<div class="ltr-text" lang="en" data-ltr-t="en">${body(l.en, l.sign_en)}</div>` : ""}
-          ${l.ta ? `<div class="ltr-text ta" lang="ta" data-ltr-t="ta"${l.en ? " hidden" : ""}>${body(l.ta, l.sign_ta)}</div>` : ""}
-        </div>
-        ${l.image ? `<a class="ltr-img" href="${esc(l.image)}" target="_blank" rel="noopener">See the letter as it came</a>` : ""}
+        ${l.image ? framed(l) : ""}
+        ${l.en || l.ta ? `${l.image ? `<details class="ltr-typed"><summary>Read it in type</summary>` : ""}<div class="ltr-paper">
+          ${l.en ? `<div class="ltr-text" lang="en" data-ltr-t="en">${body(l.en, l.sign_en, l)}</div>` : ""}
+          ${l.ta ? `<div class="ltr-text ta" lang="ta" data-ltr-t="ta"${l.en ? " hidden" : ""}>${body(l.ta, l.sign_ta, l, true)}</div>` : ""}
+        </div>${l.image ? `</details>` : ""}` : ""}
       </article>`).join("")}
       ${p.school && p.school.key ? `<a class="ltr-school" href="/schools/${esc(p.school.key)}"><b>${esc(p.school.name || "The school")}</b><span>Visit the school's own page</span><i aria-hidden="true">→</i></a>` : ""}
     </div>`;
@@ -3956,7 +3960,7 @@ window.RAAV_FEATURES = (function () {
         <ul>${icard.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       </section>` : "";
     // Story first, then Impact, Budget, Media: the same order as on RaavanaaPost (SURESH, 6 Nov 2026).
-    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length + (((p.impact_page || {}).drawings || {}).images || []).length)}`], ...((p.letters || []).length ? [["letters", `Letters${count(p.letters.length)}`]] : [])];
+    const tabs = [["story", "Story"], ["updates", "Impact"], ["budget", "Budget"], ["media", `Media${count(photos.length + media.length + (((p.impact_page || {}).drawings || {}).images || []).length)}`], ...((p.letters || []).length ? [["letters", "Letters"]] : [])];
 
     const panes = {
       letters: lettersHTML(p),

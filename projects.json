@@ -2496,27 +2496,29 @@
     },
     {
      "date": "2026-12-21",
-     "title": "Our reply, on behalf of the sponsors",
-     "from": "Raavanaa",
+     "title": "Our reply, from the Raavanaa committee",
+     "from": "The Raavanaa committee",
      "to": "the Principal, teachers, parents and children",
      "en": [
-      "Dear Principal Mrs M. Agila,\nand dear teachers, parents and children of Choughleigh Tamil Vidyalayam,",
-      "Thank you for your kind letter. You wrote it so beautifully, and it touched every one of us at Raavanaa.",
-      "We are so glad to hear that the trip to Kandy on 27 November meant so much to your students. Seventy of you travelled together to the Peradeniya Children's Park and the Temple of the Tooth, and for many of the children it was their very first school trip. Knowing that it gave them joy and memories they will keep is the best news we could have received.",
-      "At this moment, we would like to thank the sponsors who made this moment of smiles possible. It was your great generosity that made this day happen. We thank you on behalf of Choughleigh Tamil Vidyalayam and on behalf of Raavanaa.",
-      "Please share our happiness with your school board and with everyone in the school community. We are glad and proud to stand beside you, and we look forward to many more days like this one, together.",
-      "Once again, thank you, from all of us at Raavanaa and from everyone at Choughleigh."
+      "Dear Principal, teachers, parents and children of Choughleigh Tamil Vidyalayam,",
+      "Thank you for your kind letter.",
+      "On behalf of the Raavanaa committee, we first thank our sponsors, {sponsors}.",
+      "Moments pass, but memories last forever. You gave these children a memory that will stay with them for life. Be proud of your good heart.",
+      "We are so glad the children enjoyed their day in Kandy, and that it left such a lasting impression on them.",
+      "Once again, thank you to our sponsors."
      ],
-     "sign_en": "With warm wishes to every child,\nSuresh, for Raavanaa",
+     "sign_en": "With warm wishes,\nThe Raavanaa committee",
      "ta": [
-      "அன்புள்ள அதிபர் திருமதி எம். அகிலா அவர்களுக்கும்,\nசௌலி தமிழ் வித்தியாலயத்தின் ஆசிரியர்கள், பெற்றோர்கள், அன்பு மாணவர்கள் அனைவருக்கும்,",
-      "வணக்கம். உங்கள் அன்பான கடிதத்திற்கு மிக்க நன்றி. மிக அழகாக எழுதியிருந்தீர்கள்; அது இராவணாவில் உள்ள எங்கள் ஒவ்வொருவரின் மனதையும் தொட்டது.",
-      "நவம்பர் 27 அன்று கண்டிக்குச் சென்ற பயணம் உங்கள் மாணவர்களுக்கு இவ்வளவு அர்த்தமுள்ளதாக இருந்தது என்று அறிந்து நாங்கள் மிகவும் மகிழ்ச்சியடைகிறோம். எழுபது பேர் ஒன்றாகப் பேராதனை சிறுவர் பூங்காவுக்கும் தலதா மாளிகைக்கும் சென்றீர்கள். பல பிள்ளைகளுக்கு இதுவே அவர்களின் முதல் பாடசாலைப் பயணம். அது அவர்களுக்கு மகிழ்ச்சியையும் என்றும் நிலைக்கும் நினைவுகளையும் தந்தது என்பதை விட இனிய செய்தி எங்களுக்கு வேறில்லை.",
-      "இந்த நேரத்தில், இந்தப் புன்னகை நிறைந்த தருணத்தைச் சாத்தியமாக்கிய அன்பளிப்பாளர்களுக்கு நாங்கள் நன்றி கூற விரும்புகிறோம். உங்கள் பெருந்தன்மையே இந்த நாளை உருவாக்கியது. சௌலி தமிழ் வித்தியாலயத்தின் சார்பிலும் இராவணாவின் சார்பிலும் உங்களுக்கு எங்கள் மனமார்ந்த நன்றி.",
-      "எங்கள் மகிழ்ச்சியை உங்கள் பாடசாலைச் சபையுடனும் முழுப் பாடசாலைச் சமூகத்துடனும் பகிர்ந்துகொள்ளுங்கள். உங்களுடன் இணைந்து நிற்பதில் நாங்கள் மகிழ்ச்சியும் பெருமையும் அடைகிறோம். இது போன்ற இன்னும் பல நாட்களை உங்களுடன் சேர்ந்து உருவாக்க ஆவலுடன் இருக்கிறோம்.",
-      "மீண்டும் ஒருமுறை, இராவணாவில் உள்ள எங்கள் அனைவரின் சார்பிலும், சௌலி பாடசாலைக் குடும்பத்தின் சார்பிலும் நன்றி."
+      "அன்புள்ள அதிபர், ஆசிரியர்கள், பெற்றோர்கள் மற்றும் சௌலி தமிழ் வித்தியாலய மாணவர்களுக்கு,",
+      "உங்கள் அன்பான கடிதத்திற்கு நன்றி.",
+      "இராவணா குழுவின் சார்பில், முதலில் எங்கள் அன்பளிப்பாளர்கள் {sponsors} நன்றி கூறுகிறோம்.",
+      "தருணங்கள் கடந்து போகும்; நினைவுகள் என்றும் நிலைக்கும். இந்தப் பிள்ளைகளின் வாழ்நாள் முழுவதும் நிலைக்கும் ஒரு நினைவை நீங்கள் அவர்களுக்குத் தந்தீர்கள். உங்கள் நல்ல உள்ளத்தை எண்ணிப் பெருமைப்படுங்கள்.",
+      "பிள்ளைகள் கண்டியில் தங்கள் நாளை மகிழ்ந்து அனுபவித்தார்கள் என்பதும், அது அவர்கள் மனதில் ஆழமான பதிவை ஏற்படுத்தியது என்பதும் எங்களுக்கு மிகுந்த மகிழ்ச்சி.",
+      "மீண்டும் ஒருமுறை, எங்கள் அன்பளிப்பாளர்களுக்கு நன்றி."
      ],
-     "sign_ta": "ஒவ்வொரு பிள்ளைக்கும் அன்பான வாழ்த்துகளுடன்,\nசுரேஷ், இராவணா சார்பில்"
+     "sign_ta": "அன்பான வாழ்த்துகளுடன்,\nஇராவணா குழு",
+     "sponsors": "Srikantha and a kind friend who wishes to stay anonymous",
+     "sponsors_ta": "ஸ்ரீகாந்தா அவர்களுக்கும், பெயர் குறிப்பிட விரும்பாத அன்பு நண்பருக்கும்"
     }
    ]
   }
