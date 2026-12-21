@@ -67,6 +67,15 @@ h1{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:clamp(1.55rem,5
 .hero figcaption{font-size:.85rem;color:var(--soft);padding:8px 14px;background:var(--card)}
 /* sections */
 section{scroll-margin-top:110px;margin:34px 0 0}
+section:has(> details.fold){margin:12px 0 0}
+details.fold{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px}
+details.fold > summary{list-style:none;cursor:pointer;padding:12px 0}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary h2{margin:0;justify-content:space-between}
+details.fold > summary h2::after{content:"+";flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--sc,var(--green));color:#fff;font-family:Inter,system-ui,sans-serif;font-size:1.1rem;font-weight:700}
+details.fold[open] > summary h2::after{content:"−"}
+details.fold[open]{padding-bottom:16px}
+.hero{margin:12px 0 0}
 h2{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:1.3rem;margin:0 0 12px;display:flex;align-items:center;gap:10px}
 h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 22px -20px rgba(90,60,10,.5)}
@@ -265,6 +274,7 @@ footer a{font-weight:600}
     "Add to the wish list": "தேவைப் பட்டியலில் சேர்க்க", "What the school needs": "பாடசாலைக்குத் தேவையானது", "About Rs": "சுமார் ரூ",
     "Open to every school on the network": "வலையமைப்பிலுள்ள எல்லாப் பாடசாலைகளுக்கும்", "For a competition: the closing day": "போட்டிக்கு: இறுதி நாள்",
     "Saved.": "சேமிக்கப்பட்டது.", "Our posts": "எமது பதிவுகள்", "place": "இடம்",
+    "School at a glance": "பாடசாலை ஒரு பார்வையில்",
     "Competitions": "போட்டிகள்", "Suggest a competition": "ஒரு போட்டியைப் பரிந்துரைக்க", "My idea for a competition": "போட்டிக்கான என் யோசனை",
     "No competition is open right now. Teachers: have an idea for one? Tell us and we will run it with you.": "இப்போது எந்தப் போட்டியும் இல்லை. ஆசிரியர்களே: ஒரு போட்டிக்கான யோசனை இருக்கிறதா? எங்களுக்குச் சொல்லுங்கள், உங்களுடன் சேர்ந்து நடத்துவோம்.", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
     "Entries close": "விண்ணப்ப இறுதி நாள்", "Closed": "முடிந்தது", "Send an entry": "ஒரு பதிவை அனுப்புக", "Winner": "வெற்றியாளர்",
@@ -318,6 +328,8 @@ footer a{font-weight:600}
     loadDesk(s);
   }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
 
+  // Open a folded section (and scroll to it).
+  function openTo(id, smooth){ const t = id && document.getElementById(id); if (!t) return; const d = t.querySelector(":scope > details.fold"); if (d) d.open = true; t.scrollIntoView(smooth ? { behavior: "smooth" } : undefined); }
   // ---------- Staff desk (21 Dec 2026): sign in with the raavanaa.org members sign-in; rights come from the team's approval ----------
   async function token(){ try { return window.raavAuth ? await window.raavAuth.token() : ""; } catch (e) { return ""; } }
   async function meApi(body){
@@ -386,7 +398,7 @@ footer a{font-weight:600}
         drawDesk(s, r, r.error ? { bad: true, text: r.error } : { text: done || "Saved." });
         if (!r.error && body.action !== "claim") fetch("/api/schools/" + encodeURIComponent(key)).catch(() => null);
       } catch (e) { drawDesk(s, await meApi().catch(() => ({ signed_in: false })), { bad: true, text: "Sorry, it did not send. Please try again, or email info@raavanaa.org." }); }
-      document.getElementById("mine").scrollIntoView();
+      openTo("mine");
     };
     const c = box.querySelector("[data-claim]"); if (c) c.onsubmit = e => { e.preventDefault(); const f = c.elements; send({ action: "claim", name: f.name.value, role: f.role.value, phone: f.phone.value, teaches: f.teaches.value }); };
     const p = box.querySelector("[data-dpost]"); if (p) p.onsubmit = e => { e.preventDefault(); const f = p.elements; send({ action: "post", kind: f.kind.value, title: f.title.value, body: f.body.value, event_date: f.event_date.value, open_network: !!(f.open_network && f.open_network.checked) }); };
@@ -428,20 +440,24 @@ footer a{font-weight:600}
 
     parts.push(`
       <div class="head">
-        ${crestHTML(s)}
         <div class="banner"><h1>${esc(words.join(" "))}${last ? `<span>${esc(last)}</span>` : ""}</h1></div>
         ${s.name_ta ? `<br><p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
         <p class="place">${esc(L(s.place))}${s.district ? " · " + esc(L(s.district)) : ""}${s.official ? `<small>${esc(s.official)}</small>` : ""}</p>
         ${s.tagline ? `<p class="tag">${esc(T(s, "tagline"))}</p>` : ""}
-      </div>
-      ${s.picture ? `<figure class="hero"><img src="${esc(s.picture)}" alt="${esc(s.picture_caption || s.name)}" width="1200" height="538"><figcaption>${esc(T(s, "picture_caption") || "")}</figcaption></figure>` : ""}`);
+      </div>`);
 
+    // SURESH 21 Dec 2026: title at the top, then "About the school" and "School at a glance" folded, then the children's
+    // picture, then every other section folded (tap a title to open it). Menu links open the section they point to.
     parts.push(`
       <section id="about"><h2>${L("About the school")}</h2>
         <div class="card story">${(T(s, "about") || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>
-        ${(s.facts || []).length ? `<div class="facts">${s.facts.map(f => `<div class="fact"><small>${esc(L(f.k))}</small><b>${esc(L(f.v))}</b></div>`).join("")}</div>` : ""}
+      </section>`);
+    if ((s.facts || []).length) parts.push(`
+      <section id="glance"><h2>${L("School at a glance")}</h2>
+        <div class="facts">${s.facts.map(f => `<div class="fact"><small>${esc(L(f.k))}</small><b>${esc(L(f.v))}</b></div>`).join("")}</div>
         ${s.facts_note ? `<p class="note">${esc(T(s, "facts_note"))}</p>` : ""}
       </section>`);
+    if (s.picture) parts.push(`<figure class="hero"><img src="${esc(s.picture)}" alt="${esc(s.picture_caption || s.name)}" width="1200" height="538"><figcaption>${esc(T(s, "picture_caption") || "")}</figcaption></figure>`);
 
     // Staff from schools.json, then those who registered and the team approved (names and roles only).
     const staff = [...(s.staff || [])];
@@ -609,6 +625,14 @@ footer a{font-weight:600}
     // Staff sign-in (21 Dec 2026): filled by loadDesk() once we know who is signed in.
     parts.push(`<section id="mine"><h2>${L("For the school's staff")}</h2><div id="desk"><p class="note">${L("Loading…")}</p></div></section>`);
     main.innerHTML = parts.join("");
+    // Fold every section: its title becomes the tap to open or close it.
+    main.querySelectorAll("section[id]").forEach(sec => {
+      const h = sec.querySelector(":scope > h2"); if (!h) return;
+      const d = document.createElement("details"); d.className = "fold";
+      const sm = document.createElement("summary"); sm.appendChild(h); d.appendChild(sm);
+      while (sec.firstChild) d.appendChild(sec.firstChild);
+      sec.appendChild(d);
+    });
     main.querySelectorAll("form[data-sform]").forEach(f => f.addEventListener("submit", async e => {
       e.preventDefault();
       const btn = f.querySelector("button[type=submit]"), msg = f.querySelector("[data-msg]");
@@ -663,15 +687,17 @@ footer a{font-weight:600}
     main.querySelectorAll("[data-idea]").forEach(b => b.addEventListener("click", () => {
       const f = main.querySelector('form[name="school-message"]'); if (!f) return;
       f.elements.about.value = "A competition idea"; f.elements.message.value = L("My idea for a competition") + ": ";
-      document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); setTimeout(() => f.elements.message.focus(), 500);
+      openTo("contact", true); setTimeout(() => f.elements.message.focus(), 500);
     }));
     main.querySelectorAll("[data-help]").forEach(b => b.addEventListener("click", () => {
       const f = main.querySelector('form[name="school-message"]'); if (!f) return;
       f.about.value = "A need for the children";
       f.message.value = L("I'd like to help with") + ": " + b.dataset.help + "\n";
-      document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); setTimeout(() => f.name.focus(), 500);
+      openTo("contact", true); setTimeout(() => f.name.focus(), 500);
     }));
-    if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+    if (location.hash) openTo(location.hash.slice(1));
+    window.addEventListener("hashchange", () => openTo(location.hash.slice(1)));
+    document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", () => { const id = a.getAttribute("href").slice(1); if (id && id === location.hash.slice(1)) openTo(id); }));
   }
 })();
 </script>
