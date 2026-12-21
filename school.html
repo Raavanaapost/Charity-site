@@ -148,6 +148,11 @@ details.enter[open] summary{margin-bottom:12px}
 .person .av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sl);color:var(--sc);font:700 15px Cinzel,Georgia,serif;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
 .person b{display:block;color:var(--ink);line-height:1.25}
 .person small{color:var(--gold-deep);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.rolepick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rolepick label{display:block;margin:0}.rolepick input{position:absolute;opacity:0}
+.rolepick span{display:block;text-align:center;padding:16px 10px;border-radius:16px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:1.1rem;color:var(--sc);cursor:pointer}
+.rolepick input:checked + span{border-color:var(--gold);background:var(--gl);box-shadow:0 0 0 3px #fbefcd}
+.rolepick input:focus-visible + span{outline:3px solid var(--gold)}
 /* spotlight: the principal and teachers right under the name, never folded */
 .spot{margin-top:18px;background:linear-gradient(180deg,var(--gl),#fffaf0);border:1.5px solid var(--gold);border-radius:20px;padding:16px}
 .spot h2{font-size:1.1rem}
@@ -283,7 +288,14 @@ footer a{font-weight:600}
     "Add to the wish list": "தேவைப் பட்டியலில் சேர்க்க", "What the school needs": "பாடசாலைக்குத் தேவையானது", "About Rs": "சுமார் ரூ",
     "Open to every school on the network": "வலையமைப்பிலுள்ள எல்லாப் பாடசாலைகளுக்கும்", "For a competition: the closing day": "போட்டிக்கு: இறுதி நாள்",
     "Saved.": "சேமிக்கப்பட்டது.", "Our posts": "எமது பதிவுகள்", "place": "இடம்",
-    "School at a glance": "பாடசாலை ஒரு பார்வையில்", "Our principal and teachers": "எமது அதிபரும் ஆசிரியர்களும்",
+    "School at a glance": "பாடசாலை ஒரு பார்வையில்", "Join": "இணைக", "I am the": "நான்", "Grade": "தரம்", "Subject": "பாடம்", "(optional)": "(விரும்பினால்)",
+    "Principal and teachers: join your school's page": "அதிபர், ஆசிரியர்களே: உங்கள் பாடசாலைப் பக்கத்தில் இணையுங்கள்",
+    "One minute. Your name goes on your school's page, and Raavanaa keeps you posted on events, competitions and help for your children.": "ஒரு நிமிடம் போதும். உங்கள் பெயர் பாடசாலைப் பக்கத்தில் இடம்பெறும்; நிகழ்வுகள், போட்டிகள், பிள்ளைகளுக்கான உதவிகள் பற்றி இராவணா உங்களுக்கு அறிவிக்கும்.",
+    "For example: Grade 3": "உதாரணம்: தரம் 3", "For example: Tamil, Maths": "உதாரணம்: தமிழ், கணிதம்",
+    "Show my name and role on the school's page. My phone and email are never shown.": "என் பெயரையும் பதவியையும் பாடசாலைப் பக்கத்தில் காட்டவும். என் தொலைபேசியும் மின்னஞ்சலும் ஒருபோதும் காட்டப்படாது.",
+    "Thank you,": "நன்றி,", "Open our school's page": "எமது பாடசாலைப் பக்கத்தைத் திறக்க", "Send this to your teachers on WhatsApp": "இதை உங்கள் ஆசிரியர்களுக்கு WhatsApp இல் அனுப்புக",
+    "Please join our school's page on Raavanaa (one minute):": "இராவணாவில் எமது பாடசாலைப் பக்கத்தில் இணையுங்கள் (ஒரு நிமிடம்):",
+    "You are registered. A Raavanaa volunteer will check it with you on WhatsApp, then your name shows on the school's page.": "நீங்கள் பதிவு செய்யப்பட்டீர்கள். இராவணா தன்னார்வலர் WhatsApp இல் உறுதிசெய்த பின் உங்கள் பெயர் பாடசாலைப் பக்கத்தில் காட்டப்படும்.", "Our principal and teachers": "எமது அதிபரும் ஆசிரியர்களும்",
     "Competitions": "போட்டிகள்", "Suggest a competition": "ஒரு போட்டியைப் பரிந்துரைக்க", "My idea for a competition": "போட்டிக்கான என் யோசனை",
     "No competition is open right now. Teachers: have an idea for one? Tell us and we will run it with you.": "இப்போது எந்தப் போட்டியும் இல்லை. ஆசிரியர்களே: ஒரு போட்டிக்கான யோசனை இருக்கிறதா? எங்களுக்குச் சொல்லுங்கள், உங்களுடன் சேர்ந்து நடத்துவோம்.", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
     "Entries close": "விண்ணப்ப இறுதி நாள்", "Closed": "முடிந்தது", "Send an entry": "ஒரு பதிவை அனுப்புக", "Winner": "வெற்றியாளர்",
@@ -334,6 +346,8 @@ footer a{font-weight:600}
     const s = schools[key];
     if (!s) { location.replace("/schools"); return; }
     renderSchool(s, projects, live);
+    // /schools/<key>/join (SURESH 21 Dec 2026): the simple sign-up link sent to the principal and teachers on WhatsApp.
+    if (/^\/schools\/[a-z0-9-]+\/join\/?$/.test(location.pathname) || new URLSearchParams(location.search).has("join")) return renderJoin(s);
     loadDesk(s);
   }).catch(() => { main.innerHTML = '<p class="empty">Sorry, this page could not load. Please try again.</p>'; });
 
@@ -413,6 +427,64 @@ footer a{font-weight:600}
     const p = box.querySelector("[data-dpost]"); if (p) p.onsubmit = e => { e.preventDefault(); const f = p.elements; send({ action: "post", kind: f.kind.value, title: f.title.value, body: f.body.value, event_date: f.event_date.value, open_network: !!(f.open_network && f.open_network.checked) }); };
     const n = box.querySelector("[data-dneed]"); if (n) n.onsubmit = e => { e.preventDefault(); const f = n.elements; send({ action: "need", title: f.title.value, cost_lkr: f.cost_lkr.value }); };
     box.querySelectorAll("[data-d]").forEach(x => x.onclick = () => { const [action, id, version, status, place] = x.dataset.d.split(":"); send({ action, id: +id, version: +version, status, place: +place || null }); });
+  }
+
+  function renderJoin(s){
+    document.title = L("Join") + " · " + s.name;
+    const nav = document.querySelector("nav.tabs"); if (nav) nav.querySelectorAll("a,details").forEach(x => x.hidden = true);
+    const page = `/schools/${key}`;
+    main.innerHTML = `
+      <div class="head"><div class="banner"><h1 style="font-size:clamp(1.3rem,5.4vw,2rem)">${esc(LANG === "ta" && s.name_ta ? s.name_ta : s.name)}</h1></div>
+        <p class="place">${esc(L(s.place))}${s.district ? " · " + esc(L(s.district)) : ""}</p></div>
+      <section class="spot" id="joinbox">
+        <h2>${L("Principal and teachers: join your school's page")}</h2>
+        <p style="margin:0 0 12px">${L("One minute. Your name goes on your school's page, and Raavanaa keeps you posted on events, competitions and help for your children.")}</p>
+        <form class="fm" data-join>
+          <p hidden><label>Leave empty <input name="bot-field"></label></p>
+          <p style="margin:0;font-weight:700">${L("I am the")}</p>
+          <div class="rolepick">
+            <label><input type="radio" name="role" value="Principal" required><span>${L("Principal")}</span></label>
+            <label><input type="radio" name="role" value="Teacher" required><span>${L("Teacher")}</span></label>
+          </div>
+          <label>${L("Your name")} <input name="name" required autocomplete="name"></label>
+          <div class="two">
+            <label>${L("WhatsApp number")} <input name="phone" required inputmode="tel" autocomplete="tel"></label>
+            <label>${L("Email")} <input name="email" type="email" required autocomplete="email"></label>
+          </div>
+          <div class="two">
+            <label>${L("Grade")} <small class="note">${L("(optional)")}</small><input name="grade" placeholder="${esc(L("For example: Grade 3"))}"></label>
+            <label>${L("Subject")} <small class="note">${L("(optional)")}</small><input name="subject" placeholder="${esc(L("For example: Tamil, Maths"))}"></label>
+          </div>
+          <label class="tick"><input type="checkbox" name="show_name" value="yes" checked> <span>${L("Show my name and role on the school's page. My phone and email are never shown.")}</span></label>
+          <div><button class="btn" type="submit" style="font-size:1.05rem;padding:13px 26px">${L("Join")}</button></div>
+          <p class="msg" data-msg hidden></p>
+        </form>
+      </section>`;
+    const f = main.querySelector("[data-join]");
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const el = f.elements, msg = f.querySelector("[data-msg]"), btn = f.querySelector("button[type=submit]");
+      const teaches = [el.grade.value.trim(), el.subject.value.trim()].filter(Boolean).join(" · ");
+      const data = { name: el.name.value, role: el.role.value, phone: el.phone.value, email: el.email.value, teaches, show_name: el.show_name.checked, "bot-field": el["bot-field"].value };
+      btn.disabled = true; msg.hidden = false; msg.className = "msg"; msg.textContent = L("Sending…");
+      try {
+        const r = await fetch(`/api/schools/${encodeURIComponent(key)}/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 400) { msg.className = "msg bad"; msg.textContent = L(j.error || "Please check the form."); btn.disabled = false; return; }
+        if (!r.ok) throw new Error("not sent");
+        // Email alert to the team (Netlify Forms copy).
+        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ "form-name": "school-staff", school: key, school_name: s.name,
+          name: data.name, role: data.role, teaches, phone: data.phone, email: data.email, show_name: data.show_name ? "yes" : "no" }).toString() }).catch(() => null);
+        const share = `https://wa.me/?text=${encodeURIComponent(L("Please join our school's page on Raavanaa (one minute):") + " " + location.origin + page + "/join")}`;
+        main.querySelector("#joinbox").innerHTML = `
+          <h2>${L("Thank you,")} ${esc(data.name)}!</h2>
+          <p style="margin:0 0 12px">${L("You are registered. A Raavanaa volunteer will check it with you on WhatsApp, then your name shows on the school's page.")}</p>
+          <a class="card scard" href="${page}" style="text-decoration:none;margin:0 0 14px">${crestHTML(s)}<span><b>${esc(s.name)}</b><small>${esc(s.place)}${s.district ? ", " + esc(s.district) : ""}</small></span></a>
+          <div class="row"><a class="btn" href="${page}">${L("Open our school's page")}</a>
+          ${data.role === "Principal" ? `<a class="btn gold" href="${share}" target="_blank" rel="noopener">${L("Send this to your teachers on WhatsApp")}</a>` : ""}</div>`;
+        main.querySelector("#joinbox").scrollIntoView();
+      } catch (err) { msg.className = "msg bad"; msg.textContent = L("Sorry, it did not send. Please try again, or email info@raavanaa.org."); btn.disabled = false; }
+    });
   }
 
   function renderList(schools, list){
