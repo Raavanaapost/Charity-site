@@ -95,14 +95,23 @@ export async function register(db: DB, s: Row, b: Row) {
   const phone = clip(b.phone, 30), email = clip(b.email, 120).toLowerCase();
   if (name.length < 2) return { error: "Please write your name." };
   if (!role) return { error: "Please choose your role." };
-  if (!phoneOk(phone)) return { error: "Please write your WhatsApp number." };
+  // SURESH 21 Dec 2026: WhatsApp number and email are both optional on the join form (checked only when written).
+  if (phone && !phoneOk(phone)) return { error: "That WhatsApp number looks too short." };
   if (!emailOk(email)) return { error: "That email does not look right." };
-  // The same person sending twice (a double tap, a slow phone) updates the first entry instead of adding another.
-  const same = (await db.sql<Row>`SELECT id FROM school_people WHERE school_id = ${s.id} AND status <> 'removed'
-    AND regexp_replace(phone, '\\D', '', 'g') = ${phone.replace(/\D/g, "")} LIMIT 1`) as Row[];
+  // The same person sending twice (a double tap, a slow phone) updates the first entry instead of adding another:
+  // matched by phone, else by email, else by the same name and role.
+  const digits = phone.replace(/\D/g, "");
+  const same = (digits
+    ? await db.sql<Row>`SELECT id FROM school_people WHERE school_id = ${s.id} AND status <> 'removed'
+        AND regexp_replace(phone, '\\D', '', 'g') = ${digits} LIMIT 1`
+    : email
+    ? await db.sql<Row>`SELECT id FROM school_people WHERE school_id = ${s.id} AND status <> 'removed' AND lower(email) = ${email} LIMIT 1`
+    : await db.sql<Row>`SELECT id FROM school_people WHERE school_id = ${s.id} AND status <> 'removed'
+        AND lower(name) = ${name.toLowerCase()} AND role = ${role} LIMIT 1`) as Row[];
   const show = b.show_name === true || b.show_name === "yes" || b.show_name === "on";
   if (same.length) {
-    await db.sql`UPDATE school_people SET name = ${name}, role = ${role}, teaches = ${clip(b.teaches, 80)}, email = ${email}, show_name = ${show},
+    await db.sql`UPDATE school_people SET name = ${name}, role = ${role}, teaches = ${clip(b.teaches, 80)}, email = COALESCE(NULLIF(${email}, ''), email),
+      phone = COALESCE(NULLIF(${phone}, ''), phone), show_name = ${show},
       version = version + 1, updated_at = NOW() WHERE id = ${same[0].id}`;
     await log(db, s.id, name, "person.resent", { id: same[0].id, role });
     return { ok: true, again: true };
