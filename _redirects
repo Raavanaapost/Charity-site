@@ -1,5 +1,7 @@
 # School websites (SURESH 29 Nov 2026): /schools = all schools, /schools/<key> = one school's simple site (schools.json).
 /schools  /school.html  200
+# Raavanaa's reply letter to the principal (SURESH 21 Dec 2026, forwarded on WhatsApp).
+/schools/choughleigh/letter  /letters/choughleigh-2026-12-21.html  200
 /schools/*  /school.html  200
 # Free community websites for Tamil organisations (SURESH 10 Dec 2026): /o = list, /o/<key> = one group's site (orgsites.json).
 /o  /org-site.html  200

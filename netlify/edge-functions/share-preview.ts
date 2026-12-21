@@ -65,22 +65,22 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   }
   // School pages (SURESH 21 Dec 2026: the school link goes out by WhatsApp): the school's name, place and its own
   // picture (img/schools/<key>/share.jpg, the sign wall with the crest; no children) from schools.json.
-  const sm = path.match(/^\/schools\/([a-z0-9-]+)(\/join)?\/?$/);
+  const sm = path.match(/^\/schools\/([a-z0-9-]+)(\/join|\/letter)?\/?$/);
   if (sm) {
     let html = await res.text();
     try {
       const all = await (await fetch(new URL("/schools.json", url.origin))).json();
       const s = all[sm[1]];
       if (s && s.name) {
-        const join = !!sm[2];
-        const title = join ? `Join ${s.name} on Raavanaa` : `${s.name}, ${s.place || ""}`.replace(/, $/, "");
-        const text = join ? "Principal or teacher? Add your name in one minute so your school's page shows its staff." : (s.tagline || `${s.name}, ${s.district || ""}`);
+        const join = sm[2] === "/join", letter = sm[2] === "/letter";
+        const title = letter ? `A letter to ${s.name}` : join ? `Join ${s.name} on Raavanaa` : `${s.name}, ${s.place || ""}`.replace(/, $/, "");
+        const text = letter ? "Thank you from the Raavanaa committee, in English and Tamil." : join ? "Principal or teacher? Add your name in one minute so your school's page shows its staff." : (s.tagline || `${s.name}, ${s.district || ""}`);
         const img = `${url.origin}/img/schools/${sm[1]}/share.jpg`;
         for (const [a, k, val] of [["property", "og:title", title], ["property", "og:description", text], ["property", "og:image", img],
           ["property", "og:image:width", "1200"], ["property", "og:image:height", "630"], ["property", "og:image:type", "image/jpeg"],
           ["property", "og:url", url.origin + url.pathname], ["property", "og:type", "website"], ["name", "twitter:card", "summary_large_image"],
           ["name", "twitter:title", title], ["name", "twitter:description", text], ["name", "twitter:image", img]] as const) html = setMeta(html, a, k, val);
-        html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(join ? title : title + " · Raavanaa")}</title>`);
+        html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(join || letter ? title : title + " · Raavanaa")}</title>`);
       }
     } catch (_) { /* keep the page's own tags */ }
     const headers = new Headers(res.headers);
