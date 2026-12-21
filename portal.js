@@ -68,6 +68,8 @@
     champions: '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
     voices: '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/><path d="M4 21h16"/>',
     reports: '<path d="M12 3l8 3v6c0 4.6-3.3 8-8 9-4.7-1-8-4.4-8-9V6z"/><path d="M12 8v5M12 16h.01" stroke-width="2.2"/>',
+    albums: '<path d="M4 7h5l2 2h9v10H4z"/><circle cx="12" cy="14" r="2.4"/><path d="M10 4h4"/>',
+    schools: '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12.2V17c1.4 1.4 3 2 5 2s3.6-.6 5-2v-4.8"/><path d="M21 10v5"/>',
     traffic: '<path d="M4 19V11M9.3 19V6M14.6 19v-5M20 19V9"/><path d="M3 21h18"/>',
     materials: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     followers: '<path d="M4 11v2a1 1 0 0 0 1 1h2l5 4V6L7 10H5a1 1 0 0 0-1 1z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -75,9 +77,9 @@
   };
   const svg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MENU = [
-    ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["requesters", "Who sent what", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true],
+    ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["requesters", "Who sent what", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true],
     ["sponsors", "Sponsors & pledges", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["people", "People", true], ["champions", "Champions", true], ["volunteers", "Volunteers", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
+    ["schools", "Schools", true], ["people", "People", true], ["champions", "Champions", true], ["volunteers", "Volunteers", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
   ];
 
   let D = null, P = [], C = { list: [], districts: [] }, chDistrict = "All", chEdit = null;
@@ -115,7 +117,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "materials", "sponsors", "day", "close", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "materials", "albums", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -2438,13 +2440,238 @@
       call(`/api/materials/bill/${f.dataset.matbill}`, { method: "POST", body: JSON.stringify({ item: v("item"), amount: v("amount"), line: v("line") }) }, "Sent to Money books for a second check"); });
   }
 
+  // Family albums (SURESH 28 Nov 2026, option C): each event's photos stay in its own Google Drive folder; every family
+  // gets its own code for raavanaa.org/photos/<project>, and the team sees who opened it and what they downloaded.
+  let FAALL = null; const FA = {}, faLoading = {}, FACHK = {};
+  const faLoad = (key, url, store) => { if (faLoading[key]) return; faLoading[key] = true;
+    api(url).then(d => { store(d); faLoading[key] = false; render(); }).catch(e => { faLoading[key] = false; toast(e.message || "Could not load"); }); };
+  const faMsg = (title, link, code) => `Hello from Raavanaa! The photos from ${title} are ready in your family album.\n\nOpen: ${link}\nYour family code: ${code}\n\nThis code is just for your family. Please do not share the code or post the photos on Facebook, Instagram or WhatsApp groups. Thank you!\n\nRaavanaa-விலிருந்து வணக்கம்! ${title} புகைப்படங்கள் உங்கள் குடும்ப ஆல்பத்தில் தயாராக உள்ளன.\nதிறக்க: ${link}\nஉங்கள் குடும்பக் குறியீடு: ${code}\nஇந்தக் குறியீட்டை யாருடனும் பகிர வேண்டாம். நன்றி!`;
+  function albums(slugIn) {
+    const head = sub => `<header class="pt-head"><div><h1>Family albums</h1><p class="pt-sub">${sub}</p></div></header>`;
+    if (!LIVE) return head("This screen works on the real portal once you are signed in.");
+    if (!FAALL) { faLoad("_all", "/api/family-albums", d => { FAALL = d; }); return head("Loading…"); }
+    const list = FAALL.projects.slice().sort((a, b) => (b.folder - a.folder) || a.title.localeCompare(b.title));
+    const slug = list.some(p => p.slug === slugIn) ? slugIn : ((list.find(p => p.folder) || list[0] || {}).slug || "");
+    const picker = `<section class="pt-card"><label class="pt-field">Project<select data-faproj>${list.map(p => `<option value="${esc(p.slug)}" ${p.slug === slug ? "selected" : ""}>${esc(p.title)}${p.folder ? ` · album ${p.open ? "open" : "closed"}, ${p.codes} famil${p.codes === 1 ? "y" : "ies"}` : ""}</option>`).join("")}</select></label></section>`;
+    const setup = !FAALL.robot ? `<section class="pt-card mt-setup"><h2>Connect Google Drive once</h2>
+        <p class="pt-sub">The photos stay in Google Drive. A read-only Raavanaa robot (a Google "service account") shows them to families who have a code. It can look, never change or delete.</p>
+        <ol class="pt-sub"><li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a> make a project, turn on the <b>Google Drive API</b>, then IAM &amp; Admin &gt; Service accounts &gt; Create. Under Keys, add a JSON key and download it.</li>
+        <li>In Netlify (Project configuration &gt; Environment variables) add <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> and paste the whole file.</li>
+        <li>In Drive, share the <b>Raavanaa – Projects</b> folder with the robot's email (it ends in iam.gserviceaccount.com) as <b>Viewer</b>.</li></ol></section>` : "";
+    if (!slug) return head("No projects yet.") + setup;
+    const d = FA[slug];
+    if (!d) { faLoad(slug, `/api/family-albums/${encodeURIComponent(slug)}`, x => { FA[slug] = x; }); return head("Loading…") + setup + picker; }
+    const title = (list.find(p => p.slug === slug) || {}).title || slug, a = d.album;
+    const when = iso => iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Colombo" }) : "";
+    const chk = FACHK[slug];
+    const folder = `<section class="pt-card"><h2>1 · The Drive folder</h2>
+        <p class="pt-sub">In Drive, make a folder <b>Family album</b> inside this event's folder and put in <b>only the photos the parents agreed to</b>. Sub-folders show as sections (for example "Morning", "At the gardens").${FAALL.robot ? ` The robot's email to share with: <code>${esc(FAALL.robot)}</code>` : ""}</p>
+        <form data-fasave><label class="pt-field">Drive folder link<input name="folder" placeholder="https://drive.google.com/drive/folders/…" value="${esc(a ? a.folderUrl : "")}"></label>
+        <label class="pt-field">Closes by itself on<input type="date" name="closes_on" value="${esc(a ? a.closesOn : "")}"></label>
+        <p class="pt-sub"><button class="pt-btn sm" type="submit">Save</button> ${a && a.folderId ? `<button type="button" class="pt-btn ghost sm" data-facheck>Look in the folder</button>
+          <button type="button" class="pt-btn ghost sm" data-faopen="${a.open ? 0 : 1}">${a.open ? "Close the album" : "Open the album again"}</button>` : ""}</p></form>
+        ${chk ? `<p class="pt-sub">${chk.error ? `⚠ ${esc(chk.error)}` : `✓ Found <b>${chk.photos}</b> photo${chk.photos === 1 ? "" : "s"}${chk.videos ? ` and ${chk.videos} video${chk.videos === 1 ? "" : "s"}` : ""} in “${esc(chk.name)}”${chk.folders.length ? ` (sections: ${chk.folders.map(esc).join(", ")})` : ""}.`}</p>` : ""}
+        ${a && a.folderId ? `<p class="pt-sub">Album page: <a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a> · ${a.closed ? "<b>Closed</b>: families see “This album is closed”." : "<b>Open</b>"}</p>` : ""}</section>`;
+    const live = d.codes.filter(c => !c.stopped), stopped = d.codes.filter(c => c.stopped);
+    const row = c => { const msg = faMsg(title, d.link, c.code);
+      return `<li class="fa-code"><div><b>${esc(c.family)}</b>${c.phone ? ` <small>${esc(c.phone)}</small>` : ""}<br><span class="fa-pin">${esc(c.code)}</span>
+        <small class="pt-sub">${c.opens ? `Opened ${c.opens} time${c.opens === 1 ? "" : "s"}, last ${when(c.lastSeen)}` : "Not opened yet"}${c.downloads ? ` · ${c.downloads} download${c.downloads === 1 ? "" : "s"}` : ""}</small></div>
+        ${c.stopped ? `<small class="pt-sub">Stopped</small>` : `<span class="mt-acts">${c.phone ? `<a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>` : ""}
+          <button type="button" class="pt-btn ghost sm" data-facopy="${esc(msg)}">Copy message</button>
+          <button type="button" class="pt-btn ghost sm" data-farenew="${c.id}">New code</button>
+          <button type="button" class="pt-btn ghost sm" data-fastop="${c.id}">Stop</button></span>`}</li>`; };
+    const fams = `<section class="pt-card"><h2>2 · Families <span class="pt-count">${live.length}</span></h2>
+        <p class="pt-sub">One code for each family. If a code is passed around, press <b>New code</b> (the old one stops at once) or <b>Stop</b>. Use the parent's name, never a child's.</p>
+        <form data-faadd class="fa-add"><label class="pt-field">Parent's name<input name="family" maxlength="80" required placeholder="e.g. Mrs Kamala (Grade 4 parent)"></label>
+        <label class="pt-field">WhatsApp number<input name="phone" inputmode="tel" placeholder="07X XXX XXXX"></label>
+        <button class="pt-btn sm" type="submit" ${a && a.folderId ? "" : "disabled"}>Make a code</button></form>
+        ${live.length ? `<ul class="fa-codes">${live.map(row).join("")}</ul>` : `<p class="pt-sub">No families yet.</p>`}
+        ${stopped.length ? `<details><summary class="pt-sub">Stopped codes (${stopped.length})</summary><ul class="fa-codes">${stopped.map(row).join("")}</ul></details>` : ""}</section>`;
+    const word = { open: "opened the album", download: "downloaded", wrong: "wrong code tried" };
+    const log = `<section class="pt-card"><details class="mt-sec" open><summary><h2>3 · Who opened it <span class="pt-count">${d.log.length}</span></h2></summary>
+        ${d.log.length ? `<ul class="fa-log">${d.log.map(l => `<li><time>${when(l.at)}</time> <b>${esc(l.family || "Someone")}</b> ${word[l.action] || esc(l.action)}${l.detail ? ` <small>${esc(l.detail)}</small>` : ""}</li>`).join("")}</ul>` : `<p class="pt-sub">Nobody has opened it yet.</p>`}</details></section>`;
+    return head(`For <b>${esc(title)}</b>: the photos stay in Google Drive. Each family opens them at raavanaa.org with its own code, and you see who opened them.`) + setup + picker + folder + fams + log;
+  }
+  function wireAlbums() {
+    const sel = app.querySelector("[data-faproj]"); if (!sel) return;
+    const slug = sel.value, base = `/api/family-albums/${encodeURIComponent(slug)}`;
+    const again = () => { delete FA[slug]; FAALL = null; render(); };
+    sel.onchange = () => { location.hash = `#/albums/${sel.value}`; };
+    const call = async (url, opts, msg) => { try { const r = await api(url, opts); if (msg) toast(msg); again(); return r; } catch (e) { toast(e.message || "Could not save"); } };
+    const f = app.querySelector("[data-fasave]");
+    if (f) f.onsubmit = e => { e.preventDefault(); delete FACHK[slug]; call(base, { method: "PUT", body: JSON.stringify({ folder: f.elements.folder.value, closes_on: f.elements.closes_on.value }) }, "Saved"); };
+    const ck = app.querySelector("[data-facheck]");
+    if (ck) ck.onclick = () => { ck.disabled = true; ck.textContent = "Looking…"; api(`${base}/check`, { method: "POST", body: "{}" }).then(x => { FACHK[slug] = x; render(); }).catch(e => { FACHK[slug] = { error: e.message || "Could not look" }; render(); }); };
+    const op = app.querySelector("[data-faopen]");
+    if (op) op.onclick = () => call(base, { method: "PUT", body: JSON.stringify({ open: op.dataset.faopen === "1" }) }, op.dataset.faopen === "1" ? "Album open" : "Album closed");
+    const add = app.querySelector("[data-faadd]");
+    if (add) add.onsubmit = e => { e.preventDefault(); call(`${base}/codes`, { method: "POST", body: JSON.stringify({ family: add.elements.family.value, phone: add.elements.phone.value }) }, "Code made. Now send it on WhatsApp."); };
+    app.querySelectorAll("[data-facopy]").forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.facopy).then(() => toast("Message copied"), () => toast("Could not copy")));
+    app.querySelectorAll("[data-farenew]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again: old code stops"; return; } call(`/api/family-albums/codes/${b.dataset.farenew}/renew`, { method: "POST", body: "{}" }, "New code made. Send it again."); });
+    app.querySelectorAll("[data-fastop]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to stop"; return; } call(`/api/family-albums/codes/${b.dataset.fastop}`, { method: "DELETE" }, "Code stopped"); });
+  }
+
+  // Schools network (SURESH 20 Dec 2026, plan https://claude.ai/artifact/PHxYTjaaLArNbosRBKF6pR): every Tamil school,
+  // Kandy first, in one pipeline (prospect -> contacted -> agreed -> live). Staff who register on a school page and
+  // "Talk to Raavanaa" messages wait here; news, events and competitions posted here show on the school's page.
+  // Phones and emails are for the team only. A save from an old screen is refused and the screen refreshes.
+  let SCH = null, schF = "waiting", schZone = "", schQ = "", schOpen = 0, schAdd = false, SCHLOG = {};
+  const SCH_SAY = { prospect: "Not contacted", contacted: "Contacted", agreed: "Agreed", live: "Live", paused: "Paused" };
+  const SCH_NEXT = { prospect: ["contacted"], contacted: ["agreed", "paused"], agreed: ["live", "paused"], live: ["paused"], paused: ["contacted"] };
+  const waLink = v => { const d = String(v || "").replace(/\D/g, ""); if (d.length < 9) return ""; const n = d.startsWith("0") ? "94" + d.slice(1) : d; return "https://wa.me/" + n; };
+  async function loadSchools() { try { SCH = await api("/api/schools/team"); } catch (e) { SCH = { error: e.message || "Could not load." }; } render(); }
+  function schools() {
+    const head = `<header class="pt-head"><div><p class="pt-kicker">Schools network</p><h1>Schools</h1>
+      <p class="pt-sub">Every Tamil school we work with, Kandy first. Move a school along as the organiser contacts it. Teachers who register on a school page wait here until you approve them; only their name and role ever show on the page.</p></div></header>`;
+    if (!LIVE) return head + `<p class="pt-sub">The Schools screen works when you are signed in on raavanaa.org or the draft preview.</p>`;
+    if (SCH === null) { loadSchools(); return head + `<p class="pt-sub">Loading…</p>`; }
+    if (SCH.error && !SCH.schools) return head + `<p class="pt-sub">${esc(SCH.error)}</p>`;
+    const T = SCH.totals, when = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const byId = id => SCH.schools.find(s => s.id === id) || {};
+    const waitP = SCH.people.filter(p => p.status === "new"), waitM = SCH.messages.filter(m => m.status === "new"), waitF = (SCH.followers || []).filter(f => f.status === "new"), waitE = (SCH.entries || []).filter(e => e.status === "new");
+    const nWait = waitP.length + waitM.length + waitF.length + waitE.length;
+    const zones = [...new Set(SCH.schools.map(s => s.zone).filter(Boolean))].sort();
+    const count = k => SCH.schools.filter(s => s.status === k).length;
+    const list = SCH.schools.filter(s => (schF === "all" || schF === "waiting" || s.status === schF) && (!schZone || s.zone === schZone) &&
+      (!schQ || [s.name, s.place, s.division, s.organiser].join(" ").toLowerCase().includes(schQ)));
+    const reach = v => { const w = waLink(v); return w ? `<a href="${w}" target="_blank" rel="noopener">${esc(v)} (WhatsApp)</a>` : /@/.test(v) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : esc(v); };
+    const personCard = p => `<article class="pt-card pt-champ"><div><h3>${esc(p.name)} <small>· ${esc(p.role)}${p.teaches ? " · " + esc(p.teaches) : ""} · ${esc(byId(p.school_id).name)} · ${when(p.created_at)}</small></h3>
+        <p class="pt-champ-meta">${reach(p.phone)}${p.email ? " · " + reach(p.email) : ""} · ${p.show_name ? "Agreed to show name and role" : "Wants the name kept private"}</p>
+        ${["Principal", "Deputy principal"].includes(p.role) ? `<p class="pt-champ-meta"><b>Principal rights:</b> approving gives ${p.email ? esc(p.email) : "their sign-in email"} the school's tools (approve teachers, show posts and entries). Call the school to confirm first.</p>` : p.email ? `<p class="pt-champ-meta">Approving lets ${esc(p.email)} post news on the school page (as drafts).</p>` : ""}</div>
+        <div class="pt-actions-row"><button type="button" class="pt-btn" data-sp="${p.id}:approved">${p.show_name ? "Approve: show on page" : "Approve (name stays private)"}</button>
+        <button type="button" class="pt-btn ghost" data-sp="${p.id}:private">Approve, keep private</button><button type="button" class="pt-btn ghost danger" data-sp="${p.id}:removed">Not real: remove</button></div></article>`;
+    const msgCard = m => `<article class="pt-card pt-champ"><div><h3>${esc(m.about || "Message")} <small>· ${esc(byId(m.school_id).name)} · from ${esc(m.name)} · ${when(m.created_at)}</small></h3>
+        <p class="pt-sub" style="white-space:pre-line">${esc(m.message)}</p><p class="pt-champ-meta">Reply to: ${reach(m.reach)}</p></div>
+        <form class="pt-actions-row" data-sm="${m.id}"><input class="pt-search" name="reply_note" placeholder="What you replied (team only)" style="max-width:320px">
+        <button class="pt-btn" data-st="replied">Mark replied</button><button class="pt-btn ghost" data-st="closed">Close</button></form></article>`;
+    const folCard = f => `<article class="pt-card pt-champ"><div><h3>${esc(f.name)} <small>· old student of ${esc(byId(f.school_id).name)}${f.batch ? " · " + esc(f.batch) : ""}${f.country ? " · " + esc(f.country) : ""} · ${when(f.created_at)}</small></h3>
+        <p class="pt-champ-meta">${reach(f.reach)} · ${f.show_name ? "Agreed to show name and batch" : "Wants the name kept private (counted only)"}</p></div>
+        <div class="pt-actions-row"><button type="button" class="pt-btn" data-sfo="${f.id}:approved">Approve</button><button type="button" class="pt-btn ghost danger" data-sfo="${f.id}:removed">Not real: remove</button></div></article>`;
+    // Competition entries (20 Dec 2026): check the photo (no faces, no full names) before it shows on the school pages.
+    const postBy = id => SCH.posts.find(p => p.id === id) || {};
+    const entryCard = e => `<article class="pt-card pt-champ"><div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <a href="/api/schools/team/photo/${e.id}" target="_blank" rel="noopener"><img src="/api/schools/team/photo/${e.id}" alt="Entry photo" loading="lazy" style="width:140px;height:140px;object-fit:cover;border-radius:10px"></a>
+        <div style="flex:1;min-width:200px"><h3>${esc(e.entrant)} <small>· ${esc(byId(e.school_id).name)} · ${esc(postBy(e.post_id).title || "competition")} · ${when(e.created_at)}</small></h3>
+        <p class="pt-champ-meta">Sent by ${esc(e.teacher)} · ${reach(e.phone)}${e.status === "winner" ? ` · ★ ${PLACE_SAY[e.place] || "Winner"} place` : e.status === "shown" ? " · on the pages" : ""}</p>
+        ${e.note ? `<p class="pt-sub" style="white-space:pre-line">${esc(e.note)}</p>` : ""}
+        <p class="pt-champ-meta">Check: no faces, no child's full name. Then show it.</p>
+        <div class="pt-actions-row">${e.status !== "shown" ? `<button type="button" class="pt-btn" data-sen="${e.id}:shown">Show on the pages</button>` : ""}
+          ${[1, 2, 3].filter(k => !(e.status === "winner" && e.place === k)).map(k => `<button type="button" class="pt-btn ghost" data-sen="${e.id}:winner:${k}">${PLACE_SAY[k]} place</button>`).join("")}
+          <button type="button" class="pt-btn ghost danger" data-sen="${e.id}:hidden">Hide</button></div></div></div></article>`;
+    const NEED_SAY = { open: "Open", promised: "Someone is helping", done: "Done" };
+    const detail = s => {
+      const staff = SCH.people.filter(p => p.school_id === s.id && p.status !== "new"), posts = SCH.posts.filter(p => p.school_id === s.id);
+      const log = SCHLOG[s.id];
+      return `<div class="pt-sch-detail">
+        <p class="pt-champ-meta">${esc([s.place, s.zone && s.zone + " zone", s.division && s.division + " division", s.pupils ? s.pupils + " pupils" : "", s.grades].filter(Boolean).join(" · "))}${s.census_id ? ` · census ${s.census_id}` : ""} · ${s.community === "T" ? (s.confirmed ? "Tamil school (confirmed)" : "Likely Tamil (guess, confirm with the circle)") : "Community not known"}</p>
+        ${s.has_page ? `<p><a class="pt-btn sm ghost" href="/schools/${esc(s.key)}" target="_blank" rel="noopener">Open the school's page</a></p>` : `<p class="pt-champ-meta">No page yet. When the school agrees, send its name board, crest and facts to Claude to make the page.</p>`}
+        <div class="pt-actions-row">${(SCH_NEXT[s.status] || []).map(n => `<button type="button" class="pt-btn ${n === "paused" ? "ghost" : ""}" data-sst="${s.id}:${n}">Move to ${SCH_SAY[n]}</button>`).join("")}</div>
+        <form class="pt-pfs" data-sedit="${s.id}" style="margin-top:12px">
+          <label class="pt-field">Looked after by (organiser) <input name="organiser" value="${esc(s.organiser)}" placeholder="Name from the trusted circle"></label>
+          <label class="pt-field">Tamil name <input name="name_ta" value="${esc(s.name_ta)}"></label>
+          <label class="pt-field" style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirmed" ${s.confirmed ? "checked" : ""} style="width:auto"> The circle confirmed it is a Tamil school</label>
+          <label class="pt-field">Team notes <textarea name="notes" rows="3">${esc(s.notes)}</textarea></label>
+          <button class="pt-btn">Save</button></form>
+        <h3>Staff (${staff.filter(p => p.status === "approved").length})</h3>
+        ${staff.length ? `<ul class="pt-sub">${staff.map(p => `<li><b>${esc(p.name)}</b> · ${esc(p.role)}${p.champion ? " · ★ Champion teacher" : ""} · ${p.status === "approved" ? (p.show_name ? "on the page" : "approved, name private") : SCH_SAY[p.status] || p.status} · ${reach(p.phone)}
+          <button type="button" class="pt-btn sm ghost" data-sch="${p.id}">${p.champion ? "Not champion" : "Make champion"}</button> <button type="button" class="pt-btn sm ghost danger" data-sp="${p.id}:removed">Remove</button></li>`).join("")}</ul>` : `<p class="pt-sub">Nobody registered yet.</p>`}
+        <form class="pt-pfs" data-saddp="${s.id}"><p class="pt-champ-meta">Add a staff member yourself (for example after a call):</p>
+          <div class="pt-actions-row"><input class="pt-search" name="name" placeholder="Name" required style="max-width:200px"><select name="role" class="pt-search" style="max-width:170px"><option>Principal</option><option>Deputy principal</option><option selected>Teacher</option><option>Other staff</option></select>
+          <input class="pt-search" name="phone" placeholder="WhatsApp" required style="max-width:160px"><button class="pt-btn">Add</button></div></form>
+        <h3>News, events and competitions</h3>
+        ${posts.length ? `<ul class="pt-sub">${posts.map(p => `<li><b>${esc(p.title)}</b> · ${esc(p.kind)}${p.event_date ? " · " + when(p.event_date) : ""} · ${p.status === "draft" ? "draft, not shown" : "on the page"}
+          ${p.kind === "competition" ? ` · ${p.open_network ? "open to every school" : "this school only"} · ${(SCH.entries || []).filter(e => e.post_id === p.id).length} entries` : ""}
+          ${p.status === "draft" ? `<button type="button" class="pt-btn sm" data-spost="${p.id}:shown">Show</button>` : ""} <button type="button" class="pt-btn sm ghost" data-spost="${p.id}:hidden">Take off</button></li>`).join("")}</ul>` : ""}
+        ${(SCH.entries || []).some(e => postBy(e.post_id).school_id === s.id && e.status !== "new") ? `<h3>Competition entries</h3><section class="pt-champs">${(SCH.entries || []).filter(e => postBy(e.post_id).school_id === s.id && e.status !== "new").map(entryCard).join("")}</section>` : ""}
+        <form class="pt-pfs" data-sadd="${s.id}">
+          <div class="pt-actions-row"><select name="kind" class="pt-search" style="max-width:170px"><option value="news">News</option><option value="event">Event</option><option value="competition">Competition</option></select>
+          <input class="pt-search" type="date" name="event_date" style="max-width:170px" aria-label="Date (for a competition: the closing day)"></div>
+          <label class="pt-field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="open_network" style="width:auto"> Competition open to every school on the network (shows on every school's page)</label>
+          <label class="pt-field">Title <input name="title" required></label>
+          <label class="pt-field">Words <textarea name="body" rows="3" placeholder="What happened or what is coming. Never a child's full name."></textarea></label>
+          <label class="pt-field">Link (optional) <input name="link" placeholder="/projects/... or https://..."></label>
+          <button class="pt-btn">${s.has_page ? "Put it on the school's page" : "Save (shows once the page is made)"}</button></form>
+        <h3>Wish list</h3>
+        ${SCH.needs.filter(n => n.school_id === s.id).map(n => `<p class="pt-sub"><b>${esc(n.title)}</b>${n.cost_lkr ? " · about Rs " + Number(n.cost_lkr).toLocaleString() : ""} · ${NEED_SAY[n.status]}${n.project_slug ? " · project " + esc(n.project_slug) : ""}
+          ${["open", "promised", "done"].filter(k => k !== n.status).map(k => `<button type="button" class="pt-btn sm ghost" data-sneed="${n.id}:${k}">${NEED_SAY[k]}</button>`).join(" ")} <button type="button" class="pt-btn sm ghost danger" data-sneed="${n.id}:hidden">Take off</button></p>`).join("") || `<p class="pt-sub">No needs listed.</p>`}
+        <form class="pt-pfs" data-sneedadd="${s.id}"><div class="pt-actions-row"><input class="pt-search" name="title" placeholder="What the school needs, e.g. Tamil library books" required style="max-width:320px">
+          <input class="pt-search" name="cost_lkr" placeholder="About Rs" style="max-width:120px"><input class="pt-search" name="project_slug" placeholder="Project address (optional)" style="max-width:200px"><button class="pt-btn">Add to wish list</button></div></form>
+        <h3>Old students (${(SCH.followers || []).filter(f => f.school_id === s.id && f.status === "approved").length})</h3>
+        ${(SCH.followers || []).filter(f => f.school_id === s.id && f.status === "approved").map(f => `<p class="pt-sub">${esc(f.name)}${f.batch ? " · " + esc(f.batch) : ""}${f.country ? " · " + esc(f.country) : ""} · ${reach(f.reach)}${f.show_name ? "" : " · name private"}</p>`).join("") || `<p class="pt-sub">None yet.</p>`}
+        <p><button type="button" class="pt-btn sm ghost" data-slog="${s.id}">${log ? "Hide" : "Show"} the change log</button></p>
+        ${log ? `<ul class="pt-sub">${log.map(l => `<li>${when(l.at)} · ${esc(l.actor)} · ${esc(l.action)}</li>`).join("") || "<li>Nothing yet.</li>"}</ul>` : ""}
+      </div>`;
+    };
+    const chip = (k, l, n) => `<button type="button" data-sf="${k}" aria-pressed="${schF === k}">${l}${n !== undefined ? ` <b>${n}</b>` : ""}</button>`;
+    return head + `
+      ${SCH.error ? `<p class="pt-sub" style="color:var(--flame)"><b>${esc(SCH.error)}</b></p>` : ""}
+      <section class="pt-stats">
+        <div class="pt-stat st1"><b>${T.live}</b><span>Schools live</span></div>
+        <div class="pt-stat st2"><b>${T.contacted + T.agreed}</b><span>Contacted or agreed</span></div>
+        <div class="pt-stat st3"><b>${T.staff}</b><span>Staff registered</span></div>
+        <div class="pt-stat s1"><b>${nWait}</b><span>Waiting for you</span></div>
+        <div class="pt-stat"><b>${T.old_students || 0}</b><span>Old students following</span></div>
+        <div class="pt-stat"><b>${T.open_needs || 0}</b><span>Open wish-list needs</span></div>
+      </section>
+      <div class="pt-chips">${chip("waiting", "Waiting for you", nWait)}${chip("live", "Live", count("live"))}${chip("agreed", "Agreed", count("agreed"))}${chip("contacted", "Contacted", count("contacted"))}${chip("prospect", "Not contacted", count("prospect"))}${chip("paused", "Paused", count("paused"))}${chip("all", "All", SCH.schools.length)}</div>
+      ${schF === "waiting" ? `
+        <h2>Teachers and principals who registered</h2>${waitP.length ? `<section class="pt-champs">${waitP.map(personCard).join("")}</section>` : `<p class="pt-sub">Nobody is waiting.</p>`}
+        <h2>Messages from schools</h2>${waitM.length ? `<section class="pt-champs">${waitM.map(msgCard).join("")}</section>` : `<p class="pt-sub">No new messages.</p>`}
+        <h2>Competition entries</h2>${waitE.length ? `<section class="pt-champs">${waitE.map(entryCard).join("")}</section>` : `<p class="pt-sub">No new entries.</p>`}
+        <h2>Old students who joined</h2>${waitF.length ? `<section class="pt-champs">${waitF.map(folCard).join("")}</section>` : `<p class="pt-sub">Nobody is waiting.</p>`}` : `
+        <div class="pt-actions-row" style="margin:12px 0"><input class="pt-search" type="search" placeholder="Search school, place, organiser" value="${esc(schQ)}" data-sq>
+          <select class="pt-search" data-sz style="max-width:200px"><option value="">Every zone</option>${zones.map(z => `<option ${z === schZone ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></div>
+        <p class="pt-sub">${list.length} schools · ${list.reduce((a, s) => a + (s.pupils || 0), 0).toLocaleString()} pupils</p>
+        <section class="pt-champs">${list.map(s => `<article class="pt-card pt-champ ${s.status === "paused" ? "off" : ""}">
+          <div><h3><button type="button" class="pt-sch-open" data-so="${s.id}" aria-expanded="${schOpen === s.id}">${esc(s.name)}</button> <small>· ${SCH_SAY[s.status]}${s.organiser ? " · " + esc(s.organiser) : ""} · ${esc(s.division || s.district)}${s.pupils ? " · " + s.pupils + " pupils" : ""}</small></h3>
+          ${schOpen === s.id ? detail(s) : ""}</div></article>`).join("") || `<p class="pt-sub">No schools here.</p>`}</section>`}
+      <h2>Add a school</h2>
+      ${schAdd ? `<form class="pt-card pt-pfs" data-snew>
+        <label class="pt-field">School name <input name="name" required></label>
+        <label class="pt-field">Place <input name="place"></label>
+        <div class="pt-actions-row"><input class="pt-search" name="district" placeholder="District" style="max-width:180px"><input class="pt-search" name="zone" placeholder="Education zone" style="max-width:180px"><input class="pt-search" name="division" placeholder="Division" style="max-width:180px"><input class="pt-search" name="pupils" type="number" placeholder="Pupils" style="max-width:120px"></div>
+        <label class="pt-field" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="community" value="T" style="width:auto"> Tamil school</label>
+        <button class="pt-btn">Add to the network</button></form>` : `<button type="button" class="pt-btn ghost" data-snewo>Add a school (for example in the Western Province)</button>`}`;
+  }
+  const PLACE_SAY = ["", "1st", "2nd", "3rd"];
+  function wireSchools() {
+    if (!SCH || !SCH.schools) return;
+    const save = async (body, msg) => {
+      try { SCH = await api("/api/schools/team", { method: "POST", body: JSON.stringify(body) }); render(); toast(msg); }
+      catch (e) { if (e.status === 409 || e.status === 400) { await loadSchools(); } toast(e.message || "Could not save."); }
+    };
+    const ver = (list, id) => (SCH[list].find(x => x.id === id) || {}).version;
+    app.querySelectorAll("[data-sf]").forEach(b => b.onclick = () => { schF = b.dataset.sf; render(); });
+    const q = app.querySelector("[data-sq]"); if (q) q.oninput = () => { schQ = q.value.trim().toLowerCase(); const pos = q.selectionStart; render(); const n = app.querySelector("[data-sq]"); n.focus(); n.setSelectionRange(pos, pos); };
+    const z = app.querySelector("[data-sz]"); if (z) z.onchange = () => { schZone = z.value; render(); };
+    app.querySelectorAll("[data-so]").forEach(b => b.onclick = () => { const id = +b.dataset.so; schOpen = schOpen === id ? 0 : id; render(); });
+    app.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sp.split(":"); if (status === "removed" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; }
+      save({ action: "person", id: +id, version: ver("people", +id), status }, status === "approved" ? "Approved" : status === "private" ? "Approved, kept private" : "Removed"); });
+    app.querySelectorAll("[data-sch]").forEach(b => b.onclick = () => { const p = SCH.people.find(x => x.id === +b.dataset.sch); save({ action: "person", id: p.id, version: p.version, champion: !p.champion }, p.champion ? "No longer champion" : "Champion teacher set"); });
+    app.querySelectorAll("[data-sm]").forEach(f => f.querySelectorAll("button").forEach(b => b.onclick = e => { e.preventDefault(); const id = +f.dataset.sm; save({ action: "message", id, version: ver("messages", id), status: b.dataset.st, reply_note: f.reply_note.value }, b.dataset.st === "replied" ? "Marked replied" : "Closed"); }));
+    app.querySelectorAll("[data-sst]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sst.split(":"); save({ action: "school", id: +id, version: ver("schools", +id), status }, "Moved to " + SCH_SAY[status]); });
+    app.querySelectorAll("[data-sedit]").forEach(f => f.onsubmit = e => { e.preventDefault(); const id = +f.dataset.sedit; save({ action: "school", id, version: ver("schools", id), organiser: f.organiser.value, name_ta: f.name_ta.value, notes: f.notes.value, confirmed: f.confirmed.checked }, "Saved"); });
+    app.querySelectorAll("[data-saddp]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "person", school_id: +f.dataset.saddp, name: f.name.value, role: f.role.value, phone: f.phone.value, show_name: true }, "Added. Press Approve to show the name."); });
+    app.querySelectorAll("[data-sadd]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "post", school_id: +f.dataset.sadd, kind: f.elements.kind.value, event_date: f.elements.event_date.value, title: f.elements.title.value, body: f.elements.body.value, link: f.elements.link.value, open_network: f.elements.open_network.checked }, "Posted"); });
+    app.querySelectorAll("[data-sen]").forEach(b => b.onclick = () => { const [id, status, place] = b.dataset.sen.split(":"); save({ action: "entry", id: +id, version: ver("entries", +id), status, place: +place || null }, status === "hidden" ? "Hidden" : status === "winner" ? PLACE_SAY[place] + " place set" : "Shown on the pages"); });
+    app.querySelectorAll("[data-spost]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.spost.split(":"); save({ action: "post", id: +id, version: ver("posts", +id), status }, status === "hidden" ? "Taken off the page" : "Shown"); });
+    app.querySelectorAll("[data-slog]").forEach(b => b.onclick = async () => { const id = +b.dataset.slog; if (SCHLOG[id]) { delete SCHLOG[id]; render(); return; } try { SCHLOG[id] = (await api("/api/schools/team/log?school=" + id)).log; } catch (e) { toast(e.message); } render(); });
+    app.querySelectorAll("[data-sfo]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sfo.split(":"); if (status === "removed" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; }
+      save({ action: "follower", id: +id, version: ver("followers", +id), status }, status === "approved" ? "Approved" : "Removed"); });
+    app.querySelectorAll("[data-sneed]").forEach(b => b.onclick = () => { const [id, status] = b.dataset.sneed.split(":"); save({ action: "need", id: +id, version: ver("needs", +id), status }, status === "hidden" ? "Taken off the wish list" : "Saved"); });
+    app.querySelectorAll("[data-sneedadd]").forEach(f => f.onsubmit = e => { e.preventDefault(); save({ action: "need", school_id: +f.dataset.sneedadd, title: f.elements.title.value, cost_lkr: f.elements.cost_lkr.value, project_slug: f.elements.project_slug.value }, "Added to the wish list"); });
+    const no = app.querySelector("[data-snewo]"); if (no) no.onclick = () => { schAdd = true; render(); };
+    const nf = app.querySelector("[data-snew]"); if (nf) nf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(nf).entries()); schAdd = false; schF = "prospect"; save({ action: "school", ...d }, "School added to the network"); };
+  }
   function render() {
     const [page, id] = route();
-    const cur = ["requesters", "voices", "followers", "materials", "suggestions", "reports", "projects", "sponsors", "day", "close", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
+    const cur = ["requesters", "voices", "followers", "materials", "albums", "suggestions", "reports", "projects", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
     else if (page === "requesters") { app.innerHTML = requesters(id); wireRequesters(); }
+    else if (page === "albums") { app.innerHTML = albums(id); wireAlbums(id); }
+    else if (page === "schools") { app.innerHTML = schools(); wireSchools(); }
     else if (page === "people") { app.innerHTML = people(); wirePeople(); }
     else if (page === "champions") { app.innerHTML = champions(); wireChampions(); }
     else if (page === "circles") { app.innerHTML = circles(); wireCircles(); }
