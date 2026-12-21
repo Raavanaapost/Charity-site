@@ -1157,7 +1157,8 @@
       (!schQ || [s.name, s.place, s.division, s.organiser].join(" ").toLowerCase().includes(schQ)));
     const reach = v => { const w = waLink(v); return w ? `<a href="${w}" target="_blank" rel="noopener">${esc(v)} (WhatsApp)</a>` : /@/.test(v) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : esc(v); };
     const personCard = p => `<article class="pt-card pt-champ"><div><h3>${esc(p.name)} <small>· ${esc(p.role)}${p.teaches ? " · " + esc(p.teaches) : ""} · ${esc(byId(p.school_id).name)} · ${when(p.created_at)}</small></h3>
-        <p class="pt-champ-meta">${reach(p.phone)}${p.email ? " · " + reach(p.email) : ""} · ${p.show_name ? "Agreed to show name and role" : "Wants the name kept private"}</p></div>
+        <p class="pt-champ-meta">${reach(p.phone)}${p.email ? " · " + reach(p.email) : ""} · ${p.show_name ? "Agreed to show name and role" : "Wants the name kept private"}</p>
+        ${["Principal", "Deputy principal"].includes(p.role) ? `<p class="pt-champ-meta"><b>Principal rights:</b> approving gives ${p.email ? esc(p.email) : "their sign-in email"} the school's tools (approve teachers, show posts and entries). Call the school to confirm first.</p>` : p.email ? `<p class="pt-champ-meta">Approving lets ${esc(p.email)} post news on the school page (as drafts).</p>` : ""}</div>
         <div class="pt-actions-row"><button type="button" class="pt-btn" data-sp="${p.id}:approved">${p.show_name ? "Approve: show on page" : "Approve (name stays private)"}</button>
         <button type="button" class="pt-btn ghost" data-sp="${p.id}:private">Approve, keep private</button><button type="button" class="pt-btn ghost danger" data-sp="${p.id}:removed">Not real: remove</button></div></article>`;
     const msgCard = m => `<article class="pt-card pt-champ"><div><h3>${esc(m.about || "Message")} <small>· ${esc(byId(m.school_id).name)} · from ${esc(m.name)} · ${when(m.created_at)}</small></h3>
