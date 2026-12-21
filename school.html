@@ -450,7 +450,6 @@ footer a{font-weight:600}
 
     parts.push(`
       <div class="head">
-        ${s.crest ? `<div class="pinrow"><img class="pin" src="${esc(s.crest)}" alt="${esc(s.name)} crest" width="120" height="120"></div>` : ""}
         <div class="banner"><h1>${esc(words.join(" "))}${last ? `<span>${esc(last)}</span>` : ""}</h1></div>
         ${s.name_ta ? `<br><p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
         <p class="place">${esc(L(s.place))}${s.district ? " · " + esc(L(s.district)) : ""}${s.official ? `<small>${esc(s.official)}</small>` : ""}</p>
