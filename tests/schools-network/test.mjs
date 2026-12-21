@@ -4,6 +4,7 @@ await pg.exec(`CREATE TABLE portal_access (email text, name text, role text);`);
 await pg.exec(fs.readFileSync(new URL('../../netlify/database/migrations/20261220120000_schools_network.sql', import.meta.url),'utf8'));
 await pg.exec(fs.readFileSync(new URL('../../netlify/database/migrations/20261220150000_school_needs_alumni.sql', import.meta.url),'utf8'));
 await pg.exec(fs.readFileSync(new URL('../../netlify/database/migrations/20261220190000_school_competitions.sql', import.meta.url),'utf8'));
+await pg.exec(fs.readFileSync(new URL('../../netlify/database/migrations/20261221030000_school_contacts_eyrie.sql', import.meta.url),'utf8'));
 globalThis.__blobs = new Map();
 globalThis.__db = { sql: async (s, ...v) => (await pg.query(s.reduce((a, x, i) => a + '$' + i + x), v)).rows };
 globalThis.Netlify = { env: { get: k => k === 'PORTAL_ADMINS' ? 'boss@x.org' : '' } };
@@ -26,7 +27,7 @@ let [st, j] = await call('/api/schools/choughleigh'); ok(st === 200 && j.staff.l
 // team auth
 [st, j] = await call('/api/schools/team'); ok(st === 401, 'team needs sign-in');
 globalThis.__user = { email: 'stranger@x.org', roles: [] }; [st, j] = await call('/api/schools/team'); ok(st === 401, 'stranger refused');
-globalThis.__user = { email: 'boss@x.org', roles: [] }; [st, j] = await call('/api/schools/team'); ok(st === 200 && j.totals.schools === 104 && j.totals.waiting_people === 2 && j.totals.new_messages === 1, 'team data');
+globalThis.__user = { email: 'boss@x.org', roles: [] }; [st, j] = await call('/api/schools/team'); ok(st === 200 && j.totals.schools === 105 && j.totals.waiting_people === 2 && j.totals.new_messages === 1, 'team data');
 ok(j.messages[0].message === 'Hello bthere/b' || !/[<>]/.test(j.messages[0].message), 'no html');
 const t = j.people.find(p => p.name === 'Test Teacher'), pr = j.people.find(p => p.name === 'Private P');
 [st, j] = await call('/api/schools/team', 'POST', { action: 'person', id: t.id, version: t.version, status: 'approved' }); ok(st === 200, 'approve');
@@ -138,4 +139,14 @@ const otherPost = (await pg.query("INSERT INTO school_posts (school_id, kind, ti
 [st, j] = await call('/api/schools/new-tamil-vidyalayam/me'); ok(j.signed_in && !j.staff, 'no rights at another school');
 globalThis.__user = null; [st, j] = await call('/api/schools/choughleigh'); ok(j.posts.some(x => x.title === 'Our sports meet') && j.needs.some(x => x.title === 'Chairs for grade 1'), 'public after principal');
 [st, j] = await call('/api/schools/team/log?school=1'); ok(st === 401, 'log still team only');
+// contacts from letters (team only)
+globalThis.__user = { email: 'boss@x.org', roles: [] };
+const ey = (await call('/api/schools/team'))[1].schools.find(x => x.key === 'eyrie'); ok(ey && ey.has_page && ey.census_id === 5419, 'eyrie in network');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'contact', school_id: ey.id, kind: 'email', value: 'Office@School.lk', person: 'Deputy', source: 'Letter 23 Nov 2026' }); ok(st === 200 && j.contacts.some(c => c.value === 'office@school.lk'), 'contact saved');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'contact', school_id: ey.id, kind: 'email', value: 'office@school.lk' }); ok(st === 400, 'dup contact');
+[st, j] = await call('/api/schools/team', 'POST', { action: 'contact', school_id: ey.id, kind: 'phone', value: '12' }); ok(st === 400, 'short phone');
+const ct = j.contacts[0];
+[st, j] = await call('/api/schools/team', 'POST', { action: 'contact', id: ct.id, version: ct.version, status: 'old' }); ok(st === 200, 'contact old');
+globalThis.__user = null; [st, j] = await call('/api/schools/eyrie'); ok(st === 200 && !JSON.stringify(j).includes('office@school.lk'), 'contacts never public');
+[st, j] = await call('/api/schools/eyrie/register', 'POST', { name: 'Eyrie Teacher', role: 'Teacher', phone: '0776667777', email: 't@e.lk' }); ok(st === 200, 'eyrie join works');
 console.log('passed', pass);

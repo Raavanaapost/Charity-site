@@ -109,5 +109,79 @@
     ],
     "photos_from": "pussellawa-kandy-trip",
     "album": "pussellawa-kandy-trip"
+  },
+  "eyrie": {
+    "name": "Eyrie Tamil Maha Vidyalaya",
+    "colour": "#2e5d43",
+    "official": "CP/KOT/Eyrie Tamil Maha Vidyalaya, Ramboda",
+    "name_ta": "அயரி தமிழ் மகா வித்தியாலயம், இறம்பொடை",
+    "place": "Ramboda",
+    "district": "Nuwara Eliya District",
+    "tagline": "A hill-country school since 1910, for the children of eight tea estates around Ramboda. Our motto: Learn to live.",
+    "tagline_ta": "1910 முதல், இறம்பொடையைச் சுற்றியுள்ள எட்டுத் தோட்டங்களின் பிள்ளைகளுக்கான மலையகப் பாடசாலை. எமது குறிக்கோள்: வாழக் கற்போம்.",
+    "picture": "/img/projects/eyrie-ramboda/school-gate-drawing.jpg",
+    "picture_caption": "The way to school, drawn in coloured pencil from the school's own photo",
+    "picture_caption_ta": "பாடசாலைக்கான வழி, பாடசாலையின் படத்திலிருந்து வண்ணப் பென்சிலால் வரைந்தது",
+    "facts": [
+      {
+        "k": "School",
+        "v": "Tamil Maha Vidyalaya, Grades 6 to 13"
+      },
+      {
+        "k": "Founded",
+        "v": "1910"
+      },
+      {
+        "k": "Where",
+        "v": "Ramboda, Nuwara Eliya District"
+      },
+      {
+        "k": "Province",
+        "v": "Central"
+      },
+      {
+        "k": "Zone",
+        "v": "Kotmale"
+      },
+      {
+        "k": "Census number",
+        "v": "05419"
+      },
+      {
+        "k": "Children from",
+        "v": "8 estates in 5 areas"
+      },
+      {
+        "k": "Deputy principal",
+        "v": "Mrs K. Rajaramany"
+      }
+    ],
+    "facts_note": "From the school's letter of 23 November 2026. To be checked with the school.",
+    "facts_note_ta": "பாடசாலையின் 23 நவம்பர் 2026 கடிதத்திலிருந்து. பாடசாலையுடன் உறுதிசெய்யப்பட வேண்டும்.",
+    "about": [
+      "Eyrie Tamil Maha Vidyalaya in Ramboda is one of the hardship schools of the Kotmale education zone. It teaches Grades 6 to 13 for children from eight tea estates in five areas.",
+      "Many pupils walk 10 to 15 km to school, and the area is cold and rainy for much of the year. The school's A/L results have been among the best in the district.",
+      "In November 2026 the school wrote to Raavanaa about its needs. Raavanaa is now working with the school, one small project at a time."
+    ],
+    "about_ta": [
+      "இறம்பொடை அயரி தமிழ் மகா வித்தியாலயம் கொத்மலை கல்வி வலயத்தின் கஷ்டப் பிரதேசப் பாடசாலைகளில் ஒன்று. ஐந்து பகுதிகளின் எட்டுத் தோட்டங்களைச் சேர்ந்த பிள்ளைகளுக்கு தரம் 6 முதல் 13 வரை கற்பிக்கிறது.",
+      "பல மாணவர்கள் 10 முதல் 15 கி.மீ நடந்து பாடசாலைக்கு வருகிறார்கள்; ஆண்டின் பெரும்பகுதி குளிரும் மழையும். பாடசாலையின் உயர்தரப் பெறுபேறுகள் மாவட்டத்தில் சிறந்தவற்றுள் அடங்கும்.",
+      "நவம்பர் 2026 இல் பாடசாலை தன் தேவைகள் பற்றி இராவணாவுக்கு எழுதியது. இப்போது இராவணா ஒவ்வொரு சிறிய திட்டமாக பாடசாலையுடன் இணைந்து செயற்படுகிறது."
+    ],
+    "staff": [
+      {
+        "name": "Mrs K. Rajaramany",
+        "role": "Deputy principal"
+      }
+    ],
+    "staff_note": "Principal and teachers: join with the link below and your names will be added here. Only names and roles are shown.",
+    "staff_note_ta": "அதிபரும் ஆசிரியர்களும்: கீழுள்ள இணைப்பில் இணையுங்கள், உங்கள் பெயர்கள் இங்கே சேர்க்கப்படும். பெயரும் பதவியும் மட்டுமே காட்டப்படும்.",
+    "projects": [
+      "eyrie-ramboda-study-trip",
+      "eyrie-ramboda-learning-materials",
+      "eyrie-ramboda-sports-equipment",
+      "eyrie-ramboda-jackets-rain-kits",
+      "eyrie-ramboda-extra-classes"
+    ]
   }
 }

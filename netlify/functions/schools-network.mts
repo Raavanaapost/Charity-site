@@ -183,11 +183,12 @@ export async function teamData(db: DB) {
   const posts = (await db.sql<Row>`SELECT * FROM school_posts WHERE status <> 'hidden' ORDER BY COALESCE(event_date, created_at::date) DESC LIMIT 500`) as Row[];
   const needs = (await db.sql<Row>`SELECT * FROM school_needs WHERE status <> 'hidden' ORDER BY id DESC LIMIT 500`) as Row[];
   const followers = (await db.sql<Row>`SELECT * FROM school_followers WHERE status <> 'removed' ORDER BY created_at DESC LIMIT 2000`) as Row[];
+  const contacts = (await db.sql<Row>`SELECT * FROM school_contacts WHERE status <> 'removed' ORDER BY school_id, (status = 'active') DESC, id DESC`) as Row[];
   const entries = (await db.sql<Row>`SELECT e.id, e.post_id, e.school_id, e.entrant, e.teacher, e.phone, e.note, e.status, e.place, e.version, e.created_at
     FROM school_entries e WHERE e.status <> 'hidden' ORDER BY e.created_at DESC LIMIT 1000`) as Row[];
   const count = (k: string) => schools.filter((s) => s.status === k).length;
   return {
-    schools, people, messages, posts, needs, followers, entries,
+    schools, people, messages, posts, needs, followers, entries, contacts,
     totals: {
       schools: schools.length, ...Object.fromEntries(STATUSES.map((k) => [k, count(k)])),
       staff: people.filter((p) => p.status === "approved").length, waiting_people: people.filter((p) => p.status === "new").length,
@@ -306,6 +307,29 @@ export async function teamAction(db: DB, who: { email: string; admin: boolean },
       stale(await db.sql<Row>`UPDATE school_needs SET status = ${status}, project_slug = ${b.project_slug !== undefined ? slug : old.project_slug},
         version = version + 1, updated_at = NOW() WHERE id = ${id} AND version = ${v} RETURNING id`);
       await log(db, old.school_id, actor, "need.changed", { id, status: { from: old.status, to: status } });
+      return { ok: true };
+    }
+    case "contact": { // a school's email / phone from a letter or a call: team only
+      if (!id) {
+        const sid = Number(b.school_id) || 0; const [s] = (await db.sql<Row>`SELECT id FROM schools WHERE id = ${sid}`) as Row[];
+        if (!s) return { error: "Choose the school." };
+        const kind = ["email", "phone", "whatsapp", "address", "other"].includes(b.kind) ? b.kind : "other";
+        const value = kind === "email" ? clip(b.value, 160).toLowerCase() : clip(b.value, 300);
+        if (value.length < 3) return { error: "Write the email, number or address." };
+        if (kind === "email" && !emailOk(value)) return { error: "That email does not look right." };
+        if ((kind === "phone" || kind === "whatsapp") && !phoneOk(value)) return { error: "That number looks too short." };
+        const same = (await db.sql<Row>`SELECT id FROM school_contacts WHERE school_id = ${sid} AND status <> 'removed' AND lower(value) = lower(${value}) LIMIT 1`) as Row[];
+        if (same.length) return { error: "That contact is already saved for this school." };
+        const [c] = (await db.sql<Row>`INSERT INTO school_contacts (school_id, kind, value, person, role, source, created_by)
+          VALUES (${sid}, ${kind}, ${value}, ${clip(b.person, 80)}, ${clip(b.role, 60)}, ${clip(b.source, 200)}, ${actor}) RETURNING id`) as Row[];
+        await log(db, sid, actor, "contact.added", { id: c.id, kind, person: clip(b.person, 80), source: clip(b.source, 200) });
+        return { ok: true };
+      }
+      const [old] = (await db.sql<Row>`SELECT * FROM school_contacts WHERE id = ${id}`) as Row[];
+      if (!old) return { error: "That contact is not in the list." };
+      const status = ["active", "old", "removed"].includes(b.status) ? b.status : old.status;
+      stale(await db.sql<Row>`UPDATE school_contacts SET status = ${status}, version = version + 1, updated_at = NOW() WHERE id = ${id} AND version = ${v} RETURNING id`);
+      await log(db, old.school_id, actor, "contact.changed", { id, status: { from: old.status, to: status } });
       return { ok: true };
     }
     case "entry": {
