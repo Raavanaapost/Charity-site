@@ -31,6 +31,8 @@ img{max-width:100%;height:auto}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
 /* top bar: the school's own bold name (Raavanaa is only small, in the footer) */
 :root{--sc:#1f4d3a}
+/* SURESH 21 Dec 2026: light colours from the school's logo, never big dark blocks (dark only for text) */
+:root{--sl:color-mix(in srgb,var(--sc) 13%,#fff);--gl:#fbefcd}
 .top{position:sticky;top:0;z-index:5;background:rgba(251,246,234,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:10px;min-height:58px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
 .top .mini{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
@@ -41,9 +43,9 @@ nav.tabs>a,nav.tabs summary{flex:none;text-decoration:none;font-weight:700;font-
 nav.tabs summary::-webkit-details-marker{display:none}
 nav.tabs>a:hover,nav.tabs summary:hover{background:#ecdfbd}
 nav.tabs details{position:relative}
-nav.tabs .langbtn{flex:none;font:700 14px Inter,system-ui,sans-serif;color:#fff;background:var(--sc);border:0;border-radius:999px;padding:7px 12px;cursor:pointer}
+nav.tabs .langbtn{flex:none;font:700 14px Inter,system-ui,sans-serif;color:var(--sc);background:var(--gl);box-shadow:inset 0 0 0 1.5px var(--gold);border:0;border-radius:999px;padding:7px 12px;cursor:pointer}
 html[lang=ta] body{font-size:15.5px}
-nav.tabs details[open] summary{background:var(--sc);color:#fff}
+nav.tabs details[open] summary{background:var(--sl);color:var(--sc)}
 nav.tabs .drop{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 18px 36px -18px #0006;padding:6px;display:grid}
 nav.tabs .drop a{display:block;text-decoration:none;color:var(--ink);font-weight:600;padding:10px 12px;border-radius:10px}
 nav.tabs .drop a:hover{background:#f3ead2;color:var(--sc)}
@@ -54,10 +56,10 @@ nav.tabs .drop a:hover{background:#f3ead2;color:var(--sc)}
 .crest.letters{display:grid;place-items:center;background:var(--green);color:#fffbf1;font-family:Cinzel,Georgia,serif;font-size:40px;font-weight:700}
 h1{font-family:Cinzel,Georgia,serif;color:var(--green);font-size:clamp(1.55rem,5.4vw,2.3rem);line-height:1.2;margin:0}
 /* standout name banner in the school's colour, with gold edges and notched ribbon ends */
-.banner{position:relative;display:inline-block;max-width:100%;margin:4px auto 0;padding:16px 34px 14px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 88%,#fff) 0,var(--sc) 100%);
+.banner{position:relative;display:inline-block;max-width:100%;margin:4px auto 0;padding:16px 34px 14px;background:linear-gradient(180deg,#fffaf0 0,var(--sl) 100%);
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);box-shadow:inset 0 3px 0 var(--gold),inset 0 -3px 0 var(--gold)}
-.banner h1{font-family:"Playfair Display",Georgia,serif;font-weight:900;color:#fff;font-size:clamp(1.6rem,6.6vw,2.7rem);line-height:1.08;letter-spacing:.01em;text-shadow:0 2px 0 #0003}
-.banner h1 span{display:block;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:.42em;letter-spacing:.34em;color:#f3d27a;margin-top:6px;text-transform:uppercase}
+.banner h1{font-family:"Playfair Display",Georgia,serif;font-weight:900;color:var(--sc);font-size:clamp(1.6rem,6.6vw,2.7rem);line-height:1.08;letter-spacing:.01em;text-shadow:none}
+.banner h1 span{display:block;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:.42em;letter-spacing:.34em;color:var(--gold-deep);margin-top:6px;text-transform:uppercase}
 .ta{display:inline-block;font-size:1.08rem;color:var(--gold-deep);margin:12px 0 0;font-weight:700;border-bottom:2px solid var(--gold);padding:0 4px 3px}
 .place{color:var(--soft);margin:.5rem 0 0;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .place small{display:block;text-transform:none;letter-spacing:0;font-weight:400;font-size:.82rem;opacity:.85}
@@ -72,7 +74,7 @@ details.fold{background:var(--card);border:1px solid var(--line);border-radius:1
 details.fold > summary{list-style:none;cursor:pointer;padding:12px 0}
 details.fold > summary::-webkit-details-marker{display:none}
 details.fold > summary h2{margin:0;justify-content:space-between}
-details.fold > summary h2::after{content:"+";flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--sc,var(--green));color:#fff;font-family:Inter,system-ui,sans-serif;font-size:1.1rem;font-weight:700}
+details.fold > summary h2::after{content:"+";flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--gl);color:var(--sc);box-shadow:0 0 0 1.5px var(--gold);font-family:Inter,system-ui,sans-serif;font-size:1.1rem;font-weight:700}
 details.fold[open] > summary h2::after{content:"−"}
 details.fold[open]{padding-bottom:16px}
 .hero{margin:12px 0 0}
@@ -101,7 +103,7 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .news h3{margin:2px 0 4px;color:var(--green);font-size:1.08rem}
 .news p{margin:0;color:var(--soft)}
 .news a.card:hover{border-color:var(--gold)}
-.news .kind{display:inline-block;background:var(--sc);color:#fff;border-radius:999px;padding:1px 8px;font-size:.72rem;margin-right:4px}
+.news .kind{display:inline-block;background:var(--sl);color:var(--sc);border-radius:999px;padding:1px 8px;font-size:.72rem;margin-right:4px}
 .letter{margin-top:12px;background:#fff;border-left:4px solid var(--gold)}
 .letter blockquote{margin:0;font-family:Literata,Georgia,serif;font-style:italic;font-size:1.04rem}
 .letter .who{margin:10px 0 0;font-weight:600;color:var(--green);font-size:.92rem}
@@ -144,9 +146,17 @@ details.enter[open] summary{margin-bottom:12px}
 .staff{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:700px){.staff{grid-template-columns:repeat(3,1fr)}}
 .person{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px}
-.person .av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sc);color:#fff;font:700 15px Cinzel,Georgia,serif;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
+.person .av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sl);color:var(--sc);font:700 15px Cinzel,Georgia,serif;box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold)}
 .person b{display:block;color:var(--ink);line-height:1.25}
 .person small{color:var(--gold-deep);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+/* spotlight: the principal and teachers right under the name, never folded */
+.spot{margin-top:18px;background:linear-gradient(180deg,var(--gl),#fffaf0);border:1.5px solid var(--gold);border-radius:20px;padding:16px}
+.spot h2{font-size:1.1rem}
+.person.head{border-color:var(--gold);background:#fffdf5}
+.person.head .av{background:var(--gl);box-shadow:0 0 0 2px #fffbf1,0 0 0 3.5px var(--gold-deep)}
+.pinrow{display:flex;justify-content:flex-end;margin:-14px 0 -30px}
+.pin{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold),0 8px 18px -10px #0005}
+@media(max-width:520px){.pinrow{margin:-16px -4px -24px}.pin{width:52px;height:52px}}
 .person.wait .av{background:#e9dfc9;color:var(--soft)}
 .person.wait b{color:var(--soft);font-weight:600}
 /* forms */
@@ -162,7 +172,7 @@ details.enter[open] summary{margin-bottom:12px}
 .fm .msg{margin:0;font-weight:600}
 .fm .msg.ok{color:var(--init)}.fm .msg.bad{color:var(--imp)}
 .lock{display:flex;gap:14px;align-items:center}
-.lock .ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--sc);color:#fff;font-size:22px;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold)}
+.lock .ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--gl);color:var(--sc);font-size:22px;box-shadow:0 0 0 3px #fffbf1,0 0 0 4.5px var(--gold)}
 .lock p{margin:0;color:var(--soft);font-size:.93rem}.lock strong{color:var(--ink);display:block;font-size:1.02rem}
 footer .made{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--soft);text-decoration:none;margin-top:10px}
 footer .made img{height:18px;width:auto;opacity:.85}
@@ -274,7 +284,7 @@ footer a{font-weight:600}
     "Add to the wish list": "தேவைப் பட்டியலில் சேர்க்க", "What the school needs": "பாடசாலைக்குத் தேவையானது", "About Rs": "சுமார் ரூ",
     "Open to every school on the network": "வலையமைப்பிலுள்ள எல்லாப் பாடசாலைகளுக்கும்", "For a competition: the closing day": "போட்டிக்கு: இறுதி நாள்",
     "Saved.": "சேமிக்கப்பட்டது.", "Our posts": "எமது பதிவுகள்", "place": "இடம்",
-    "School at a glance": "பாடசாலை ஒரு பார்வையில்",
+    "School at a glance": "பாடசாலை ஒரு பார்வையில்", "Our principal and teachers": "எமது அதிபரும் ஆசிரியர்களும்",
     "Competitions": "போட்டிகள்", "Suggest a competition": "ஒரு போட்டியைப் பரிந்துரைக்க", "My idea for a competition": "போட்டிக்கான என் யோசனை",
     "No competition is open right now. Teachers: have an idea for one? Tell us and we will run it with you.": "இப்போது எந்தப் போட்டியும் இல்லை. ஆசிரியர்களே: ஒரு போட்டிக்கான யோசனை இருக்கிறதா? எங்களுக்குச் சொல்லுங்கள், உங்களுடன் சேர்ந்து நடத்துவோம்.", "Open to every school": "எல்லாப் பாடசாலைகளுக்கும்", "Run by": "நடத்துவது",
     "Entries close": "விண்ணப்ப இறுதி நாள்", "Closed": "முடிந்தது", "Send an entry": "ஒரு பதிவை அனுப்புக", "Winner": "வெற்றியாளர்",
@@ -440,11 +450,23 @@ footer a{font-weight:600}
 
     parts.push(`
       <div class="head">
+        ${s.crest ? `<div class="pinrow"><img class="pin" src="${esc(s.crest)}" alt="${esc(s.name)} crest" width="120" height="120"></div>` : ""}
         <div class="banner"><h1>${esc(words.join(" "))}${last ? `<span>${esc(last)}</span>` : ""}</h1></div>
         ${s.name_ta ? `<br><p class="ta" lang="ta">${esc(s.name_ta)}</p>` : ""}
         <p class="place">${esc(L(s.place))}${s.district ? " · " + esc(L(s.district)) : ""}${s.official ? `<small>${esc(s.official)}</small>` : ""}</p>
         ${s.tagline ? `<p class="tag">${esc(T(s, "tagline"))}</p>` : ""}
       </div>`);
+
+    // Staff from schools.json, then those who registered and the team approved (names and roles only).
+    const staff = [...(s.staff || [])];
+    ((live && live.staff) || []).forEach(m => { if (!staff.some(x => x.name.toLowerCase() === m.name.toLowerCase())) staff.push({ name: m.name, role: m.role, note: m.teaches }); });
+    parts.push(`
+      <section id="staff" class="spot"><h2>${L("Our principal and teachers")}</h2>
+        <div class="staff">${staff.map(m => `<div class="person${/principal/i.test(m.role) ? " head" : ""}"><span class="av" aria-hidden="true">${esc(initials(m.name) || "?")}</span><span><small>${esc(L(m.role))}</small><b>${esc(m.name)}</b>${m.note ? `<span class="note" style="margin:0">${esc(m.note)}</span>` : ""}</span></div>`).join("")}
+          <a class="person wait" href="#join" style="text-decoration:none"><span class="av" aria-hidden="true">+</span><span><small>${L("Teacher")}</small><b>${L("Add your name")}</b></span></a>
+        </div>
+        ${s.staff_note ? `<p class="note">${esc(T(s, "staff_note"))}</p>` : ""}
+      </section>`);
 
     // SURESH 21 Dec 2026: title at the top, then "About the school" and "School at a glance" folded, then the children's
     // picture, then every other section folded (tap a title to open it). Menu links open the section they point to.
@@ -458,17 +480,6 @@ footer a{font-weight:600}
         ${s.facts_note ? `<p class="note">${esc(T(s, "facts_note"))}</p>` : ""}
       </section>`);
     if (s.picture) parts.push(`<figure class="hero"><img src="${esc(s.picture)}" alt="${esc(s.picture_caption || s.name)}" width="1200" height="538"><figcaption>${esc(T(s, "picture_caption") || "")}</figcaption></figure>`);
-
-    // Staff from schools.json, then those who registered and the team approved (names and roles only).
-    const staff = [...(s.staff || [])];
-    ((live && live.staff) || []).forEach(m => { if (!staff.some(x => x.name.toLowerCase() === m.name.toLowerCase())) staff.push({ name: m.name, role: m.role, note: m.teaches }); });
-    parts.push(`
-      <section id="staff"><h2>${L("Our staff")}</h2>
-        <div class="staff">${staff.map(m => `<div class="person"><span class="av" aria-hidden="true">${esc(initials(m.name) || "?")}</span><span><small>${esc(L(m.role))}</small><b>${esc(m.name)}</b>${m.note ? `<span class="note" style="margin:0">${esc(m.note)}</span>` : ""}</span></div>`).join("")}
-          <a class="person wait" href="#join" style="text-decoration:none"><span class="av" aria-hidden="true">+</span><span><small>${L("Teacher")}</small><b>${L("Add your name")}</b></span></a>
-        </div>
-        ${s.staff_note ? `<p class="note">${esc(T(s, "staff_note"))}</p>` : ""}
-      </section>`);
 
     if (s.vision || s.mission) parts.push(`
       <section id="vision"><h2>${L("Vision & mission")}</h2>
@@ -626,7 +637,7 @@ footer a{font-weight:600}
     parts.push(`<section id="mine"><h2>${L("For the school's staff")}</h2><div id="desk"><p class="note">${L("Loading…")}</p></div></section>`);
     main.innerHTML = parts.join("");
     // Fold every section: its title becomes the tap to open or close it.
-    main.querySelectorAll("section[id]").forEach(sec => {
+    main.querySelectorAll("section[id]:not(.spot)").forEach(sec => {
       const h = sec.querySelector(":scope > h2"); if (!h) return;
       const d = document.createElement("details"); d.className = "fold";
       const sm = document.createElement("summary"); sm.appendChild(h); d.appendChild(sm);
