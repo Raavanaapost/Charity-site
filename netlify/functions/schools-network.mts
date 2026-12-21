@@ -5,6 +5,8 @@
 //   POST  /api/schools/:key/message         public: "Talk to Raavanaa" {name, reach, about, message}
 //   POST  /api/schools/:key/follow          public: an old student follows the school {name, batch, country, reach, show_name}
 //   POST  /api/schools/:key/entry           public: a teacher sends a photo entry to a competition {post_id, entrant, teacher, phone, note, photo (data URL)}
+//   GET   /api/schools/:key/me              signed in (raavanaa.org members sign-in): my rights at this school, and its waiting items
+//   POST  /api/schools/:key/me              signed in: { action: "claim" | "post" | "person" | "need" | "entry" | "follower", ... } (see staffAction)
 //   GET   /api/schools/photo/:id            public: an entry photo, only once the team has shown it (or made it a winner)
 //   GET   /api/schools/team/photo/:id       team: any entry photo (to check it before showing it)
 //   GET   /api/schools/team                 team: every school with its staff, messages, posts and counts
@@ -16,6 +18,7 @@
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
+import { getUser } from "@netlify/identity";
 import { teamAccess } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -336,6 +339,102 @@ async function sendPhoto(db: DB, context: any, id: number, team: boolean) {
     "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'" } });
 }
 
+// ---------- school staff signed in (SURESH 21 Dec 2026: "if we have sign-in, then we can give some privileges to
+// teachers and principal for that school") ----------
+// Rights come from the team's approval, never from the sign-in alone: a signed-in person is staff of a school only when
+// a school_people row of that school has their (verified sign-in) email and the team or the principal approved it.
+//   Principal / Deputy principal ("head"): posts show straight away; approves the school's teachers, old students,
+//     competition entries and wish list; can run a competition. A Raavanaa team member counts as head of every school.
+//   Teacher / Other staff: news and events go in as drafts until the principal or the team shows them.
+export const HEADS = ["Principal", "Deputy principal"];
+export async function staffOf(db: DB, s: Row, email: string) {
+  if (!email) return null;
+  const [p] = (await db.sql<Row>`SELECT id, name, role, status FROM school_people WHERE school_id = ${s.id} AND lower(email) = ${email.toLowerCase()}
+    AND status <> 'removed' ORDER BY (status IN ('approved','private')) DESC, id LIMIT 1`) as Row[];
+  return p || null;
+}
+export async function schoolDesk(db: DB, s: Row) {
+  const people = (await db.sql<Row>`SELECT id, name, role, teaches, phone, email, show_name, status, version, created_at FROM school_people
+    WHERE school_id = ${s.id} AND status <> 'removed' ORDER BY (status = 'new') DESC, name`) as Row[];
+  const posts = (await db.sql<Row>`SELECT id, kind, title, body, event_date, status, created_by, version FROM school_posts
+    WHERE school_id = ${s.id} AND status <> 'hidden' ORDER BY (status = 'draft') DESC, id DESC LIMIT 100`) as Row[];
+  const entries = (await db.sql<Row>`SELECT e.id, e.post_id, e.entrant, e.teacher, e.note, e.status, e.place, e.version, sc.name AS school, p.title AS competition
+    FROM school_entries e JOIN school_posts p ON p.id = e.post_id JOIN schools sc ON sc.id = e.school_id
+    WHERE p.school_id = ${s.id} AND e.status <> 'hidden' ORDER BY (e.status = 'new') DESC, e.id DESC LIMIT 200`) as Row[];
+  const needs = (await db.sql<Row>`SELECT id, title, cost_lkr, status, version FROM school_needs WHERE school_id = ${s.id} AND status <> 'hidden' ORDER BY id DESC`) as Row[];
+  const followers = (await db.sql<Row>`SELECT id, name, batch, country, show_name, status, version FROM school_followers
+    WHERE school_id = ${s.id} AND status <> 'removed' ORDER BY (status = 'new') DESC, name`) as Row[];
+  return { people, posts: posts.map((p) => ({ ...p, event_date: iso(p.event_date) })), entries, needs, followers };
+}
+export async function staffView(db: DB, s: Row, user: { email: string; name: string } | null, team: boolean) {
+  if (!user) return { signed_in: false };
+  const me = await staffOf(db, s, user.email);
+  const ok = team || (me && ["approved", "private"].includes(me.status));
+  const head = team || (ok && HEADS.includes(me!.role));
+  const out: Row = { signed_in: true, email: user.email, name: me?.name || user.name, team, role: team ? "Raavanaa team" : me?.role || "", status: team ? "approved" : me?.status || "", head, staff: !!ok };
+  if (ok) {
+    const d = await schoolDesk(db, s);
+    // Teachers see the school's news and their own place; contacts of other people stay with the principal and the team.
+    out.desk = head ? d : { posts: d.posts, needs: d.needs };
+  }
+  return out;
+}
+export async function staffAction(db: DB, s: Row, user: { email: string; name: string }, team: boolean, b: Row) {
+  const me = await staffOf(db, s, user.email);
+  if (b.action === "claim") { // "I work here": the same registration as the page form, with the email they signed in with
+    if (team) return { error: "You are on the Raavanaa team: you already have every school's tools." };
+    if (me && me.status !== "new") return { error: "You are already on this school's staff list." };
+    return register(db, s, { ...b, email: user.email, show_name: b.show_name ?? true });
+  }
+  const ok = team || (me && ["approved", "private"].includes(me.status));
+  if (!ok) return { error: "Only this school's approved staff can do that. Ask the principal or the Raavanaa team.", status: 403 };
+  const head = team || HEADS.includes(me!.role);
+  const actor = team ? user.email : `${me!.name} (${me!.role}, ${s.key})`;
+  const id = Number(b.id) || 0;
+  const mine = async (table: string) => {
+    const q: Record<string, () => Promise<unknown>> = {
+      posts: () => db.sql`SELECT school_id FROM school_posts WHERE id = ${id}`,
+      people: () => db.sql`SELECT school_id, role FROM school_people WHERE id = ${id}`,
+      needs: () => db.sql`SELECT school_id FROM school_needs WHERE id = ${id}`,
+      followers: () => db.sql`SELECT school_id FROM school_followers WHERE id = ${id}`,
+      entries: () => db.sql`SELECT p.school_id FROM school_entries e JOIN school_posts p ON p.id = e.post_id WHERE e.id = ${id}`,
+    };
+    const [r] = (await q[table]()) as Row[];
+    return r && r.school_id === s.id ? r : null;
+  };
+  const who = { email: actor, admin: false };
+  switch (b.action) {
+    case "post": {
+      if (!id) { // a new post: the head's shows now; a teacher's waits as a draft
+        if (b.kind === "competition" && !head) return { error: "Only the principal can start a competition." };
+        return teamAction(db, who, { action: "post", school_id: s.id, kind: b.kind, title: b.title, body: b.body, event_date: b.event_date,
+          link: b.link, open_network: head && !!b.open_network, status: head ? "shown" : "draft" });
+      }
+      if (!head) return { error: "The principal shows or takes off posts.", status: 403 };
+      if (!(await mine("posts"))) return { error: "That post is not this school's.", status: 403 };
+      return teamAction(db, who, { action: "post", id, version: b.version, status: b.status });
+    }
+    case "person": {
+      if (!head) return { error: "The principal approves staff.", status: 403 };
+      const r = await mine("people"); if (!r) return { error: "That person is not on this school's list.", status: 403 };
+      if (!team && HEADS.includes(r.role)) return { error: "Only the Raavanaa team approves a principal (after a call).", status: 403 };
+      return teamAction(db, who, { action: "person", id, version: b.version, status: b.status });
+    }
+    case "need": {
+      if (!head) return { error: "The principal looks after the wish list.", status: 403 };
+      if (!id) return teamAction(db, who, { action: "need", school_id: s.id, title: b.title, title_ta: b.title_ta, details: b.details, cost_lkr: b.cost_lkr });
+      if (!(await mine("needs"))) return { error: "That need is not this school's.", status: 403 };
+      return teamAction(db, who, { action: "need", id, version: b.version, status: b.status });
+    }
+    case "entry": case "follower": {
+      if (!head) return { error: "The principal does that.", status: 403 };
+      if (!(await mine(b.action === "entry" ? "entries" : "followers"))) return { error: "That is not this school's.", status: 403 };
+      return teamAction(db, who, { action: b.action, id, version: b.version, status: b.status, place: b.place });
+    }
+  }
+  return { error: "Unknown action." };
+}
+
 export default async (req: Request, context?: any) => {
   const db = getDatabase();
   const parts = new URL(req.url).pathname.replace(/^\/api\/schools\/?/, "").split("/").filter(Boolean);
@@ -376,6 +475,24 @@ export default async (req: Request, context?: any) => {
       const b = await req.json().catch(() => ({}));
       const r = parts[1] === "register" ? await register(db, s, b) : parts[1] === "follow" ? await follow(db, s, b) : await message(db, s, b);
       return r.error ? bad(r.error) : json(r);
+    }
+    if (parts[1] === "me") {
+      if (!s.has_page) return bad("No such school.", 404);
+      const u = await getUser().catch(() => null);
+      const user = u && u.email ? { email: u.email.toLowerCase(), name: (u as any).user_metadata?.full_name || (u as any).userMetadata?.full_name || u.email.split("@")[0] } : null;
+      const team = !!(user && (await teamAccess()));
+      if (req.method === "GET") return json(await staffView(db, s, user, team));
+      if (req.method !== "POST") return bad("Not allowed.", 405);
+      if (!user) return bad("Please sign in first.", 401);
+      const b = await req.json().catch(() => ({}));
+      try {
+        const r: Row = await staffAction(db, s, user, team, b);
+        if (r.error) return json({ error: r.error, ...(await staffView(db, s, user, team)) }, r.status || 400);
+        return json({ ok: true, again: !!r.again, ...(await staffView(db, s, user, team)) });
+      } catch (e) {
+        if (e instanceof Conflict) return json({ error: e.message, ...(await staffView(db, s, user, team)) }, 409);
+        throw e;
+      }
     }
     if (req.method === "POST" && parts[1] === "entry") {
       if (!s.has_page) return bad("No such school.", 404);
