@@ -85,6 +85,11 @@ $ph = array(
 	'kt_lawn'     => n_photo( 'pussellawa-kandy/day-crossing-lawn.jpg', 'Crossing the great lawn at Peradeniya' ),
 	'kt_teach'    => n_photo( 'pussellawa-kandy/day-walking-with-teachers.jpg', 'Walking with their teachers through the gardens' ),
 	'kt_fountain' => n_photo( 'pussellawa-kandy/day-fountain.jpg', 'By the fountain and the flower beds' ),
+	/* After the trip (21 Dec 2026): the children's drawings (names hidden) and the principal's letter (signature covered). */
+	'kt_d18'      => n_photo( 'pussellawa-kandy/drawing-18.jpg', 'A child\'s drawing of the day, with a thank-you' ),
+	'kt_d33'      => n_photo( 'pussellawa-kandy/drawing-33.jpg', 'A child\'s drawing of the trip to Kandy' ),
+	'kt_d12'      => n_photo( 'pussellawa-kandy/drawing-12.jpg', 'A child\'s drawing of the day' ),
+	'kt_letter'   => n_photo( 'pussellawa-kandy/principal-letter.jpg', 'The principal\'s letter of thanks, 27 November 2026' ),
 );
 
 /* Fixed to when the stories were first published, so a rebuild keeps their dates. */
@@ -179,6 +184,32 @@ $stories = array(
 			. n_p( 'This was a Raavanaa day of joy. See every project at <a href="https://raavanaa.org">raavanaa.org</a>.' ),
 	),
 	array(
+		'key'     => 'KA',
+		'project' => 'pussellawa-kandy-trip',
+		'slug'    => 'after-kandy-41-drawings-and-a-thank-you-from-pussellawa',
+		'title'   => 'After Kandy: 41 drawings and a thank-you from Pussellawa',
+		'thumb'   => 'kt_d33',
+		'cats'    => array( 'real-impact', 'sri-lanka' ),
+		'place'   => 'Pussellawa, Kandy District',
+		'excerpt' => 'Back from their first school trip, the children of Choughleigh Tamil Vidyalayam drew their day, and their principal wrote to thank the sponsors who made it possible.',
+		'stage'   => 'solved',
+		'update'  => 'The children\'s drawings and the principal\'s letter are in. The school\'s thanks has been passed on to the sponsors.',
+		'hours'   => -1185,
+		'views'   => 10,
+		'body'    => n_p( 'On Friday 27 November 2026, the generosity of two sponsors took the children of Choughleigh Tamil Vidyalayam, a small Tamil primary school in Pussellawa, on their first ever school trip. Seventy children, parents and teachers travelled together to Kandy, to the Peradeniya Children\'s Park and the Dalada Maligawa, the Temple of the Tooth.' )
+			. n_p( 'The excitement started early: one parent told us the children had not slept since three in the morning. At the park they were thrilled by the fish in the aquarium, and then they saw the Temple of the Tooth together.' )
+			. n_q( 'Yesterday we saw sights we had never seen. Thank you to everyone who made it possible.', 'A parent, the day after the trip' )
+			. n_h( 'The day, in their drawings' )
+			. n_p( 'Back at school, every child drew the day: the temple, the gardens, the swings and the bus. Their teachers sent 41 pages. Here are three of them; names are hidden to keep the children safe.' )
+			. '%IMG_KT_DRAW%'
+			. n_h( 'A letter from the principal' )
+			. n_q( 'The excursion we went on today brought joy to everyone… creating wonderful experiences and lasting memories. On behalf of all students, teachers, and parents, I express my heartfelt thanks.', 'The Principal, Choughleigh Tamil Vidyalayam, 27 November 2026' )
+			. '%IMG_KT_LETTER%'
+			. n_h( 'Thanks, passed on' )
+			. n_p( 'Raavanaa stands in the middle: the school\'s thanks has gone to the two sponsors, Srikantha and a giver who chose to stay anonymous. Their generosity turned an ordinary Friday into a day these children will remember for the rest of their lives.' )
+			. n_p( 'See all the drawings, the original letter and every rupee on <a href="https://raavanaa.org/projects/pussellawa-kandy-trip#letters">raavanaa.org</a>.' ),
+	),
+	array(
 		'key'     => 'KT',
 		'project' => 'pussellawa-kandy-trip',
 		// Same web address as before the trip, so shared links and followers still reach it (28 Nov 2026).
@@ -208,8 +239,8 @@ $stories = array(
 			. n_p( 'Rs 61,000 was spent, exactly what was given, so nothing was left over and nothing was missing. The bus cost Rs 2,500 more than planned and the food Rs 2,500 less. Photos of every bill are on the project\'s money page.' )
 			. n_h( 'Who made it possible' )
 			. n_p( 'The whole Rs 61,000 was given by Srikantha and by one giver who chose to stay anonymous. Thank you both.' )
-			. n_h( 'Still to come' )
-			. n_p( 'The children are drawing and writing about their day, and their teacher is writing a note. We will add them here as soon as they arrive.' )
+			. n_h( 'After the trip' )
+			. n_p( 'The children drew their day, 41 pages in all, and the principal wrote to thank the sponsors. Read it in <a href="/after-kandy-41-drawings-and-a-thank-you-from-pussellawa/">After Kandy: 41 drawings and a thank-you from Pussellawa</a>.' )
 			. n_p( 'See the photos, every bill and the full story on <a href="https://raavanaa.org/projects/pussellawa-kandy-trip">raavanaa.org</a>.' ),
 	),
 	array(
@@ -464,6 +495,8 @@ foreach ( $stories as $s ) {
 	}
 	$body = str_replace( '%IMG_GRASS%', n_img( $ph['maha_grass'], 'Ice cream on the grass by the river' ), $body );
 	$body = str_replace( '%IMG_HALL%', n_img( $ph['maha_hall'], 'Inside Banalingeswaram temple' ), $body );
+	$body = str_replace( '%IMG_KT_DRAW%', n_img( $ph['kt_d18'], 'A child\'s drawing of the day, with a thank-you' ) . n_img( $ph['kt_d12'], 'A child\'s drawing of the day' ), $body );
+	$body = str_replace( '%IMG_KT_LETTER%', n_img( $ph['kt_letter'], 'The principal\'s letter of thanks, 27 November 2026' ), $body );
 	$body = str_replace( '%IMG_KT_GROUP%', n_img( $ph['kt_group'], 'Everyone together at the Peradeniya gardens, 27 November 2026' ), $body );
 	$body = str_replace( '%IMG_KT_DAY%', n_img( $ph['kt_lawn'], 'Crossing the great lawn at Peradeniya' ) . n_img( $ph['kt_teach'], 'Walking with their teachers through the gardens' ) . n_img( $ph['kt_fountain'], 'By the fountain and the flower beds' ), $body );
 	$body = str_replace( '%IMG_GAMES%', n_img( $ph['pus_games'], 'Games on the lawn' ), $body );
