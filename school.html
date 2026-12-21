@@ -318,7 +318,7 @@ footer a{font-weight:600}
     "Where you live now": "இப்போது வசிக்கும் நாடு", "Show my name and batch on this page. Your contact is never shown.": "எனது பெயரையும் வகுப்பையும் இப்பக்கத்தில் காட்டவும். உங்கள் தொடர்பு விபரம் ஒருபோதும் காட்டப்படாது.",
     "Join the old students": "பழைய மாணவர்களுடன் இணைக", "Thank you! The team will add you to the old students of this school.": "நன்றி! குழு உங்களை இப்பாடசாலையின் பழைய மாணவர்களுடன் சேர்க்கும்.",
     "Please write your name.": "உங்கள் பெயரை எழுதுங்கள்.", "Please choose your role.": "உங்கள் பதவியைத் தெரிவு செய்யுங்கள்.",
-    "Please write your WhatsApp number.": "உங்கள் WhatsApp இலக்கத்தை எழுதுங்கள்.", "That email does not look right.": "மின்னஞ்சல் முகவரி சரியாகத் தெரியவில்லை.",
+    "Please write your WhatsApp number.": "உங்கள் WhatsApp இலக்கத்தை எழுதுங்கள்.", "That WhatsApp number looks too short.": "அந்த WhatsApp இலக்கம் மிகக் குறுகியதாக உள்ளது.", "Add one if you can, so Raavanaa can reach you.": "முடிந்தால் ஒன்றைச் சேர்க்கவும்; இராவணா உங்களைத் தொடர்புகொள்ள உதவும்.", "That email does not look right.": "மின்னஞ்சல் முகவரி சரியாகத் தெரியவில்லை.",
     "Please write a WhatsApp number or email, so we can reply.": "பதிலளிக்க WhatsApp இலக்கம் அல்லது மின்னஞ்சலை எழுதுங்கள்.", "Please write your message.": "உங்கள் செய்தியை எழுதுங்கள்."
   };
   const L = en => (LANG === "ta" && TA[en]) || en;
@@ -448,9 +448,10 @@ footer a{font-weight:600}
           </div>
           <label>${L("Your name")} <input name="name" required autocomplete="name"></label>
           <div class="two">
-            <label>${L("WhatsApp number")} <input name="phone" required inputmode="tel" autocomplete="tel"></label>
-            <label>${L("Email")} <input name="email" type="email" required autocomplete="email"></label>
+            <label>${L("WhatsApp number")} <small class="note">${L("(optional)")}</small><input name="phone" inputmode="tel" autocomplete="tel"></label>
+            <label>${L("Email")} <small class="note">${L("(optional)")}</small><input name="email" type="email" autocomplete="email"></label>
           </div>
+          <p class="note" style="margin:-4px 0 6px">${L("Add one if you can, so Raavanaa can reach you.")}</p>
           <div class="two">
             <label>${L("Grade")} <small class="note">${L("(optional)")}</small><input name="grade" placeholder="${esc(L("For example: Grade 3"))}"></label>
             <label>${L("Subject")} <small class="note">${L("(optional)")}</small><input name="subject" placeholder="${esc(L("For example: Tamil, Maths"))}"></label>
