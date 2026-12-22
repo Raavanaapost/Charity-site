@@ -3313,7 +3313,7 @@
         ${kit ? `<p class="pt-sub"><span class="pt-pill ${SKSTATUS[kit.status][1]}">${SKSTATUS[kit.status][0]}</span> version ${kit.version}${kit.approved_by ? ` · approved by ${esc(kit.approved_by)}` : ""}</p>` : `<p class="pt-sub">No kit yet for this stage. The words below come from the project's share words: change them, then Save.</p>`}</section>`;
     if (!p) return head + picker;
     const pictures = `<section class="pt-card"><h2>1 · Pictures</h2><div class="sk-pics">
-        <figure><img src="${pics.poster}" alt="Poster" loading="lazy"><figcaption>Tall poster (WhatsApp, Facebook) · <a href="${pics.poster}" target="_blank" rel="noopener">Open</a></figcaption></figure>
+        <figure data-skposterfig><img src="${pics.poster}" alt="Poster" data-skposter><figcaption>Tall poster (WhatsApp, Facebook) · <a href="${pics.poster}" target="_blank" rel="noopener">Open</a></figcaption></figure>
         <figure><img src="${pics.card}" alt="Link card" loading="lazy"><figcaption>Link card (shows by itself when the link is shared) · <a href="${pics.card}" target="_blank" rel="noopener">Open</a></figcaption></figure></div>
         <p class="pt-sub">Drawings only: no child's face or name. The numbers on the pictures come from the project page.</p></section>`;
     const form = `<section class="pt-card"><h2>2 · Words and checks</h2><form data-skform>
@@ -3355,6 +3355,11 @@
     const ap = app.querySelector("[data-skapprove]"); if (ap) ap.onclick = () => send({ action: "approve", id: kit.id, version: kit.version }, "Approved. Now give it to Muse.");
     const ro = app.querySelector("[data-skreopen]"); if (ro) ro.onclick = () => send({ action: "reopen", id: kit.id, version: kit.version }, "Back to draft");
     const cp = app.querySelector("[data-skcopy]"); if (cp) cp.onclick = () => navigator.clipboard.writeText(app.querySelector(".sk-muse").value).then(() => toast("Copied. Paste it to Muse."), () => toast("Could not copy"));
+    // The tall poster only exists where the "Poster" work is out; elsewhere the address gives the wide card, so show it
+    // once and hand Muse the card instead.
+    const pimg = app.querySelector("[data-skposter]"), mz = app.querySelector(".sk-muse");
+    const noPoster = () => { const f = app.querySelector("[data-skposterfig]"); if (f) f.remove(); if (mz) mz.value = mz.value.replace(/\.jpg\?poster=1/, ".jpg"); };
+    if (pimg) { const chk = () => { if (pimg.naturalWidth > pimg.naturalHeight) noPoster(); }; if (pimg.complete && pimg.naturalWidth) chk(); else pimg.onload = chk; }
     const sh = app.querySelector("[data-skshared]"); if (sh) sh.onsubmit = e => { e.preventDefault(); send({ action: "shared", id: kit.id, version: kit.version, channel: sh.elements.channel.value, url: sh.elements.url.value }, "Post recorded"); };
   }
 
