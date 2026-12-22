@@ -73,13 +73,14 @@
     traffic: '<path d="M4 19V11M9.3 19V6M14.6 19v-5M20 19V9"/><path d="M3 21h18"/>',
     materials: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     followers: '<path d="M4 11v2a1 1 0 0 0 1 1h2l5 4V6L7 10H5a1 1 0 0 0-1 1z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    studio: '<rect x="4" y="3" width="12" height="16" rx="2"/><path d="M7 7h6M7 10h6M7 13h3"/><path d="M14 15l6-3v9l-6-3z"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
   };
   const svg = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MENU = [
     ["dashboard", "Dashboard", true], ["suggestions", "Suggestions", true], ["requesters", "Who sent what", true], ["projects", "Projects", true], ["reports", "Reports & feedback", true], ["voices", "Vouches & ratings", true], ["followers", "Followers & updates", true], ["materials", "Today's materials", true], ["albums", "Family albums", true],
     ["sponsors", "Sponsors & pledges", true], ["day", "Day preparation", true], ["close", "Close the day", true],
-    ["schools", "Schools", true], ["people", "People", true], ["champions", "Champions", true], ["volunteers", "Volunteers", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["team", "Team & logins", true]
+    ["schools", "Schools", true], ["people", "People", true], ["champions", "Champions", true], ["volunteers", "Volunteers", true], ["circles", "Family circles", true], ["traffic", "Traffic", true], ["studio", "Campaign kit", true], ["team", "Team & logins", true]
   ];
 
   let D = null, P = [], C = { list: [], districts: [] }, chDistrict = "All", chEdit = null;
@@ -117,7 +118,7 @@
     document.getElementById("pt-tabbar").innerHTML = [["dashboard", "Home"], ["suggestions", "Suggestions"], ["projects", "Projects"], ["reports", "Reports"], ["more", "More"]].map(([k, l]) => {
       const ready = k !== "more";
       return ready ? `<a href="#/${k}" class="${cur === k ? "on" : ""}">${svg(ICON[k], 22)}<span>${l}</span>${k === "sponsors" && newAsk ? `<b class="pt-badge">${newAsk}</b>` : k === "suggestions" && newCount ? `<b class="pt-badge">${newCount}</b>` : k === "reports" && openRep ? `<b class="pt-badge">${openRep}</b>` : ""}</a>`
-        : `<button type="button" class="${["voices", "followers", "materials", "albums", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
+        : `<button type="button" class="${["voices", "followers", "materials", "albums", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "studio", "team"].includes(cur) ? "on" : ""}" data-soon>${svg(ICON[k], 22)}<span>${l}</span></button>`;
     }).join("");
     document.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => {
       let m = document.getElementById("pt-more");
@@ -2663,9 +2664,101 @@
     const no = app.querySelector("[data-snewo]"); if (no) no.onclick = () => { schAdd = true; render(); };
     const nf = app.querySelector("[data-snew]"); if (nf) nf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(nf).entries()); schAdd = false; schF = "prospect"; save({ action: "school", ...d }, "School added to the network"); };
   }
+  // Campaign kit (Raavanaa Social Media Studio pilot, SURESH 21 Dec 2026 picked "Kit, then Muse posts"): one kit per
+  // project and stage = the project's poster + English and Tamil words + a tracked link + safety ticks. The team writes it,
+  // an admin approves it, Muse posts it to the Raavanaa Facebook Page, and the post link is recorded so nothing goes twice.
+  // Live since 22 Dec 2026 (SURESH "post"). Server: netlify/functions/studio.mts.
+  let SK = null, SKSHARE = null; const skSel = { slug: "", stage: "" };
+  const SKSTAGE = { initiated: "Initiated", activated: "Activated", impact: "Impact" };
+  const SKSTATUS = { draft: ["Draft", "s-new"], approved: ["Approved", "s-approved"], shared: ["Posted", "s-project"] };
+  const skStageOf = p => ["initiated", "activated", "impact"][stageNum(p) - 1];
+  const skLink = (slug, where) => `https://raavanaa.org/projects/${slug}?from=${where}-studio-${slug}`.slice(0, 160);
+  const skPics = slug => ({ poster: `${location.origin}/api/share-card/${encodeURIComponent(slug)}.jpg?poster=1`, card: `${location.origin}/api/share-card/${encodeURIComponent(slug)}.jpg` });
+  function loadStudio() {
+    if (loadStudio.busy) return; loadStudio.busy = true;
+    Promise.all([api("/api/studio"), SKSHARE ? SKSHARE : fetch("/share.json").then(r => r.json()).catch(() => ({ projects: {} }))])
+      .then(([d, s]) => { SK = d; SKSHARE = s; }).catch(e => { SK = { error: e.status === 401 ? "Sign in with a team account to use the campaign kit." : (e.message || "Could not load") }; })
+      .then(() => { loadStudio.busy = false; render(); });
+  }
+  const skDefault = p => {
+    const s = (SKSHARE && SKSHARE.projects && SKSHARE.projects[p.slug]) || {};
+    return { en: [s.title || p.title, s.text || p.tagline || ""].filter(Boolean).join("\n\n"), ta: [s.title_ta, s.text_ta].filter(Boolean).join("\n\n") };
+  };
+  const skMuse = (k, p) => {
+    const pics = skPics(k.slug);
+    return `Please post this on the Raavanaa Facebook Page (not on any other page). Show me the post before it goes out.\n\nPicture: ${pics.poster}\n\nWords:\n${k.en}\n\n${k.ta ? k.ta + "\n\n" : ""}${skLink(k.slug, "fb")}\n\nAfter it is posted, send me the link of the post.`;
+  };
+  function studio() {
+    const head = `<header class="pt-head"><div><p class="pt-kicker">Social Media Studio · pilot</p><h1>Campaign kit</h1>
+      <p class="pt-sub">One kit for each project and stage: the poster, English and Tamil words, and a tracked link. Tick the safety checks, have a Tamil speaker read the Tamil, approve, then give it to Muse to post on the Raavanaa Facebook Page. Share it on WhatsApp by hand. Record each post here so nothing goes out twice.</p></div></header>`;
+    if (!SK) { loadStudio(); return head + `<p class="pt-sub">Loading…</p>`; }
+    if (SK.error) return head + `<p class="pt-sub">${esc(SK.error)}</p>`;
+    const live = P.filter(p => p.verified && !p.review && !p.hidden);
+    if (!skSel.slug && live[0]) { skSel.slug = live[0].slug; skSel.stage = skStageOf(live[0]); }
+    const p = live.find(x => x.slug === skSel.slug);
+    const kit = SK.kits.find(k => k.slug === skSel.slug && k.stage === skSel.stage);
+    const words = kit || (p ? skDefault(p) : { en: "", ta: "" });
+    const pics = p ? skPics(p.slug) : null, locked = kit && kit.status === "shared", admin = ME && ME.admin;
+    const ck = (k, l) => `<label class="sk-tick"><input type="checkbox" name="${k}" ${kit && kit.checks && kit.checks[k] ? "checked" : ""} ${locked ? "disabled" : ""}> ${l}</label>`;
+    const picker = `<section class="pt-card"><div class="sk-pick">
+        <label class="pt-field">Project<select data-skproj>${live.map(x => `<option value="${esc(x.slug)}" ${x.slug === skSel.slug ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</select></label>
+        <label class="pt-field">Stage<select data-skstage>${Object.entries(SKSTAGE).map(([k, l]) => `<option value="${k}" ${k === skSel.stage ? "selected" : ""}>${l}${p && skStageOf(p) === k ? " (now)" : ""}</option>`).join("")}</select></label></div>
+        ${kit ? `<p class="pt-sub"><span class="pt-pill ${SKSTATUS[kit.status][1]}">${SKSTATUS[kit.status][0]}</span> version ${kit.version}${kit.approved_by ? ` · approved by ${esc(kit.approved_by)}` : ""}</p>` : `<p class="pt-sub">No kit yet for this stage. The words below come from the project's share words: change them, then Save.</p>`}</section>`;
+    if (!p) return head + picker;
+    const pictures = `<section class="pt-card"><h2>1 · Pictures</h2><div class="sk-pics">
+        <figure data-skposterfig><img src="${pics.poster}" alt="Poster" data-skposter><figcaption>Tall poster (WhatsApp, Facebook) · <a href="${pics.poster}" target="_blank" rel="noopener">Open</a></figcaption></figure>
+        <figure><img src="${pics.card}" alt="Link card" loading="lazy"><figcaption>Link card (shows by itself when the link is shared) · <a href="${pics.card}" target="_blank" rel="noopener">Open</a></figcaption></figure></div>
+        <p class="pt-sub">Drawings only: no child's face or name. The numbers on the pictures come from the project page.</p></section>`;
+    const form = `<section class="pt-card"><h2>2 · Words and checks</h2><form data-skform>
+        <label class="pt-field">English<textarea name="en" rows="5" maxlength="2000" ${locked ? "disabled" : ""}>${esc(words.en)}</textarea></label>
+        <label class="pt-field">Tamil<textarea name="ta" rows="5" maxlength="3000" ${locked ? "disabled" : ""}>${esc(words.ta)}</textarea></label>
+        <p class="pt-sub">Links (added for you): Facebook <code>${esc(skLink(p.slug, "fb"))}</code> · WhatsApp <code>${esc(skLink(p.slug, "wa"))}</code></p>
+        <div class="sk-ticks">${ck("children", "No child's name or recognisable face")}${ck("numbers", "Every amount is the one on the project page")}${ck("donors", "No giver's name without their OK")}</div>
+        <label class="pt-field">Tamil read by (a Tamil speaker's name)<input name="ta_checked_by" maxlength="80" value="${esc(kit ? kit.ta_checked_by : "")}" ${locked ? "disabled" : ""}></label>
+        <div class="sk-act">${locked ? "" : `<button class="pt-btn" type="submit">Save</button>`}
+          ${kit && kit.status === "draft" ? (admin ? `<button class="pt-btn ghost" type="button" data-skapprove>Approve</button>` : `<span class="pt-sub">An admin approves it.</span>`) : ""}
+          ${kit && kit.status === "approved" ? `<button class="pt-btn ghost" type="button" data-skreopen>Back to draft</button>` : ""}</div>
+        <p class="pt-sub">Approve checks the words again on the server: no phone numbers or emails, and only amounts that are on the project page. Changing the words of an approved kit sends it back to draft.</p></form></section>`;
+    const post = kit && kit.status !== "draft" ? `<section class="pt-card"><h2>3 · Post it</h2>
+        <p class="pt-sub">Copy this to Muse. Muse shows you the post and you tap to approve it there too.</p>
+        <textarea class="sk-muse" rows="8" readonly>${esc(skMuse(kit, p))}</textarea>
+        <div class="sk-act"><button class="pt-btn ghost" type="button" data-skcopy>Copy for Muse</button>
+          <a class="pt-btn ghost" href="https://wa.me/?text=${encodeURIComponent(kit.en + "\n\n" + skLink(kit.slug, "wa"))}" target="_blank" rel="noopener">Share on WhatsApp</a></div>
+        <form data-skshared class="sk-shared"><label class="pt-field">Where<select name="channel"><option value="facebook">Facebook Page</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option></select></label>
+          <label class="pt-field">Link of the post<input name="url" inputmode="url" placeholder="https://www.facebook.com/…"></label>
+          <button class="pt-btn sm" type="submit">Record it</button></form>
+        ${(kit.shared || []).length ? `<ul class="sk-posted">${kit.shared.map(s => `<li><b>${esc(s.channel)}</b> ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>` : ""} <small>${esc(s.by)} · ${new Date(s.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul>` : ""}</section>` : "";
+    const all = SK.kits.length ? `<section class="pt-card"><details><summary><h2>All kits <span class="pt-count">${SK.kits.length}</span></h2></summary>
+        <ul class="sk-all">${SK.kits.map(k => { const t = (P.find(x => x.slug === k.slug) || {}).title || k.slug; return `<li><a href="#/studio" data-skgo="${esc(k.slug)}|${k.stage}">${esc(t)}</a> · ${SKSTAGE[k.stage]} <span class="pt-pill ${SKSTATUS[k.status][1]}">${SKSTATUS[k.status][0]}</span></li>`; }).join("")}</ul>
+        <h3>What happened</h3><ul class="sk-log">${SK.log.slice(0, 30).map(l => `<li><time>${new Date(l.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time> ${esc(l.who)} ${esc(l.action)}${l.detail ? ` <small>${esc(l.detail)}</small>` : ""}</li>`).join("")}</ul></details></section>` : "";
+    return head + picker + pictures + form + post + all;
+  }
+  function wireStudio() {
+    const send = (body, msg) => api("/api/studio", { method: "POST", body: JSON.stringify(body) }).then(d => { SK = { ...SK, ...d }; toast(msg); render(); })
+      .catch(e => { toast(e.message || "Could not save"); if (e.status === 409) { SK = null; render(); } });
+    const pj = app.querySelector("[data-skproj]"), sg = app.querySelector("[data-skstage]");
+    if (pj) pj.onchange = () => { skSel.slug = pj.value; const p = P.find(x => x.slug === pj.value); skSel.stage = p ? skStageOf(p) : "initiated"; render(); };
+    if (sg) sg.onchange = () => { skSel.stage = sg.value; render(); };
+    app.querySelectorAll("[data-skgo]").forEach(a => a.onclick = e => { e.preventDefault(); [skSel.slug, skSel.stage] = a.dataset.skgo.split("|"); render(); window.scrollTo(0, 0); });
+    const kit = SK && SK.kits ? SK.kits.find(k => k.slug === skSel.slug && k.stage === skSel.stage) : null;
+    const f = app.querySelector("[data-skform]");
+    if (f) f.onsubmit = e => { e.preventDefault(); const el = f.elements;
+      send({ action: "save", id: kit && kit.id, version: kit && kit.version, slug: skSel.slug, stage: skSel.stage, en: el.en.value, ta: el.ta.value, ta_checked_by: el.ta_checked_by.value,
+        checks: { children: el.children.checked, numbers: el.numbers.checked, donors: el.donors.checked } }, "Kit saved"); };
+    const ap = app.querySelector("[data-skapprove]"); if (ap) ap.onclick = () => send({ action: "approve", id: kit.id, version: kit.version }, "Approved. Now give it to Muse.");
+    const ro = app.querySelector("[data-skreopen]"); if (ro) ro.onclick = () => send({ action: "reopen", id: kit.id, version: kit.version }, "Back to draft");
+    const cp = app.querySelector("[data-skcopy]"); if (cp) cp.onclick = () => navigator.clipboard.writeText(app.querySelector(".sk-muse").value).then(() => toast("Copied. Paste it to Muse."), () => toast("Could not copy"));
+    // The tall poster only exists where the "Poster" work is out; elsewhere the address gives the wide card, so show it
+    // once and hand Muse the card instead.
+    const pimg = app.querySelector("[data-skposter]"), mz = app.querySelector(".sk-muse");
+    const noPoster = () => { const f = app.querySelector("[data-skposterfig]"); if (f) f.remove(); if (mz) mz.value = mz.value.replace(/\.jpg\?poster=1/, ".jpg"); };
+    if (pimg) { const chk = () => { if (pimg.naturalWidth > pimg.naturalHeight) noPoster(); }; if (pimg.complete && pimg.naturalWidth) chk(); else pimg.onload = chk; }
+    const sh = app.querySelector("[data-skshared]"); if (sh) sh.onsubmit = e => { e.preventDefault(); send({ action: "shared", id: kit.id, version: kit.version, channel: sh.elements.channel.value, url: sh.elements.url.value }, "Post recorded"); };
+  }
+
   function render() {
     const [page, id] = route();
-    const cur = ["requesters", "voices", "followers", "materials", "albums", "suggestions", "reports", "projects", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "team"].includes(page) ? page : "dashboard";
+    const cur = ["requesters", "voices", "followers", "materials", "albums", "suggestions", "reports", "projects", "sponsors", "day", "close", "schools", "people", "champions", "volunteers", "circles", "traffic", "studio", "team"].includes(page) ? page : "dashboard";
     drawNav(cur);
     if (page === "suggestions" && id) { app.innerHTML = detail(id); wireDetail(id); }
     else if (page === "suggestions") { app.innerHTML = suggestions(); wireSuggestions(); }
@@ -2677,6 +2770,7 @@
     else if (page === "circles") { app.innerHTML = circles(); wireCircles(); }
     else if (page === "volunteers") { app.innerHTML = volunteers(); wireVolunteers(); }
     else if (page === "traffic") { app.innerHTML = traffic(); wireTraffic(); }
+    else if (page === "studio") { app.innerHTML = studio(); wireStudio(); }
     else if (page === "voices") { app.innerHTML = voices(); wireVoices(); }
     else if (page === "followers") { app.innerHTML = followers(id); wireFollowers(id); }
     else if (page === "materials") { app.innerHTML = materials(id); wireMaterials(id); }
@@ -2690,7 +2784,7 @@
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
     else app.innerHTML = dashboard();
-    document.title = `${{ suggestions: "Suggestions", requesters: "Who sent what", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", volunteers: "Volunteers", circles: "Family circles", traffic: "Traffic", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
+    document.title = `${{ suggestions: "Suggestions", requesters: "Who sent what", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", volunteers: "Volunteers", circles: "Family circles", traffic: "Traffic", studio: "Campaign kit", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
   Promise.all([fetch("/portal-demo.json").then(r => r.json()), fetch("/projects.json").then(r => r.json()).catch(() => ({ projects: [] })).then(async d => { try { const m = await fetch("/api/projects").then(r => r.json()); const have = new Set((d.projects || []).map(p => p.slug)); d.projects = [...(d.projects || []), ...(m.projects || []).filter(p => !have.has(p.slug))]; } catch (e) { /* only projects.json */ } return d; })])
