@@ -97,8 +97,6 @@
   if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "orgs"), 1);
   // Villages & news for RaavanaaPost (SURESH 30 Nov 2026): same rule, draft preview only until released.
   if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "villages"), 1);
-  // Campaign kit (Social Media Studio pilot, 21 Dec 2026): same rule, draft preview only until released.
-  if (!GROUPS_ON) MENU.splice(MENU.findIndex(m => m[0] === "studio"), 1);
   let D = null, P = [], C = { list: [], districts: [] }, chDistrict = "All", chEdit = null;
   // People who filled in "I'd like to give" on the website (live only; null in the demo).
   let ASKS = null;
@@ -3276,7 +3274,7 @@
   // Campaign kit (Raavanaa Social Media Studio pilot, SURESH 21 Dec 2026 picked "Kit, then Muse posts"): one kit per
   // project and stage = the project's poster + English and Tamil words + a tracked link + safety ticks. The team writes it,
   // an admin approves it, Muse posts it to the Raavanaa Facebook Page, and the post link is recorded so nothing goes twice.
-  // Draft preview only until released. Server: netlify/functions/studio.mts.
+  // Live since 22 Dec 2026 (SURESH "post"). Server: netlify/functions/studio.mts.
   let SK = null, SKSHARE = null; const skSel = { slug: "", stage: "" };
   const SKSTAGE = { initiated: "Initiated", activated: "Activated", impact: "Impact" };
   const SKSTATUS = { draft: ["Draft", "s-new"], approved: ["Approved", "s-approved"], shared: ["Posted", "s-project"] };
@@ -3377,7 +3375,7 @@
     else if (page === "orgs" && GROUPS_ON) { app.innerHTML = orgs(); wireOrgs(); }
     else if (page === "members") { app.innerHTML = members(); wireMembers(); }
     else if (page === "traffic") { app.innerHTML = traffic(); wireTraffic(); }
-    else if (page === "studio" && GROUPS_ON) { app.innerHTML = studio(); wireStudio(); }
+    else if (page === "studio") { app.innerHTML = studio(); wireStudio(); }
     else if (page === "drafts") { app.innerHTML = drafts(); }
     else if (page === "voices") { app.innerHTML = voices(); wireVoices(); }
     else if (page === "followers") { app.innerHTML = followers(id); wireFollowers(id); }
