@@ -4,6 +4,15 @@
 (function () { if (window.__raavAbout) return; var s = document.createElement("script"); s.src = "/form-alert.js?v=1"; document.head.appendChild(s); })();
 /* Stay signed in across app opens (2 Dec 2026): see keep-signed-in.js. */
 (function () { if (window.raavAuth || document.querySelector('script[src^="/keep-signed-in.js"]')) return; var s = document.createElement("script"); s.src = "/keep-signed-in.js?v=1"; document.head.appendChild(s); })();
+/* AI assistants in the browser (WebMCP, SURESH 22 Dec 2026): agent-tools.js gives an assistant "find projects",
+   "get project" and "offer help" (fills the Be the smile form; the person presses the button). Chrome needs the WebMCP
+   origin trial: paste the raavanaa.org token (developer.chrome.com/origintrials, "WebMCP") into WEBMCP_TOKEN. */
+(function () {
+  var WEBMCP_TOKEN = "";
+  try { if (WEBMCP_TOKEN && !document.querySelector('meta[http-equiv="origin-trial"]')) { var m = document.createElement("meta"); m.httpEquiv = "origin-trial"; m.content = WEBMCP_TOKEN; document.head.appendChild(m); } } catch (e) {}
+  if (!(document.modelContext || navigator.modelContext) || document.querySelector('script[src^="/agent-tools.js"]')) return;
+  var s = document.createElement("script"); s.src = "/agent-tools.js?v=1"; s.defer = true; document.head.appendChild(s);
+})();
 /* ---------- Feature switches (SURESH, 14 Nov 2026: "go feature by feature") ----------
    The launch carries ONE feature: giving in loving memory of someone, with one simple page for that person (/m/<code>).
    Everything else stays built and comes back one at a time: set its switch to true and publish.
