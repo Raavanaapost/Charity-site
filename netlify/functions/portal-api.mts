@@ -404,6 +404,7 @@ export default async (req: Request, context: Context) => {
   //   GET    /api/portal/followers              every follower (with their private number or email) and every update
   //   POST   /api/portal/followers              { slug, name, contact }  add someone by hand (asked on WhatsApp)
   //   DELETE /api/portal/followers/:id          take someone off (no more updates)
+  //   POST   /api/portal/followers/:id/thanked  { on }                   tick (or untick) that the team sent them a thank-you
   //   POST   /api/portal/updates                { slug, title, body }    post news: shows on the project page at once
   //   PATCH  /api/portal/updates/:id            { hidden }               hide or show it again
   //   POST   /api/portal/updates/:id/sent       { follow, on }           tick who has been sent it
@@ -457,8 +458,9 @@ export default async (req: Request, context: Context) => {
 
   if (parts[0] === "followers" || parts[0] === "updates") {
     const all = async () => {
-      const followers = ((await db.sql`SELECT id, slug, name, contact, kind, source, token, created_at, stopped_at FROM project_follows ORDER BY created_at`) as Record<string, any>[])
-        .map((r) => ({ id: r.id, slug: r.slug, name: r.name, contact: r.contact, kind: r.kind, source: r.source, token: r.token, at: r.created_at, stopped: !!r.stopped_at }));
+      const followers = ((await db.sql`SELECT id, slug, name, contact, kind, source, token, created_at, stopped_at, thanked_at, thanked_by FROM project_follows ORDER BY created_at`) as Record<string, any>[])
+        .map((r) => ({ id: r.id, slug: r.slug, name: r.name, contact: r.contact, kind: r.kind, source: r.source, token: r.token, at: r.created_at, stopped: !!r.stopped_at,
+          thanked: r.thanked_at || null, thankedBy: r.thanked_by || "" }));
       const sends = (await db.sql`SELECT update_id, follow_id FROM update_sends`) as Record<string, any>[];
       const links = ((await db.sql`SELECT token, slug, label, created_by, created_at, stopped_at FROM day_links ORDER BY created_at DESC`) as Record<string, any>[])
         .map((l) => ({ token: l.token, slug: l.slug, label: l.label, by: l.created_by, at: l.created_at, stopped: !!l.stopped_at }));
@@ -481,6 +483,14 @@ export default async (req: Request, context: Context) => {
         if (!slugOk(b.slug)) return json({ error: "Pick a project" }, 400);
         if (!(await addFollower(db, String(b.slug), clip(b.name, 80), clip(b.contact, 120), "team"))) return json({ error: "Add a WhatsApp number or an email" }, 400);
         await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'follower.add', ${String(b.slug)}, ${JSON.stringify({ name: clip(b.name, 80) })}::jsonb)`;
+        return all();
+      }
+      // Send thank you (23 Dec 2026): tick a follower as thanked after the team's WhatsApp or email opened, or untick.
+      if (req.method === "POST" && parts[1] && parts[2] === "thanked") {
+        const fid = Number(parts[1]) || 0;
+        if (b.on === false) await db.sql`UPDATE project_follows SET thanked_at = NULL, thanked_by = '' WHERE id = ${fid}`;
+        else await db.sql`UPDATE project_follows SET thanked_at = NOW(), thanked_by = ${me.name || me.email} WHERE id = ${fid}`;
+        await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, ${b.on === false ? "follower.unthank" : "follower.thank"}, ${String(fid)})`;
         return all();
       }
       if (req.method === "DELETE" && parts[1]) {
