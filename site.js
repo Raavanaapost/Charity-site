@@ -3872,11 +3872,22 @@ window.RAAV_FEATURES = (function () {
       const impGo = (sel) => { const el = app.querySelector(sel); if (!el) return; el.style.scrollMarginTop = "86px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
       // Share near the top (SURESH 23 Dec 2026: "how do I share it to see it in my WhatsApp?"). A fully funded project
       // shares its ?funded=2 link, so the preview is the 100% card.
-      app.querySelectorAll("[data-top-share]").forEach(b => b.onclick = () => {
+      // SURESH 23 Dec 2026 "make the preview bigger": a link preview can't grow, so on phones a fully funded project
+      // sends the tall 100% picture with the link under it (the share sheet; pick WhatsApp). Elsewhere the wa.me link.
+      app.querySelectorAll("[data-top-share]").forEach(b => {
         const u = new URL(location.origin + location.pathname);
         if (stageNum(p) === 2) u.searchParams.set("funded", "2");
         if (LIVE_GIFTS) u.searchParams.set("gifts", "live");
-        window.open("https://wa.me/?text=" + encodeURIComponent(u.toString()), "_blank", "noopener"); });
+        const msg = (stageNum(p) === 2 ? `100% funded: ${p.title}\n` : "") + u.toString();
+        let file = null;
+        if (stageNum(p) === 2 && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent))
+          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f8${LIVE_GIFTS ? "&gifts=live" : ""}`).then(r => r.ok ? r.blob() : null)
+            .then(bl => { if (bl) file = new File([bl], `raavanaa-${slugOf(p)}-100.jpg`, { type: "image/jpeg" }); }).catch(() => { });
+        b.onclick = () => {
+          if (file && navigator.canShare({ files: [file], text: msg })) return navigator.share({ files: [file], text: msg }).catch(() => { });
+          window.open("https://wa.me/?text=" + encodeURIComponent(u.toString()), "_blank", "noopener");
+        };
+      });
       app.querySelectorAll("[data-read-story]").forEach(b => b.onclick = () => { draw("story"); history.replaceState(null, "", "#story"); impGo(".tabs"); });
       app.querySelectorAll("[data-imp-go]").forEach(a => a.onclick = e => {
         e.preventDefault(); const g = a.dataset.impGo;

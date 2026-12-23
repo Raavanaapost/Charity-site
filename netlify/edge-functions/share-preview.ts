@@ -161,12 +161,13 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         // "?funded=1" / "?funded=2" (SURESH 23 Dec 2026): the 100% funded card, to tell a group the money is all in.
         const fl = url.searchParams.get("funded");
         if (full && (fl === "1" || fl === "2" || fl === "3")) {
-          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl}&v=f7-${lkDate()}${live ? "&gifts=live" : ""}`;
+          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl === "3" ? "2" : fl}&v=f8-${lkDate()}${live ? "&gifts=live" : ""}`;
           title = `100% funded: ${pr.title}`;
           const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           // SURESH 23 Dec 2026: the ?funded=2 card names no sponsor; a calm note, no hype, never "we".
           // SURESH 23 Dec 2026: the words under the picture only repeat the card, nothing extra.
-          text = fl !== "1" ? "Fully funded. Thanks to a sponsor's generosity, what would have been just another day becomes a special one, a memory to last a lifetime. Enjoy the day. Waiting for the impact."
+          // SURESH 23 Dec 23:21Z: "I don't need any text" under the picture, only the title.
+          text = fl !== "1" ? ""
             : `Thank you ${who || "to everyone who gave"}. This moment is now fully funded${pr.place ? ", " + pr.place : ""}.`;
         }
       } else if (pr && pr.stage === 1) {
@@ -191,11 +192,12 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   let html = await res.text();
   html = setMeta(html, "property", "og:title", title);
   html = setMeta(html, "property", "og:description", text);
+  // No words at all (the 100% card): blank the page description too, or apps fall back to it.
+  if (!text) html = setMeta(html, "name", "description", "");
   html = setMeta(html, "property", "og:image", img);
   html = setMeta(html, "property", "og:image:width", "1200");
   html = setMeta(html, "property", "og:image:type", "image/jpeg");
-  // The taller 100% card (?funded=3) is 1200x900.
-  html = setMeta(html, "property", "og:image:height", img.includes("funded=3") ? "900" : "630");
+  html = setMeta(html, "property", "og:image:height", "630");
   // Keep ?p=<funded %> in og:url, so Facebook treats a link with a new % as new and shows the fresh picture.
   const pq = url.searchParams.get("p");
   const fq = url.searchParams.get("funded");
