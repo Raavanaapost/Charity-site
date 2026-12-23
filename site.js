@@ -3825,11 +3825,11 @@ window.RAAV_FEATURES = (function () {
             ${st === 3 ? `${impactTopHTML(p, site, i)}
             <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
             ${liveHTML(p)}` : `
-            ${st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             <div class="hero-wrap hero-glance">
               ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : `<div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>`}
             </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
+            ${/* SURESH 23 Dec 2026: title, the two names, then the picture straight below; the Fully funded box comes after. */ st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${liveHTML(p)}
             ${ringPanel("only-narrow")}`}
             ${stageNum(p) === 3 ? "" : `<div class="only-narrow">${budgetBoxHTML(p, site, false)}</div>`}
