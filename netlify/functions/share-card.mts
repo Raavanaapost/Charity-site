@@ -363,31 +363,30 @@ function fundedSVG(pr: Progress, art: string, look: number) {
   const facts = [when2, place].filter(Boolean).join("  \u00b7  ");
   const logo = `href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"`;
   if (look === 2) {
-    // Look 2 v2 (SURESH 23 Dec 2026: "Look 2 is good ... place the half of the side with that 100% circle design. Leave
-    // the image half as it is"): the drawing on the left as before; the other half is the cream card of the funding
-    // ring (cardSVG), with the full gold ring sitting on the seam.
-    const title = wrap(pr.title, 27, 3), thanks = wrap(who ? `Thank you ${who}` : "Thank you to everyone who gave", 34, 2);
-    const C = 2 * Math.PI * 112, X = 700, tY = 176, hY = tY + (title.length - 1) * 38 + 66;
+    // Look 2 v3 (SURESH 23 Dec 2026: "half of this picture and half of them you had green. But put this round circle on
+    // the other half, and the bottom ... that clean text ... on the whole page"): top = drawing left, green right with the
+    // cream 100% ring in it; bottom = a cream band across the whole picture with the title and the thank-you.
+    const TOP = 420, C = 2 * Math.PI * 104;
+    const title = wrap(pr.title, 54, 1)[0], thanks = who ? `We did it. Thank you ${who}` : "We did it. Thank you to everyone who gave";
+    const bits = [when2, place].filter(Boolean).join("  \u00b7  ");
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs><clipPath id="l"><rect width="520" height="630"/></clipPath>
-    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".25"/></filter></defs>
+  <defs><clipPath id="l"><rect width="600" height="${TOP}"/></clipPath>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f5132"/><stop offset="1" stop-color="#1f7a47"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#06281a" flood-opacity=".35"/></filter></defs>
   <rect width="1200" height="630" fill="#fbf6ea"/>
-  ${art ? `<image width="520" height="630" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : ""}
-  <image x="${X - 4}" y="30" width="210" height="70" ${logo}/>
-  <rect x="${X}" y="116" width="84" height="5" rx="2.5" fill="#c9a24a"/>
-  <text x="${X}" y="150" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2.5" fill="#b97a06">FULLY FUNDED</text>
-  ${title.map((l, i) => `<text x="${X}" y="${tY + 18 + i * 38}" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">${esc(l)}</text>`).join("")}
-  <text x="${X}" y="${hY}" font-family="Inter" font-weight="800" font-size="27" fill="#1c2a22">We did it.</text>
-  ${thanks.map((l, i) => `<text x="${X}" y="${hY + 36 + i * 34}" font-family="Inter" font-weight="800" font-size="26" fill="#d9661a">${esc(l)}</text>`).join("")}
-  ${pr.goal > 0 ? `<text x="${X}" y="${hY + 36 + thanks.length * 34 + 30}" font-family="Inter" font-weight="500" font-size="21" fill="#2d5c48">${esc(money(pr, Math.max(pr.raised, pr.goal)))} of ${esc(money(pr, pr.goal))} \u00b7 every part is covered</text>` : ""}
-  ${[when2, place].filter(Boolean).map((l, i, a) => `<text x="${X}" y="${560 - (a.length - 1 - i) * 26}" font-family="Inter" font-weight="600" font-size="19" fill="#8a3a14">${esc(l)}</text>`).join("")}
-  <text x="${X}" y="598" font-family="Inter" font-weight="600" font-size="19" fill="#1f4d3a">raavanaa.org</text>
-  <g transform="translate(520 330)">
+  ${art ? `<image width="600" height="${TOP}" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : `<rect width="600" height="${TOP}" fill="#e2efe6"/>`}
+  <rect x="600" width="600" height="${TOP}" fill="url(#g)"/>
+  <g transform="translate(900 ${TOP / 2})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
-    <circle r="112" fill="none" stroke="#eaa21c" stroke-width="30" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
-    <text y="18" text-anchor="middle" font-family="Inter" font-weight="800" font-size="58" fill="#1c2a22">100%</text>
-    <text y="54" text-anchor="middle" font-family="Inter" font-weight="600" font-size="18" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
+    <circle r="104" fill="none" stroke="#eaa21c" stroke-width="30" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
+    <text y="16" text-anchor="middle" font-family="Inter" font-weight="800" font-size="54" fill="#1c2a22">100%</text>
+    <text y="50" text-anchor="middle" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
   </g>
+  <rect y="${TOP}" width="1200" height="6" fill="#eaa21c"/>
+  <text x="40" y="${TOP + 58}" font-family="Cinzel" font-weight="700" font-size="${title.length > 46 ? 27 : 31}" fill="#1f4d3a">${esc(title)}</text>
+  <text x="40" y="${TOP + 104}" font-family="Inter" font-weight="800" font-size="28" fill="#d9661a">${esc(wrap(thanks, 60, 1)[0])}</text>
+  ${bits ? `<text x="40" y="${TOP + 146}" font-family="Inter" font-weight="600" font-size="21" fill="#8a3a14">${esc(bits)}</text>` : ""}
+  <image x="${1200 - 30 - 180}" y="${TOP + 104}" width="180" height="60" ${logo}/>
 </svg>`;
   }
   const title = wrap(pr.title, 36, 2), cx = 418, by = who ? wrap(`Made possible by ${who}`, 52, 2) : [];
