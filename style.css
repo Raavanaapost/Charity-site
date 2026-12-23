@@ -3931,3 +3931,5 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .read-story{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 16px;padding:14px 18px;border:2px solid #1f7a47;border-radius:14px;background:#eef6f0;color:#0f5132;font:700 18px/1.2 var(--display);cursor:pointer;text-align:left}
 .read-story span{flex:1}.read-story b{font-size:26px;line-height:1}
 .read-story:hover{background:#e2efe6}
+.top-share{border-color:#25a35a;background:#e9f8ef;color:#12733d;margin-top:-6px}
+.top-share svg{width:22px;height:22px}

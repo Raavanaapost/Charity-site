@@ -4040,7 +4040,8 @@ ${st === 3 ? lowHTML : ""}
               ${topPic ? (p.top_pic ? `<div class="top-pic hero cover"><img src="${esc(imgUrl(p.top_pic, 1400))}" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>` : `<div class="top-pic hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, "", 1400)}</div>`) : `<div class="hero cover" style="${coverStyle(p, i)}">${coverHTML(p, i, p.cover ? "" : "Cover photo", 1400)}</div>`}
             </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
-            ${/* SURESH 23 Dec 2026: people want the story straight away, so a clear way to it near the top. */ p.sample ? "" : `<button class="read-story" type="button" data-read-story><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Read the story</span><b aria-hidden="true">›</b></button>`}
+            ${/* SURESH 23 Dec 2026: people want the story straight away, so a clear way to it near the top. */ p.sample ? "" : `<button class="read-story" type="button" data-read-story><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Read the story</span><b aria-hidden="true">›</b></button>
+            <button class="read-story top-share" type="button" data-top-share>${SHARE_ICONS.wa}<span>Share on WhatsApp</span><b aria-hidden="true">›</b></button>`}
             ${/* SURESH 23 Dec 2026: title, the two names, then the picture straight below; the Fully funded box comes after. */ st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${lowHTML}
             ${liveHTML(p)}
@@ -4086,6 +4087,13 @@ ${st === 3 ? lowHTML : ""}
       wireFollowBox(app, p);
       // Impact highlights (SURESH 28 Nov 2026): a tap moves to the part of the page the tile sums up.
       const impGo = (sel) => { const el = app.querySelector(sel); if (!el) return; el.style.scrollMarginTop = "86px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
+      // Share near the top (SURESH 23 Dec 2026: "how do I share it to see it in my WhatsApp?"). A fully funded project
+      // shares its ?funded=2 link, so the preview is the 100% card.
+      app.querySelectorAll("[data-top-share]").forEach(b => b.onclick = () => {
+        const u = new URL(location.origin + location.pathname);
+        if (stageNum(p) === 2) u.searchParams.set("funded", "2");
+        if (LIVE_GIFTS) u.searchParams.set("gifts", "live");
+        window.open("https://wa.me/?text=" + encodeURIComponent(u.toString()), "_blank", "noopener"); });
       app.querySelectorAll("[data-read-story]").forEach(b => b.onclick = () => { draw("story"); history.replaceState(null, "", "#story"); impGo(".tabs"); });
       app.querySelectorAll("[data-imp-go]").forEach(a => a.onclick = e => {
         e.preventDefault(); const g = a.dataset.impGo;
