@@ -1,0 +1,161 @@
+{
+  "day": "2026-12-22",
+  "from": "2026-12-22T00:00:00.000Z",
+  "to": "2026-12-23T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 71,
+    "visits": 63,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 1
+  },
+  "daily": [
+    {
+      "day": "2026-12-22",
+      "views": 71,
+      "visits": 63,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 63,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/overview",
+      "views": 13,
+      "visits": 13
+    },
+    {
+      "key": "/projects",
+      "views": 9,
+      "visits": 9
+    },
+    {
+      "key": "/about",
+      "views": 7,
+      "visits": 7
+    },
+    {
+      "key": "/initiate",
+      "views": 7,
+      "visits": 7
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 7,
+      "visits": 7
+    },
+    {
+      "key": "/members",
+      "views": 7,
+      "visits": 7
+    },
+    {
+      "key": "/report",
+      "views": 6,
+      "visits": 6
+    },
+    {
+      "key": "/privacy",
+      "views": 6,
+      "visits": 6
+    },
+    {
+      "key": "/projects/maha-arivagam-joy-trip-2026",
+      "views": 5,
+      "visits": 3
+    },
+    {
+      "key": "/initiated",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/prefect-uniforms-for-students-in-valaippadu",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/pussellawa-kids-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/impact",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "US",
+      "visits": 60
+    },
+    {
+      "key": "CA",
+      "visits": 2
+    },
+    {
+      "key": "LK",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 62
+    },
+    {
+      "key": "app",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 0,
+      "views": 1
+    },
+    {
+      "key": 3,
+      "views": 25
+    },
+    {
+      "key": 4,
+      "views": 8
+    },
+    {
+      "key": 6,
+      "views": 5
+    },
+    {
+      "key": 12,
+      "views": 27
+    },
+    {
+      "key": 17,
+      "views": 5
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 2,
+      "views": 71
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
