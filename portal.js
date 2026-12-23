@@ -2733,6 +2733,22 @@
       `See the project: ${SITE_URL}/projects/${u.slug}`, "", "Thank you for following it.", "The Raavanaa team", "", `(To stop these updates: ${SITE_URL}/stop/${f.token})`]
       .filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
   }
+  // Send thank you (SURESH 23 Dec 2026: "beside Remove ... send in thank you"; "I want to talk to him"): a short,
+  // personal thank-you from the team member who taps it, inviting a reply. Givers are thanked for the gift too, and
+  // get their own thank-you page link when the children made one.
+  const keyOf = v => /@/.test(String(v || "")) ? String(v).trim().toLowerCase() : waNum(v);
+  function folThanksMsg(f, p) {
+    const first = String(f.name || "").trim().split(/\s+/)[0], me = String((ME && ME.name) || "").trim().split(/\s+/)[0];
+    const gave = (FOL.givers || []).find(g => g.slug === f.slug && keyOf(g.contact) === keyOf(f.contact)) || (f.source === "give" ? {} : null);
+    const page = gave && gave.ref ? (FOL.thanks || []).find(t => t.ref === gave.ref && !t.hidden) : null;
+    return [`${first ? `Hi ${first},` : "Hello,"}`, "",
+      `${me ? `This is ${me} from Raavanaa. ` : ""}Thank you so much for ${gave ? "your gift to" : "following"} "${p.title}"${gave ? " and for following it" : ""}. It means a lot to the children and to all of us.`, "",
+      page ? `The children made a thank-you just for you:\n${HERE}/thanks/${page.token}\n` : "",
+      `You can see the project here: ${SITE_URL}/projects/${p.slug}`, "",
+      "I would love to hear from you. How did you come to know about Raavanaa? Just reply here any time.", "",
+      "With thanks,", me || "The Raavanaa team", me ? "Raavanaa" : ""]
+      .filter((l, i, a) => !(l === "" && (a[i - 1] === "" || i === a.length - 1))).join("\n").trim();
+  }
   // Phone links for the organiser and a private thank-you page for each sponsor (Kandy trip, 26 Nov 2026).
   function dayCards(p, slug) {
     const links = (FOL.links || []).filter(l => l.slug === slug), thanks = (FOL.thanks || []).filter(t => t.slug === slug), givers = (FOL.givers || []).filter(g => g.slug === slug);
@@ -2786,15 +2802,19 @@
     const sent = new Set(u ? u.sent : []), left = fl.filter(f => !sent.has(f.id));
     const emailsLeft = left.filter(f => f.kind === "email").map(f => f.contact);
     const row = f => {
-      const m = u ? folMsg(f, u, p) : "", done = sent.has(f.id);
+      const m = u ? folMsg(f, u, p) : "", done = sent.has(f.id), tm = folThanksMsg(f, p), th = !!f.thanked;
+      const thankBtn = `<a class="pt-btn${th ? " ghost" : ""} sm" data-folthank="${f.id}" ${f.kind === "whatsapp"
+        ? `target="_blank" rel="noopener" href="https://wa.me/${waNum(f.contact)}?text=${encodeURIComponent(tm)}"`
+        : `href="mailto:${esc(f.contact)}?subject=${encodeURIComponent("Thank you from Raavanaa")}&body=${encodeURIComponent(tm)}"`}>${th ? "Thank again" : "Send thank you"}</a>`;
+      const thankNote = th ? `<small class="pt-fol-thanked">✓ Thanked ${String(ago(f.thanked)).replace(/^Today|^Yesterday/, w => w.toLowerCase())}${f.thankedBy ? ` by ${esc(String(f.thankedBy).split(/[\s@]/)[0])}` : ""} <button type="button" class="pt-linkbtn" data-folunthank="${f.id}">Undo</button></small>` : "";
       return `<li class="pt-fol${done ? " done" : ""}"><span class="pt-av">${esc(initials(f.name || "?") || "?")}</span><div>
         <b>${esc(f.name || "No name")}</b> <small class="pt-fol-src">${esc(SRC[f.source] || f.source)}</small> <time>${ago(f.at)}</time>
         <p>${f.kind === "email" ? `<a href="mailto:${esc(f.contact)}">${esc(f.contact)}</a>` : `<a href="https://wa.me/${waNum(f.contact)}" target="_blank" rel="noopener">${esc(f.contact)}</a>`} <small>(private)</small></p>
         ${u ? `<p class="pt-golive-btns">${f.kind === "whatsapp" ? `<a class="pt-btn${done ? " ghost" : ""} sm" data-folsend="${f.id}" target="_blank" rel="noopener" href="https://wa.me/${waNum(f.contact)}?text=${encodeURIComponent(m)}">${done ? "Send again" : "Send on WhatsApp"}</a>`
           : `<a class="pt-btn${done ? " ghost" : ""} sm" data-folsend="${f.id}" href="mailto:${esc(f.contact)}?subject=${encodeURIComponent(`News: ${p.title}`)}&body=${encodeURIComponent(m)}">${done ? "Email again" : "Send by email"}</a>`}
           <label class="pt-fol-tick"><input type="checkbox" data-foltick="${f.id}" ${done ? "checked" : ""}> Sent</label>
-          <button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>`
-        : `<p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>`}</div></li>`;
+          ${thankBtn} <button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>${thankNote}`
+        : `<p class="pt-golive-btns">${thankBtn} <button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>${thankNote}`}</div></li>`;
     };
     return `<header class="pt-head"><div><h1>Followers &amp; updates</h1>
       <p class="pt-sub">People who follow a project get each update. They follow from the project page (WhatsApp or email, no sign-in) or with the Follow tick when they give. Post the news here: it shows on the project page at once. Then send it to each follower with one tap and it ticks itself off. Numbers and emails stay private.</p></div></header>
@@ -2810,7 +2830,7 @@
           <button class="pt-btn" type="submit">Post on the project page</button></form></section>
       ${dayCards(p, slug)}
       <section class="pt-card"><h2>Send it to followers ${u ? `<span class="pt-count">${fl.length - left.length} of ${fl.length} sent</span>` : ""}</h2>
-        ${ups.length ? `<label class="pt-field">Update to send<select data-folupd>${ups.map(x => `<option value="${x.id}" ${u && x.id === u.id ? "selected" : ""}>${esc(x.title)} · ${ago(x.at)}${x.hidden ? " (hidden)" : ""}</option>`).join("")}</select></label>` : `<p class="pt-sub">Post an update above first; then the send buttons appear here.</p>`}
+        ${ups.length ? `<label class="pt-field">Update to send<select data-folupd>${ups.map(x => `<option value="${x.id}" ${u && x.id === u.id ? "selected" : ""}>${esc(x.title)} · ${ago(x.at)}${x.hidden ? " (hidden)" : ""}</option>`).join("")}</select></label>` : `<p class="pt-sub">Post an update above first; then the send buttons appear here. Send thank you works any time.</p>`}
         ${u && emailsLeft.length > 1 ? `<p class="pt-golive-btns"><a class="pt-btn ghost sm" data-folbcc="${left.filter(f => f.kind === "email").map(f => f.id).join(",")}" href="mailto:?bcc=${encodeURIComponent(emailsLeft.join(","))}&subject=${encodeURIComponent(`News: ${p.title}`)}&body=${encodeURIComponent(folMsg({ name: "", token: "" }, u, p).replace(/\n\n\(To stop these updates: .*\)$/, "\n\n(To stop these updates, just reply STOP.)"))}">Email all ${emailsLeft.length} not yet sent (BCC)</a></p>` : ""}
         <ul class="pt-notes">${fl.map(row).join("") || `<li class="pt-empty">Nobody follows this project yet. Share the project link: the Follow box is on the page.</li>`}</ul></section>
       <section class="pt-card"><h2>Add a follower by hand</h2><p class="pt-sub">For someone who asked on WhatsApp or by phone to get the updates.</p>
@@ -2857,6 +2877,9 @@
       render(); toast("Ticked as sent");
     }, 400));
     app.querySelectorAll("[data-foltick]").forEach(c => c.onchange = () => tick(+c.dataset.foltick, c.checked));
+    // Send thank you: WhatsApp or email opens, then the follower is ticked as thanked (Undo takes the tick off).
+    app.querySelectorAll("[data-folthank]").forEach(a => a.addEventListener("click", () => { if (!a.classList.contains("ghost")) setTimeout(() => save(`/api/portal/followers/${a.dataset.folthank}/thanked`, { method: "POST", body: JSON.stringify({ on: true }) }, "Ticked as thanked"), 400); }));
+    app.querySelectorAll("[data-folunthank]").forEach(b => b.onclick = () => save(`/api/portal/followers/${b.dataset.folunthank}/thanked`, { method: "POST", body: JSON.stringify({ on: false }) }, "Tick taken off"));
     app.querySelectorAll("[data-folrm]").forEach(b => b.onclick = () => { if (b.dataset.sure) save(`/api/portal/followers/${b.dataset.folrm}`, { method: "DELETE" }, "Taken off: no more updates"); else { b.dataset.sure = "1"; b.textContent = "Press again to remove"; } });
     app.querySelectorAll("[data-folhide]").forEach(b => b.onclick = () => save(`/api/portal/updates/${b.dataset.folhide}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.on === "yes" }) }, "Saved"));
   }
