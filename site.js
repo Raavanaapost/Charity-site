@@ -4042,7 +4042,7 @@ ${st === 3 ? lowHTML : ""}
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
             ${/* SURESH 23 Dec 2026: people want the story straight away, so a clear way to it near the top. */ p.sample ? "" : `<button class="read-story" type="button" data-read-story><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Read the story</span><b aria-hidden="true">›</b></button>
             <button class="read-story top-share" type="button" data-top-share>${SHARE_ICONS.wa}<span>Share on WhatsApp</span><b aria-hidden="true">›</b></button>
-            ${stageNum(p) > 1 ? `<a class="read-story kids-link" href="/caring/${esc(slugOf(p))}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.9c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor"/></svg><span>Giving is caring: read it with your child</span><b aria-hidden="true">›</b></a>` : ""}`}
+            ${/* "Giving is caring" link held back (SURESH 23 Dec 2026: "that's later", maybe at Impact); the /caring/ page stays in code */ false && stageNum(p) > 1 ? `<a class="read-story kids-link" href="/caring/${esc(slugOf(p))}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.9c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor"/></svg><span>Giving is caring: read it with your child</span><b aria-hidden="true">›</b></a>` : ""}`}
             ${/* SURESH 23 Dec 2026: title, the two names, then the picture straight below; the Fully funded box comes after. */ st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${lowHTML}
             ${liveHTML(p)}
@@ -4090,11 +4090,22 @@ ${st === 3 ? lowHTML : ""}
       const impGo = (sel) => { const el = app.querySelector(sel); if (!el) return; el.style.scrollMarginTop = "86px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
       // Share near the top (SURESH 23 Dec 2026: "how do I share it to see it in my WhatsApp?"). A fully funded project
       // shares its ?funded=2 link, so the preview is the 100% card.
-      app.querySelectorAll("[data-top-share]").forEach(b => b.onclick = () => {
+      // SURESH 23 Dec 2026 "make the preview bigger": a link preview can't grow, so on phones a fully funded project
+      // sends the tall 100% picture with the link under it (the share sheet; pick WhatsApp). Elsewhere the wa.me link.
+      app.querySelectorAll("[data-top-share]").forEach(b => {
         const u = new URL(location.origin + location.pathname);
         if (stageNum(p) === 2) u.searchParams.set("funded", "2");
         if (LIVE_GIFTS) u.searchParams.set("gifts", "live");
-        window.open("https://wa.me/?text=" + encodeURIComponent(u.toString()), "_blank", "noopener"); });
+        const msg = (stageNum(p) === 2 ? `100% funded: ${p.title}\n` : "") + u.toString();
+        let file = null;
+        if (stageNum(p) === 2 && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent))
+          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f8${LIVE_GIFTS ? "&gifts=live" : ""}`).then(r => r.ok ? r.blob() : null)
+            .then(bl => { if (bl) file = new File([bl], `raavanaa-${slugOf(p)}-100.jpg`, { type: "image/jpeg" }); }).catch(() => { });
+        b.onclick = () => {
+          if (file && navigator.canShare({ files: [file], text: msg })) return navigator.share({ files: [file], text: msg }).catch(() => { });
+          window.open("https://wa.me/?text=" + encodeURIComponent(u.toString()), "_blank", "noopener");
+        };
+      });
       app.querySelectorAll("[data-read-story]").forEach(b => b.onclick = () => { draw("story"); history.replaceState(null, "", "#story"); impGo(".tabs"); });
       app.querySelectorAll("[data-imp-go]").forEach(a => a.onclick = e => {
         e.preventDefault(); const g = a.dataset.impGo;
