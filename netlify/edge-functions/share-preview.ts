@@ -158,6 +158,14 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         if (pr.stage === 2) { const w = happeningWhen(pr.day); const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           const d = pr.day ? new Date(pr.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : "";
           text = `Thank you ${who ? who + "," : "to everyone"} who made this possible.${d ? " " + d : ""}${pr.place ? ", " + pr.place : ""}.`; }
+        // "?funded=1" / "?funded=2" (SURESH 23 Dec 2026): the 100% funded card, to tell a group the money is all in.
+        const fl = url.searchParams.get("funded");
+        if (full && (fl === "1" || fl === "2")) {
+          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl}&v=f${lkDate()}${live ? "&gifts=live" : ""}`;
+          title = `100% funded: ${pr.title}`;
+          const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
+          text = `Thank you ${who || "to everyone who gave"}. This moment is now fully funded${pr.place ? ", " + pr.place : ""}.`;
+        }
       } else if (pr && pr.stage === 1) {
         // No budget yet (SURESH 19 Dec 2026): the project's own picture and a bold headline, not the general Raavanaa card.
         img = `${url.origin}/api/share-card/${slug}.jpg?v=n1`;
@@ -186,7 +194,8 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   html = setMeta(html, "property", "og:image:height", "630");
   // Keep ?p=<funded %> in og:url, so Facebook treats a link with a new % as new and shows the fresh picture.
   const pq = url.searchParams.get("p");
-  html = setMeta(html, "property", "og:url", url.origin + url.pathname + (pq && /^\d{1,3}$/.test(pq) ? "?p=" + pq : ""));
+  const fq = url.searchParams.get("funded");
+  html = setMeta(html, "property", "og:url", url.origin + url.pathname + (pq && /^\d{1,3}$/.test(pq) ? "?p=" + pq : fq === "1" || fq === "2" ? "?funded=" + fq : ""));
   html = setMeta(html, "property", "og:locale", ta ? "ta_LK" : "en_GB");
   html = setMeta(html, "name", "twitter:card", "summary_large_image");
   html = setMeta(html, "name", "twitter:title", title);
