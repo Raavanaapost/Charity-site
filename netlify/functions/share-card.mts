@@ -354,6 +354,7 @@ export const renderIntro = (pr: Progress, art: string) => toJpeg(introSVG(pr, ar
 // 100% FUNDED (SURESH 23 Dec 2026: "where is 100% funded ... send to the team that it is 100% funded with the preview").
 // The usual Activated card says "Happening soon"; this one celebrates the money being all in, for a "we did it" share.
 // Two looks: ?funded=1 (the cream card family, green ribbon) and ?funded=2 (bold green panel with a big tick).
+export const FUNDED_NOTE = "Thanks to a sponsor's generosity, what would have been just another day becomes a special one, a memory to last a lifetime.";
 function fundedSVG(pr: Progress, art: string, look: number) {
   const who = madePossibleBy(pr), w = happeningWhen(pr.day);
   const when = pr.day ? (w.big === "today" ? "Happening today" : w.top === "It happened on" ? "" : `Happening ${w.top.replace(/^Happening\s*/, "")} ${w.big}`.replace(/\s+/g, " ").trim()) : "";
@@ -368,6 +369,8 @@ function fundedSVG(pr: Progress, art: string, look: number) {
     // Look 3 = the same, taller (1200x900), to test whether WhatsApp shows a bigger preview.
     const H = look === 3 ? 900 : 630, k = H / 630, mid = Math.round(H / 2);
     const title = wrap(pr.title, 27, 3), C = 2 * Math.PI * 112, X = 700;
+    // SURESH 23 Dec 2026 22:52Z: no name, no "we": what would have been an ordinary day becomes a special one.
+    const NOTE = wrap(FUNDED_NOTE, 36, 4);
     const y0 = Math.round(150 * k), tY = y0 + 44, hY = tY + (title.length - 1) * 40 + 64;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="${H}" viewBox="0 0 1200 ${H}">
   <defs><clipPath id="l"><rect width="520" height="${H}"/></clipPath>
@@ -379,11 +382,12 @@ function fundedSVG(pr: Progress, art: string, look: number) {
   <text x="${X}" y="${y0 + 8}" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2.5" fill="#b97a06">${pr.stage === 2 ? "ACTIVATED" : "FULLY FUNDED"}</text>
   ${title.map((l, i) => `<text x="${X}" y="${tY + i * 40}" font-family="Cinzel" font-weight="700" font-size="32" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <text x="${X}" y="${hY}" font-family="Inter" font-weight="800" font-size="27" fill="#1c2a22">Fully funded.</text>
-  <text x="${X}" y="${hY + 36}" font-family="Inter" font-weight="800" font-size="27" fill="#d9661a">The day is being planned.</text>
-  ${pr.goal > 0 ? `<text x="${X}" y="${hY + 92}" font-family="Inter" font-weight="500" font-size="22" fill="#2d5c48">${esc(money(pr, Math.max(pr.raised, pr.goal)))} of ${esc(money(pr, pr.goal))}</text>
-  <text x="${X}" y="${hY + 126}" font-family="Inter" font-weight="600" font-size="22" fill="#1f7a47">Every part is covered</text>` : ""}
-  ${look === 3 && when2 ? `<text x="${X}" y="${hY + 190}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(when2)}</text>` : ""}
-  ${look === 3 && place ? `<text x="${X}" y="${hY + 220}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(place)}</text>` : ""}
+  ${NOTE.map((l, i) => `<text x="${X}" y="${hY + 36 + i * 31}" font-family="Inter" font-weight="700" font-size="23" fill="#d9661a">${esc(l)}</text>`).join("")}
+  <text x="${X}" y="${hY + 36 + NOTE.length * 31 + 10}" font-family="Inter" font-weight="700" font-size="22" fill="#1f7a47">Enjoy the day. Waiting for the impact.</text>
+  ${look === 3 && pr.goal > 0 ? `<text x="${X}" y="${hY + 92 + NOTE.length * 31 + 20}" font-family="Inter" font-weight="500" font-size="22" fill="#2d5c48">${esc(money(pr, Math.max(pr.raised, pr.goal)))} of ${esc(money(pr, pr.goal))}</text>
+  <text x="${X}" y="${hY + 126 + NOTE.length * 31 + 20}" font-family="Inter" font-weight="600" font-size="22" fill="#1f7a47">Every part is covered</text>` : ""}
+  ${look === 3 && when2 ? `<text x="${X}" y="${hY + 190 + NOTE.length * 31 + 20}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(when2)}</text>` : ""}
+  ${look === 3 && place ? `<text x="${X}" y="${hY + 220 + NOTE.length * 31 + 20}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(place)}</text>` : ""}
   <text x="${X}" y="${H - 70}" font-family="Inter" font-weight="600" font-size="15" letter-spacing="2.2" fill="#b0812a">EVERY RUPEE SHOWN OPENLY</text>
   <text x="${X}" y="${H - 38}" font-family="Inter" font-weight="600" font-size="20" fill="#1f4d3a">raavanaa.org</text>
   <g transform="translate(520 ${mid})">
