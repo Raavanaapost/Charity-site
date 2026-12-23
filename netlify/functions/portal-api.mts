@@ -155,6 +155,18 @@ async function sendFile(db: ReturnType<typeof getDatabase>, context: Context, id
     "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'" } });
 }
 
+// Send thank you (23 Dec 2026): the thanked columns come from migration 20261223130000_follower_thanks.sql. In case a
+// deploy did not run it, add them here once per start (IF NOT EXISTS: does nothing when they are already there).
+let thankColsOk = false;
+async function thankCols(db: ReturnType<typeof getDatabase>) {
+  if (thankColsOk) return;
+  try {
+    await db.sql`ALTER TABLE project_follows ADD COLUMN IF NOT EXISTS thanked_at TIMESTAMPTZ`;
+    await db.sql`ALTER TABLE project_follows ADD COLUMN IF NOT EXISTS thanked_by TEXT NOT NULL DEFAULT ''`;
+  } catch { /* the migration is the main way; the screen still tries to load */ }
+  thankColsOk = true;
+}
+
 // Claude's read-only key (SURESH 2 Dec 2026: "Claude should read request attachments on its own").
 // The key lives ONLY in the Netlify environment variable CLAUDE_READER_KEY (functions only, never in the repo).
 // A request carrying it in the "X-Reader-Key" header may only READ: the request list without contact details,
@@ -609,6 +621,7 @@ export default async (req: Request, context: Context) => {
 
   if (parts[0] === "followers" || parts[0] === "updates") {
     const all = async () => {
+      await thankCols(db);
       const followers = ((await db.sql`SELECT id, slug, name, contact, kind, source, token, created_at, stopped_at, thanked_at, thanked_by FROM project_follows ORDER BY created_at`) as Record<string, any>[])
         .map((r) => ({ id: r.id, slug: r.slug, name: r.name, contact: r.contact, kind: r.kind, source: r.source, token: r.token, at: r.created_at, stopped: !!r.stopped_at,
           thanked: r.thanked_at || null, thankedBy: r.thanked_by || "" }));
@@ -639,6 +652,7 @@ export default async (req: Request, context: Context) => {
       // Send thank you (23 Dec 2026): tick a follower as thanked after the team's WhatsApp or email opened, or untick.
       if (req.method === "POST" && parts[1] && parts[2] === "thanked") {
         const fid = Number(parts[1]) || 0;
+        await thankCols(db);
         if (b.on === false) await db.sql`UPDATE project_follows SET thanked_at = NULL, thanked_by = '' WHERE id = ${fid}`;
         else await db.sql`UPDATE project_follows SET thanked_at = NOW(), thanked_by = ${me.name || me.email} WHERE id = ${fid}`;
         await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, ${b.on === false ? "follower.unthank" : "follower.thank"}, ${String(fid)})`;
