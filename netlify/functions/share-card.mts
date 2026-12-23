@@ -367,7 +367,8 @@ function fundedSVG(pr: Progress, art: string, look: number) {
     // the other half, and the bottom ... that clean text ... on the whole page"): top = drawing left, green right with the
     // cream 100% ring in it; bottom = a cream band across the whole picture with the title and the thank-you.
     const TOP = 420, C = 2 * Math.PI * 104;
-    const title = wrap(pr.title, 54, 1)[0], thanks = who ? `We did it. Thank you ${who}` : "We did it. Thank you to everyone who gave";
+    // SURESH 23 Dec 2026: no sponsor's name and no hype, a calm note ("thank the generosity of the sponsor ... we will share the impact").
+    const title = wrap(pr.title, 54, 1)[0];
     const bits = [when2, place].filter(Boolean).join("  \u00b7  ");
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
   <defs><clipPath id="l"><rect width="600" height="${TOP}"/></clipPath>
@@ -384,9 +385,10 @@ function fundedSVG(pr: Progress, art: string, look: number) {
   </g>
   <rect y="${TOP}" width="1200" height="6" fill="#eaa21c"/>
   <text x="40" y="${TOP + 58}" font-family="Cinzel" font-weight="700" font-size="${title.length > 46 ? 27 : 31}" fill="#1f4d3a">${esc(title)}</text>
-  <text x="40" y="${TOP + 104}" font-family="Inter" font-weight="800" font-size="28" fill="#d9661a">${esc(wrap(thanks, 60, 1)[0])}</text>
-  ${bits ? `<text x="40" y="${TOP + 146}" font-family="Inter" font-weight="600" font-size="21" fill="#8a3a14">${esc(bits)}</text>` : ""}
-  <image x="${1200 - 30 - 180}" y="${TOP + 104}" width="180" height="60" ${logo}/>
+  <text x="40" y="${TOP + 100}" font-family="Inter" font-weight="800" font-size="25" fill="#d9661a">Thank you to our sponsor, whose generosity makes this moment happen.</text>
+  <text x="40" y="${TOP + 138}" font-family="Inter" font-weight="600" font-size="23" fill="#1f4d3a">We're excited, and we'll share the impact with you.</text>
+  ${bits ? `<text x="40" y="${TOP + 178}" font-family="Inter" font-weight="600" font-size="20" fill="#8a3a14">${esc(bits)}</text>` : ""}
+  <image x="${1200 - 30 - 165}" y="${TOP + 132}" width="165" height="55" ${logo}/>
 </svg>`;
   }
   const title = wrap(pr.title, 36, 2), cx = 418, by = who ? wrap(`Made possible by ${who}`, 52, 2) : [];
