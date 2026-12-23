@@ -193,7 +193,9 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
           img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl}&v=f${lkDate()}${live ? "&gifts=live" : ""}`;
           title = `100% funded: ${pr.title}`;
           const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
-          text = `Thank you ${who || "to everyone who gave"}. This moment is now fully funded${pr.place ? ", " + pr.place : ""}.`;
+          // SURESH 23 Dec 2026: the ?funded=2 card names no sponsor; a calm note, no hype.
+          text = fl === "2" ? "Thank you to our sponsor, whose generosity makes this moment happen. We're excited, and we'll share the impact with you."
+            : `Thank you ${who || "to everyone who gave"}. This moment is now fully funded${pr.place ? ", " + pr.place : ""}.`;
         }
         // Associates (SURESH 26 Nov 2026): the group or organisation that runs it.
         const owner = await projectOwner(url.origin, slug).catch(() => "");
