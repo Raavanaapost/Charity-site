@@ -352,6 +352,60 @@ function introSVG(pr: Progress, art: string) {
 }
 export const renderIntro = (pr: Progress, art: string) => toJpeg(introSVG(pr, art));
 
+// 100% FUNDED (SURESH 23 Dec 2026: "where is 100% funded ... send to the team that it is 100% funded with the preview").
+// The usual Activated card says "Happening soon"; this one celebrates the money being all in, for a "we did it" share.
+// Two looks: ?funded=1 (the cream card family, green ribbon) and ?funded=2 (bold green panel with a big tick).
+function fundedSVG(pr: Progress, art: string, look: number) {
+  const who = madePossibleBy(pr), w = happeningWhen(pr.day);
+  const when = pr.day ? (w.big === "today" ? "Happening today" : w.top === "It happened on" ? "" : `Happening ${w.top.replace(/^Happening\s*/, "")} ${w.big}`.replace(/\s+/g, " ").trim()) : "";
+  const place = (pr.place || "").length <= 34 ? pr.place : (pr.place || "").split(",")[0];
+  // No day in the money record yet: the page's own date words ("Saturday 26 December 2026"), unless still to be set.
+  const when2 = when || (pr.when && !/confirm|\btb[cd]\b|not set/i.test(pr.when) && pr.when.length <= 34 ? `Happening ${pr.when.replace(/\s*\d{4}$/, "")}` : "");
+  const facts = [when2, place].filter(Boolean).join("  \u00b7  ");
+  const logo = `href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"`;
+  if (look === 2) {
+    const title = wrap(pr.title, 30, 3), thanks = who ? wrap(`Thank you ${who}`, 30, 2) : ["Thank you to everyone who gave"];
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs><clipPath id="l"><rect width="520" height="630"/></clipPath>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f5132"/><stop offset="1" stop-color="#1f7a47"/></linearGradient></defs>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  ${art ? `<image width="520" height="630" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : ""}
+  <circle cx="520" cy="130" r="74" fill="#f2b21c" stroke="#fff" stroke-width="8"/>
+  <path d="M484 132l24 24 46-50" fill="none" stroke="#0f5132" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="626" y="150" font-family="Inter" font-weight="800" font-size="104" letter-spacing="-2" fill="#fff">100%</text>
+  <text x="630" y="214" font-family="Inter" font-weight="800" font-size="50" letter-spacing="6" fill="#f2b21c">FUNDED</text>
+  ${title.map((l, i) => `<text x="630" y="${290 + i * 42}" font-family="Inter" font-weight="800" font-size="34" fill="#fff">${esc(l)}</text>`).join("")}
+  ${thanks.map((l, i) => `<text x="630" y="${290 + title.length * 42 + 22 + i * 34}" font-family="Inter" font-weight="600" font-size="27" fill="#ffe7b0">${esc(l)}</text>`).join("")}
+  ${facts ? `<text x="630" y="540" font-family="Inter" font-weight="600" font-size="24" fill="#cfe8d8">${esc(facts)}</text>` : ""}
+  <rect x="${1200 - 200}" y="560" width="176" height="52" rx="10" fill="#fdf6ea"/>
+  <image x="${1200 - 192}" y="563" width="160" height="46" ${logo}/>
+</svg>`;
+  }
+  const title = wrap(pr.title, 36, 2), cx = 418, by = who ? wrap(`Made possible by ${who}`, 52, 2) : [];
+  const yTitle = 382, yBy = yTitle + (title.length - 1) * 38 + 44;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fbf6ea"/><stop offset="1" stop-color="#fbf6ea" stop-opacity="0"/></linearGradient>
+    <linearGradient id="grn" x1="0" x2="1"><stop offset="0" stop-color="#17603a"/><stop offset="1" stop-color="#2f9a5c"/></linearGradient>
+    <clipPath id="right"><rect x="836" y="0" width="364" height="630"/></clipPath>
+    <filter id="sh" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#123f28" flood-opacity=".26"/></filter>
+  </defs>
+  <rect width="1200" height="630" fill="#fbf6ea"/>
+  ${art ? `<image x="836" y="0" width="364" height="630" preserveAspectRatio="xMidYMid slice" clip-path="url(#right)" xlink:href="${art}" href="${art}"/>` : ""}
+  <rect x="836" y="0" width="90" height="630" fill="url(#fade)"/>
+  <image x="${cx - 105}" y="22" width="210" height="70" ${logo}/>
+  <text x="${cx}" y="160" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="46" fill="#4a2a06">WE DID IT, THANK YOU</text>
+  <rect x="${cx - 330}" y="186" width="660" height="140" rx="70" fill="url(#grn)" filter="url(#sh)"/>
+  <circle cx="${cx - 250}" cy="256" r="44" fill="#fff"/><path d="M${cx - 272} 257l15 15 30-32" fill="none" stroke="#17603a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="${cx + 40}" y="291" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="100" fill="#fff">100%</text>
+  <text x="${cx + 255}" y="270" text-anchor="middle" font-family="Inter" font-weight="800" font-size="24" letter-spacing="3" fill="#ffe7b0">FUNDED</text>
+  ${title.map((l, i) => `<text x="${cx}" y="${yTitle + i * 38}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="31" fill="#3a2410">${esc(l)}</text>`).join("")}
+  ${by.map((l, i) => `<text x="${cx}" y="${yBy + i * 30}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="23" fill="#17603a">${esc(l)}</text>`).join("")}
+  ${facts ? `<text x="${cx}" y="${yBy + by.length * 30 + 28}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(facts)}</text>` : ""}
+</svg>`;
+}
+export const renderFunded = (pr: Progress, art: string, look: number) => toJpeg(fundedSVG(pr, art, look));
+
 export const renderCard = (pr: Progress, art: string, owner = "") => toJpeg(cardSVG(pr, art, owner));
 export const renderSite = (c: SiteCounts, art: string, stages: string[]) => toJpeg(siteSVG(c, art, stages));
 
@@ -515,6 +569,9 @@ export default async (req: Request, context: Context) => {
   const imgHeaders = { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
     "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" };
   // The big tall poster for WhatsApp (SURESH 19 Dec 2026), any stage.
+  // 100% funded card (SURESH 23 Dec 2026), for a project whose money is all in (Activated, or Initiated at 100%).
+  const fl = url.searchParams.get("funded");
+  if (pr && fl && (pr.stage === 2 || (pr.goal > 0 && pr.pct >= 100))) return new Response(renderFunded(pr, await artData(url.origin, pr), fl === "2" ? 2 : 1), { headers: imgHeaders });
   if (pr && url.searchParams.has("poster")) {
     const art = showsImpact(pr) && pr.pic.startsWith("/") ? await picData(url.origin, pr.pic).then((d) => d || artData(url.origin, pr)) : await artData(url.origin, pr);
     return new Response(renderPoster(pr, art), { headers: imgHeaders });
