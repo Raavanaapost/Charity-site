@@ -2258,21 +2258,27 @@
     const live = FOL.followers.filter(f => !f.stopped);
     const count = slug => live.filter(f => f.slug === slug).length;
     const list = P.slice().sort((a, b) => count(b.slug) - count(a.slug) || a.title.localeCompare(b.title));
-    const slug = slugIn && P.some(p => p.slug === slugIn) ? slugIn : (list[0] || {}).slug;
-    const p = P.find(x => x.slug === slug);
-    if (!p) return `<header class="pt-head"><div><h1>Followers &amp; updates</h1><p class="pt-sub">No live projects yet.</p></div></header>`;
+    // "Everyone" (SURESH 23 Dec 2026: "we should know which project he is following"): every follower with the
+    // project they follow, newest first. It is the first screen; picking a project shows that project's tools.
+    const ALLV = !slugIn || slugIn === "all" || !P.some(p => p.slug === slugIn);
+    const slug = ALLV ? "all" : slugIn;
+    const p = ALLV ? null : P.find(x => x.slug === slug);
+    if (!P.length) return `<header class="pt-head"><div><h1>Followers &amp; updates</h1><p class="pt-sub">No live projects yet.</p></div></header>`;
     const fl = live.filter(f => f.slug === slug), ups = FOL.updates.filter(u => u.slug === slug);
     const u = ups.find(x => x.id === folUpd[slug]) || ups.find(x => !x.hidden);
     const sent = new Set(u ? u.sent : []), left = fl.filter(f => !sent.has(f.id));
     const emailsLeft = left.filter(f => f.kind === "email").map(f => f.contact);
     const row = f => {
-      const m = u ? folMsg(f, u, p) : "", done = sent.has(f.id), tm = folThanksMsg(f, p), th = !!f.thanked;
+      const fp = P.find(x => x.slug === f.slug) || { slug: f.slug, title: f.slug };
+      const m = u ? folMsg(f, u, fp) : "", done = sent.has(f.id), tm = folThanksMsg(f, fp), th = !!f.thanked;
+      const others = live.filter(x => x.id !== f.id && keyOf(x.contact) === keyOf(f.contact));
       const thankBtn = `<a class="pt-btn${th ? " ghost" : ""} sm" data-folthank="${f.id}" ${f.kind === "whatsapp"
         ? `target="_blank" rel="noopener" href="https://wa.me/${waNum(f.contact)}?text=${encodeURIComponent(tm)}"`
         : `href="mailto:${esc(f.contact)}?subject=${encodeURIComponent("Thank you from Raavanaa")}&body=${encodeURIComponent(tm)}"`}>${th ? "Thank again" : "Send thank you"}</a>`;
       const thankNote = th ? `<small class="pt-fol-thanked">✓ Thanked ${String(ago(f.thanked)).replace(/^Today|^Yesterday/, w => w.toLowerCase())}${f.thankedBy ? ` by ${esc(String(f.thankedBy).split(/[\s@]/)[0])}` : ""} <button type="button" class="pt-linkbtn" data-folunthank="${f.id}">Undo</button></small>` : "";
       return `<li class="pt-fol${done ? " done" : ""}"><span class="pt-av">${esc(initials(f.name || "?") || "?")}</span><div>
         <b>${esc(f.name || "No name")}</b> <small class="pt-fol-src">${esc(SRC[f.source] || f.source)}</small> <time>${ago(f.at)}</time>
+        <p class="pt-fol-proj"${ALLV ? "" : " hidden"}>Follows <a href="#/followers/${esc(fp.slug)}"><b>${esc(fp.title)}</b></a>${others.length ? ` <small>· also ${others.length === 1 ? "1 more project" : `${others.length} more projects`}</small>` : ""}</p>
         <p>${f.kind === "email" ? `<a href="mailto:${esc(f.contact)}">${esc(f.contact)}</a>` : `<a href="https://wa.me/${waNum(f.contact)}" target="_blank" rel="noopener">${esc(f.contact)}</a>`} <small>(private)</small></p>
         ${u ? `<p class="pt-golive-btns">${f.kind === "whatsapp" ? `<a class="pt-btn${done ? " ghost" : ""} sm" data-folsend="${f.id}" target="_blank" rel="noopener" href="https://wa.me/${waNum(f.contact)}?text=${encodeURIComponent(m)}">${done ? "Send again" : "Send on WhatsApp"}</a>`
           : `<a class="pt-btn${done ? " ghost" : ""} sm" data-folsend="${f.id}" href="mailto:${esc(f.contact)}?subject=${encodeURIComponent(`News: ${p.title}`)}&body=${encodeURIComponent(m)}">${done ? "Email again" : "Send by email"}</a>`}
@@ -2280,9 +2286,15 @@
           ${thankBtn} <button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>${thankNote}`
         : `<p class="pt-golive-btns">${thankBtn} <button type="button" class="pt-btn ghost sm" data-folrm="${f.id}">Remove</button></p>${thankNote}`}</div></li>`;
     };
+    const picker = `<section class="pt-card"><label class="pt-field">Project<select data-folproj><option value="all" ${ALLV ? "selected" : ""}>Everyone, all projects · ${live.length} following</option>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>`;
+    if (ALLV) return `<header class="pt-head"><div><h1>Followers &amp; updates</h1>
+      <p class="pt-sub">Every follower follows one project, so they get that project's news and, at the end, its impact. Here is everyone, with the project they follow. Tap a project name to post its news. People who only signed in, without following a project, are on the Members screen.</p></div></header>
+      ${picker}</section>
+      <section class="pt-card"><h2>Everyone who follows <span class="pt-count">${live.length}</span></h2>
+        <ul class="pt-notes">${live.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(row).join("") || `<li class="pt-empty">Nobody follows a project yet.</li>`}</ul></section>`;
     return `<header class="pt-head"><div><h1>Followers &amp; updates</h1>
       <p class="pt-sub">People who follow a project get each update. They follow from the project page (WhatsApp or email, no sign-in) or with the Follow tick when they give. Post the news here: it shows on the project page at once. Then send it to each follower with one tap and it ticks itself off. Numbers and emails stay private.</p></div></header>
-      <section class="pt-card"><label class="pt-field">Project<select data-folproj>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>
+      <section class="pt-card"><label class="pt-field">Project<select data-folproj><option value="all" ${ALLV ? "selected" : ""}>Everyone, all projects · ${live.length} following</option>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>
         <p class="pt-sub"><a href="/projects/${esc(slug)}" target="_blank" rel="noopener">Open the project page</a> · <b>${fl.length}</b> ${fl.length === 1 ? "follower" : "followers"}</p></section>
       <section class="pt-card"><h2>Post an update</h2>
         <p class="pt-golive-btns">${QUICK.map(q => `<button type="button" class="pt-btn ghost sm" data-folquick="${esc(q)}">${esc(q)}</button>`).join("")}</p>
