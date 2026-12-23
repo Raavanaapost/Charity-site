@@ -3877,11 +3877,10 @@ window.RAAV_FEATURES = (function () {
       app.querySelectorAll("[data-top-share]").forEach(b => {
         const u = new URL(location.origin + location.pathname);
         if (stageNum(p) === 2) u.searchParams.set("funded", "2");
-        if (LIVE_GIFTS) u.searchParams.set("gifts", "live");
         const msg = (stageNum(p) === 2 ? `100% funded: ${p.title}\n` : "") + u.toString();
         let file = null;
         if (stageNum(p) === 2 && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent))
-          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f8${LIVE_GIFTS ? "&gifts=live" : ""}`).then(r => r.ok ? r.blob() : null)
+          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f8`).then(r => r.ok ? r.blob() : null)
             .then(bl => { if (bl) file = new File([bl], `raavanaa-${slugOf(p)}-100.jpg`, { type: "image/jpeg" }); }).catch(() => { });
         b.onclick = () => {
           if (file && navigator.canShare({ files: [file], text: msg })) return navigator.share({ files: [file], text: msg }).catch(() => { });
