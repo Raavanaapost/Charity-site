@@ -160,12 +160,13 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
           text = `Thank you ${who ? who + "," : "to everyone"} who made this possible.${d ? " " + d : ""}${pr.place ? ", " + pr.place : ""}.`; }
         // "?funded=1" / "?funded=2" (SURESH 23 Dec 2026): the 100% funded card, to tell a group the money is all in.
         const fl = url.searchParams.get("funded");
-        if (full && (fl === "1" || fl === "2")) {
-          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl}&v=f5-${lkDate()}${live ? "&gifts=live" : ""}`;
+        if (full && (fl === "1" || fl === "2" || fl === "3")) {
+          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl}&v=f6-${lkDate()}${live ? "&gifts=live" : ""}`;
           title = `100% funded: ${pr.title}`;
           const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           // SURESH 23 Dec 2026: the ?funded=2 card names no sponsor; a calm note, no hype, never "we".
-          text = fl === "2" ? "Thanks to a sponsor's generosity, this moment is now possible. Otherwise, just another day. Wishing it all goes well. Let's wait for the impact."
+          // SURESH 23 Dec 2026: the words under the picture only repeat the card, nothing extra.
+          text = fl !== "1" ? "Fully funded. The day is being planned."
             : `Thank you ${who || "to everyone who gave"}. This moment is now fully funded${pr.place ? ", " + pr.place : ""}.`;
         }
       } else if (pr && pr.stage === 1) {
@@ -193,11 +194,12 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   html = setMeta(html, "property", "og:image", img);
   html = setMeta(html, "property", "og:image:width", "1200");
   html = setMeta(html, "property", "og:image:type", "image/jpeg");
-  html = setMeta(html, "property", "og:image:height", "630");
+  // The taller 100% card (?funded=3) is 1200x900.
+  html = setMeta(html, "property", "og:image:height", img.includes("funded=3") ? "900" : "630");
   // Keep ?p=<funded %> in og:url, so Facebook treats a link with a new % as new and shows the fresh picture.
   const pq = url.searchParams.get("p");
   const fq = url.searchParams.get("funded");
-  html = setMeta(html, "property", "og:url", url.origin + url.pathname + (pq && /^\d{1,3}$/.test(pq) ? "?p=" + pq : fq === "1" || fq === "2" ? "?funded=" + fq : ""));
+  html = setMeta(html, "property", "og:url", url.origin + url.pathname + (pq && /^\d{1,3}$/.test(pq) ? "?p=" + pq : /^[123]$/.test(fq || "") ? "?funded=" + fq : ""));
   html = setMeta(html, "property", "og:locale", ta ? "ta_LK" : "en_GB");
   html = setMeta(html, "name", "twitter:card", "summary_large_image");
   html = setMeta(html, "name", "twitter:title", title);
