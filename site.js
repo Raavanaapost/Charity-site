@@ -4041,7 +4041,8 @@ ${st === 3 ? lowHTML : ""}
             </div>
             ${p.tagline ? `<p class="psum">${esc(p.tagline)}</p>` : ""}
             ${/* SURESH 23 Dec 2026: people want the story straight away, so a clear way to it near the top. */ p.sample ? "" : `<button class="read-story" type="button" data-read-story><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Read the story</span><b aria-hidden="true">›</b></button>
-            <button class="read-story top-share" type="button" data-top-share>${SHARE_ICONS.wa}<span>Share on WhatsApp</span><b aria-hidden="true">›</b></button>`}
+            <button class="read-story top-share" type="button" data-top-share>${SHARE_ICONS.wa}<span>Share on WhatsApp</span><b aria-hidden="true">›</b></button>
+            ${stageNum(p) > 1 ? `<a class="read-story kids-link" href="/caring/${esc(slugOf(p))}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.9c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor"/></svg><span>Giving is caring: read it with your child</span><b aria-hidden="true">›</b></a>` : ""}`}
             ${/* SURESH 23 Dec 2026: title, the two names, then the picture straight below; the Fully funded box comes after. */ st === 2 && !p.sample ? activatedTopHTML(p) : ""}
             ${lowHTML}
             ${liveHTML(p)}

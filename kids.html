@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Giving is caring · Raavanaa</title>
+<meta name="description" content="A picture story to read with your child: what giving did for children far away.">
+<meta name="theme-color" content="#0f5132">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raavanaa">
+<meta property="og:title" content="Giving is caring: a story to read with your child">
+<meta property="og:description" content="A short picture story about children far away, and the happy day that giving made possible.">
+<meta property="og:image" content="https://raavanaa.org/img/share/default.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Familjen+Grotesk:wght@500;600;700&family=Literata:wght@500;600&display=swap">
+<style>
+/* "Giving is caring" (SURESH 23 Dec 2026): a picture story a parent reads with their child. Nothing is sent to
+   children: the parent opens this. One slide at a time, big picture, few words, no giver's name. */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#fbf6ea;color:#1c2a22;font-family:"Familjen Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;min-height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
+.top img{height:40px}
+.top small{font-size:13px;color:#6f6a5e;text-align:right;max-width:55%}
+.book{flex:1;display:flex;flex-direction:column;max-width:560px;width:100%;margin:0 auto;padding:6px 16px 16px}
+.slide{display:none;flex:1;flex-direction:column}
+.slide.on{display:flex;animation:in .45s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pic{border-radius:22px;overflow:hidden;aspect-ratio:4/3;background:#e2efe6;box-shadow:0 10px 26px rgba(31,77,58,.18);border:4px solid #fff}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.words{font-family:Literata,Georgia,serif;font-weight:600;font-size:clamp(22px,6vw,28px);line-height:1.4;color:#1f4d3a;margin:22px 4px 0;text-align:center}
+.words b{color:#d9661a}
+.end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:10px}
+.heart{width:120px;height:120px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(200,56,30,.18)}
+.end h1{font-family:Cinzel,serif;font-size:clamp(34px,10vw,46px);color:#0f5132;line-height:1.1}
+.end p{font-family:Literata,Georgia,serif;font-size:20px;line-height:1.45;color:#1f4d3a;max-width:30ch}
+.nav{display:flex;align-items:center;gap:12px;margin-top:18px}
+.nav button{border:0;border-radius:16px;font:700 20px "Familjen Grotesk",sans-serif;padding:16px 20px;cursor:pointer}
+.back{background:#efe6d3;color:#5a4a2a}
+.next{flex:1;background:#1f7a47;color:#fff}
+.dots{display:flex;justify-content:center;gap:7px;margin-top:14px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#dccfb4}
+.dots i.on{background:#eaa21c;width:22px;border-radius:9px}
+.more{display:inline-block;margin-top:6px;color:#1f7a47;font-weight:700;font-size:17px}
+.msg{padding:40px 20px;text-align:center;font-size:18px}
+</style>
+</head>
+<body>
+<header class="top"><a href="/overview"><img src="/img/logo-450.webp?v=6" alt="Raavanaa"></a><small>For parents: read this together with your child</small></header>
+<main class="book" id="book"><p class="msg">Opening the story…</p></main>
+<script>
+(async () => {
+  const book = document.getElementById("book");
+  const slug = decodeURIComponent(location.pathname.replace(/^\/caring\/?/, "").replace(/\/+$/, "")).toLowerCase() || new URLSearchParams(location.search).get("p") || "";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // **word** becomes a warm highlighted word.
+  const words = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  let list = [];
+  try { list = (await (await fetch("/projects.json")).json()).projects || []; } catch (_) {}
+  let p = list.find(x => x.slug === slug);
+  if (!p) { try { const m = await (await fetch("/api/projects")).json(); p = (m.projects || []).find(x => x.slug === slug); } catch (_) {} }
+  if (!p || p.hidden) { book.innerHTML = `<p class="msg">This story is not here yet. <a class="more" href="/projects">See all projects</a></p>`; return; }
+  const cover = p.cover || "/img/project-hills.svg";
+  // A project can carry its own story for children (projects.json "kids_story": [{ text, focus, image }]).
+  // Otherwise it is told from the page's own facts, with no giver's name.
+  let slides = (p.kids_story || []).map(s => ({ text: s.text, img: s.image || cover, focus: s.focus || "center" }));
+  if (!slides.length) {
+    const place = String(p.location || "").split(",")[0];
+    slides = [
+      { text: `Far away${place ? ` in **${place}**, Sri Lanka` : " in Sri Lanka"}, there are children who wished for something special.`, img: cover, focus: "center" },
+      { text: p.tagline || p.summary || p.title, img: cover, focus: "left" },
+      { text: "Someone who **cares** gave, so their wish could come true.", img: cover, focus: "right" },
+    ];
+  }
+  // After the day: the photos and drawings from the day join the story.
+  const done = /complete/i.test(p.status || "");
+  const ph = ((p.photos || []).map(x => x && x.image).filter(Boolean)).slice(0, 3);
+  if (done && ph.length) slides.push(...ph.map((img, i) => ({ text: i ? "" : "**Look!** This is their happy day.", img, focus: "center" })));
+  const after = done ? "Their happy day really happened. Thank you for caring." : "After the day, come back here to see the photos of their happy day.";
+  const pages = [...slides.map(s => `<section class="slide"><div class="pic"><img src="${esc(s.img)}" alt="" style="object-position:${esc(s.focus)}"></div>${s.text ? `<p class="words">${words(s.text)}</p>` : ""}</section>`),
+    `<section class="slide"><div class="end"><div class="heart"><svg viewBox="0 0 24 24" width="66" height="66" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.9c0 5.6-7.5 10.2-7.5 10.2z" fill="#c8381e"/></svg></div>
+      <h1>Giving is caring</h1><p>Sharing what you have can give someone far away a happy day.</p><p>${esc(after)}</p>
+      <a class="more" href="/projects/${esc(p.slug)}">For grown-ups: the full project ›</a></div></section>`];
+  book.innerHTML = pages.join("") + `<div class="nav"><button class="back" type="button" aria-label="Back">‹</button><button class="next" type="button">Next ›</button></div><div class="dots">${pages.map(() => "<i></i>").join("")}</div>`;
+  const els = [...book.querySelectorAll(".slide")], dots = [...book.querySelectorAll(".dots i")], next = book.querySelector(".next"), back = book.querySelector(".back");
+  let k = 0;
+  const show = n => { k = Math.max(0, Math.min(els.length - 1, n)); els.forEach((e, i) => e.classList.toggle("on", i === k)); dots.forEach((d, i) => d.classList.toggle("on", i === k));
+    back.style.visibility = k ? "visible" : "hidden"; next.textContent = k === els.length - 1 ? "Read again ↺" : "Next ›"; };
+  next.onclick = () => show(k === els.length - 1 ? 0 : k + 1); back.onclick = () => show(k - 1);
+  let x0 = null; book.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  book.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(k + (dx < 0 ? 1 : -1)); x0 = null; });
+  els.forEach(e => e.querySelectorAll("img").forEach(i => { const im = new Image(); im.src = i.src; }));
+  show(0);
+})();
+</script>
+<script src="/track.js" defer></script>
+</body>
+</html>

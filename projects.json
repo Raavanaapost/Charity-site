@@ -116,7 +116,29 @@
      }
     ]
    },
-   "from_request": "S-1018"
+   "from_request": "S-1018",
+   "kids_story": [
+    {
+     "text": "Far away in **Poonakary**, Sri Lanka, there is a little pre-school called **Maha Arivagam**.",
+     "focus": "20% 35%"
+    },
+    {
+     "text": "Lots of small children learn and play there every day, maybe **as many as 100**!",
+     "focus": "25% 70%"
+    },
+    {
+     "text": "They wished for **one more happy day out** together before the year ends.",
+     "focus": "45% 60%"
+    },
+    {
+     "text": "Someone who **cares** gave the money for a bus, food, and a small gift for every child.",
+     "focus": "30% 40%"
+    },
+    {
+     "text": "On **Saturday 26 December**, they will ride the bus to the beach, play by the sea and share a meal.",
+     "focus": "85% 80%"
+    }
+   ]
   },
   {
    "title": "Thai Pongal Celebration for Children in Alaiyadivembu",

@@ -3933,3 +3933,5 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .read-story:hover{background:#e2efe6}
 .top-share{border-color:#25a35a;background:#e9f8ef;color:#12733d;margin-top:-6px}
 .top-share svg{width:22px;height:22px}
+.kids-link{border-color:#e0a21c;background:#fdf3dc;color:#8a4a06;text-decoration:none;margin-top:-6px}
+.kids-link svg{color:#c8381e}
