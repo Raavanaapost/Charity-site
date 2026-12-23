@@ -363,33 +363,37 @@ function fundedSVG(pr: Progress, art: string, look: number) {
   const when2 = when || (pr.when && !/confirm|\btb[cd]\b|not set/i.test(pr.when) && pr.when.length <= 34 ? `Happening ${pr.when.replace(/\s*\d{4}$/, "")}` : "");
   const facts = [when2, place].filter(Boolean).join("  \u00b7  ");
   const logo = `href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"`;
-  if (look === 2) {
-    // Look 2 v3 (SURESH 23 Dec 2026: "half of this picture and half of them you had green. But put this round circle on
-    // the other half, and the bottom ... that clean text ... on the whole page"): top = drawing left, green right with the
-    // cream 100% ring in it; bottom = a cream band across the whole picture with the title and the thank-you.
-    const TOP = 420, C = 2 * Math.PI * 104;
-    // SURESH 23 Dec 2026: no sponsor's name, no hype and never "we": a calm, generic note about them.
-    const title = wrap(pr.title, 54, 1)[0];
-    const bits = [when2, place].filter(Boolean).join("  \u00b7  ");
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs><clipPath id="l"><rect width="600" height="${TOP}"/></clipPath>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f5132"/><stop offset="1" stop-color="#1f7a47"/></linearGradient>
-    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#06281a" flood-opacity=".35"/></filter></defs>
-  <rect width="1200" height="630" fill="#fbf6ea"/>
-  ${art ? `<image width="600" height="${TOP}" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : `<rect width="600" height="${TOP}" fill="#e2efe6"/>`}
-  <rect x="600" width="600" height="${TOP}" fill="url(#g)"/>
-  <g transform="translate(900 ${TOP / 2})">
-    <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
-    <circle r="104" fill="none" stroke="#eaa21c" stroke-width="30" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
-    <text y="16" text-anchor="middle" font-family="Inter" font-weight="800" font-size="54" fill="#1c2a22">100%</text>
-    <text y="50" text-anchor="middle" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
+  if (look === 2 || look === 3) {
+    // Look 2 v4 (SURESH 23 Dec 2026, with his screenshots): the drawing half stays; the other half is the Kandy "Fully
+    // funded" card (cream, text block, the orange 100% ring on the seam). No sponsor name, no "we".
+    // Look 3 = the same, taller (1200x900), to test whether WhatsApp shows a bigger preview.
+    const H = look === 3 ? 900 : 630, k = H / 630, mid = Math.round(H / 2);
+    const title = wrap(pr.title, 27, 3), C = 2 * Math.PI * 112, X = 700;
+    const y0 = Math.round(150 * k), tY = y0 + 44, hY = tY + (title.length - 1) * 40 + 64;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="${H}" viewBox="0 0 1200 ${H}">
+  <defs><clipPath id="l"><rect width="520" height="${H}"/></clipPath>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
+  <rect width="1200" height="${H}" fill="#fbf6ea"/>
+  ${art ? `<image width="520" height="${H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : `<rect width="520" height="${H}" fill="#e2efe6"/>`}
+  <image x="${X - 4}" y="${Math.round(34 * k)}" width="232" height="77" ${logo}/>
+  <rect x="${X}" y="${y0 - 26}" width="84" height="5" rx="2.5" fill="#c9a24a"/>
+  <text x="${X}" y="${y0 + 8}" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2.5" fill="#b97a06">${pr.stage === 2 ? "ACTIVATED" : "FULLY FUNDED"}</text>
+  ${title.map((l, i) => `<text x="${X}" y="${tY + i * 40}" font-family="Cinzel" font-weight="700" font-size="32" fill="#1f4d3a">${esc(l)}</text>`).join("")}
+  <text x="${X}" y="${hY}" font-family="Inter" font-weight="800" font-size="27" fill="#1c2a22">Fully funded.</text>
+  <text x="${X}" y="${hY + 36}" font-family="Inter" font-weight="800" font-size="27" fill="#d9661a">The day is being planned.</text>
+  ${pr.goal > 0 ? `<text x="${X}" y="${hY + 92}" font-family="Inter" font-weight="500" font-size="22" fill="#2d5c48">${esc(money(pr, Math.max(pr.raised, pr.goal)))} of ${esc(money(pr, pr.goal))}</text>
+  <text x="${X}" y="${hY + 126}" font-family="Inter" font-weight="600" font-size="22" fill="#1f7a47">Every part is covered</text>` : ""}
+  ${look === 3 && when2 ? `<text x="${X}" y="${hY + 190}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(when2)}</text>` : ""}
+  ${look === 3 && place ? `<text x="${X}" y="${hY + 220}" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(place)}</text>` : ""}
+  <text x="${X}" y="${H - 70}" font-family="Inter" font-weight="600" font-size="15" letter-spacing="2.2" fill="#b0812a">EVERY RUPEE SHOWN OPENLY</text>
+  <text x="${X}" y="${H - 38}" font-family="Inter" font-weight="600" font-size="20" fill="#1f4d3a">raavanaa.org</text>
+  <g transform="translate(520 ${mid})">
+    <circle r="158" fill="#fbf6ea" filter="url(#sh)"/>
+    <circle r="112" fill="none" stroke="#f6e7c4" stroke-width="30"/>
+    <circle r="112" fill="none" stroke="#eaa21c" stroke-width="30" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
+    <text y="18" text-anchor="middle" font-family="Inter" font-weight="800" font-size="58" fill="#1c2a22">100%</text>
+    <text y="54" text-anchor="middle" font-family="Inter" font-weight="600" font-size="18" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
   </g>
-  <rect y="${TOP}" width="1200" height="6" fill="#eaa21c"/>
-  <text x="40" y="${TOP + 58}" font-family="Cinzel" font-weight="700" font-size="${title.length > 46 ? 27 : 31}" fill="#1f4d3a">${esc(title)}</text>
-  <text x="40" y="${TOP + 100}" font-family="Inter" font-weight="800" font-size="25" fill="#d9661a">Thanks to a sponsor's generosity, this moment is now possible.</text>
-  <text x="40" y="${TOP + 138}" font-family="Inter" font-weight="600" font-size="21" fill="#1f4d3a">Otherwise, just another day. Wishing it all goes well. Let's wait for the impact.</text>
-  ${bits ? `<text x="40" y="${TOP + 178}" font-family="Inter" font-weight="600" font-size="20" fill="#8a3a14">${esc(bits)}</text>` : ""}
-  <image x="${1200 - 30 - 165}" y="${TOP + 132}" width="165" height="55" ${logo}/>
 </svg>`;
   }
   const title = wrap(pr.title, 36, 2), cx = 418, by = who ? wrap(`Made possible by ${who}`, 52, 2) : [];
@@ -582,7 +586,7 @@ export default async (req: Request, context: Context) => {
   // The big tall poster for WhatsApp (SURESH 19 Dec 2026), any stage.
   // 100% funded card (SURESH 23 Dec 2026), for a project whose money is all in (Activated, or Initiated at 100%).
   const fl = url.searchParams.get("funded");
-  if (pr && fl && (pr.stage === 2 || (pr.goal > 0 && pr.pct >= 100))) return new Response(renderFunded(pr, await artData(url.origin, pr), fl === "2" ? 2 : 1), { headers: imgHeaders });
+  if (pr && fl && (pr.stage === 2 || (pr.goal > 0 && pr.pct >= 100))) return new Response(renderFunded(pr, await artData(url.origin, pr), fl === "3" ? 3 : fl === "2" ? 2 : 1), { headers: imgHeaders });
   if (pr && url.searchParams.has("poster")) {
     const art = showsImpact(pr) && pr.pic.startsWith("/") ? await picData(url.origin, pr.pic).then((d) => d || artData(url.origin, pr)) : await artData(url.origin, pr);
     return new Response(renderPoster(pr, art), { headers: imgHeaders });
