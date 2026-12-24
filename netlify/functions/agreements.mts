@@ -10,6 +10,8 @@
 //   GET    /api/agree/sponsor/:token               public: a sponsor's own section on /projects/<slug>/people?s=<token>
 //   POST   /api/agreements/:slug/sponsors          team: make a sponsor link {give_ref, to_name, in_name, note}
 //   PATCH  /api/agreements/sponsors/:token         team: {hidden: true|false}
+//   GET    /api/agree/organiser/:token             public: is this phone-for-the-day link live (opens the organiser's tools)
+//   POST   /api/agree/own                          organiser (with that token): add {label, assigned_to} or remove {id} his own task
 //   POST   /api/agree/task                          public: tick or untick a task on /consent {project, key, done, by}
 //   GET    /api/agreements                          team: every project's agreement count (dashboard, tracker list)
 //   GET    /api/agreements/:slug                    team: the tracker for one project (people, signatures, steps)
@@ -145,6 +147,21 @@ export default async (req: Request, context: Context) => {
       return json({ slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
         received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" });
     }
+    if (m === "GET" && parts[2] === "organiser" && parts[3]) {
+      const [l] = await safe(async () => (await db.sql`SELECT slug, label FROM day_links WHERE token = ${clip(parts[3], 64)} AND stopped_at IS NULL`) as Row[], [] as Row[]);
+      return l ? json({ ok: true, slug: l.slug, label: l.label }) : json({ error: "Not found" }, 404);
+    }
+    if (m === "POST" && parts[2] === "own") {
+      let b: Row = {}; try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+      const slug = clip(b.project, 100);
+      const [l] = await safe(async () => (await db.sql`SELECT slug, label FROM day_links WHERE token = ${clip(b.d, 64)} AND stopped_at IS NULL`) as Row[], [] as Row[]);
+      if (!l || l.slug !== slug) return json({ error: "This organiser link is not active. Please ask the Raavanaa team." }, 403);
+      if (b.id) { await db.sql`UPDATE project_own_tasks SET removed = TRUE WHERE id = ${parseInt(b.id, 10) || 0} AND slug = ${slug}`; return json({ ok: true }); }
+      const label = clip(b.label, 160);
+      if (!label) return json({ error: "Please write the task." }, 400);
+      const [r] = (await db.sql`INSERT INTO project_own_tasks (slug, label, assigned_to, added_by) VALUES (${slug}, ${label}, ${clip(b.assigned_to, 80)}, ${clip(l.label, 80) || "organiser"}) RETURNING id`) as Row[];
+      return json({ ok: true, id: r.id });
+    }
     if (m === "POST" && parts[2] === "task") {
       let b: Row = {}; try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
       const slug = clip(b.project, 100), key = clip(b.key, 60).replace(/[^a-z0-9-]/g, ""), by = clip(b.by, 120);
@@ -176,7 +193,8 @@ export default async (req: Request, context: Context) => {
       for (const c of await safe(async () => (await db.sql`SELECT role FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[], [] as Row[])) roleCount[c.role || "Other"] = (roleCount[c.role || "Other"] || 0) + 1;
       // First name only on the public page (adults who ticked "show my first name"); never contacts, never children.
       const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
-      return Response.json({ tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).split(/\s+/)[0], role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
+      const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);
+      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).split(/\s+/)[0], role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
         signed: sigs.map((x) => ({ name: String(x.name).split(/\s+/)[0], role: x.role, at: x.signed_at })) },
         { headers: { "Cache-Control": "public, max-age=60" } });
     }
