@@ -191,6 +191,8 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         const fl = url.searchParams.get("funded");
         if (full && (fl === "1" || fl === "2" || fl === "3")) {
           img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl === "3" ? "2" : fl}&v=f16-${lkDate()}${live ? "&gifts=live" : ""}`;
+          // SURESH 24 Dec 2026: "use the exact picture I attached as the preview" (his own poster, when the project has one).
+          if (pr.poster) img = url.origin + pr.poster + "?v=1";
           title = `100% funded: ${pr.title}`;
           const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           // SURESH 23 Dec 2026: the ?funded=2 card names no sponsor; a calm note, no hype, never "we".
@@ -229,7 +231,8 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   html = setMeta(html, "property", "og:image", img);
   html = setMeta(html, "property", "og:image:width", "1200");
   html = setMeta(html, "property", "og:image:type", "image/jpeg");
-  html = setMeta(html, "property", "og:image:height", "630");
+  html = setMeta(html, "property", "og:image:width", img.includes("funded-poster") ? "1122" : "1200");
+  html = setMeta(html, "property", "og:image:height", img.includes("funded-poster") ? "1402" : "630");
   // Keep ?p=<funded %> in og:url, so Facebook treats a link with a new % as new and shows the fresh picture.
   const pq = url.searchParams.get("p");
   const fq = url.searchParams.get("funded");
