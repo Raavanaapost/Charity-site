@@ -85,12 +85,41 @@ $ph = array(
 	'kt_lawn'     => n_photo( 'pussellawa-kandy/day-crossing-lawn.jpg', 'Crossing the great lawn at Peradeniya' ),
 	'kt_teach'    => n_photo( 'pussellawa-kandy/day-walking-with-teachers.jpg', 'Walking with their teachers through the gardens' ),
 	'kt_fountain' => n_photo( 'pussellawa-kandy/day-fountain.jpg', 'By the fountain and the flower beds' ),
+	/* Maha Arivagam joy trip, fully funded (SURESH 24 Dec 2026): his own poster and the coloured-pencil drawing. */
+	'mj_poster'   => n_photo( 'yogapuram-preschool/funded-poster.jpg', 'A day of joy for the Maha Arivagam pre-school children: 100% funded' ),
+	'mj_drawn'    => n_photo( 'yogapuram-preschool/joy-trip-drawing.jpg', 'A day out by the sea for the pre-school children (drawing)' ),
 );
 
 /* Fixed to when the stories were first published, so a rebuild keeps their dates. */
 $now = strtotime( '2026-11-01T15:07:22+00:00' );
 $by  = 'RaavanaaPost team';
 $stories = array(
+/* Maha Arivagam joy trip is 100% funded and Activated (SURESH 24 Dec 2026: "update RaavanaaPost as well"). No sponsor name, never "we". */
+	array(
+		'key'     => 'MJ',
+		'project' => 'maha-arivagam-joy-trip-2026',
+		'title'   => 'Fully funded: a day by the sea for the Maha Arivagam pre-school children',
+		'thumb'   => 'mj_drawn',
+		'cats'    => array( 'community-needs', 'sri-lanka' ),
+		'place'   => 'Poonakary, Kilinochchi',
+		'excerpt' => 'The little ones of Maha Arivagam pre-school have their day of joy: a bus to Kowtharimunai beach, food and a small gift for every child, on Saturday 26 December.',
+		'stage'   => 'help',
+		'update'  => 'Fully funded and Activated. The day is Saturday 26 December 2026.',
+		'highlights' => array(
+			'100% funded: Rs 87,000 of Rs 87,000',
+			'Saturday 26 December 2026, Kowtharimunai beach',
+			'Between 50 and 100 pre-school children with their teachers',
+		),
+		'hours'   => -1258,
+		'views'   => 10,
+		'body'    => n_p( 'Maha Arivagam pre-school in Poonakary, Kilinochchi, asked for one more happy day out together for its little ones before the year ends. Thanks to a generous sponsor, that day is now fully funded.' )
+			. '%IMG_MJPOSTER%'
+			. n_h( 'The day' )
+			. n_p( 'On Saturday 26 December 2026, between 50 and 100 pre-school children travel by bus to Kowtharimunai beach with their teachers, to play by the sea, share a meal and take home a small gift each.' )
+			. n_h( 'Where the money goes' )
+			. n_ul( array( 'Bus hire for the day: Rs 32,000', 'Food for the children: Rs 35,000', 'Small gifts for every child: Rs 20,000', 'Total: Rs 87,000, fully funded' ) )
+			. n_p( 'After the day, the pictures and the story of how it went will be shared here. Follow it on <a href="https://raavanaa.org/projects/maha-arivagam-joy-trip-2026">raavanaa.org</a>.' ),
+	),
 /* Seenui's three requests from Kannaki village, Ampara (30 Nov 2026; on RaavanaaPost at SURESH's request, 4 Dec 2026). */
 	array(
 		'key'     => 'KN1',
@@ -464,6 +493,7 @@ foreach ( $stories as $s ) {
 	}
 	$body = str_replace( '%IMG_GRASS%', n_img( $ph['maha_grass'], 'Ice cream on the grass by the river' ), $body );
 	$body = str_replace( '%IMG_HALL%', n_img( $ph['maha_hall'], 'Inside Banalingeswaram temple' ), $body );
+	$body = str_replace( '%IMG_MJPOSTER%', n_img( $ph['mj_poster'], '100% funded: A day of joy for the Maha Arivagam pre-school children' ), $body );
 	$body = str_replace( '%IMG_KT_GROUP%', n_img( $ph['kt_group'], 'Everyone together at the Peradeniya gardens, 27 November 2026' ), $body );
 	$body = str_replace( '%IMG_KT_DAY%', n_img( $ph['kt_lawn'], 'Crossing the great lawn at Peradeniya' ) . n_img( $ph['kt_teach'], 'Walking with their teachers through the gardens' ) . n_img( $ph['kt_fountain'], 'By the fountain and the flower beds' ), $body );
 	$body = str_replace( '%IMG_GAMES%', n_img( $ph['pus_games'], 'Games on the lawn' ), $body );

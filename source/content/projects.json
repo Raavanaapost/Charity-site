@@ -563,5 +563,71 @@
   "story": true,
   "pictures": 0,
   "verified_label": "Checked and approved by Raavanaa"
+ },
+ "maha-arivagam-joy-trip-2026": {
+  "title": "A day of joy for the Maha Arivagam pre-school children",
+  "theme": "Trips & Events",
+  "organization": "Raavanaa",
+  "location": "Poonakary, Kilinochchi",
+  "started": "December 2026",
+  "reach": "Between fifty and a hundred pre-school children",
+  "verified": true,
+  "verified_label": "Approved by Raavanaa",
+  "goal": 87000,
+  "budget": [
+   {
+    "item": "Bus hire for the day",
+    "amount": 32000
+   },
+   {
+    "item": "Food for the children",
+    "amount": 35000
+   },
+   {
+    "item": "Small gifts for every child",
+    "amount": 20000
+   }
+  ],
+  "currency": "Rs ",
+  "date_text": "Saturday 26 December 2026",
+  "date_set": true,
+  "tagline": "The little ones of Maha Arivagam pre-school are asking for one more happy day out together before the year ends.",
+  "expectations": [
+   {
+    "text": "The children enjoy a happy day out together",
+    "result": "",
+    "note": ""
+   },
+   {
+    "text": "Everyone travels safely there and back",
+    "result": "",
+    "note": ""
+   },
+   {
+    "text": "Parents and teachers share the day with the children",
+    "result": "",
+    "note": ""
+   }
+  ],
+  "people": {
+   "requested_by": "Maha Arivagam pre-school",
+   "requested_on": "2026-12-11"
+  },
+  "submitted_by": "Maha Arivagam pre-school",
+  "endorsed_by": "Yoganathan Karthikesu",
+  "status": "Activated",
+  "funders": [
+   {
+    "name": "A generous sponsor",
+    "amount": 87000
+   }
+  ],
+  "booked": true,
+  "volunteers": false,
+  "steps": [],
+  "impact": [],
+  "updates": [],
+  "story": true,
+  "pictures": 0
  }
 }
