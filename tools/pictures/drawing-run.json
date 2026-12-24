@@ -2,17 +2,16 @@
  "defaults": {
   "style": "coloured-pencil",
   "engine": "gemini",
-  "versions": 1,
+  "versions": 2,
   "aspect": "poster"
  },
  "runs": [
   {
    "slug": "maha-arivagam-joy-trip-2026",
    "folder": "funded-poster-gemini",
-   "name": "maha-100-poster-free",
-   "poster": true,
-   "prompt": "Design one eye-catching tall celebration poster for sharing in WhatsApp groups, in your own layout. Theme: a project on raavanaa.org is now 100% funded and Activated. The day: a happy trip to the beach for the little children of Maha Arivagam pre-school in Poonakary, Kilinochchi, northern Sri Lanka. Style: warm hand-drawn coloured-pencil, like a children's picture book; colours cream, deep green, gold and warm orange. Words to use, spelled exactly: 100% FUNDED, ACTIVATED, A day of joy for the Maha Arivagam pre-school children, Poonakary, Kilinochchi, raavanaa.org. No other words, no logos."
+   "name": "frame-hibiscus",
+   "prompt": "A decorative poster border only, on plain warm cream textured paper. A thin elegant gold rounded-rectangle frame line near the edge. In the TOP-LEFT and TOP-RIGHT corners, small sprigs of green coconut palm leaves curling inward. In the BOTTOM-LEFT and BOTTOM-RIGHT corners, lush green leaves with two or three bright orange-red hibiscus flowers each. The whole middle of the page (about 80 percent) is completely empty plain cream paper with nothing in it. No people, no animals, no buildings. Soft coloured-pencil and watercolour look."
   }
  ],
- "asked": "SURESH 24 Dec 2026: give Gemini only the theme and details, let it design one 100% funded poster"
+ "asked": "SURESH 24 Dec 2026: 100% poster in the hibiscus-frame look; Gemini draws only the empty decorative frame, our code fills it"
 }
