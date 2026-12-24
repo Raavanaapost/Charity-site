@@ -81,6 +81,8 @@
 /room  /room.html  200
 # Consent for the day + read-only tracker for sponsors (SURESH 24 Dec 2026): /consent?p=<slug>, /track?p=<slug>.
 /track  /consent.html  200
+# Everyone behind the day: a second design of the per-project people page, at its own address (SURESH 24 Dec 2026): /everyone?p=<slug>, sponsor link adds &s=<id>.<key>.
+/everyone  /everyone.html  200
 /moment  /moment.html  200
 # Spark a Smile: start a project, as one person or a group (16 Nov 2026)
 /spark  /spark.html  200
