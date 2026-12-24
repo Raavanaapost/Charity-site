@@ -3116,7 +3116,7 @@
     const msg = (l) => `Dear ${l.to_name}, thank you for making this day happen. Here is your own page to follow everything, from the organisers agreeing to the photos of the day and the children's thank-you: ${url(l.token)}`;
     const have = new Set(links.map(l => l.give_ref).filter(Boolean));
     return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Sponsor links</h3>
-      ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}</small>
+      ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}${l.claimed_email ? " · ✓ signed in as " + esc(l.claimed_email) : ""}</small>
         <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg(l))}">Send on WhatsApp</a>
         <button type="button" class="pt-btn ghost sm" data-agcopy="${esc(url(l.token))}">Copy link</button>
         <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="${esc(url(l.token))}">Open</a>

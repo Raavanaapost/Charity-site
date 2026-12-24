@@ -57,6 +57,8 @@ a{color:inherit}
 .steps li em{font-style:normal;margin-left:auto;font-size:.78rem;opacity:.8;white-space:nowrap;padding-left:8px}
 .steps .d{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;border:2px solid #ffffff55}
 .steps .ok .d{background:#f4dfa8;border-color:#f4dfa8;color:#173d2e}
+.sp-keep{margin-top:14px;text-align:center}.keep{width:100%;border:0;border-radius:14px;background:#fff;color:#173d2e;font:inherit;font-weight:800;font-size:1rem;padding:13px;box-shadow:0 6px 18px #0003}
+.sp-keep small{display:block;margin-top:6px;opacity:.85;font-size:.8rem}.kept{margin:0;font-weight:700;color:#f4dfa8}
 .sp-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .sp-btns a{flex:1 1 auto;text-align:center;text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 12px;border-radius:12px;background:#ffffff1f}
 .sp-btns a.main{background:#f4dfa8;color:#173d2e}
@@ -142,6 +144,7 @@ a{color:inherit}
   <a class="share" id="share" target="_blank" rel="noopener">Share this page on WhatsApp</a>
   <p class="foot">Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.</p>
 </div>
+<script src="/keep-signed-in.js?v=1"></script>
 <script>
 (function () {
   var m = location.pathname.match(/^\/projects\/([a-z0-9-]+)\/people/);
@@ -266,12 +269,36 @@ a{color:inherit}
         '<div class="sp-row"><span class="ring" style="--p:' + share + '%"><i>' + share + '%</i></span><div><b>' + (amt ? rs(amt, P.currency) : "Your gift") + '</b><small>' + (share >= 100 ? "You funded the whole day." : "of the " + rs(P.goal, P.currency) + " for this day") + '</small></div></div>' +
         (S.note ? '<p style="margin:12px 0 0;opacity:.92">' + esc(S.note) + '</p>' : "") +
         '<ol class="steps">' + steps.map(function (s, i) { return '<li class="' + (s[1] ? "ok" : "") + '"><span class="d">' + (s[1] ? "✓" : i + 1) + '</span>' + esc(s[0]) + (s[2] ? '<em>' + esc(s[2]) + '</em>' : "") + '</li>'; }).join("") + '</ol>' +
+        '<div class="sp-keep" id="sp-keep">' + (S.claimed ? '<p class="kept">✓ Kept in your Raavanaa account</p>' : '<button type="button" class="keep" id="keep">Keep this in my Raavanaa account</button><small>Sign in once with Google or your email. No password.</small>') + '</div>' +
         '<div class="sp-btns">' + (S.thanks ? '<a class="main" href="' + esc(S.thanks) + '">Your thank-you</a>' : "") + '<a href="#day-card">Photos from the day</a><a href="/projects/' + esc(slug) + '/money">Where the money went</a></div>';
       $("sp").hidden = false;
+      var kb = $("keep"); if (kb) kb.onclick = keep;
     }
     var shareUrl = location.origin + "/projects/" + slug + "/people";
     $("share").href = "https://wa.me/?text=" + encodeURIComponent("Everyone behind \"" + P.title + "\", and how the day is coming along: " + shareUrl);
   }
+
+  // "Keep this in my Raavanaa account" (SURESH 24 Dec 2026): sign in (Google or emailed link) and come straight back;
+  // the sponsor link is then tied to their account. Their page keeps working without it.
+  function authToken() {
+    if (window.raavAuth) return window.raavAuth.token().catch(function () { return ""; });
+    try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); return Promise.resolve(u && u.token && u.token.access_token || ""); } catch (e) { return Promise.resolve(""); }
+  }
+  function claim(tk) {
+    return fetch("/api/agree/sponsor/" + tok + "/claim", { method: "POST", headers: { Authorization: "Bearer " + tk } }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) { try { sessionStorage.removeItem("raavKeep"); localStorage.removeItem("raavKeep"); } catch (e) {}
+        if (x.ok) { S.claimed = true; draw(); } else { var k = $("sp-keep"); if (k) k.insertAdjacentHTML("beforeend", '<small>' + esc(x.d.error || "Could not save it. Please try again.") + '</small>'); } });
+  }
+  function keep() {
+    authToken().then(function (tk) {
+      if (tk) return claim(tk);
+      try { localStorage.setItem("raavKeep", tok); } catch (e) {}
+      location.href = "/members?next=" + encodeURIComponent(location.pathname + "?s=" + tok);
+    });
+  }
+  // Back from signing in: finish keeping it without another tap.
+  var pending = ""; try { pending = localStorage.getItem("raavKeep") || ""; } catch (e) {}
+  if (tok && pending === tok) setTimeout(function () { authToken().then(function (tk) { if (tk && S && !S.claimed) claim(tk); }); }, 1200);
 
   if (!slug) return;
   get("/projects.json").then(function (d) {
