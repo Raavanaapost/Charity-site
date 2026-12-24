@@ -71,10 +71,11 @@
            typed into the box (listen.mts), and the moment, place and number are filled in if they said them.
            They can change or clear everything before sending. Photos are the only attachment. -->
       <div class="spk" data-speak>
-        <p class="spk-h" data-t="sph">Just say it, we'll type it</p>
-        <p class="spk-sub" data-t="spsub">Tap the button and tell us, in Tamil or English: what is needed, where, and for about how many people. Your words appear in the box below, and you can change anything.</p>
+        <p class="spk-h" data-t="sph">Just say it. Our AI helper writes it.</p>
+        <p class="spk-sub" data-t="spsub">Tap the button and tell us in Tamil or English what is needed, where, and for about how many people. The helper writes it out neatly, fills in the form and asks if anything is missing. Made a mistake? Just say it, like "No, it's 40 children".</p>
         <button type="button" class="spk-btn" data-sp-btn aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-sp-label>Tap and speak</span></button>
         <p class="spk-status" data-sp-status role="status" aria-live="polite"></p>
+        <div class="spk-reply" data-sp-reply hidden aria-live="polite"><p class="spk-said" data-sp-said></p><p class="spk-answer"><b data-t="sphelper">Helper:</b> <span data-sp-answer></span></p></div>
         <label class="i-sub spk-label" for="o-description"><span data-t="write">Your request in your words</span></label>
         <label class="i-field" for="o-description">
           <span class="i-area">
@@ -82,6 +83,7 @@
             <span class="i-count" aria-hidden="true"><span id="o-count">0</span>/3000</span>
           </span></label>
         <div class="spk-tools" data-sp-tools hidden>
+          <button type="button" class="spk-clear" data-sp-undo data-t="spundo" hidden>Undo</button>
           <button type="button" class="spk-clear" data-sp-clear data-t="spclear">Clear the words</button>
         </div>
         <div class="ev" data-evidence data-photos-only>
