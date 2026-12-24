@@ -68,6 +68,11 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 .tasks small{display:block;color:var(--soft)}
 .tasks li.on b{color:var(--green)}
 .bar{height:10px;border-radius:99px;background:#efe6d6;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+.tools{border-top:2px dashed var(--line);margin-top:14px;padding-top:12px}.tools h3{margin:0 0 8px;font-size:1rem;color:var(--green)}
+.tadd{display:grid;grid-template-columns:1fr;gap:8px}.tadd input{width:100%;font:inherit;padding:11px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.tadd button{border:0;border-radius:12px;background:var(--green);color:#fff;font:inherit;font-weight:700;padding:11px}
+.tbtns{display:grid;gap:8px;margin-top:10px}.tbtns .btn{margin:0;font-size:1rem;padding:12px}
+.rm{border:0;background:none;color:var(--red);font:inherit;font-size:.8rem;font-weight:600;padding:0;margin-left:8px}
 .done{text-align:center}.check{font-size:2.6rem;color:var(--green);line-height:1}
 [hidden]{display:none!important}
 </style>
@@ -160,6 +165,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 
       <button class="btn" type="submit" data-t="send">I agree, send</button>
       <p class="msg" data-msg hidden></p>
+      <p class="soft" data-t="ourpart">Raavanaa helps find the funding and shows the money openly. Raavanaa does not run the day.</p>
       <p class="soft" data-t="private">Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.</p>
     </div>
   </form>
@@ -174,6 +180,13 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <h2><span data-t="todo">Getting the day ready</span> <small class="soft" id="tcount"></small></h2>
     <div class="bar"><i id="tbar"></i></div>
     <ul class="tasks" id="tasks"></ul>
+    <div class="tools" id="tools" hidden>
+      <h3 data-t="tools">Organiser's tools</h3>
+      <form id="tadd" class="tadd"><input name="label" maxlength="160" data-ph="tadd" placeholder="Add a task" required><input name="to" maxlength="80" data-ph="twho" placeholder="Who does it (optional)" list="crew-names"><button type="submit" data-t="taddbtn">Add</button></form>
+      <datalist id="crew-names"></datalist>
+      <div class="tbtns"><a id="tphoto" class="btn" data-t="tphoto" target="_blank" rel="noopener">Post a photo from the day</a><a id="tsharep" class="btn wa" data-t="tsharep" target="_blank" rel="noopener">Send the consent to parents</a></div>
+      <p class="soft" data-t="toolsnote">Only you see this box, from your own link.</p>
+    </div>
     <label for="t-by"><span data-t="tby">Your name, to tick</span></label>
     <input id="t-by" type="text" maxlength="120" autocomplete="name">
     <p class="msg" id="tmsg" hidden></p>
@@ -212,6 +225,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       agOrg: "I have read the agreement and I agree to all of it.", agVol: "I agree to help on the day as above.", agPar: "I agree, as the parent or guardian, and I take responsibility for my child.",
       errName: "Please add your name.", errPhone: "Please add your phone or WhatsApp number.", errTick: "Please tick to agree.", errSign: "Please type the same name as your signature.", errSend: "It did not send. Please try again.",
       waMsg: "Please open this and tick your part for the day: ",
+      ourpart: "Raavanaa helps find the funding and shows the money openly. Raavanaa does not run the day.",
+      tools: "Organiser's tools", tadd: "Add a task", twho: "Who does it (optional)", taddbtn: "Add", tphoto: "Post a photo from the day", tsharep: "Send the consent to parents", tremove: "Remove", tfor: "For",
+      toolsnote: "Only you see this box, from your own link.",
       vtitle: "Follow the day", todo: "Getting the day ready", tby: "Your name, to tick", tneed: "Please add your name above the boxes first.",
       tdone: function (a, b) { return a + " of " + b + " done"; }, tickedBy: "Ticked by",
       k_funds: "Funds received", k_funds_s: "The requester ticks this when the money has arrived.",
@@ -241,6 +257,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       agOrg: "ஒப்பந்தத்தை வாசித்தேன்; முழுவதற்கும் ஒப்புக்கொள்கிறேன்.", agVol: "மேலே கூறியபடி அன்றைய நாளில் உதவ ஒப்புக்கொள்கிறேன்.", agPar: "பெற்றோர் அல்லது பாதுகாவலராக ஒப்புக்கொண்டு, என் பிள்ளைக்கான பொறுப்பை ஏற்கிறேன்.",
       errName: "தயவுசெய்து உங்கள் பெயரைச் சேர்க்கவும்.", errPhone: "தயவுசெய்து உங்கள் தொலைபேசி அல்லது WhatsApp இலக்கத்தைச் சேர்க்கவும்.", errTick: "ஒப்புக்கொள்ள டிக் செய்யவும்.", errSign: "கையொப்பம் உங்கள் பெயருடன் பொருந்த வேண்டும்.", errSend: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
       waMsg: "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதியை டிக் செய்யுங்கள்: ",
+      ourpart: "இராவணா நிதியைக் கண்டறிய உதவி, பணக் கணக்கை வெளிப்படையாகக் காட்டுகிறது. இராவணா இந்த நாளை நடத்துவதில்லை.",
+      tools: "ஏற்பாட்டாளரின் கருவிகள்", tadd: "ஒரு பணியைச் சேர்க்க", twho: "யார் செய்வார் (விரும்பினால்)", taddbtn: "சேர்", tphoto: "அன்றைய புகைப்படத்தைப் பதிவிடு", tsharep: "பெற்றோருக்கு சம்மதப் படிவத்தை அனுப்பு", tremove: "நீக்கு", tfor: "பொறுப்பு",
+      toolsnote: "உங்கள் சொந்த இணைப்பில் மட்டுமே இந்தப் பெட்டி தெரியும்.",
       vtitle: "நாளைப் பின்தொடருங்கள்", todo: "நாளுக்கான ஆயத்தங்கள்", tby: "டிக் செய்ய உங்கள் பெயர்", tneed: "முதலில் பெட்டிகளுக்கு மேலே உங்கள் பெயரைச் சேர்க்கவும்.",
       tdone: function (a, b) { return b + " இல் " + a + " முடிந்தது"; }, tickedBy: "டிக் செய்தவர்",
       k_funds: "நிதி கிடைத்தது", k_funds_s: "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.",
@@ -313,6 +332,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       var it = String(b.item || ""), v = /bus|van|transport|travel/i.test(it) ? "v_bus" : /food|lunch|meal|snack/i.test(it) ? "v_food" : /gift|prize|book|uniform|kit/i.test(it) ? "v_gift" : "v_other";
       out.push({ key: "budget-" + i, label: it + ": " + t(v), sub: (P.currency || "Rs ") + Number(b.amount || 0).toLocaleString("en-US") });
     });
+    ((S && S.own) || []).forEach(function (o) { out.push({ key: "own-" + o.id, label: o.label, sub: o.to ? t("tfor") + ": " + o.to : "", own: o.id }); });
     return out.concat([{ key: "list", label: t("k_list") }, { key: "photos", label: t("k_photos") }, { key: "receipts", label: t("k_receipts") }]);
   }
   function drawTasks() {
@@ -322,12 +342,31 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       var d = have[x.key] && have[x.key].done; if (d) n++;
       var box = VIEW ? '<span class="vbox' + (d ? " y" : "") + '">' + (d ? "✓" : "") + '</span>' : '<input type="checkbox" data-task="' + esc(x.key) + '"' + (d ? " checked" : "") + ' aria-label="' + esc(x.label) + '">';
       return '<li class="' + (d ? "on" : "") + '">' + box + '<div><b>' + esc(x.label) + '</b>' +
-        (d ? '<small>✓ ' + t("tickedBy") + " " + esc(have[x.key].by) + " · " + new Date(have[x.key].at).toLocaleDateString(lang === "ta" ? "ta-LK" : "en-GB", { day: "numeric", month: "short" }) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
+        (x.own && DTOK ? '<button type="button" class="rm" data-rm="' + x.own + '">' + esc(t("tremove")) + '</button>' : "") + (d ? '<small>✓ ' + t("tickedBy") + " " + esc(have[x.key].by) + " · " + new Date(have[x.key].at).toLocaleDateString(lang === "ta" ? "ta-LK" : "en-GB", { day: "numeric", month: "short" }) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
     }).join("");
     document.getElementById("tcount").textContent = "· " + t("tdone")(n, list.length);
     document.getElementById("tbar").style.width = Math.round(100 * n / Math.max(1, list.length)) + "%";
     document.querySelectorAll("[data-task]").forEach(function (cb) { cb.addEventListener("change", function () { tick(cb); }); });
+    document.querySelectorAll("[data-rm]").forEach(function (b) { b.addEventListener("click", function () { ownSend({ id: b.dataset.rm }).then(function () { S.own = (S.own || []).filter(function (o) { return String(o.id) !== b.dataset.rm; }); drawTasks(); }); }); });
+    var dl = document.getElementById("crew-names"); if (dl) dl.innerHTML = ((S && S.crew) || []).map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join("");
   }
+  // Organiser's tools (SURESH 24 Dec 2026): only with the organiser's phone link for the day, ?d=<token>.
+  var DTOK = (q.get("d") || "").replace(/[^a-f0-9]/g, "").slice(0, 64);
+  function ownSend(body) {
+    body.project = slug; body.d = DTOK;
+    return fetch("/api/agree/own", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  if (DTOK) fetch("/api/agree/organiser/" + DTOK).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || d.slug !== slug) return;
+    document.getElementById("tools").hidden = false;
+    document.getElementById("tphoto").href = "/day/" + DTOK;
+    document.getElementById("tsharep").href = "https://wa.me/?text=" + encodeURIComponent(t("waMsg") + location.origin + "/consent?p=" + slug + (lang === "ta" ? "&lang=ta" : ""));
+    var fa = document.getElementById("tadd");
+    fa.addEventListener("submit", function (e) {
+      e.preventDefault(); var label = fa.label.value.trim(), to = fa.to.value.trim(); if (!label) return;
+      ownSend({ label: label, assigned_to: to }).then(function (r) { if (r && r.ok) { S.own = (S.own || []).concat([{ id: r.id, label: label, to: first(to) }]); fa.reset(); drawTasks(); } });
+    });
+  }).catch(function () {});
   var tby = document.getElementById("t-by");
   try { tby.value = localStorage.getItem("raavConsentName") || ""; } catch (e) {}
   function tick(cb) {
@@ -371,6 +410,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     document.querySelectorAll("[data-l]").forEach(function (el) { el.hidden = el.dataset.l !== l; });
     document.querySelectorAll("[data-t]").forEach(function (el) { var v = T[l][el.dataset.t]; if (typeof v === "string") el.textContent = v; });
     if (VIEW) document.querySelector('[data-t="title"]').textContent = t("vtitle");
+    document.querySelectorAll("[data-ph]").forEach(function (el) { el.placeholder = T[l][el.dataset.ph] || el.placeholder; });
     if (P) drawTree();
     if (role) setRole(role);
   }
