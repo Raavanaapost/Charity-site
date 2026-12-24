@@ -90,12 +90,6 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <p class="sub" data-date></p>
   </section>
 
-  <section class="card">
-    <h2 data-t="behind">Who is behind this day</h2>
-    <ul class="tree" id="tree"></ul>
-    <p class="ready n" id="ready"></p>
-  </section>
-
   <form class="card" id="f" novalidate>
     <h2 data-t="iam">I am</h2>
     <div class="who" role="group">
@@ -168,6 +162,12 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       <p class="soft" data-t="private">Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.</p>
     </div>
   </form>
+
+  <section class="card">
+    <h2 data-t="behind">Who is behind this day</h2>
+    <ul class="tree" id="tree"></ul>
+    <p class="ready n" id="ready"></p>
+  </section>
 
   <section class="card">
     <h2><span data-t="todo">Getting the day ready</span> <small class="soft" id="tcount"></small></h2>
@@ -324,12 +324,16 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       .then(function (r) { if (!r.ok) throw 0; }).catch(function () { m.hidden = false; m.textContent = t("errSend"); });
   }
 
-  function setRole(r) {
+  function setRole(r, noName) {
     role = r;
     document.querySelectorAll("[data-role]").forEach(function (b) { b.classList.toggle("on", b.dataset.role === r); });
     var org = r === "requester" || r === "organiser";
     document.getElementById("body").hidden = !r;
     document.getElementById("full").hidden = !org;
+    // Organisers see every point open, as on the Pussellawa (Kandy) /agree page (SURESH 24 Dec 2026); no "In short" box.
+    document.getElementById("full").open = org;
+    document.querySelector("#full summary").hidden = org;
+    document.getElementById("short").hidden = org;
     document.getElementById("org-only").hidden = !org;
     document.getElementById("crew-only").hidden = org;
     document.getElementById("sign-wrap").hidden = !org;
@@ -337,6 +341,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     document.getElementById("short").innerHTML = t(org ? "shortOrg" : r === "volunteer" ? "shortVol" : "shortPar");
     document.getElementById("agree-line").textContent = t(org ? "agOrg" : r === "volunteer" ? "agVol" : "agPar");
     var c = cfg(), pre = r === "requester" ? c.requested_by : r === "organiser" ? c.organised_by : "";
+    if (noName) pre = "";
     if (pre && !f.name.dataset.typed) f.name.value = pre;
     if (!pre && !f.name.dataset.typed) f.name.value = "";
   }
@@ -364,7 +369,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       document.querySelectorAll("[data-project]").forEach(function (el) { el.textContent = P.title || slug; });
       document.querySelector("[data-date]").textContent = [P.date_text, (P.glance || []).filter(function (g) { return g.k === "Where"; }).map(function (g) { return g.v; })[0]].filter(Boolean).join(" · ");
       drawTree(); loadStatus();
-      var r0 = (q.get("role") || "").toLowerCase(); if (ROLE[r0]) setRole(r0);
+      var r0 = (q.get("role") || "").toLowerCase(); if (!VIEW) setRole(ROLE[r0] ? r0 : "organiser", !ROLE[r0]);
     }).catch(function () {});
   }
   setLang(lang);
