@@ -39,6 +39,7 @@ h2{font-size:1.05rem;margin:0 0 10px}
 .ok .dot{background:var(--green);border-color:var(--green);color:#fff}
 .need .dot{border-color:var(--wait);color:var(--wait)}
 .tree b{display:block}.tree small{color:var(--soft)}
+.sub{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.cat{font-size:.82rem;background:#f3ecdc;border-radius:99px;padding:3px 10px;color:var(--soft)}.cat b{display:inline;color:var(--ink);font-weight:600}.cat.on{background:#e3f0e6;color:var(--green)}
 .tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .tag.ok{background:#e3f0e6;color:var(--green)}.tag.need{background:#fbefd9;color:#8a5a00}.tag.opt{background:#f1ece3;color:var(--soft)}
 .ready{border-radius:12px;padding:10px 12px;font-weight:600;margin:4px 0 0}
@@ -95,8 +96,10 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <div class="who" role="group">
       <button type="button" data-role="requester" data-t="r_req">The requester</button>
       <button type="button" data-role="organiser" data-t="r_org">The organiser</button>
-      <button type="button" data-role="volunteer" data-t="r_vol">A volunteer</button>
+      <button type="button" data-role="teacher" data-t="r_tea">A teacher</button>
       <button type="button" data-role="parent" data-t="r_par">A parent</button>
+      <button type="button" data-role="volunteer" data-t="r_vol">A volunteer</button>
+      <button type="button" data-role="helper" data-t="r_hel">A helper</button>
     </div>
 
     <div id="body" hidden>
@@ -198,11 +201,12 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       sign: "Type your name again as your signature", send: "I agree, send",
       private: "Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.",
       thanks: "Thank you", thanks2: "You are on the list for this day. Please send this page to the others.", sendwa: "Send this page on WhatsApp",
-      t_req: "Requested by", t_org: "Organised by", t_vol: "Volunteers", t_par: "Parents",
+      t_req: "Requested by", t_org: "Organised by", t_both: "Requested and organised by", t_vou: "Vouched by", vouched: "Vouched", t_vol: "Volunteers", t_par: "Parents",
       agreed: "Agreed", waiting: "Waiting", optTag: "Optional", needTag: "Must agree",
-      nobody: "Nobody yet. Tap “A volunteer” below to join.", nobodyP: "Nobody yet. Tap “A parent” below to join.",
+      nobody: "Nobody yet. Teachers, parents, volunteers and helpers tap their own button above to join.",
+      r_tea: "A teacher", r_hel: "A helper", t_ass: "Assisted by", c_tea: "Teachers", c_par: "Parents", c_vol: "Volunteers", c_hel: "Helpers (driver, cook)", nobodyP: "Nobody yet. Tap “A parent” below to join.",
       joined: function (n) { return n + (n === 1 ? " has joined" : " have joined"); },
-      ready: function (a, b) { return a >= b ? "✓ All " + b + " approvals are in. The day can go ahead." : a + " of " + b + " approvals so far. The day goes ahead when both have agreed."; },
+      ready: function (a, b) { return b === 1 ? (a ? "✓ The organiser has agreed. The day can go ahead." : "Waiting for the organiser to agree before the day goes ahead.") : a >= b ? "✓ All " + b + " approvals are in. The day can go ahead." : a + " of " + b + " approvals so far. The day goes ahead when both have agreed."; },
       going: function (h) { return "Going: " + [h.children ? h.children + " children" : "", h.parents ? h.parents + " parents" : "", h.adults ? h.adults + " other adults" : ""].filter(Boolean).join(", "); },
       shortOrg: "<b>In short:</b> we, the organisers, plan and run this day and take full responsibility for it: the children's safety, the transport, every parent's permission, and using the money only as asked, with receipts. Raavanaa's part is only finding the funding and publishing it openly.",
       shortVol: "<b>In short:</b> I will help on the day, follow the organisers' lead and help keep the children safe. I will not post or send photos of the children without the parents' agreement.",
@@ -226,11 +230,12 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       sign: "உங்கள் கையொப்பமாக பெயரை மீண்டும் தட்டச்சு செய்யவும்", send: "ஒப்புக்கொள்கிறேன், அனுப்பு",
       private: "உங்கள் தொலைபேசியும் மின்னஞ்சலும் இராவணா குழுவுக்கு மட்டுமே செல்லும்; இணையத்தளத்தில் காட்டப்படாது. எந்தப் பிள்ளையின் பெயரையோ முகத்தையோ நாங்கள் காட்டுவதில்லை.",
       thanks: "நன்றி", thanks2: "இந்த நாளுக்கான பட்டியலில் நீங்கள் சேர்ந்துவிட்டீர்கள். இந்தப் பக்கத்தை மற்றவர்களுக்கும் அனுப்புங்கள்.", sendwa: "இந்தப் பக்கத்தை WhatsApp இல் அனுப்பு",
-      t_req: "கோரியவர்", t_org: "ஏற்பாடு செய்தவர்", t_vol: "தன்னார்வலர்கள்", t_par: "பெற்றோர்",
+      t_req: "கோரியவர்", t_org: "ஏற்பாடு செய்தவர்", t_both: "கோரி ஏற்பாடு செய்தவர்", t_vou: "உறுதிப்படுத்தியவர்", vouched: "உறுதிப்படுத்தினார்", t_vol: "தன்னார்வலர்கள்", t_par: "பெற்றோர்",
       agreed: "ஒப்புக்கொண்டார்", waiting: "காத்திருக்கிறது", optTag: "விரும்பினால்", needTag: "ஒப்புதல் தேவை",
-      nobody: "இன்னும் யாரும் இல்லை. கீழே “தன்னார்வலர்” என்பதைத் தட்டிச் சேருங்கள்.", nobodyP: "இன்னும் யாரும் இல்லை. கீழே “பெற்றோர்” என்பதைத் தட்டிச் சேருங்கள்.",
+      nobody: "இன்னும் யாரும் இல்லை. ஆசிரியர்கள், பெற்றோர், தன்னார்வலர்கள், உதவியாளர்கள் மேலே தங்கள் பொத்தானைத் தட்டிச் சேரலாம்.",
+      r_tea: "ஆசிரியர்", r_hel: "உதவியாளர்", t_ass: "உதவியவர்கள்", c_tea: "ஆசிரியர்கள்", c_par: "பெற்றோர்", c_vol: "தன்னார்வலர்கள்", c_hel: "உதவியாளர்கள் (சாரதி, சமையல்)", nobodyP: "இன்னும் யாரும் இல்லை. கீழே “பெற்றோர்” என்பதைத் தட்டிச் சேருங்கள்.",
       joined: function (n) { return n + " பேர் சேர்ந்துள்ளனர்"; },
-      ready: function (a, b) { return a >= b ? "✓ " + b + " ஒப்புதல்களும் கிடைத்துவிட்டன. நிகழ்வு நடைபெறலாம்." : b + " இல் " + a + " ஒப்புதல் கிடைத்துள்ளது. இருவரும் ஒப்புக்கொண்டதும் நிகழ்வு நடைபெறும்."; },
+      ready: function (a, b) { if (b === 1) return a ? "✓ ஏற்பாட்டாளர் ஒப்புக்கொண்டார். நிகழ்வு நடைபெறலாம்." : "நிகழ்வுக்கு முன் ஏற்பாட்டாளரின் ஒப்புதலுக்காகக் காத்திருக்கிறது."; return a >= b ? "✓ " + b + " ஒப்புதல்களும் கிடைத்துவிட்டன. நிகழ்வு நடைபெறலாம்." : b + " இல் " + a + " ஒப்புதல் கிடைத்துள்ளது. இருவரும் ஒப்புக்கொண்டதும் நிகழ்வு நடைபெறும்."; },
       going: function (h) { return "செல்பவர்கள்: " + [h.children ? "பிள்ளைகள் " + h.children : "", h.parents ? "பெற்றோர் " + h.parents : "", h.adults ? "மற்றப் பெரியவர்கள் " + h.adults : ""].filter(Boolean).join(", "); },
       shortOrg: "<b>சுருக்கமாக:</b> ஏற்பாட்டாளர்களாகிய நாங்களே இந்த நாளைத் திட்டமிட்டு நடத்துகிறோம்; பிள்ளைகளின் பாதுகாப்பு, போக்குவரத்து, ஒவ்வொரு பெற்றோரின் அனுமதி, கேட்ட தேவைக்கு மட்டும் பணத்தைப் பயன்படுத்தி பற்றுச்சீட்டுகளுடன் கணக்குக் காட்டுவது ஆகிய முழுப் பொறுப்பையும் ஏற்கிறோம். இராவணாவின் பங்கு நிதியைக் கண்டறிந்து அதை வெளிப்படையாக வெளியிடுவது மட்டுமே.",
       shortVol: "<b>சுருக்கமாக:</b> அன்றைய நாளில் உதவுவேன்; ஏற்பாட்டாளர்களின் வழிகாட்டலைப் பின்பற்றி பிள்ளைகளைப் பாதுகாப்பாக வைத்திருக்க உதவுவேன். பெற்றோரின் சம்மதமின்றி பிள்ளைகளின் புகைப்படங்களை வெளியிடவோ அனுப்பவோ மாட்டேன்.",
@@ -256,37 +261,50 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
   var first = function (s) { return String(s || "").trim().split(/\s+/)[0]; };
-  var ROLE = { requester: "Requested by", organiser: "Organiser", volunteer: "Volunteer", parent: "Parent" };
+  var ROLE = { requester: "Requested by", organiser: "Organiser", teacher: "Teacher", parent: "Parent", volunteer: "Volunteer", helper: "Helper" };
+  // The people who assist the organiser (SURESH 24 Dec 2026), as groups under him: teachers, parents, volunteers, helpers (driver, cook).
+  var ASSIST = [["Teacher", "c_tea"], ["Parent", "c_par"], ["Volunteer", "c_vol"], ["Helper", "c_hel"]];
 
   function t(k) { return T[lang][k]; }
   function cfg() { return (P && P.consent) || {}; }
 
-  // Which of the two must-agree people has signed: by role first, then by name.
+  // Names match on any longer part ("K.Piratheep" = "Piratheep K"), so a typed name with or without the initial still counts.
+  function nameHit(a, b) {
+    var w = function (x) { return String(x || "").toLowerCase().split(/[^a-z\u0b80-\u0bff]+/).filter(function (y) { return y.length >= 4; }); };
+    var B = w(b); return w(a).some(function (x) { return B.indexOf(x) >= 0; });
+  }
+  // One person can be both requester and organiser (SURESH 24 Dec 2026: K. Piratheep): then one row and one approval.
+  function same() { var c = cfg(); return !!(c.requested_by && c.organised_by && nameHit(c.requested_by, c.organised_by)); }
+  // Which of the must-agree people has signed: by role first, then by name.
   function signedFor(kind) {
     var list = (S && S.signed) || [], c = cfg(), want = kind === "requester" ? c.requested_by : c.organised_by;
-    return list.find(function (x) { return norm(x.role) === norm(ROLE[kind]); }) ||
-      (want ? list.find(function (x) { return norm(x.name) === norm(first(want)); }) : null) || null;
+    var roles = same() ? ["requested by", "organiser", "person in charge"] : [norm(ROLE[kind])];
+    return list.find(function (x) { return roles.indexOf(norm(x.role)) >= 0; }) ||
+      (want ? list.find(function (x) { return nameHit(x.name, want); }) : null) || null;
   }
 
   function drawTree() {
     var c = cfg(), el = document.getElementById("tree");
-    var need = [["requester", t("t_req"), c.requested_by], ["organiser", t("t_org"), c.organised_by]];
+    var need = same() ? [["organiser", t("t_both"), c.organised_by]] : [["requester", t("t_req"), c.requested_by], ["organiser", t("t_org"), c.organised_by]];
     var got = 0, html = "";
     need.forEach(function (n) {
       var s = signedFor(n[0]); if (s) got++;
       html += '<li class="' + (s ? "ok" : "need") + '"><span class="dot">' + (s ? "✓" : "!") + '</span><div><b>' + esc(n[1]) + ' · ' + esc(n[2] || (s && s.name) || "…") +
         '<span class="tag ' + (s ? "ok" : "need") + '">' + (s ? t("agreed") : t("needTag")) + '</span></b><small>' + (s ? t("agreed") + " " + new Date(s.at).toLocaleDateString(lang === "ta" ? "ta-LK" : "en-GB", { day: "numeric", month: "short" }) : t("waiting")) + '</small></div></li>';
     });
+    if (P && P.endorsed_by) html += '<li class="ok"><span class="dot">✓</span><div><b>' + esc(t("t_vou")) + ' · ' + esc(P.endorsed_by) + '<span class="tag ok">' + esc(t("vouched")) + '</span></b></div></li>';
     var roles = (S && S.crew_roles) || {}, crew = (S && S.crew) || [];
-    [["Volunteer", t("t_vol"), t("nobody")], ["Parent", t("t_par"), t("nobodyP")]].forEach(function (g) {
-      var n = roles[g[0]] || 0, names = crew.filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
-      html += '<li class="' + (n ? "ok" : "") + '"><span class="dot">' + (n || "·") + '</span><div><b>' + esc(g[1]) + '<span class="tag opt">' + t("optTag") + '</span></b><small>' +
-        (n ? t("joined")(n) + (names.length ? ": " + esc(names.join(", ")) : "") : g[2]) + '</small></div></li>';
-    });
+    // "Assisted by": one line per group under the organiser, indented, with the first names of those who chose to show them.
+    var total = 0; ASSIST.forEach(function (g) { total += roles[g[0]] || 0; });
+    html += '<li class="' + (total ? "ok" : "") + '"><span class="dot">' + (total || "·") + '</span><div><b>' + esc(t("t_ass")) + '<span class="tag opt">' + t("optTag") + '</span></b><div class="sub">' +
+      ASSIST.map(function (g) {
+        var n = roles[g[0]] || 0, names = crew.filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
+        return '<span class="cat' + (n ? " on" : "") + '"><b>' + esc(t(g[1])) + '</b> ' + (n ? n + (names.length ? " · " + esc(names.join(", ")) : "") : "–") + '</span>';
+      }).join("") + '</div><small>' + esc(total ? t("joined")(total) : t("nobody")) + '</small></div></li>';
     el.innerHTML = html;
     var r = document.getElementById("ready");
-    r.className = "ready " + (got >= 2 ? "y" : "n");
-    r.textContent = t("ready")(got, 2) + (S && S.headcount ? " " + t("going")(S.headcount) + "." : "");
+    r.className = "ready " + (got >= need.length ? "y" : "n");
+    r.textContent = t("ready")(got, need.length) + (S && S.headcount ? " " + t("going")(S.headcount) + "." : "");
     drawTasks();
   }
 
@@ -326,7 +344,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 
   function setRole(r, noName) {
     role = r;
-    document.querySelectorAll("[data-role]").forEach(function (b) { b.classList.toggle("on", b.dataset.role === r); });
+    document.querySelectorAll("[data-role]").forEach(function (b) { b.classList.toggle("on", b.dataset.role === r); if (b.dataset.role === "requester") b.hidden = same(); });
     var org = r === "requester" || r === "organiser";
     document.getElementById("body").hidden = !r;
     document.getElementById("full").hidden = !org;
@@ -338,8 +356,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     document.getElementById("crew-only").hidden = org;
     document.getElementById("sign-wrap").hidden = !org;
     document.querySelector("[data-opt-phone]").hidden = org;
-    document.getElementById("short").innerHTML = t(org ? "shortOrg" : r === "volunteer" ? "shortVol" : "shortPar");
-    document.getElementById("agree-line").textContent = t(org ? "agOrg" : r === "volunteer" ? "agVol" : "agPar");
+    var par = r === "parent";
+    document.getElementById("short").innerHTML = t(org ? "shortOrg" : par ? "shortPar" : "shortVol");
+    document.getElementById("agree-line").textContent = t(org ? "agOrg" : par ? "agPar" : "agVol");
     var c = cfg(), pre = r === "requester" ? c.requested_by : r === "organiser" ? c.organised_by : "";
     if (noName) pre = "";
     if (pre && !f.name.dataset.typed) f.name.value = pre;
