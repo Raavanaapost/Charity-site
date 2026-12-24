@@ -17,6 +17,7 @@
     "concern": "RAAVANAA SAFETY CONCERN: a concern was reported on raavanaa.org. Read it today",
     "visit-feedback": "RAAVANAA VISIT FEEDBACK: feedback after a visit (raavanaa.org)",
     "organiser-agreement": "RAAVANAA AGREEMENT: an organiser signed the agreement on raavanaa.org",
+    "day-crew": "RAAVANAA CREW: a volunteer or parent joined the crew for a raavanaa.org project day",
     "teacher-letter": "RAAVANAA LETTER: an after-the-day letter on raavanaa.org"
   };
   window.raavAbout = function (name) { return ABOUT[name] || ("RAAVANAA FORM: " + name + " (raavanaa.org)"); };
