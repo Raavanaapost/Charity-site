@@ -370,7 +370,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
     // can't grow, but a picture message fills the chat. Same parts as look 2, stacked: drawing, circle, title, raavanaa.org.
     const W = 1080, H = 1350, ph = 870, C = 2 * Math.PI * 104;
     const t = pr.title.length, fs = t <= 30 ? 66 : t <= 48 ? 58 : 50, title = wrap(pr.title, Math.floor(900 / (fs * 0.62)), 3), lh = Math.round(fs * 1.2);
-    const y0 = ph + 200;
+    const y0 = ph + 240;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><clipPath id="t"><rect x="16" y="16" width="${W - 32}" height="${ph}" rx="24"/></clipPath>
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
@@ -380,6 +380,10 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${title.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${W / 2 - 50}" y="${y0 + (title.length - 1) * lh + 40}" width="100" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
+  <text x="212" y="${ph + 82}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="40" letter-spacing="1.5" fill="#d9661a">FULLY FUNDED</text>
+  <text x="212" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
+  <text x="868" y="${ph + 82}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="40" letter-spacing="1.5" fill="#b97a06">ACTIVATED</text>
+  <text x="868" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Let the smile begin</text>
   <g transform="translate(${W / 2} ${ph})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
     <circle r="104" fill="none" stroke="#eaa21c" stroke-width="30" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
@@ -394,14 +398,16 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
     // and raavanaa.org, with a very neat frame"): the drawing half, the 100% circle on the seam, a big title, raavanaa.org.
     const H = 630, mid = 315, C = 2 * Math.PI * 104, X = 690;
     const t = pr.title.length, fs = t <= 30 ? 50 : t <= 48 ? 44 : 38, title = wrap(pr.title, Math.floor(470 / (fs * 0.62)), 4), lh = Math.round(fs * 1.22);
-    const yT = Math.round(mid - ((title.length - 1) * lh) / 2 + fs * 0.35) - 20;
+    const yT = Math.round(mid - ((title.length - 1) * lh) / 2 + fs * 0.35) - 10;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="${H}" viewBox="0 0 1200 ${H}">
   <defs><clipPath id="l"><rect x="14" y="14" width="700" height="${H - 28}" rx="22"/></clipPath>
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
   <rect width="1200" height="${H}" fill="#fbf6ea"/>
   ${art ? `<image width="520" height="${H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : `<rect x="14" y="14" width="506" height="${H - 28}" fill="#e2efe6"/>`}
+  <text x="${X}" y="${yT - fs - 22}" font-family="Inter" font-weight="800" font-size="22" letter-spacing="2" fill="#d9661a">FULLY FUNDED<tspan fill="#c9a24a">\u00a0\u00b7\u00a0</tspan><tspan fill="#b97a06">ACTIVATED</tspan></text>
   ${title.map((l, i) => `<text x="${X}" y="${yT + i * lh}" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${X}" y="${yT + (title.length - 1) * lh + 34}" width="90" height="5" rx="2.5" fill="#c9a24a"/>
+  <text x="${X}" y="${yT + (title.length - 1) * lh + 84}" font-family="Cinzel" font-weight="700" font-size="26" fill="#1f4d3a">Thank you. Let the smile begin.</text>
   <text x="${X}" y="${H - 52}" font-family="Inter" font-weight="600" font-size="24" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
   <g transform="translate(520 ${mid})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
