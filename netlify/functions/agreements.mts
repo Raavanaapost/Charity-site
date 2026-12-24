@@ -177,6 +177,14 @@ export default async (req: Request, context: Context) => {
       const slug = clip(b.project, 100), key = clip(b.key, 60).replace(/[^a-z0-9-]/g, ""), by = clip(b.by, 120);
       if (!key || !by) return json({ error: "Please add your name." }, 400);
       if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
+      // Only people of this day may tick (baseline review, 24 Dec 2026): the organiser's day link (?d=), a personal agreement
+      // link (?t=), or a name already on this project's crew or signatures. A stranger with only the address cannot.
+      const dTok = clip(b.d, 64), tTok = clip(b.t, 40), who = by.toLowerCase();
+      const okD = dTok ? (await safe(async () => (await db.sql`SELECT 1 FROM day_links WHERE token = ${dTok} AND slug = ${slug} AND stopped_at IS NULL LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
+      const okT = !okD && tTok ? (await safe(async () => (await db.sql`SELECT 1 FROM agreement_people WHERE token = ${tTok} AND slug = ${slug} AND NOT removed LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
+      const okName = !okD && !okT ? (await safe(async () => (await db.sql`SELECT 1 FROM project_crew WHERE slug = ${slug} AND NOT hidden AND lower(name) = ${who}
+        UNION SELECT 1 FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden AND lower(name) = ${who} LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
+      if (!okD && !okT && !okName) return json({ error: "Please join the day first (Join the crew), or open your own link, then tick." }, 403);
       const done = b.done !== false;
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
