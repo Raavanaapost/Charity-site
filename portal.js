@@ -3077,6 +3077,7 @@
         <div class="ag-stages"><span class="g">Initiated</span><span class="${n >= 2 && signed ? "g" : n >= 2 || (b.goal && b.raised >= b.goal) ? "lock" : ""}">${n >= 2 && !signed ? "🔒 " : ""}Activated</span><span class="${n === 3 ? "g" : ""}">Impact</span></div>
         <ol class="ag-steps">${steps.join("")}</ol>
         ${!signed ? `<p class="ag-warn">🔒 Until the person in charge signs, this project should not move to <b>Activated</b> and no money is handed over.${n >= 2 ? " It is fully funded and shows as Activated on the website: ask them to sign today." : ""}</p>` : ""}</section>
+      ${crewCard(a, slug)}
       <section class="pt-card"><h2>Add someone who must sign</h2>
         ${sugg.length ? `<p class="pt-golive-btns">${sugg.map((s, i) => `<button type="button" class="pt-btn ghost sm" data-agsug="${i}">+ ${esc(s.name ? `${s.name} (${s.role})` : s.role)}</button>`).join("")}</p>` : ""}
         <form data-agadd><label class="pt-field">Name (leave empty if you don't know it; they type it)<input name="name" maxlength="120"></label>
@@ -3095,6 +3096,18 @@
       ${a.signatures.some(s => s.hidden) ? `<section class="pt-card"><h2>Hidden signatures</h2><ul class="pt-notes">${a.signatures.filter(s => s.hidden).map(s => `<li class="pt-hid"><div><b>${esc(s.name)}</b> <small>${esc(s.role)} · ${agDay(s.signed_at)}</small> <button type="button" class="pt-btn ghost sm" data-agshow="${s.id}">Show again</button></div></li>`).join("")}</ul></section>` : ""}
       <script type="application/json" id="ag-sugg">${JSON.stringify(sugg).replace(/</g, "\\u003c")}</script>`;
   }
+  // The crew for the day (24 Dec 2026): volunteers and parents who joined on /consent, with their optional phone and email,
+  // the headcount and the day's ticked tasks. Contacts are team only; the page shows first names only if they ticked.
+  function crewCard(a, slug) {
+    const crew = a.crew || [], live = crew.filter(c => !c.hidden), tasks = (a.tasks || []).filter(t => t.done);
+    const h = a.headcount;
+    const row = c => `<li class="${c.hidden ? "pt-hid" : ""}"><div><b>${esc(c.name)}</b> <small>${esc(c.role || "")}${c.phone ? ` · <a href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a>` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}${c.keep_in_touch ? " · keep in touch" : ""}${c.show_name ? " · first name shown" : ""} · ${agDay(c.created_at)}</small>
+      <button type="button" class="pt-btn ghost sm" data-agcrew="${c.id}" data-hide="${c.hidden ? 0 : 1}">${c.hidden ? "Show again" : "Hide"}</button></div></li>`;
+    const csv = live.map(c => [c.name, c.role, c.phone, c.email].map(x => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    return `<section class="pt-card"><h2>The crew for the day <span class="pt-count">${live.length}</span></h2>
+      <p class="pt-sub"><a href="/consent?p=${esc(slug)}" target="_blank" rel="noopener">Consent page</a> (organisers, volunteers, parents) · <a href="/track?p=${esc(slug)}" target="_blank" rel="noopener">Follow link for sponsors</a>${h ? ` · Going: ${h.children} children, ${h.parents} parents, ${h.adults} other adults` : ""}${tasks.length ? ` · ${tasks.length} task${tasks.length > 1 ? "s" : ""} ticked` : ""}</p>
+      ${crew.length ? `<ul class="pt-notes">${crew.map(row).join("")}</ul>${live.length ? `<p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-agcsv="${esc("Name,Role,Phone,Email\n" + csv)}">Copy the list (CSV)</button></p>` : ""}` : `<p class="pt-sub">Nobody has joined yet. Send the consent page to the organisers; volunteers and parents add themselves there.</p>`}</section>`;
+  }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
     const slug = sel.value;
@@ -3110,6 +3123,8 @@
     app.querySelectorAll("[data-agrm]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; } save(`/api/agreements/people/${b.dataset.agrm}`, { method: "PATCH", body: JSON.stringify({ removed: true }) }, "Removed"); });
     app.querySelectorAll("[data-aghide]").forEach(b => b.onclick = () => save(`/api/agreements/signatures/${b.dataset.aghide}`, { method: "PATCH", body: JSON.stringify({ hidden: true }) }, "Hidden"));
     app.querySelectorAll("[data-agshow]").forEach(b => b.onclick = () => save(`/api/agreements/signatures/${b.dataset.agshow}`, { method: "PATCH", body: JSON.stringify({ hidden: false }) }, "Shown again"));
+    app.querySelectorAll("[data-agcrew]").forEach(b => b.onclick = () => save(`/api/agreements/crew/${b.dataset.agcrew}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.hide === "1" }) }, b.dataset.hide === "1" ? "Hidden" : "Shown again"));
+    app.querySelectorAll("[data-agcsv]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.agcsv).then(() => toast("List copied"), () => toast("Could not copy")); });
     const g = app.querySelector("[data-agsig]");
     if (g) g.onsubmit = e => { e.preventDefault(); const v = k => (g.elements[k] || {}).value || "";
       save(`/api/agreements/${encodeURIComponent(slug)}/signatures`, { method: "POST", body: JSON.stringify({ name: v("name"), role: v("role"), organisation: v("organisation"), phone: v("phone"), signed_at: v("signed_at") ? new Date(v("signed_at")).toISOString() : "", person_id: v("person_id") }) }, "Signature saved"); };
