@@ -3876,17 +3876,11 @@ window.RAAV_FEATURES = (function () {
       // sends the tall 100% picture with the link under it (the share sheet; pick WhatsApp). Elsewhere the wa.me link.
       // Tapping the WhatsApp preview of a ?funded= link opens this page, so it opens on the poster first, full screen
       // (SURESH 24 Dec 2026: "when they click the poster, it will come"), with See the project under it.
-      // Only once: after "See the project" (or any redraw, e.g. Read the story) it never comes back (SURESH 24 Dec 2026).
-      const pvKey = "raav-poster-seen-" + slugOf(p);
-      let pvSeen = false; try { pvSeen = sessionStorage.getItem(pvKey) === "1"; } catch (_) { }
-      if (p.funded_poster && !pvSeen && !window.__raavPosterShown && new URLSearchParams(location.search).has("funded") && !document.querySelector(".poster-view")) {
-        window.__raavPosterShown = true;
-        try { sessionStorage.setItem(pvKey, "1"); } catch (_) { }
+      if (p.funded_poster && new URLSearchParams(location.search).has("funded") && !document.querySelector(".poster-view")) {
         const pv = document.createElement("div");
         pv.className = "poster-view";
         pv.innerHTML = `<img src="${esc(p.funded_poster)}?v=1" alt="${esc(p.title)}: 100% funded"><button type="button">See the project <b aria-hidden="true">›</b></button>`;
-        const close = () => { pv.remove(); document.documentElement.style.overflow = "";
-          const u = new URL(location.href); u.searchParams.delete("funded"); u.searchParams.delete("v"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); };
+        const close = () => { pv.remove(); document.documentElement.style.overflow = ""; };
         pv.querySelector("button").onclick = close;
         document.documentElement.style.overflow = "hidden";
         document.body.appendChild(pv);
