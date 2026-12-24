@@ -30,7 +30,7 @@ async function requestNet(payload) {
   const kind = clip(d.kind, 60);
   const city = clip(d.city === "Other" ? d.city_other : d.city, 60) || ASK;
   const village = clip(d.village, 80) || ASK;
-  const description = String(d.description ?? "").trim().slice(0, 1000) || kind || "Sent without words. Call them back.";
+  const description = String(d.description ?? "").trim().slice(0, 3000) || kind || "Sent without words. Call them back.";
   const title = clip(d.title, 120) || clip(`${kind || "Need"} in ${village !== ASK ? village : city !== ASK ? city : "a place to ask"}`, 120);
   const additional = `Saved by the safety net from the email copy (the website save failed). Netlify Forms #${payload.number || "?"}`;
   const [row] = await db.sql`

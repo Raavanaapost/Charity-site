@@ -37,7 +37,7 @@ export default async (req: Request) => {
     category: clip(f.category, 40),
     focus: (Array.isArray(f.focus) ? f.focus : String(f.focus ?? "").split(",")).map((x) => clip(x, 60)).filter(Boolean).slice(0, 10),
     kind: clip(f.kind, 60),
-    description: clipText(f.description, 1000),
+    description: clipText(f.description, 3000), // spoken requests can be long (24 Dec 2026)
     city: clip(f.city === "Other" ? f.city_other : f.city, 60),
     village: clip(f.village, 80),
     location: "",
