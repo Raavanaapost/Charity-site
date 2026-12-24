@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>The people behind the day · Raavanaa</title>
+<meta name="theme-color" content="#173d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<!-- People page, test build B (SURESH 24 Dec 2026): /people-b?p=<slug>. Works for any project slug.
+     One page that brings everyone behind a project's day together. One row per role, one button each:
+       Requested by / Organised by -> Sign (/consent, their role)   Vouched by -> Vouch (project page, vouch form)
+       Sponsor -> Follow the day (/track)   Volunteers and parents -> Join (/consent)   Followers -> Follow (sheet, /api/follow)
+     Then "Getting the day ready" (same task keys as /consent, read from /api/agree/crew) and "From the day" (photos and
+     lines posted on the day, /api/follow updates).
+     A sponsor's personal link adds &s=<token> (portal: People in charge > Sponsor links, /api/agree/sponsor/<token>):
+     a private card on top that only they see. No sign-in. &s=preview&to=<names> shows the card with sample words, so the
+     layout can be checked before a real link is made; nothing private is kept in this file.
+     Uses only existing APIs; no new function or table. Never a child's name. -->
+<style>
+:root{--bg:#fbf6ea;--card:#fffdf7;--ink:#2a241e;--soft:#73675b;--green:#1f4d3a;--deep:#173d2e;--gold:#c99a2e;--sun:#eaa21c;--line:#eadfcc;--flame:#c8381e;--leaf:#1f7a47}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:34rem;margin:0 auto;padding:0 14px 72px}
+
+/* Top: dark green, the drawing, the title */
+.top{background:radial-gradient(120% 90% at 50% 0%,#24614a 0%,var(--deep) 62%);color:#fff;padding:12px 14px 78px;border-radius:0 0 30px 30px}
+.bar{max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.bar img{height:34px;display:block}
+.bar a{font-size:.86rem;font-weight:600;text-decoration:none;color:#f4e7c6;border:1px solid #ffffff3a;border-radius:99px;padding:6px 12px}
+.hero{max-width:34rem;margin:16px auto 0;text-align:center}
+.kicker{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:#f1cf7a;font-weight:700}
+h1{font-family:Cinzel,Georgia,serif;font-size:1.62rem;line-height:1.18;margin:6px 0 8px}
+.hero p{margin:0 auto;max-width:27rem;color:#e6efe9;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.chip{font-size:.8rem;font-weight:600;background:#ffffff1c;border:1px solid #ffffff2e;border-radius:99px;padding:5px 11px;white-space:nowrap}
+.chip.sun{background:var(--sun);border-color:var(--sun);color:#3a2a05}
+
+/* The picture card that overlaps the green */
+.pic{position:relative;margin:-60px 0 0;border-radius:22px;overflow:hidden;background:#e9dfc9;box-shadow:0 14px 34px #0f2b2033;aspect-ratio:16/9}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 11px;background:linear-gradient(#0000,#0b1f17cc);color:#fff;font-weight:600;font-size:.92rem;line-height:1.3}
+.faces{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 2px;font-size:.88rem;color:var(--soft)}
+.stack{display:flex}
+.stack i{width:32px;height:32px;border-radius:50%;border:2px solid var(--bg);margin-left:-9px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.8rem;color:#fff}
+.stack i:first-child{margin-left:0}
+
+/* Sections */
+h2{font-family:Cinzel,Georgia,serif;font-size:1.06rem;color:var(--green);margin:26px 2px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 22px #5a47200f}
+
+/* One row per role */
+.row{display:flex;align-items:center;gap:12px;padding:13px 13px}
+.row+.row{border-top:1px solid var(--line)}
+.ico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;position:relative}
+.ico svg{width:23px;height:23px}
+.ico .ok{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;background:var(--leaf);border:2px solid var(--card);display:grid;place-items:center}
+.ico .ok svg{width:10px;height:10px}
+.who{flex:1;min-width:0}
+.role{font-size:.7rem;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--soft)}
+.name{font-weight:700;font-size:1.02rem;line-height:1.25;overflow-wrap:anywhere}
+.note{font-size:.82rem;color:var(--soft);line-height:1.3}
+.note.done{color:var(--leaf);font-weight:600}
+.btn{flex:none;display:inline-block;text-decoration:none;text-align:center;border:0;border-radius:99px;padding:9px 15px;font-weight:700;font-size:.88rem;background:var(--green);color:#fff;white-space:nowrap}
+.btn.line{background:#fff;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
+.btn.sun{background:linear-gradient(135deg,#eaa21c,#d0661a);color:#fff}
+.btn.big{display:block;width:100%;padding:14px;font-size:1rem}
+.c1{background:#1f7a47}.c2{background:#b97a06}.c3{background:#7a4fa3}.c4{background:#c8381e}.c5{background:#1c7c8c}.c6{background:#5b6b2a}
+
+/* Getting the day ready */
+.ready{padding:15px 15px 8px}
+.meter{height:9px;border-radius:99px;background:#efe5d2;overflow:hidden}
+.meter b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1f7a47,#7aa83a);transition:width .7s}
+.task{display:flex;gap:11px;align-items:flex-start;padding:10px 0}
+.task+.task{border-top:1px dashed var(--line)}
+.box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid #cfc2aa;margin-top:1px;display:grid;place-items:center}
+.task.on .box{background:var(--leaf);border-color:var(--leaf)}
+.box svg{width:12px;height:12px;display:none}.task.on .box svg{display:block}
+.task .t{font-weight:600;line-height:1.3}.task.on .t{color:var(--soft)}
+.task .s{font-size:.8rem;color:var(--soft)}
+.foot{font-size:.82rem;color:var(--soft);padding:10px 15px 14px;border-top:1px solid var(--line)}
+.foot a{color:var(--green);font-weight:700}
+
+/* From the day */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.shot{position:relative;border-radius:16px;overflow:hidden;background:#e9dfc9;aspect-ratio:1/1;border:0;padding:0;display:block;width:100%}
+.shot:first-child{grid-column:1/3;aspect-ratio:16/10}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;background:linear-gradient(#0000,#000000b0);color:#fff;font-size:.8rem;font-weight:600;text-align:left;line-height:1.25}
+.line-post{padding:12px 14px}.line-post+.line-post{border-top:1px solid var(--line)}
+.line-post b{display:block}.line-post small{color:var(--soft)}
+.empty{padding:22px 16px;text-align:center;color:var(--soft)}
+.empty svg{width:38px;height:38px;color:var(--gold);display:block;margin:0 auto 6px}
+.empty b{display:block;color:var(--ink)}
+
+/* The sponsor's own card */
+.mine{margin-top:18px;border-radius:22px;padding:2px;background:linear-gradient(135deg,#f1cf7a,#c99a2e 45%,#d0661a)}
+.mine>div{background:#fffaf0;border-radius:20px;padding:17px 16px 16px}
+.lock{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a6412;background:#f7e9c4;border-radius:99px;padding:4px 10px}
+.lock svg{width:12px;height:12px}
+.dear{font-family:Cinzel,Georgia,serif;font-size:1.34rem;line-height:1.2;color:var(--green);margin:10px 0 4px}
+.gift{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
+.ring{flex:none;width:86px;height:86px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:1.12rem;color:var(--leaf)}
+.gift .amt{font-weight:800;font-size:1.45rem;line-height:1.1}
+.tabs{display:flex;gap:6px;margin:14px 0 10px;background:#f3e8d1;border-radius:99px;padding:4px}
+.tabs button{flex:1;border:0;background:none;border-radius:99px;padding:8px 4px;font-weight:700;font-size:.84rem;color:var(--soft)}
+.tabs button.on{background:#fff;color:var(--green);box-shadow:0 2px 8px #0001}
+.pane{display:none;font-size:.93rem}.pane.on{display:block}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:11px;padding:0 0 13px;position:relative}
+.steps li:before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:2px;background:var(--line)}
+.steps li:last-child{padding-bottom:0}.steps li:last-child:before{display:none}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #cfc2aa;background:#fff;margin-top:2px;z-index:1}
+.steps .on .dot{background:var(--leaf);border-color:var(--leaf)}
+.steps .now .dot{border-color:var(--sun);box-shadow:0 0 0 4px #eaa21c33}
+.steps b{display:block;line-height:1.3}.steps small{color:var(--soft)}
+.money{width:100%;border-collapse:collapse}
+.money td{padding:7px 0;border-bottom:1px dashed var(--line)}
+.money td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.money tr:last-child td{border:0;font-weight:800}
+.tag{font-size:.7rem;font-weight:700;border-radius:99px;padding:2px 8px;background:#efe5d2;color:var(--soft);margin-left:6px;white-space:nowrap}
+.tag.ok{background:#e1f1e6;color:var(--leaf)}
+.thanks{background:#fff;border:1px dashed #d9c79b;border-radius:16px;padding:14px;text-align:center}
+
+/* Sheets */
+.veil{position:fixed;inset:0;background:#10241bb0;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.veil.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:34rem;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.grab{width:44px;height:5px;border-radius:9px;background:#d9cdb6;margin:0 auto 12px}
+.sheet h3{font-family:Cinzel,Georgia,serif;color:var(--green);margin:0 0 4px;font-size:1.2rem}
+.sheet p{margin:0 0 12px;color:var(--soft);font-size:.93rem}
+.sheet label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 5px}
+.sheet input{width:100%;font:inherit;padding:12px 13px;border:1.5px solid var(--line);border-radius:13px;background:#fff}
+.pick{display:block;text-decoration:none;border:1.5px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:9px;background:#fff}
+.pick b{display:block;color:var(--green)}.pick span{font-size:.86rem;color:var(--soft)}
+.close{display:block;margin:10px auto 0;border:0;background:none;color:var(--soft);font-weight:600;padding:8px 14px}
+.msg{margin-top:10px;font-weight:600;font-size:.9rem}
+.view{position:fixed;inset:0;background:#0b1410f2;display:none;z-index:30;place-items:center;padding:14px}
+.view.on{display:grid}.view img{max-width:100%;max-height:82vh;border-radius:14px}
+.view p{color:#fff;text-align:center;margin:10px 0 0}
+.share{margin-top:22px}
+.small{font-size:.8rem;color:var(--soft);text-align:center;margin-top:14px}
+[hidden]{display:none!important}
+@media(min-width:700px){h1{font-size:2rem}.top{padding-bottom:96px}.pic{margin-top:-74px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a href="/" style="border:0;padding:0"><img src="/img/logo-light.webp?v=6" alt="Raavanaa" onerror="this.src='/img/logo-450.webp?v=6'"></a>
+    <a id="back" href="/projects">The project ›</a>
+  </div>
+  <div class="hero">
+    <div class="kicker">Together for one day</div>
+    <h1 id="title">The people behind the day</h1>
+    <p id="sub">Everyone who makes this day happen, in one place.</p>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="pic" id="pic" hidden><img id="cover" alt=""><div class="cap" id="cap"></div></div>
+  <div class="faces" id="faces" hidden><span class="stack" id="stack"></span><span id="facesText"></span></div>
+
+  <section id="mine" class="mine" hidden><div>
+    <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="lockText">Only you see this</span></span>
+    <div class="dear" id="dear"></div>
+    <div id="dearLine" style="color:var(--soft)"></div>
+    <div class="gift">
+      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#efe5d2" stroke-width="11"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#1f7a47" stroke-width="11" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset 1.1s"/></svg><b id="pct">0%</b></div>
+      <div><div class="role">Your gift</div><div class="amt" id="amt"></div><div class="note" id="giftNote"></div></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-pane="p-day">The day</button>
+      <button data-pane="p-money">The money</button>
+      <button data-pane="p-thanks">Thank-you</button>
+    </div>
+    <div class="pane on" id="p-day"><ol class="steps" id="steps"></ol></div>
+    <div class="pane" id="p-money"><table class="money" id="money"></table><p class="note" id="moneyNote" style="margin:8px 0 0"></p></div>
+    <div class="pane" id="p-thanks"><div class="thanks" id="thanks"></div></div>
+    <button class="btn sun big" id="fwd" style="margin-top:14px">Send this page to family</button>
+  </div></section>
+
+  <h2>Who is behind it <small id="count"></small></h2>
+  <section class="card" id="rows"></section>
+
+  <h2>Getting the day ready <small id="readyCount"></small></h2>
+  <section class="card">
+    <div class="ready"><div class="meter"><b id="bar"></b></div><div id="tasks" style="margin-top:6px"></div></div>
+    <div class="foot">The requester and the organiser tick these off. <a id="tickLink" href="#">Tick a task</a></div>
+  </section>
+
+  <h2>From the day <small id="dayCount"></small></h2>
+  <section id="day"></section>
+
+  <div class="share"><button class="btn big" id="share">Share this page on WhatsApp</button></div>
+  <p class="small">Raavanaa never shows a child's name. Phone numbers and emails stay with the team.</p>
+</main>
+
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+<div class="view" id="view"><div><img id="viewImg" alt=""><p id="viewCap"></p></div></div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), slug = (q.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  var sTok = (q.get("s") || "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60);
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var first = function (s) { return String(s || "").trim().split(/\s+/)[0] || ""; };
+  var getJ = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  var P = null, C = { signed: [], crew: [], tasks: [], crew_total: 0, crew_roles: {} }, V = { vouches: [] }, F = { updates: {}, followers: {} }, B = null, SP = null;
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var I = { // one small drawing per role
+    ask: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.600-7 10-7 10z"/>',
+    plan: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M8.500 15l2.300 2.300L15.500 13"/>',
+    vouch: '<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2.200 2.200L15 10.400"/>',
+    gift: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13M12 7c-1.500-4-6-3-4.500-.500C8.200 7.600 12 7 12 7zm0 0c1.500-4 6-3 4.500-.500C15.800 7.600 12 7 12 7z"/>',
+    hands: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.400"/><path d="M2.500 20c0-3.500 2.500-6 5.500-6s5.500 2.500 5.500 6M14.500 14.300c3.300-.800 7 1.200 7 5.200"/>',
+    bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.500 2h-15zM10 20a2 2 0 0 0 4 0"/>'
+  };
+  var svg = function (k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[k] + '</svg>'; };
+  var money = function (n) { return ((P && P.currency) || "Rs ") + Math.round(Number(n) || 0).toLocaleString("en-US"); };
+  var niceDay = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+
+  function dayOf() { // the project's day, when its date reads like "Saturday 26 December 2026"
+    var m = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec((P && P.date_text) || ""); if (!m) return null;
+    var d = new Date(m[1] + " " + m[2] + " " + m[3] + " 12:00:00"); return isNaN(d) ? null : d;
+  }
+  function daysTo() { var d = dayOf(); if (!d) return null; var a = new Date(); a.setHours(12, 0, 0, 0); return Math.round((d - a) / 864e5); }
+  function signedFor(kind, name) { // has the requester / the organiser signed the consent?
+    var want = kind === "req" ? /request/i : /organis/i, f = first(name).toLowerCase();
+    return (C.signed || []).filter(function (x) { return want.test(x.role || "") || (f && first(x.name).toLowerCase() === f); })[0] || null;
+  }
+  function funded() { return !!(P && ((P.everyone && P.everyone.funded) || /activated|impact/i.test(P.stage || "") || P.funded === true)); }
+  function sponsorName() {
+    if (P.everyone && P.everyone.sponsor) return P.everyone.sponsor;
+    var f = (P.funders || []).filter(function (x) { return x && x.name && !/anonym/i.test(x.name); }).map(function (x) { return first(x.name); });
+    return f.slice(0, 3).join(", ");
+  }
+  function updates() { return (F.updates && F.updates[slug]) || []; }
+  function tasks() {
+    var c = (P && P.consent) || {}, out = [{ key: "funds", label: "Funds received", sub: "The requester ticks this when the money arrives" }];
+    if (Array.isArray(c.tasks) && c.tasks.length) c.tasks.forEach(function (x, i) { out.push({ key: "custom-" + i, label: x }); });
+    else (P.budget || []).forEach(function (b, i) { out.push({ key: "budget-" + i, label: String(b.item || "").replace(/\s+for the day$/i, "") + ": arranged", sub: money(b.amount) }); });
+    out.push({ key: "list", label: "Children's list ready" }, { key: "photos", label: "Photos sent to Raavanaa" }, { key: "receipts", label: "Receipts sent to Raavanaa" });
+    var st = {}; (C.tasks || []).forEach(function (x) { st[x.key] = x; });
+    return out.map(function (x) { var s = st[x.key]; x.done = !!(s && s.done); x.by = s && s.done ? s.by : ""; x.at = s && s.done ? s.at : ""; return x; });
+  }
+
+  function row(color, icon, role, name, note, done, btn) {
+    return '<div class="row"><div class="ico ' + color + '">' + svg(icon) + (done ? '<span class="ok">' + CHECK + '</span>' : '') + '</div>' +
+      '<div class="who"><div class="role">' + role + '</div><div class="name">' + esc(name) + '</div>' + (note ? '<div class="note' + (done ? ' done' : '') + '">' + esc(note) + '</div>' : '') + '</div>' + btn + '</div>';
+  }
+  function draw() {
+    var c = P.consent || {}, pp = P.people || {};
+    var req = c.requested_by || P.endorsed_by || pp.requested_by || P.submitted_by || "", org = c.organised_by || pp.organised_by || "";
+    var sr = signedFor("req", req), so = signedFor("org", org);
+    var vouches = (V.vouches || []).concat((P.vouched || []).map(function (x) { return typeof x === "string" ? { name: x } : x; }));
+    var vn = vouches.map(function (x) { return first(x.name); }).filter(Boolean);
+    var crew = C.crew_total || 0, cn = (C.crew || []).map(function (x) { return x.name; });
+    var fol = (F.followers && F.followers[slug]) || 0, sp = sponsorName(), isF = funded();
+    var cons = "/consent?p=" + slug, h = "";
+    h += row("c1", "ask", "Requested by", req || "To be named", sr ? "Signed on " + niceDay(sr.at) : "Consent waiting", !!sr,
+      sr ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=requester">Sign</a>');
+    h += row("c2", "plan", "Organised by", org || "To be named", so ? "Signed on " + niceDay(so.at) : "Consent waiting", !!so,
+      so ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=organiser">Sign</a>');
+    h += row("c3", "vouch", "Vouched by", vn.length ? vn.slice(0, 3).join(", ") + (vn.length > 3 ? " +" + (vn.length - 3) : "") : "Be the first to vouch",
+      vn.length ? vn.length + (vn.length === 1 ? " person says this need is real" : " people say this need is real") : "Know the school or the place? Say so.", vn.length > 0,
+      '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
+    h += row("c4", "gift", "Sponsor", sp || (isF ? "A kind sponsor" : "Waiting for a sponsor"), isF ? "Fully funded" : "", isF,
+      isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
+    h += row("c5", "hands", "Volunteers and parents", crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
+      crew ? crew + " joined for the day" : "Add your name, it takes a minute", crew > 0, '<button class="btn" data-open="join">Join</button>');
+    h += row("c6", "bell", "Followers", fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update",
+      "Photos and news, straight to your phone", fol > 0, '<button class="btn line" data-open="follow">Follow</button>');
+    $("rows").innerHTML = h;
+
+    // The little stack of initials under the picture
+    var names = [req, org].filter(Boolean).concat(sp ? [sp] : [], vn, cn), cols = ["#1f7a47", "#b97a06", "#c8381e", "#7a4fa3", "#1c7c8c", "#5b6b2a"];
+    var total = names.length + Math.max(0, crew - cn.length) + fol;
+    $("stack").innerHTML = names.slice(0, 5).map(function (n, i) { return '<i style="background:' + cols[i % 6] + '">' + esc(first(n).charAt(0).toUpperCase()) + '</i>'; }).join("");
+    $("facesText").textContent = total + (total === 1 ? " person" : " people") + " behind this day so far";
+    $("faces").hidden = !names.length; $("count").textContent = total ? total + " so far" : "";
+
+    // Getting the day ready
+    var T = tasks(), done = T.filter(function (x) { return x.done; }).length;
+    $("tasks").innerHTML = T.map(function (x) {
+      var sub = x.done ? "Done" + (x.by ? " by " + x.by : "") + (x.at ? ", " + niceDay(x.at) : "") : (x.sub || "");
+      return '<div class="task' + (x.done ? " on" : "") + '"><span class="box">' + CHECK + '</span><div><div class="t">' + esc(x.label) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div></div>';
+    }).join("");
+    $("readyCount").textContent = done + " of " + T.length; setTimeout(function () { $("bar").style.width = Math.round(done / T.length * 100) + "%"; }, 60);
+    $("tickLink").href = cons + "#tasks";
+
+    // From the day
+    var U = updates(), ph = U.filter(function (u) { return u.image; }), tx = U.filter(function (u) { return !u.image; });
+    $("dayCount").textContent = ph.length ? ph.length + (ph.length === 1 ? " photo" : " photos") : "";
+    if (!U.length) {
+      var n = daysTo(), when = P.date_text ? " on " + P.date_text.replace(/\s+\d{4}$/, "") : " on the day";
+      $("day").innerHTML = '<div class="card empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8.500 7l1.500-3h4l1.500 3"/><circle cx="12" cy="13.500" r="3.500"/></svg><b>' +
+        (n != null && n < 0 ? "Photos from the day are on their way" : "Photos land here as the day happens") + '</b>' + (n != null && n < 0 ? "The organiser is sending them to Raavanaa." : "Come back" + esc(when) + ", or follow to get them on your phone.") + '</div>';
+    } else {
+      $("day").innerHTML = (ph.length ? '<div class="grid">' + ph.slice(0, 9).map(function (u, i) { return '<button class="shot" data-i="' + i + '"><img loading="lazy" src="' + esc(u.image) + '" alt=""><span>' + esc(u.title || "") + '</span></button>'; }).join("") + '</div>' : '') +
+        (tx.length ? '<div class="card" style="margin-top:10px">' + tx.slice(0, 6).map(function (u) { return '<div class="line-post"><b>' + esc(u.title || "") + '</b>' + esc(u.body || "") + ' <small>' + niceDay(u.at) + '</small></div>'; }).join("") + '</div>' : '');
+      Array.prototype.forEach.call(document.querySelectorAll(".shot"), function (b) { b.onclick = function () { var u = ph[+b.dataset.i]; $("viewImg").src = u.image; $("viewCap").textContent = [u.title, u.body].filter(Boolean).join(". "); $("view").classList.add("on"); }; });
+    }
+    drawMine();
+  }
+
+  // The sponsor's own card: only with their personal link
+  function drawMine() {
+    if (!SP) return;
+    var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
+    var n = daysTo(), T = tasks(), fundsIn = SP.received || T.some(function (x) { return x.key === "funds" && x.done; });
+    $("mine").hidden = false;
+    if (SP.sample) $("lockText").textContent = "Sample of a sponsor's private view";
+    $("dear").textContent = "Dear " + SP.to_name + ",";
+    $("dearLine").textContent = SP.note || (SP.in_name ? "Your gift in the name of " + SP.in_name + " makes this day happen." : "This day happens because of you. Here is everything, as it happens.");
+    $("amt").textContent = gift ? money(gift) : "Thank you";
+    $("giftNote").textContent = isF ? "The whole day is paid for" : "Towards " + money(P.goal);
+    var pc = isF ? 100 : Math.min(100, Math.round((gift || 0) / (P.goal || 1) * 100));
+    setTimeout(function () { $("arc").style.strokeDashoffset = 264 - 264 * pc / 100; }, 120); $("pct").textContent = pc + "%";
+    var dayDone = n != null && n < 0, today = n === 0;
+    var st = [
+      ["Your gift", gift ? money(gift) + (isF ? ", fully funded" : "") : "", true],
+      ["Money reached the organiser", fundsIn ? "Confirmed by the requester" : "The requester ticks this when it arrives", fundsIn],
+      ["Everything arranged", T.filter(function (x) { return /^(budget|custom)/.test(x.key) && x.done; }).length + " of " + T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).length + " ready", T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).every(function (x) { return x.done; })],
+      ["The day" + (P.date_text ? ", " + P.date_text.replace(/\s+\d{4}$/, "") : ""), today ? "Happening today" : dayDone ? "It happened" : n != null ? (n === 1 ? "Tomorrow" : "In " + n + " days") : "", dayDone],
+      ["Photos and updates", ph ? ph + " so far, below on this page" : "They appear on this page as they come in", ph > 0],
+      ["The children's thank-you", SP.thanks ? "Ready for you" : "Comes after the day, addressed to you", !!SP.thanks]
+    ], seenNow = false;
+    $("steps").innerHTML = st.map(function (s) { var cls = s[2] ? "on" : (!seenNow ? (seenNow = true, "now") : ""); return '<li class="' + cls + '"><span class="dot"></span><div><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div></li>'; }).join("");
+    // The money: what came in, each budget line, each checked receipt
+    var bk = (B && B.projects && B.projects[slug]) || { spent: [], handovers: [] }, spentBy = {}, spentAll = 0;
+    (bk.spent || []).forEach(function (x) { spentAll += x.amount; });
+    var rows = '<tr><td>Received from you' + (fundsIn ? '<span class="tag ok">arrived</span>' : '<span class="tag">on its way</span>') + '</td><td>' + (gift ? money(gift) : "") + '</td></tr>';
+    if ((bk.spent || []).length) bk.spent.forEach(function (x) { rows += '<tr><td>' + esc(x.item) + (x.receipt ? ' <a href="' + esc(x.receipt) + '" target="_blank" rel="noopener" class="tag ok">receipt</a>' : '') + '</td><td>' + money(x.amount) + '</td></tr>'; });
+    else (P.budget || []).forEach(function (b) { rows += '<tr><td>' + esc(b.item) + '<span class="tag">planned</span></td><td>' + money(b.amount) + '</td></tr>'; });
+    rows += '<tr><td>' + (spentAll ? "Spent so far" : "Planned for the day") + '</td><td>' + money(spentAll || (P.budget || []).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0)) + '</td></tr>';
+    $("money").innerHTML = rows;
+    $("moneyNote").innerHTML = 'Every receipt shows here once a second volunteer has checked it. <a href="/money" style="color:var(--green);font-weight:700">Open books</a>';
+    $("thanks").innerHTML = SP.thanks ? '<b>A thank-you is waiting for you</b><p class="note" style="margin:4px 0 10px">From the children and the pre-school, to ' + esc(SP.to_name) + '.</p><a class="btn sun" href="' + esc(SP.thanks) + '">Open your thank-you</a>'
+      : '<b>To ' + esc(SP.to_name) + '</b><p class="note" style="margin:6px 0 0">The children\'s thank-you will be right here after the day, written to you by name.</p>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
+    b.onclick = function () { Array.prototype.forEach.call(document.querySelectorAll(".tabs button,.pane"), function (x) { x.classList.remove("on"); }); b.classList.add("on"); $(b.dataset.pane).classList.add("on"); };
+  });
+
+  // Sheets: Join and Follow
+  function openSheet(kind) {
+    var s = $("sheet"), cons = "/consent?p=" + slug;
+    if (kind === "join") {
+      s.innerHTML = '<div class="grab"></div><h3>Join the day</h3><p>Pick one. You add your name and one tick, nothing more.</p>' +
+        '<a class="pick" href="' + cons + '&role=volunteer"><b>I am a volunteer or teacher ›</b><span>Helping on the day</span></a>' +
+        '<a class="pick" href="' + cons + '&role=parent"><b>I am a parent ›</b><span>My child is coming, or I am coming along</span></a>' +
+        '<button class="close" data-close>Not now</button>';
+    } else {
+      s.innerHTML = '<div class="grab"></div><h3>Follow this day</h3><p>We send you each photo and update. No sign-in, and you can stop at any time.</p>' +
+        '<form id="ff"><label for="fn">Your name</label><input id="fn" maxlength="80" autocomplete="name">' +
+        '<label for="fc">WhatsApp number or email</label><input id="fc" maxlength="120" required inputmode="email" placeholder="+94 77 123 4567 or you@email.com">' +
+        '<input name="bot-field" id="fb" hidden tabindex="-1"><button class="btn big" style="margin-top:14px" type="submit">Follow</button><div class="msg" id="fm"></div></form>' +
+        '<button class="close" data-close>Not now</button>';
+      $("ff").onsubmit = function (e) {
+        e.preventDefault(); var m = $("fm"); m.style.color = "var(--soft)"; m.textContent = "Saving...";
+        fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slug, name: $("fn").value, contact: $("fc").value, "bot-field": $("fb").value }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (d) {
+            if (d.ok) { s.innerHTML = '<div class="grab"></div><h3>You are following</h3><p>Thank you. Each photo and update from the day comes to you.</p><button class="btn big" data-close>Done</button>'; F.followers[slug] = ((F.followers && F.followers[slug]) || 0) + 1; draw(); }
+            else { m.style.color = "var(--flame)"; m.textContent = d.error || "Could not save just now. Please try again."; }
+          }).catch(function () { m.style.color = "var(--flame)"; m.textContent = "Could not save just now. Please try again."; });
+      };
+    }
+    $("veil").classList.add("on");
+  }
+  document.addEventListener("click", function (e) {
+    var o = e.target.closest("[data-open]"); if (o) return openSheet(o.dataset.open);
+    if (e.target.closest("[data-close]") || e.target === $("veil")) $("veil").classList.remove("on");
+    if (e.target.closest("#view")) $("view").classList.remove("on");
+  });
+  function share(url, text) {
+    if (navigator.share) navigator.share({ title: P.title, text: text, url: url }).catch(function () {});
+    else location.href = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + url);
+  }
+  $("share").onclick = function () { share(location.origin + "/people-b?p=" + slug, "Everyone behind “" + P.title + "”. Sign, vouch, join or follow here:"); };
+  $("fwd").onclick = function () { share(location.href, "Our gift at work: “" + P.title + "”. Follow the day with us:"); };
+
+  function fail(t) { $("title").textContent = t; $("sub").textContent = "Please check the link, or open the project from raavanaa.org."; document.querySelector("main").hidden = true; }
+  if (!slug) return fail("Which project?");
+  Promise.all([getJ("/projects.json"), getJ("/api/projects")]).then(function (r) {
+    var all = ((r[0] && r[0].projects) || []).concat((r[1] && r[1].projects) || []);
+    P = all.filter(function (x) { return x && x.slug === slug; })[0];
+    if (!P) return fail("Project not found");
+    document.title = "The people behind the day · " + P.title + " · Raavanaa";
+    $("title").textContent = P.title; $("back").href = "/projects/" + slug;
+    $("sub").textContent = "Everyone who makes this day happen, in one place. Find your name and tap your button.";
+    var n = daysTo(), ch = [];
+    if (n != null) ch.push('<span class="chip sun">' + (n > 1 ? "In " + n + " days" : n === 1 ? "Tomorrow" : n === 0 ? "Today" : "The day has happened") + '</span>');
+    if (P.date_text) ch.push('<span class="chip">' + esc(P.date_text) + '</span>');
+    if (P.location) ch.push('<span class="chip">' + esc(P.location) + '</span>');
+    $("chips").innerHTML = ch.join("");
+    if (P.cover) { $("cover").src = P.cover; $("cap").textContent = funded() ? "100% funded. Now the people make it happen." : (P.reach || ""); $("pic").hidden = false; }
+    draw();
+    var jobs = [getJ("/api/agree/crew/" + slug).then(function (d) { if (d) C = d; }), getJ("/api/voices/" + slug).then(function (d) { if (d) V = d; }), getJ("/api/follow").then(function (d) { if (d) F = d; })];
+    if (sTok) {
+      jobs.push(getJ("/api/books").then(function (d) { B = d; }));
+      if (sTok === "preview") SP = { sample: true, to_name: (q.get("to") || "our sponsor").replace(/[<>]/g, "").slice(0, 80) };
+      else jobs.push(getJ("/api/agree/sponsor/" + encodeURIComponent(sTok)).then(function (d) { if (d && d.slug === slug && d.to_name) SP = d; }));
+    }
+    Promise.all(jobs).then(draw);
+  });
+})();
+</script>
+</body>
+</html>
