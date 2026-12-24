@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Consent for the day · Raavanaa</title>
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap">
+<!-- Consent for the day (SURESH 24 Dec 2026, Maha Arivagam joy trip 26 Dec). One simple page: /consent?p=<slug>
+     Top: a tracker of who is behind the day. The two people who must approve (Requested by, Organised by) come from
+     projects.json "consent" {requested_by, organised_by}; the day is ready when both have agreed. Below them,
+     volunteers and parents (optional) join with a name, optional phone and email, and one tick.
+     Organisers sign the same 8-point agreement as /agree (folded under "Read the full agreement"); it is saved to
+     agreement_signatures and sent as Netlify form "organiser-agreement". Volunteers and parents go to project_crew
+     and Netlify form "day-crew". Never a child's name. Between them, "Getting the day ready": Funds received (the requester
+     ticks it), one task per budget line, then children's list, photos and receipts; ticks saved in project_tasks.
+     projects.json consent.tasks [..] replaces the budget tasks for a project. Works for any project slug. ?role=requester|organiser|volunteer|parent picks the role. -->
+<style>
+:root{--bg:#fbf6ea;--card:#fffdf7;--ink:#2b2520;--soft:#6d6157;--green:#1f4d3a;--gold:#c99a2e;--line:#e7dccb;--red:#b4402a;--wait:#c98a1a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:36rem;margin:0 auto;padding:16px 14px 56px}
+.logo{display:block;width:160px;margin:2px auto 12px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 8px 30px #0001;padding:18px 18px;margin:0 0 14px}
+h1{font-family:Cinzel,Georgia,serif;font-size:1.45rem;line-height:1.25;margin:0 0 .25rem;color:var(--green)}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{margin:0;color:var(--soft)}
+.lang{display:flex;gap:8px;margin:0 0 12px}
+.lang button,.who button{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:600;color:var(--ink)}
+.lang button.on,.who button.on{background:var(--green);border-color:var(--green);color:#fff}
+.tree{list-style:none;margin:0;padding:0;position:relative}
+.tree li{position:relative;display:flex;gap:12px;align-items:flex-start;padding:0 0 14px 0}
+.tree li:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.dot{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#fff;border:2px solid var(--line);color:var(--soft)}
+.ok .dot{background:var(--green);border-color:var(--green);color:#fff}
+.need .dot{border-color:var(--wait);color:var(--wait)}
+.tree b{display:block}.tree small{color:var(--soft)}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.tag.ok{background:#e3f0e6;color:var(--green)}.tag.need{background:#fbefd9;color:#8a5a00}.tag.opt{background:#f1ece3;color:var(--soft)}
+.ready{border-radius:12px;padding:10px 12px;font-weight:600;margin:4px 0 0}
+.ready.y{background:#e3f0e6;color:var(--green)}.ready.n{background:#fbefd9;color:#7a4e00}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.short{background:#f3ecdc;border-radius:12px;padding:12px 14px;margin:12px 0 0}
+details{margin:10px 0 0}summary{cursor:pointer;font-weight:600;color:var(--green)}
+ol{padding-left:1.3rem;margin:10px 0 0}ol li{margin:0 0 .6rem}
+label{display:block;font-weight:600;font-size:.95rem;margin:12px 0 6px}
+.opt-l{font-weight:400;color:var(--soft)}
+input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.row3 label{font-size:.85rem}
+.tick{display:flex;gap:12px;align-items:flex-start;font-weight:600;background:#eef5ef;border-radius:12px;padding:12px 14px;margin-top:12px}
+.tick.light{background:#f6f2ea;font-weight:400}
+.tick input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--green)}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--green);color:#fff;font:inherit;font-weight:700;font-size:1.1rem;padding:15px;margin-top:16px;text-align:center;text-decoration:none}
+.btn.wa{background:#1f8f4e}
+.btn:disabled{opacity:.6}
+.soft{color:var(--soft);font-size:.88rem}
+.msg{margin-top:12px;font-weight:600;color:var(--red)}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.tasks li:first-child{border-top:0}
+.tasks input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--green)}
+.vbox{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-weight:700;font-size:.9rem}.vbox.y{background:var(--green);border-color:var(--green)}
+.tasks small{display:block;color:var(--soft)}
+.tasks li.on b{color:var(--green)}
+.bar{height:10px;border-radius:99px;background:#efe6d6;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+.done{text-align:center}.check{font-size:2.6rem;color:var(--green);line-height:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- Static definitions so Netlify Forms knows the fields (the page posts with fetch). -->
+<form name="day-crew" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="about"><input name="project"><input name="project_title"><input name="name"><input name="role"><input name="phone"><input name="email">
+  <input name="keep_in_touch"><input name="show_name"><input name="agreed"><input name="language"><input name="agreed_at"><input name="bot-field">
+</form>
+<main>
+  <img class="logo" src="/img/logo-450.webp?v=6" alt="Raavanaa" onerror="this.style.display='none'">
+
+  <section class="card">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" class="on" data-lang="en">English</button>
+      <button type="button" data-lang="ta">தமிழ்</button>
+    </div>
+    <h1 data-t="title">Consent for the day</h1>
+    <p style="margin:0"><b data-project>Your project</b></p>
+    <p class="sub" data-date></p>
+  </section>
+
+  <section class="card">
+    <h2 data-t="behind">Who is behind this day</h2>
+    <ul class="tree" id="tree"></ul>
+    <p class="ready n" id="ready"></p>
+  </section>
+
+  <form class="card" id="f" novalidate>
+    <h2 data-t="iam">I am</h2>
+    <div class="who" role="group">
+      <button type="button" data-role="requester" data-t="r_req">The requester</button>
+      <button type="button" data-role="organiser" data-t="r_org">The organiser</button>
+      <button type="button" data-role="volunteer" data-t="r_vol">A volunteer</button>
+      <button type="button" data-role="parent" data-t="r_par">A parent</button>
+    </div>
+
+    <div id="body" hidden>
+      <div class="short" id="short"></div>
+      <details id="full" hidden>
+        <summary data-t="readfull">Read the full agreement</summary>
+        <ol data-l="en">
+          <li>This event is planned and run by the organisers and teachers. We take full responsibility for it.</li>
+          <li>We are responsible for the children's safety and supervision all day, with enough adults present.</li>
+          <li>We are responsible for the bus and transport: a licensed driver and a safe vehicle.</li>
+          <li>We have permission from a parent or guardian for every child who goes, and we know each child's health needs and emergency contact.</li>
+          <li>We will not send Raavanaa any photo of a child unless the parent has agreed. Raavanaa never shows children's faces or names.</li>
+          <li>We will use the money only for what we asked for, keep all receipts, and send the receipts and a short report to Raavanaa within 14 days. We will tell Raavanaa about any money left over.</li>
+          <li>If plans change or anything goes wrong, we will tell the parents and Raavanaa straight away.</li>
+          <li>We agree to share the event materials with Raavanaa: photos, videos, voice notes, receipts and a short story of the day. Raavanaa may use them on raavanaa.org and with the givers, but never a child's face or name, and only photos the parents agreed to.</li>
+          <li><b>Raavanaa's part</b> is only to share our request, find givers, pass on the funds and publish the money openly. Raavanaa does not run the event and is not responsible for what happens on the day.</li>
+        </ol>
+        <ol data-l="ta" hidden>
+          <li>இந்த நிகழ்வை ஏற்பாட்டாளர்களும் ஆசிரியர்களும் திட்டமிட்டு நடத்துகிறோம். இதற்கான முழுப் பொறுப்பையும் நாங்கள் ஏற்கிறோம்.</li>
+          <li>நாள் முழுவதும் பிள்ளைகளின் பாதுகாப்புக்கும் மேற்பார்வைக்கும் நாங்களே பொறுப்பு. போதுமான பெரியவர்கள் உடன் இருப்பார்கள்.</li>
+          <li>பேருந்து மற்றும் போக்குவரத்துக்கு நாங்களே பொறுப்பு: உரிமம் பெற்ற சாரதி, பாதுகாப்பான வாகனம்.</li>
+          <li>செல்லும் ஒவ்வொரு பிள்ளைக்கும் பெற்றோர் அல்லது பாதுகாவலரின் அனுமதி எங்களிடம் உள்ளது. ஒவ்வொரு பிள்ளையின் உடல்நலத் தேவைகளும் அவசரத் தொடர்பு இலக்கமும் எங்களுக்குத் தெரியும்.</li>
+          <li>பெற்றோர் சம்மதிக்காமல் எந்தப் பிள்ளையின் புகைப்படத்தையும் இராவணாவுக்கு அனுப்ப மாட்டோம். இராவணா பிள்ளைகளின் முகங்களையோ பெயர்களையோ ஒருபோதும் வெளியிடுவதில்லை.</li>
+          <li>நாங்கள் கேட்ட தேவைக்கு மட்டுமே பணத்தைப் பயன்படுத்துவோம். எல்லாப் பற்றுச்சீட்டுகளையும் வைத்திருந்து, 14 நாட்களுக்குள் அவற்றையும் ஒரு சிறு அறிக்கையையும் இராவணாவுக்கு அனுப்புவோம். மீதமான பணம் இருந்தால் இராவணாவுக்குத் தெரிவிப்போம்.</li>
+          <li>திட்டம் மாறினாலோ ஏதாவது பிரச்சினை ஏற்பட்டாலோ உடனே பெற்றோருக்கும் இராவணாவுக்கும் தெரிவிப்போம்.</li>
+          <li>நிகழ்வின் பொருட்களை இராவணாவுடன் பகிர்ந்துகொள்ள ஒப்புக்கொள்கிறோம்: புகைப்படங்கள், காணொளிகள், குரல் பதிவுகள், பற்றுச்சீட்டுகள், அன்றைய நாளின் ஒரு சிறு கதை. இராவணா இவற்றை raavanaa.org இணையத்தளத்திலும் உதவுபவர்களுடனும் பயன்படுத்தலாம். ஆனால் எந்தப் பிள்ளையின் முகமோ பெயரோ ஒருபோதும் காட்டப்படாது; பெற்றோர் சம்மதித்த புகைப்படங்கள் மட்டுமே பயன்படுத்தப்படும்.</li>
+          <li><b>இராவணாவின் பங்கு</b>: எங்கள் கோரிக்கையைப் பகிர்வது, உதவுபவர்களைக் கண்டறிவது, நிதியை எங்களிடம் ஒப்படைப்பது, பணக் கணக்கை வெளிப்படையாக வெளியிடுவது மட்டுமே. இராவணா இந்த நிகழ்வை நடத்தவில்லை; அன்றைய நாளில் நடப்பவற்றுக்கு இராவணா பொறுப்பல்ல.</li>
+        </ol>
+      </details>
+
+      <label for="c-name" data-t="name">Your full name</label>
+      <input id="c-name" type="text" name="name" maxlength="120" autocomplete="name">
+
+      <label for="c-phone"><span data-t="phone">Phone or WhatsApp</span> <span class="opt-l" data-opt-phone data-t="optional">(optional)</span></label>
+      <input id="c-phone" type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="077 123 4567">
+
+      <label for="c-email"><span data-t="email">Email</span> <span class="opt-l" data-t="optional">(optional)</span></label>
+      <input id="c-email" type="email" name="email" maxlength="160" autocomplete="email">
+
+      <div id="org-only" hidden>
+        <p class="soft" style="margin:14px 0 0" data-t="howmany">How many are going? (optional, you can fill this in later)</p>
+        <div class="row3">
+          <div><label for="c-ch" data-t="children">Children</label><input id="c-ch" type="number" min="0" max="5000" inputmode="numeric" name="children"></div>
+          <div><label for="c-pa" data-t="parents">Parents</label><input id="c-pa" type="number" min="0" max="5000" inputmode="numeric" name="parents"></div>
+          <div><label for="c-ad" data-t="adults">Other adults</label><input id="c-ad" type="number" min="0" max="5000" inputmode="numeric" name="adults"></div>
+        </div>
+      </div>
+
+      <div id="crew-only" hidden>
+        <label class="tick light"><input type="checkbox" name="show_name"><span data-t="showname">Show my first name on this page</span></label>
+        <label class="tick light"><input type="checkbox" name="keep_in_touch" checked><span data-t="keep">Raavanaa may keep in touch with me about this and future days</span></label>
+      </div>
+
+      <label class="tick"><input type="checkbox" name="agreed"><span id="agree-line"></span></label>
+
+      <div id="sign-wrap" hidden>
+        <label for="c-sign" data-t="sign">Type your name again as your signature</label>
+        <input id="c-sign" type="text" name="signature" maxlength="120">
+      </div>
+
+      <button class="btn" type="submit" data-t="send">I agree, send</button>
+      <p class="msg" data-msg hidden></p>
+      <p class="soft" data-t="private">Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.</p>
+    </div>
+  </form>
+
+  <section class="card">
+    <h2><span data-t="todo">Getting the day ready</span> <small class="soft" id="tcount"></small></h2>
+    <div class="bar"><i id="tbar"></i></div>
+    <ul class="tasks" id="tasks"></ul>
+    <label for="t-by"><span data-t="tby">Your name, to tick</span></label>
+    <input id="t-by" type="text" maxlength="120" autocomplete="name">
+    <p class="msg" id="tmsg" hidden></p>
+  </section>
+
+  <section class="card done" id="done" hidden>
+    <div class="check">✓</div>
+    <h1 data-t="thanks">Thank you</h1>
+    <p data-t="thanks2">You are on the list for this day. Please send this page to the others.</p>
+    <a class="btn wa" id="wa" target="_blank" rel="noopener" data-t="sendwa">Send this page on WhatsApp</a>
+  </section>
+</main>
+<script src="/form-alert.js?v=2"></script>
+<script>
+(function () {
+  var T = {
+    en: {
+      title: "Consent for the day", behind: "Who is behind this day", iam: "I am",
+      r_req: "The requester", r_org: "The organiser", r_vol: "A volunteer", r_par: "A parent",
+      readfull: "Read the full agreement", name: "Your full name", phone: "Phone or WhatsApp", email: "Email", optional: "(optional)",
+      howmany: "How many are going? (optional, you can fill this in later)", children: "Children", parents: "Parents", adults: "Other adults",
+      showname: "Show my first name on this page", keep: "Raavanaa may keep in touch with me about this and future days",
+      sign: "Type your name again as your signature", send: "I agree, send",
+      private: "Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.",
+      thanks: "Thank you", thanks2: "You are on the list for this day. Please send this page to the others.", sendwa: "Send this page on WhatsApp",
+      t_req: "Requested by", t_org: "Organised by", t_vol: "Volunteers", t_par: "Parents",
+      agreed: "Agreed", waiting: "Waiting", optTag: "Optional", needTag: "Must agree",
+      nobody: "Nobody yet. Tap “A volunteer” below to join.", nobodyP: "Nobody yet. Tap “A parent” below to join.",
+      joined: function (n) { return n + (n === 1 ? " has joined" : " have joined"); },
+      ready: function (a, b) { return a >= b ? "✓ All " + b + " approvals are in. The day can go ahead." : a + " of " + b + " approvals so far. The day goes ahead when both have agreed."; },
+      going: function (h) { return "Going: " + [h.children ? h.children + " children" : "", h.parents ? h.parents + " parents" : "", h.adults ? h.adults + " other adults" : ""].filter(Boolean).join(", "); },
+      shortOrg: "<b>In short:</b> we, the organisers, plan and run this day and take full responsibility for it: the children's safety, the transport, every parent's permission, and using the money only as asked, with receipts. Raavanaa's part is only finding the funding and publishing it openly.",
+      shortVol: "<b>In short:</b> I will help on the day, follow the organisers' lead and help keep the children safe. I will not post or send photos of the children without the parents' agreement.",
+      shortPar: "<b>In short:</b> I agree that my child can go on this day with the organisers. Photos of the day may be shared by Raavanaa, but never my child's face or name. I will tell the organisers about my child's health needs.",
+      agOrg: "I have read the agreement and I agree to all of it.", agVol: "I agree to help on the day as above.", agPar: "I agree, as the parent or guardian.",
+      errName: "Please add your name.", errPhone: "Please add your phone or WhatsApp number.", errTick: "Please tick to agree.", errSign: "Please type the same name as your signature.", errSend: "It did not send. Please try again.",
+      waMsg: "Please open this and tick your part for the day: ",
+      vtitle: "Follow the day", todo: "Getting the day ready", tby: "Your name, to tick", tneed: "Please add your name above the boxes first.",
+      tdone: function (a, b) { return a + " of " + b + " done"; }, tickedBy: "Ticked by",
+      k_funds: "Funds received", k_funds_s: "The requester ticks this when the money has arrived.",
+      v_bus: "booked", v_food: "arranged", v_gift: "bought", v_other: "ready",
+      k_list: "List of children and parents' permission ready", k_photos: "Photos and story of the day sent to Raavanaa",
+      k_receipts: "Receipts and any money left over sent to Raavanaa (within 14 days)"
+    },
+    ta: {
+      title: "அன்றைய நாளுக்கான சம்மதம்", behind: "இந்த நாளுக்குப் பின்னால் இருப்பவர்கள்", iam: "நான்",
+      r_req: "கோரிக்கையாளர்", r_org: "ஏற்பாட்டாளர்", r_vol: "தன்னார்வலர்", r_par: "பெற்றோர்",
+      readfull: "முழு ஒப்பந்தத்தையும் வாசிக்க", name: "உங்கள் முழுப் பெயர்", phone: "தொலைபேசி அல்லது WhatsApp", email: "மின்னஞ்சல்", optional: "(விரும்பினால்)",
+      howmany: "எத்தனை பேர் செல்கிறார்கள்? (விரும்பினால், பின்னரும் நிரப்பலாம்)", children: "பிள்ளைகள்", parents: "பெற்றோர்", adults: "மற்றப் பெரியவர்கள்",
+      showname: "என் முதல் பெயரை இந்தப் பக்கத்தில் காட்டலாம்", keep: "இந்த நாள் பற்றியும் வரும் நாட்கள் பற்றியும் இராவணா என்னுடன் தொடர்பில் இருக்கலாம்",
+      sign: "உங்கள் கையொப்பமாக பெயரை மீண்டும் தட்டச்சு செய்யவும்", send: "ஒப்புக்கொள்கிறேன், அனுப்பு",
+      private: "உங்கள் தொலைபேசியும் மின்னஞ்சலும் இராவணா குழுவுக்கு மட்டுமே செல்லும்; இணையத்தளத்தில் காட்டப்படாது. எந்தப் பிள்ளையின் பெயரையோ முகத்தையோ நாங்கள் காட்டுவதில்லை.",
+      thanks: "நன்றி", thanks2: "இந்த நாளுக்கான பட்டியலில் நீங்கள் சேர்ந்துவிட்டீர்கள். இந்தப் பக்கத்தை மற்றவர்களுக்கும் அனுப்புங்கள்.", sendwa: "இந்தப் பக்கத்தை WhatsApp இல் அனுப்பு",
+      t_req: "கோரியவர்", t_org: "ஏற்பாடு செய்தவர்", t_vol: "தன்னார்வலர்கள்", t_par: "பெற்றோர்",
+      agreed: "ஒப்புக்கொண்டார்", waiting: "காத்திருக்கிறது", optTag: "விரும்பினால்", needTag: "ஒப்புதல் தேவை",
+      nobody: "இன்னும் யாரும் இல்லை. கீழே “தன்னார்வலர்” என்பதைத் தட்டிச் சேருங்கள்.", nobodyP: "இன்னும் யாரும் இல்லை. கீழே “பெற்றோர்” என்பதைத் தட்டிச் சேருங்கள்.",
+      joined: function (n) { return n + " பேர் சேர்ந்துள்ளனர்"; },
+      ready: function (a, b) { return a >= b ? "✓ " + b + " ஒப்புதல்களும் கிடைத்துவிட்டன. நிகழ்வு நடைபெறலாம்." : b + " இல் " + a + " ஒப்புதல் கிடைத்துள்ளது. இருவரும் ஒப்புக்கொண்டதும் நிகழ்வு நடைபெறும்."; },
+      going: function (h) { return "செல்பவர்கள்: " + [h.children ? "பிள்ளைகள் " + h.children : "", h.parents ? "பெற்றோர் " + h.parents : "", h.adults ? "மற்றப் பெரியவர்கள் " + h.adults : ""].filter(Boolean).join(", "); },
+      shortOrg: "<b>சுருக்கமாக:</b> ஏற்பாட்டாளர்களாகிய நாங்களே இந்த நாளைத் திட்டமிட்டு நடத்துகிறோம்; பிள்ளைகளின் பாதுகாப்பு, போக்குவரத்து, ஒவ்வொரு பெற்றோரின் அனுமதி, கேட்ட தேவைக்கு மட்டும் பணத்தைப் பயன்படுத்தி பற்றுச்சீட்டுகளுடன் கணக்குக் காட்டுவது ஆகிய முழுப் பொறுப்பையும் ஏற்கிறோம். இராவணாவின் பங்கு நிதியைக் கண்டறிந்து அதை வெளிப்படையாக வெளியிடுவது மட்டுமே.",
+      shortVol: "<b>சுருக்கமாக:</b> அன்றைய நாளில் உதவுவேன்; ஏற்பாட்டாளர்களின் வழிகாட்டலைப் பின்பற்றி பிள்ளைகளைப் பாதுகாப்பாக வைத்திருக்க உதவுவேன். பெற்றோரின் சம்மதமின்றி பிள்ளைகளின் புகைப்படங்களை வெளியிடவோ அனுப்பவோ மாட்டேன்.",
+      shortPar: "<b>சுருக்கமாக:</b> என் பிள்ளை ஏற்பாட்டாளர்களுடன் இந்த நாளில் செல்ல சம்மதிக்கிறேன். அன்றைய புகைப்படங்களை இராவணா பகிரலாம்; ஆனால் என் பிள்ளையின் முகமோ பெயரோ ஒருபோதும் காட்டப்படாது. என் பிள்ளையின் உடல்நலத் தேவைகளை ஏற்பாட்டாளர்களுக்குத் தெரிவிப்பேன்.",
+      agOrg: "ஒப்பந்தத்தை வாசித்தேன்; முழுவதற்கும் ஒப்புக்கொள்கிறேன்.", agVol: "மேலே கூறியபடி அன்றைய நாளில் உதவ ஒப்புக்கொள்கிறேன்.", agPar: "பெற்றோர் அல்லது பாதுகாவலராக ஒப்புக்கொள்கிறேன்.",
+      errName: "தயவுசெய்து உங்கள் பெயரைச் சேர்க்கவும்.", errPhone: "தயவுசெய்து உங்கள் தொலைபேசி அல்லது WhatsApp இலக்கத்தைச் சேர்க்கவும்.", errTick: "ஒப்புக்கொள்ள டிக் செய்யவும்.", errSign: "கையொப்பம் உங்கள் பெயருடன் பொருந்த வேண்டும்.", errSend: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      waMsg: "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதியை டிக் செய்யுங்கள்: ",
+      vtitle: "நாளைப் பின்தொடருங்கள்", todo: "நாளுக்கான ஆயத்தங்கள்", tby: "டிக் செய்ய உங்கள் பெயர்", tneed: "முதலில் பெட்டிகளுக்கு மேலே உங்கள் பெயரைச் சேர்க்கவும்.",
+      tdone: function (a, b) { return b + " இல் " + a + " முடிந்தது"; }, tickedBy: "டிக் செய்தவர்",
+      k_funds: "நிதி கிடைத்தது", k_funds_s: "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.",
+      v_bus: "ஏற்பாடு செய்யப்பட்டது", v_food: "ஏற்பாடு செய்யப்பட்டது", v_gift: "வாங்கப்பட்டது", v_other: "தயார்",
+      k_list: "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", k_photos: "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன",
+      k_receipts: "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)"
+    }
+  };
+  var q = new URLSearchParams(location.search);
+  var slug = (q.get("p") || "").replace(/[^a-z0-9-]/g, "").slice(0, 80);
+  var lang = q.get("lang") === "ta" ? "ta" : "en", role = "", P = null, S = null;
+  // Read-only view for sponsors and followers: /track?p=<slug> (or ?view=1). Same tracker, no form, no ticking, no sign-in.
+  var VIEW = /^\/track/.test(location.pathname) || q.get("view") === "1";
+  if (VIEW) { document.getElementById("f").hidden = true; document.getElementById("t-by").hidden = true; document.querySelector('label[for="t-by"]').hidden = true; }
+  var f = document.getElementById("f");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
+  var first = function (s) { return String(s || "").trim().split(/\s+/)[0]; };
+  var ROLE = { requester: "Requested by", organiser: "Organiser", volunteer: "Volunteer", parent: "Parent" };
+
+  function t(k) { return T[lang][k]; }
+  function cfg() { return (P && P.consent) || {}; }
+
+  // Which of the two must-agree people has signed: by role first, then by name.
+  function signedFor(kind) {
+    var list = (S && S.signed) || [], c = cfg(), want = kind === "requester" ? c.requested_by : c.organised_by;
+    return list.find(function (x) { return norm(x.role) === norm(ROLE[kind]); }) ||
+      (want ? list.find(function (x) { return norm(x.name) === norm(first(want)); }) : null) || null;
+  }
+
+  function drawTree() {
+    var c = cfg(), el = document.getElementById("tree");
+    var need = [["requester", t("t_req"), c.requested_by], ["organiser", t("t_org"), c.organised_by]];
+    var got = 0, html = "";
+    need.forEach(function (n) {
+      var s = signedFor(n[0]); if (s) got++;
+      html += '<li class="' + (s ? "ok" : "need") + '"><span class="dot">' + (s ? "✓" : "!") + '</span><div><b>' + esc(n[1]) + ' · ' + esc(n[2] || (s && s.name) || "…") +
+        '<span class="tag ' + (s ? "ok" : "need") + '">' + (s ? t("agreed") : t("needTag")) + '</span></b><small>' + (s ? t("agreed") + " " + new Date(s.at).toLocaleDateString(lang === "ta" ? "ta-LK" : "en-GB", { day: "numeric", month: "short" }) : t("waiting")) + '</small></div></li>';
+    });
+    var roles = (S && S.crew_roles) || {}, crew = (S && S.crew) || [];
+    [["Volunteer", t("t_vol"), t("nobody")], ["Parent", t("t_par"), t("nobodyP")]].forEach(function (g) {
+      var n = roles[g[0]] || 0, names = crew.filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
+      html += '<li class="' + (n ? "ok" : "") + '"><span class="dot">' + (n || "·") + '</span><div><b>' + esc(g[1]) + '<span class="tag opt">' + t("optTag") + '</span></b><small>' +
+        (n ? t("joined")(n) + (names.length ? ": " + esc(names.join(", ")) : "") : g[2]) + '</small></div></li>';
+    });
+    el.innerHTML = html;
+    var r = document.getElementById("ready");
+    r.className = "ready " + (got >= 2 ? "y" : "n");
+    r.textContent = t("ready")(got, 2) + (S && S.headcount ? " " + t("going")(S.headcount) + "." : "");
+    drawTasks();
+  }
+
+  function taskList() {
+    var c = cfg(), out = [{ key: "funds", label: t("k_funds"), sub: t("k_funds_s") }];
+    if (Array.isArray(c.tasks) && c.tasks.length) return out.concat(c.tasks.map(function (x, i) { return { key: "custom-" + i, label: x }; }));
+    ((P && P.budget) || []).forEach(function (b, i) {
+      var it = String(b.item || ""), v = /bus|van|transport|travel/i.test(it) ? "v_bus" : /food|lunch|meal|snack/i.test(it) ? "v_food" : /gift|prize|book|uniform|kit/i.test(it) ? "v_gift" : "v_other";
+      out.push({ key: "budget-" + i, label: it + ": " + t(v), sub: (P.currency || "Rs ") + Number(b.amount || 0).toLocaleString("en-US") });
+    });
+    return out.concat([{ key: "list", label: t("k_list") }, { key: "photos", label: t("k_photos") }, { key: "receipts", label: t("k_receipts") }]);
+  }
+  function drawTasks() {
+    var list = taskList(), have = {}, n = 0;
+    ((S && S.tasks) || []).forEach(function (x) { have[x.key] = x; });
+    document.getElementById("tasks").innerHTML = list.map(function (x) {
+      var d = have[x.key] && have[x.key].done; if (d) n++;
+      var box = VIEW ? '<span class="vbox' + (d ? " y" : "") + '">' + (d ? "✓" : "") + '</span>' : '<input type="checkbox" data-task="' + esc(x.key) + '"' + (d ? " checked" : "") + ' aria-label="' + esc(x.label) + '">';
+      return '<li class="' + (d ? "on" : "") + '">' + box + '<div><b>' + esc(x.label) + '</b>' +
+        (d ? '<small>✓ ' + t("tickedBy") + " " + esc(have[x.key].by) + " · " + new Date(have[x.key].at).toLocaleDateString(lang === "ta" ? "ta-LK" : "en-GB", { day: "numeric", month: "short" }) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
+    }).join("");
+    document.getElementById("tcount").textContent = "· " + t("tdone")(n, list.length);
+    document.getElementById("tbar").style.width = Math.round(100 * n / Math.max(1, list.length)) + "%";
+    document.querySelectorAll("[data-task]").forEach(function (cb) { cb.addEventListener("change", function () { tick(cb); }); });
+  }
+  var tby = document.getElementById("t-by");
+  try { tby.value = localStorage.getItem("raavConsentName") || ""; } catch (e) {}
+  function tick(cb) {
+    var m = document.getElementById("tmsg"), by = tby.value.trim();
+    if (!by) { cb.checked = !cb.checked; m.hidden = false; m.textContent = t("tneed"); tby.focus(); return; }
+    m.hidden = true; try { localStorage.setItem("raavConsentName", by); } catch (e) {}
+    S.tasks = (S.tasks || []).filter(function (x) { return x.key !== cb.dataset.task; }).concat([{ key: cb.dataset.task, done: cb.checked, by: first(by), at: new Date().toISOString() }]);
+    drawTasks();
+    fetch("/api/agree/task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: slug, key: cb.dataset.task, done: cb.checked, by: by }) })
+      .then(function (r) { if (!r.ok) throw 0; }).catch(function () { m.hidden = false; m.textContent = t("errSend"); });
+  }
+
+  function setRole(r) {
+    role = r;
+    document.querySelectorAll("[data-role]").forEach(function (b) { b.classList.toggle("on", b.dataset.role === r); });
+    var org = r === "requester" || r === "organiser";
+    document.getElementById("body").hidden = !r;
+    document.getElementById("full").hidden = !org;
+    document.getElementById("org-only").hidden = !org;
+    document.getElementById("crew-only").hidden = org;
+    document.getElementById("sign-wrap").hidden = !org;
+    document.querySelector("[data-opt-phone]").hidden = org;
+    document.getElementById("short").innerHTML = t(org ? "shortOrg" : r === "volunteer" ? "shortVol" : "shortPar");
+    document.getElementById("agree-line").textContent = t(org ? "agOrg" : r === "volunteer" ? "agVol" : "agPar");
+    var c = cfg(), pre = r === "requester" ? c.requested_by : r === "organiser" ? c.organised_by : "";
+    if (pre && !f.name.dataset.typed) f.name.value = pre;
+    if (!pre && !f.name.dataset.typed) f.name.value = "";
+  }
+  f.name.addEventListener("input", function () { f.name.dataset.typed = "1"; });
+
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l;
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === l); });
+    document.querySelectorAll("[data-l]").forEach(function (el) { el.hidden = el.dataset.l !== l; });
+    document.querySelectorAll("[data-t]").forEach(function (el) { var v = T[l][el.dataset.t]; if (typeof v === "string") el.textContent = v; });
+    if (VIEW) document.querySelector('[data-t="title"]').textContent = t("vtitle");
+    if (P) drawTree();
+    if (role) setRole(role);
+  }
+  document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () { setLang(b.dataset.lang); }); });
+  document.querySelectorAll("[data-role]").forEach(function (b) { b.addEventListener("click", function () { setRole(b.dataset.role); }); });
+
+  function loadStatus() {
+    return fetch("/api/agree/crew/" + slug).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { S = d || { signed: [], crew: [] }; drawTree(); }).catch(function () { S = { signed: [], crew: [] }; drawTree(); });
+  }
+  if (slug) {
+    fetch("/projects.json").then(function (r) { return r.json(); }).then(function (d) {
+      P = (d.projects || []).find(function (x) { return x.slug === slug; }) || { title: "", consent: {} };
+      document.querySelectorAll("[data-project]").forEach(function (el) { el.textContent = P.title || slug; });
+      document.querySelector("[data-date]").textContent = [P.date_text, (P.glance || []).filter(function (g) { return g.k === "Where"; }).map(function (g) { return g.v; })[0]].filter(Boolean).join(" · ");
+      drawTree(); loadStatus();
+      var r0 = (q.get("role") || "").toLowerCase(); if (ROLE[r0]) setRole(r0);
+    }).catch(function () {});
+  }
+  setLang(lang);
+
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = f.querySelector("[data-msg]"), btn = f.querySelector("button[type=submit]");
+    var org = role === "requester" || role === "organiser";
+    var err = !f.name.value.trim() ? "errName" : org && !f.phone.value.trim() ? "errPhone" : !f.agreed.checked ? "errTick" : org && norm(f.signature.value) !== norm(f.name.value) ? "errSign" : "";
+    if (err) { msg.hidden = false; msg.textContent = t(err); return; }
+    btn.disabled = true; msg.hidden = true;
+    var at = new Date().toISOString(), body = {
+      project: slug, project_title: P ? P.title : "", name: f.name.value.trim(), role: ROLE[role], phone: f.phone.value.trim(), email: f.email.value.trim(),
+      language: lang === "ta" ? "Tamil" : "English", agreed_at: at
+    };
+    var formName;
+    if (org) {
+      formName = "organiser-agreement";
+      body.organisation = (P && P.submitted_by) || ""; body.signature = f.signature.value.trim(); body.agreed = "Yes, agreed to all 9 points";
+      body.agreement_version = "v1 26 Nov 2026 (9 points) via /consent";
+      body.headcount = { children: f.children.value, parents: f.parents.value, adults: f.adults.value };
+    } else {
+      formName = "day-crew";
+      body.kind = "crew"; body.agreed = "Yes"; body.show_name = f.show_name.checked; body.keep_in_touch = f.keep_in_touch.checked;
+    }
+    var toDb = fetch("/api/agree", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    var fd = new URLSearchParams(); fd.append("form-name", formName);
+    Object.keys(body).forEach(function (k) { if (k !== "headcount" && k !== "kind") fd.append(k, String(body[k])); });
+    if (body.headcount) fd.append("about_headcount", JSON.stringify(body.headcount));
+    var toForm = fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: fd.toString() }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    Promise.all([toDb, toForm]).then(function (res) {
+      if (!res[0] && !res[1]) throw new Error("not sent");
+      f.hidden = true; document.getElementById("done").hidden = false;
+      try { localStorage.setItem("raavConsentName", body.name); } catch (e) {} if (!tby.value) tby.value = body.name;
+      document.getElementById("wa").href = "https://wa.me/?text=" + encodeURIComponent(t("waMsg") + location.origin + "/consent?p=" + slug + (lang === "ta" ? "&lang=ta" : ""));
+      loadStatus(); window.scrollTo(0, 0);
+    }).catch(function () { btn.disabled = false; msg.hidden = false; msg.textContent = t("errSend"); });
+  });
+})();
+</script>
+</body>
+</html>
