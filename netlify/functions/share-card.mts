@@ -397,8 +397,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${title.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${W / 2 - 50}" y="${y0 + (title.length - 1) * lh + 40}" width="100" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
-  ${badge100(208, ph + 70, "FULLY FUNDED", "#1f7a47", "tick", 0.92)}
-  <text x="212" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
+  ${/* SURESH 24 Dec 2026: "Fully funded" next to "100% funded" said it twice, so the badge just says thank you. */ badge100(212, ph + 100, "THANK YOU", "#1f7a47", "tick", 1.12)}
   <g transform="translate(864 ${ph + 86}) skewX(-8)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="44" fill="#d9541a">
     <text y="0" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">Let the smile</text>
     <text y="54" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">begin</text></g>

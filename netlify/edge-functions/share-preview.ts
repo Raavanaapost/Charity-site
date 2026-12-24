@@ -161,7 +161,7 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         // "?funded=1" / "?funded=2" (SURESH 23 Dec 2026): the 100% funded card, to tell a group the money is all in.
         const fl = url.searchParams.get("funded");
         if (full && (fl === "1" || fl === "2" || fl === "3")) {
-          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl === "3" ? "2" : fl}&v=f13-${lkDate()}`;
+          img = `${url.origin}/api/share-card/${slug}.jpg?funded=${fl === "3" ? "2" : fl}&v=f14-${lkDate()}`;
           title = `100% funded: ${pr.title}`;
           const n = pr.names || [], who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || "";
           // SURESH 23 Dec 2026: the ?funded=2 card names no sponsor; a calm note, no hype, never "we".
