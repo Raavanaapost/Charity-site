@@ -6,12 +6,14 @@
     head: "கோரிக்கையைச் சமர்ப்பிக்கவும்",
     choose: "தேர்வு",
     kind: "நீங்கள் உருவாக்க விரும்பும் தருணம் என்ன?",
-    evhelp: "மேலும் சொல்லுங்கள்: உங்கள் குரலைப் பதிவுசெய்யுங்கள், படம் எடுங்கள் அல்லது கோப்பை இணையுங்கள்",
+    evhelp: "படம் சேர்க்கவும்",
+    sph: "சொல்லுங்கள், நாங்கள் எழுதுகிறோம்",
+    spsub: "பொத்தானைத் தட்டி, தமிழிலோ ஆங்கிலத்திலோ சொல்லுங்கள்: என்ன தேவை, எங்கே, ஏறத்தாழ எத்தனை பேருக்கு. உங்கள் சொற்கள் கீழே உள்ள பெட்டியில் வரும், எதையும் மாற்றலாம்.",
+    spclear: "சொற்களை அழி",
     evopt: "(விருப்பம், 4 வரை)",
     photo: "படம் எடு",
-    attach: "கோப்பை இணை",
-    evnote: "குரல் பதிவுகள் 3 நிமிடம் வரை (WhatsApp குரல் பதிவுகளும் சரி), படங்கள், PDF ஆவணங்கள் அல்லது 15 விநாடி வரையான சிறிய காணொளி. Word கோப்பு என்றால், முதலில் PDF ஆகச் சேமியுங்கள்.",
-    write: "அல்லது இங்கே எழுதுங்கள்",
+    attach: "படம் தேர்வு",
+    write: "உங்கள் சொற்களில் உங்கள் கோரிக்கை",
     opt: "(விருப்பம்)",
     where: "எங்கே?",
     village: "கிராமம் அல்லது பகுதி",
@@ -40,7 +42,7 @@
   const TP = {
     kind: "எழுதுங்கள், அல்லது தேர்வு என்பதைத் தட்டுங்கள்",
     city: "நகரம் அல்லது மாவட்டம்",
-    desc: "இது யாருக்காக, எது மாற்றத்தை ஏற்படுத்தும்?",
+    desc: "உங்கள் சொற்கள் இங்கே வரும். நீங்களும் எழுதலாம்.",
     village: "எ.கா. காரைநகர்",
     many: "எண்ணை எழுதுங்கள், எ.கா. 35",
     icname: "எ.கா. அதிபர், அல்லது ஒரு பெற்றோர்",
@@ -63,7 +65,6 @@
     html.dataset.formLang = ta ? "ta" : "en";
     document.querySelectorAll("[data-t]").forEach(el => swap(el, ta ? TA[el.dataset.t] : null));
     document.querySelectorAll("[data-tp]").forEach(el => swap(el, ta ? TP[el.dataset.tp] : null, "placeholder"));
-    const rec = document.querySelector("[data-rec-label]"); if (rec && /^(Record your voice|குரலைப் பதிவுசெய்)$/.test(rec.textContent)) rec.textContent = ta ? "குரலைப் பதிவுசெய்" : "Record your voice";
     const who = document.querySelector("[data-who]"), em = document.querySelector("[data-email-note]");
     if (who && who.dataset.name) who.textContent = (ta ? "உள்நுழைந்தவர்: " : "Signed in as ") + who.dataset.name;
     if (em && em.dataset.email) em.textContent = (ta ? "உங்கள் மின்னஞ்சலுக்கும் பதில் அனுப்புவோம்: " : "We'll also reply to your email: ") + em.dataset.email;
