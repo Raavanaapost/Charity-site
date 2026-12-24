@@ -116,7 +116,11 @@
      }
     ]
    },
-   "from_request": "S-1018"
+   "from_request": "S-1018",
+   "consent": {
+    "requested_by": "Yoganathan Karthikesu",
+    "organised_by": "Theban"
+   }
   },
   {
    "title": "Thai Pongal Celebration for Children in Alaiyadivembu",
