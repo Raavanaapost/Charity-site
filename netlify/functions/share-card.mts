@@ -15,7 +15,7 @@ import { roundup, type Roundup } from "../lib/roundup.mts";
 // resvg reads fonts from files only, so they are written to /tmp once per warm function.
 const FONT_DIR = "/tmp/raav-card-fonts";
 function fontFiles() {
-  const files = { "cinzel700.ttf": A.cinzel700, "inter500.ttf": A.inter500, "inter600.ttf": A.inter600, "inter800.ttf": A.inter800 };
+  const files = { "cinzel700.ttf": A.cinzel700, "inter500.ttf": A.inter500, "inter600.ttf": A.inter600, "inter800.ttf": A.inter800, "greatvibes.ttf": A.greatVibes };
   mkdirSync(FONT_DIR, { recursive: true });
   return Object.entries(files).map(([name, b64]) => { const f = `${FONT_DIR}/${name}`; if (!existsSync(f)) writeFileSync(f, Buffer.from(b64, "base64")); return f; });
 }
@@ -397,7 +397,11 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${title.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${W / 2 - 50}" y="${y0 + (title.length - 1) * lh + 40}" width="100" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
-  ${/* SURESH 24 Dec 2026: "Fully funded" next to "100% funded" said it twice, so the badge just says thank you. */ badge100(212, ph + 100, "THANK YOU", "#1f7a47", "tick", 1.12)}
+  ${/* SURESH 24 Dec 2026: no "Fully funded" (the ring says it); a hand-signed "Thank you" like a signature instead. */ ""}
+  <g transform="translate(212 ${ph + 110}) rotate(-7)">
+    <text text-anchor="middle" font-family="Great Vibes" font-size="92" fill="#1f4d3a">Thank you</text>
+    <path d="M-140 24 C -60 42, 70 36, 140 12" fill="none" stroke="#c9a24a" stroke-width="5" stroke-linecap="round"/>
+  </g>
   <g transform="translate(864 ${ph + 86}) skewX(-8)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="44" fill="#d9541a">
     <text y="0" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">Let the smile</text>
     <text y="54" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">begin</text></g>
