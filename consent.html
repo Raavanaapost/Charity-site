@@ -375,8 +375,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     m.hidden = true; try { localStorage.setItem("raavConsentName", by); } catch (e) {}
     S.tasks = (S.tasks || []).filter(function (x) { return x.key !== cb.dataset.task; }).concat([{ key: cb.dataset.task, done: cb.checked, by: first(by), at: new Date().toISOString() }]);
     drawTasks();
-    fetch("/api/agree/task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: slug, key: cb.dataset.task, done: cb.checked, by: by }) })
-      .then(function (r) { if (!r.ok) throw 0; }).catch(function () { m.hidden = false; m.textContent = t("errSend"); });
+    fetch("/api/agree/task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: slug, key: cb.dataset.task, done: cb.checked, by: by, d: DTOK, t: (q.get("t") || "").replace(/[^a-f0-9]/g, "").slice(0, 40) }) })
+      .then(function (r) { if (r.status === 403) return r.json().then(function (j) { throw j.error || 0; }); if (!r.ok) throw 0; })
+      .catch(function (err) { m.hidden = false; m.textContent = typeof err === "string" ? err : t("errSend"); });
   }
 
   function setRole(r, noName) {
