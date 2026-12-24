@@ -30,3 +30,16 @@ CREATE TABLE IF NOT EXISTS project_headcount (
 CREATE INDEX IF NOT EXISTS project_headcount_slug_idx ON project_headcount (slug, created_at);
 
 ALTER TABLE agreement_signatures ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
+
+-- The day's task list on /consent (SURESH 24 Dec 2026): "Funds received" (the requester ticks it when the money
+-- arrives), one task per budget line (bus booked, food arranged, gifts bought) and a few fixed steps. Ticks are
+-- open on the page with the ticker's name; the team can untick in the portal. task_key is stable per project.
+CREATE TABLE IF NOT EXISTS project_tasks (
+  id          SERIAL PRIMARY KEY,
+  slug        TEXT NOT NULL,
+  task_key    TEXT NOT NULL,
+  done        BOOLEAN NOT NULL DEFAULT TRUE,
+  done_by     TEXT NOT NULL DEFAULT '',
+  done_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (slug, task_key)
+);
