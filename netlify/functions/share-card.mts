@@ -357,6 +357,17 @@ export const renderIntro = (pr: Progress, art: string) => toJpeg(introSVG(pr, ar
 // Two looks: ?funded=1 (the cream card family, green ribbon) and ?funded=2 (bold green panel with a big tick).
 export const FUNDED_CLOSE = "Enjoy the day. Waiting for the impact.";
 export const FUNDED_NOTE = "Thanks to a sponsor's generosity, what would have been just another day becomes a special one, a memory to last a lifetime.";
+// Stand-out badges for the 100% cards (SURESH 24 Dec 2026: "under a highlighted icon ... so it stands out"): a filled
+// pill with a white icon (tick = fully funded, spark = activated) and the word in white. k scales it; x is its centre or start.
+function badge100(x: number, cy: number, word: string, col: string, icon: "tick" | "spark", k = 1, anchor: "middle" | "start" = "middle") {
+  const h = 64 * k, fs = 28 * k, w = Math.round(word.length * fs * 0.7 + h + 30 * k), bx = anchor === "middle" ? x - w / 2 : x, r = h / 2 - 9 * k;
+  const ic = icon === "tick"
+    ? `<path d="M${-r * 0.5} 0 l${r * 0.35} ${r * 0.38} l${r * 0.68} ${-r * 0.75}" fill="none" stroke="${col}" stroke-width="${5 * k}" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="M0 ${-r * 0.72} L${r * 0.2} ${-r * 0.2} L${r * 0.72} 0 L${r * 0.2} ${r * 0.2} L0 ${r * 0.72} L${-r * 0.2} ${r * 0.2} L${-r * 0.72} 0 L${-r * 0.2} ${-r * 0.2}Z" fill="${col}"/>`;
+  return `<g><rect x="${bx}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${col}" filter="url(#sh)"/>
+    <g transform="translate(${bx + h / 2} ${cy})"><circle r="${r}" fill="#fff"/>${ic}</g>
+    <text x="${bx + h + 6 * k}" y="${cy + fs * 0.36}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="${1.5 * k}" fill="#fff">${word}</text></g>`;
+}
 function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, close = FUNDED_CLOSE) {
   const who = madePossibleBy(pr), w = happeningWhen(pr.day);
   const when = pr.day ? (w.big === "today" ? "Happening today" : w.top === "It happened on" ? "" : `Happening ${w.top.replace(/^Happening\s*/, "")} ${w.big}`.replace(/\s+/g, " ").trim()) : "";
@@ -382,10 +393,10 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${title.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${W / 2 - 50}" y="${y0 + (title.length - 1) * lh + 40}" width="100" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
-  <text x="212" y="${ph + 82}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="40" letter-spacing="1.5" fill="#d9661a">FULLY FUNDED</text>
-  <text x="212" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
-  <text x="868" y="${ph + 82}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="40" letter-spacing="1.5" fill="#b97a06">ACTIVATED</text>
-  <text x="868" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Let the smile begin</text>
+  ${badge100(208, ph + 70, "FULLY FUNDED", "#1f7a47", "tick", 0.92)}
+  <text x="212" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
+  ${badge100(872, ph + 70, "ACTIVATED", "#d9661a", "spark", 0.92)}
+  <text x="868" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Let the smile begin</text>
   ${placeT ? `<g transform="translate(44 44)" filter="url(#sh)"><rect width="${pw}" height="62" rx="31" fill="#fbf6ea"/>
     <path transform="translate(24 15)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
     <text x="58" y="41" font-family="Inter" font-weight="800" font-size="26" letter-spacing="1.5" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
@@ -409,7 +420,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
   <rect width="1200" height="${H}" fill="#fbf6ea"/>
   ${art ? `<image width="520" height="${H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#l)" xlink:href="${art}" href="${art}"/>` : `<rect x="14" y="14" width="506" height="${H - 28}" fill="#e2efe6"/>`}
-  <text x="${X}" y="${yT - fs - 22}" font-family="Inter" font-weight="800" font-size="22" letter-spacing="2" fill="#d9661a">FULLY FUNDED<tspan fill="#c9a24a">\u00a0\u00b7\u00a0</tspan><tspan fill="#b97a06">ACTIVATED</tspan></text>
+  ${badge100(X, yT - fs - 38, "FULLY FUNDED", "#1f7a47", "tick", 0.62, "start")}${badge100(X + 222, yT - fs - 38, "ACTIVATED", "#d9661a", "spark", 0.62, "start")}
   ${title.map((l, i) => `<text x="${X}" y="${yT + i * lh}" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${X}" y="${yT + (title.length - 1) * lh + 34}" width="90" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${X}" y="${yT + (title.length - 1) * lh + 84}" font-family="Cinzel" font-weight="700" font-size="26" fill="#1f4d3a">Thank you. Let the smile begin.</text>
