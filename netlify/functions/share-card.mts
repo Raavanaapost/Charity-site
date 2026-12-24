@@ -371,6 +371,8 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
     const W = 1080, H = 1350, ph = 870, C = 2 * Math.PI * 104;
     const t = pr.title.length, fs = t <= 30 ? 66 : t <= 48 ? 58 : 50, title = wrap(pr.title, Math.floor(900 / (fs * 0.62)), 3), lh = Math.round(fs * 1.2);
     const y0 = ph + 240;
+    // The place (SURESH 24 Dec 2026: "the city and the sub-city, whatever detail we have"), in a pill on the picture.
+    const placeT = ((pr.place || "").length <= 40 ? pr.place || "" : (pr.place || "").split(",").slice(0, 2).join(",")).toUpperCase(), pw = Math.round(placeT.length * 18.2 + 84);
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><clipPath id="t"><rect x="16" y="16" width="${W - 32}" height="${ph}" rx="24"/></clipPath>
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
@@ -384,6 +386,9 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   <text x="212" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
   <text x="868" y="${ph + 82}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="40" letter-spacing="1.5" fill="#b97a06">ACTIVATED</text>
   <text x="868" y="${ph + 124}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Let the smile begin</text>
+  ${placeT ? `<g transform="translate(44 44)" filter="url(#sh)"><rect width="${pw}" height="62" rx="31" fill="#fbf6ea"/>
+    <path transform="translate(24 15)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
+    <text x="58" y="41" font-family="Inter" font-weight="800" font-size="26" letter-spacing="1.5" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
   <g transform="translate(${W / 2} ${ph})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
     <circle r="104" fill="none" stroke="#eaa21c" stroke-width="30" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
@@ -408,6 +413,8 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${title.map((l, i) => `<text x="${X}" y="${yT + i * lh}" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
   <rect x="${X}" y="${yT + (title.length - 1) * lh + 34}" width="90" height="5" rx="2.5" fill="#c9a24a"/>
   <text x="${X}" y="${yT + (title.length - 1) * lh + 84}" font-family="Cinzel" font-weight="700" font-size="26" fill="#1f4d3a">Thank you. Let the smile begin.</text>
+  ${pr.place ? `<path transform="translate(${X} ${yT + (title.length - 1) * lh + 112}) scale(.78)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
+  <text x="${X + 28}" y="${yT + (title.length - 1) * lh + 133}" font-family="Inter" font-weight="700" font-size="22" letter-spacing="1" fill="#4d5a53">${esc(((pr.place || "").length <= 34 ? pr.place : pr.place.split(",")[0]).toUpperCase())}</text>` : ""}
   <text x="${X}" y="${H - 52}" font-family="Inter" font-weight="600" font-size="24" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
   <g transform="translate(520 ${mid})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>

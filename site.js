@@ -4099,7 +4099,7 @@ ${st === 3 ? lowHTML : ""}
         const msg = (stageNum(p) === 2 ? `100% funded: ${p.title}\n` : "") + u.toString();
         let file = null;
         if (stageNum(p) === 2 && navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent))
-          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f9${LIVE_GIFTS ? "&gifts=live" : ""}`).then(r => r.ok ? r.blob() : null)
+          fetch(`/api/share-card/${slugOf(p)}.jpg?funded=3&v=f10${LIVE_GIFTS ? "&gifts=live" : ""}`).then(r => r.ok ? r.blob() : null)
             .then(bl => { if (bl) file = new File([bl], `raavanaa-${slugOf(p)}-100.jpg`, { type: "image/jpeg" }); }).catch(() => { });
         b.onclick = () => {
           if (file && navigator.canShare({ files: [file], text: msg })) return navigator.share({ files: [file], text: msg }).catch(() => { });
