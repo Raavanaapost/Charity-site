@@ -12,7 +12,7 @@
 <meta property="og:image" content="">
 <meta property="og:url" content="">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
-<!-- A poster page of its own (SURESH 24 Dec 2026): a WhatsApp tap opens the poster first, then See the project.
+<!-- A poster page of its own (SURESH 24 Dec 2026): a WhatsApp tap opens the poster first, then See the story.
      Standalone on purpose: nothing here touches the project page. /poster/<slug> -> this file (_redirects). -->
 <style>
 html,body{margin:0;height:100%;background:#fbf4e2}
@@ -25,12 +25,12 @@ p{margin:0;color:#6f6a5e}
 </head>
 <body>
 <img id="pic" alt="" hidden>
-<a class="go" id="go" href="/projects">See the project <b aria-hidden="true">&rsaquo;</b></a>
+<a class="go" id="go" href="/projects">See the story <b aria-hidden="true">&rsaquo;</b></a>
 <script>
 (async () => {
   const slug = decodeURIComponent(location.pathname.replace(/^\/poster\//, "").replace(/\/+$/, "")).toLowerCase();
   const go = document.getElementById("go"), pic = document.getElementById("pic");
-  go.href = "/projects/" + encodeURIComponent(slug);
+  go.href = "/projects/" + encodeURIComponent(slug) + "#story";
   let list = [];
   try { const d = await (await fetch("/projects.json")).json(); list = Array.isArray(d) ? d : (d.projects || []); } catch (_) { }
   const p = list.find(x => x.slug === slug);

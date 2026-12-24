@@ -50,7 +50,7 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   const path = ta ? url.pathname.slice(3) : url.pathname;
   // The "waiting for a smile" round-up (SURESH 15 Dec 2026): the collage of the newest Initiated projects and the
   // season headline. ?v= changes with the list and the season, so a new send shows the newest picture.
-  if (path === "/waiting", "/poster/*" || path === "/waiting.html") {
+  if (path === "/waiting" || path === "/waiting.html") {
     let html = await res.text();
     try {
       const r = await roundup(url.origin);
@@ -265,4 +265,4 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   return new Response(html, { status: 200, headers });
 };
 
-export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/groups", "/g/*", "/waiting", "/schools/*"] };
+export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/groups", "/g/*", "/waiting", "/poster/*", "/schools/*"] };
