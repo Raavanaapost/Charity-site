@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>The people behind the day · Raavanaa</title>
+<meta name="theme-color" content="#173d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<!-- People page, design A (SURESH 24 Dec 2026, fair-test build): /people-a?p=<slug>
+     One page per project that brings everyone behind the day together. Six rows, one button each:
+       Requested by  -> /consent?p=<slug>&role=requester   (signs the 9-point agreement)
+       Organised by  -> /consent?p=<slug>&role=organiser
+       Vouched by    -> /projects/<slug>#vouch              (vouching needs a sign-in, as on the project page)
+       Sponsor       -> scrolls to the sponsor's own card when their link is open, else to "From the day"
+       Volunteers and parents -> small sheet -> /consent?p=<slug>&role=volunteer|parent
+       Followers     -> small sheet -> POST /api/follow (name + WhatsApp or email, no sign-in)
+     Then "Getting the day ready" (same task keys as /consent, read-only here) and "From the day" (photos from /api/follow).
+     Data: /projects.json (names from "consent" {requested_by, organised_by}, public sponsor first name from "people_a" {sponsor}),
+     /api/agree/crew/<slug>, /api/voices/<slug>, /api/follow, /api/money. Nothing new on the server.
+     Sponsor's own section: the link adds &for=<id>.<key>. The private words (Dear ..., gift, note, thank-you link) sit in
+     projects.json people_a.private[<id>] locked with AES-GCM; only the key in the link opens them, so nobody else sees them.
+     Make or change one with: node tools/people-a-link.mjs <slug> <id> '<json>' [key]
+     A portal sponsor link token also works: &t=<token> reads /api/agree/sponsor/<token>. Never a child's name. -->
+<style>
+:root{--bg:#f7f1e4;--card:#fffdf8;--ink:#23201b;--soft:#6f655a;--line:#ebe1cf;--green:#1f4d3a;--deep:#173d2e;--gold:#c99a2e;--gold2:#e8b84a;--orange:#e0631d;
+  --init:#1f7a47;--act:#b97a06;--imp:#c8381e;--r:20px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:34rem;margin:0 auto;padding:0 14px}
+
+/* Hero */
+.hero{position:relative;background:var(--deep);color:#fff;overflow:hidden;padding-bottom:64px}
+.hero .pic{position:absolute;inset:0;background:center/cover no-repeat;opacity:.55;filter:saturate(1.05)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,61,46,.55) 0%,rgba(23,61,46,.35) 40%,rgba(23,61,46,.96) 100%)}
+.hero .in{position:relative;z-index:1;padding-top:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top img{height:34px;width:auto;display:block}
+.top a.back{font-size:.85rem;font-weight:600;text-decoration:none;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:999px;backdrop-filter:blur(6px)}
+.kicker{display:inline-flex;align-items:center;gap:8px;margin:64px 0 10px;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pill{background:var(--init);color:#fff;padding:4px 10px;border-radius:999px;letter-spacing:.06em}
+.pill.act{background:var(--act)}.pill.imp{background:var(--imp)}
+.kicker .when{color:#f4dc9c}
+.hero h1{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.65rem;line-height:1.2;margin:0 0 8px;text-shadow:0 2px 14px rgba(0,0,0,.25)}
+.hero .tag{margin:0;color:#e9e2d2;font-size:.98rem;max-width:30rem}
+.hero .tag b{color:#fff;font-weight:600}
+
+/* Number strip floats over the hero edge */
+.stats{position:relative;z-index:2;margin:-44px auto 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:var(--r);box-shadow:0 14px 40px rgba(23,61,46,.16);overflow:hidden}
+.stat{padding:14px 8px 12px;text-align:center;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-size:1.45rem;line-height:1.1;color:var(--green);font-weight:700}
+.stat span{display:block;font-size:.74rem;color:var(--soft);margin-top:4px;line-height:1.25}
+.stat .bar{height:4px;border-radius:4px;background:#efe6d4;margin:8px auto 0;width:70%;overflow:hidden}
+.stat .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--orange));width:0;transition:width .8s ease}
+
+section{margin:26px 0 0}
+.h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.h h2{font-family:Cinzel,Georgia,serif;font-size:1.12rem;margin:0;color:var(--green);letter-spacing:.01em}
+.h small{color:var(--soft);font-size:.8rem}
+
+/* Sponsor's own card */
+.mine{position:relative;margin:18px 0 0;border-radius:24px;padding:2px;background:linear-gradient(135deg,var(--gold2),var(--orange) 55%,var(--gold));box-shadow:0 16px 44px rgba(201,154,46,.28)}
+.mine .box{background:linear-gradient(180deg,#fffaf0,#fff6e6);border-radius:22px;padding:18px 18px 16px}
+.lock{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a6516;background:#f6e7c2;padding:4px 10px;border-radius:999px}
+.mine .dear{font-family:Cinzel,Georgia,serif;font-size:1.35rem;line-height:1.2;color:var(--green);margin:12px 0 6px}
+.mine .row1{display:flex;gap:14px;align-items:center}
+.ring{flex:none;width:92px;height:92px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring .t b{font-size:1.25rem;color:var(--green)}
+.ring .t span{display:block;font-size:.62rem;color:var(--soft);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.mine p{margin:0;color:#4a4036}
+.mine .gift{font-size:1.05rem;color:var(--ink)}
+.mine .gift b{color:var(--green)}
+.tabs{display:flex;gap:6px;margin:16px 0 10px;background:#f3e6c9;padding:4px;border-radius:14px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:11px;font-weight:600;font-size:.86rem;color:#7a5b1c}
+.tabs button.on{background:#fff;color:var(--green);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pane{min-height:80px}
+.pane[hidden]{display:none}
+.mini{list-style:none;margin:0;padding:0}
+.mini li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px dashed #ead9b4;font-size:.92rem}
+.mini li:first-child{border-top:0}
+.mini li span{color:var(--soft)}
+.mini li .rc{font-size:.75rem;font-weight:700;color:var(--init);background:#e3f1e8;border-radius:999px;padding:2px 8px;margin-left:6px}
+.soon{display:flex;gap:12px;align-items:center;background:#fff;border:1px dashed #e4cf9c;border-radius:14px;padding:12px 14px;color:var(--soft);font-size:.92rem}
+.soon .ic{flex:none;width:38px;height:38px;border-radius:12px;background:#f6e7c2;display:grid;place-items:center;color:#8a6516}
+.mine .fwd{display:flex;gap:8px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.9rem;text-decoration:none;white-space:nowrap;transition:transform .12s ease,box-shadow .12s ease}
+.btn:active{transform:scale(.97)}
+.btn.g{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(31,77,58,.25)}
+.btn.o{background:linear-gradient(135deg,#ef8a2c,var(--orange));color:#fff;box-shadow:0 6px 16px rgba(224,99,29,.28)}
+.btn.l{background:#fff;color:var(--green);border:1.5px solid #d9ccb3}
+.btn.wa{background:#1fa855;color:#fff}
+.btn.full{width:100%}
+
+/* People rows */
+.people{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r);box-shadow:0 6px 24px rgba(35,32,27,.06);overflow:hidden}
+.person{display:flex;align-items:center;gap:12px;padding:14px 14px;border-top:1px solid var(--line)}
+.person:first-child{border-top:0}
+.av{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;position:relative;color:#fff}
+.av svg{width:22px;height:22px}
+.av.c1{background:linear-gradient(135deg,#2a8a57,#1f6b45)}
+.av.c2{background:linear-gradient(135deg,#2c6e8f,#1f5470)}
+.av.c3{background:linear-gradient(135deg,#7a5bb0,#5c4393)}
+.av.c4{background:linear-gradient(135deg,var(--gold2),#c98a1a)}
+.av.c5{background:linear-gradient(135deg,#ef8a2c,#d0661a)}
+.av.c6{background:linear-gradient(135deg,#c8574a,#a83c30)}
+.av .tick{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.av .tick svg{width:12px;height:12px;color:var(--init)}
+.who{flex:1;min-width:0}
+.who .role{display:block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.who .name{display:block;font-weight:700;font-size:1rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.who .st{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--soft);margin-top:2px}
+.dot{width:7px;height:7px;border-radius:50%;background:#d4c6ad;flex:none}
+.st.ok{color:var(--init)}.st.ok .dot{background:var(--init)}
+.st.wait{color:#a66d0b}.st.wait .dot{background:#e0a32b;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.st.wait .dot{animation:none}.stat .bar i{transition:none}}
+.person .btn{padding:9px 14px;font-size:.84rem}
+
+/* Checklist */
+.ready{background:var(--card);border-radius:var(--r);box-shadow:0 6px 24px rgba(35,32,27,.06);padding:16px}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.prog .track{flex:1;height:10px;background:#efe6d4;border-radius:10px;overflow:hidden}
+.prog .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2a8a57,#6fb36b);border-radius:10px;transition:width .8s ease}
+.prog b{font-size:.9rem;color:var(--green);white-space:nowrap}
+.tasks{list-style:none;margin:6px 0 0;padding:0}
+.tasks li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}
+.tasks li:first-child{border-top:0}
+.cb{flex:none;width:26px;height:26px;border-radius:9px;border:2px solid #d8ccb5;display:grid;place-items:center;background:#fff;margin-top:1px}
+.cb svg{width:14px;height:14px;color:#fff;opacity:0}
+.tasks li.on .cb{background:var(--init);border-color:var(--init)}
+.tasks li.on .cb svg{opacity:1}
+.tasks .lbl{font-weight:600;font-size:.95rem;line-height:1.35}
+.tasks li.on .lbl{color:var(--green)}
+.tasks small{display:block;color:var(--soft);font-size:.8rem;font-weight:400}
+.note{font-size:.82rem;color:var(--soft);margin:12px 0 0}
+.note a{color:var(--green);font-weight:600}
+
+/* Photos */
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.photos a{display:block;aspect-ratio:1;border-radius:12px;background:#eadfca center/cover no-repeat;position:relative;overflow:hidden}
+.photos a.big{grid-column:span 2;grid-row:span 2}
+.photos a span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));line-height:1.2}
+.feed{list-style:none;margin:10px 0 0;padding:0}
+.feed li{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px;box-shadow:0 3px 12px rgba(35,32,27,.05)}
+.feed li b{display:block}
+.feed li time{font-size:.75rem;color:var(--soft)}
+.empty{background:var(--card);border-radius:var(--r);padding:18px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(35,32,27,.06)}
+.empty .ic{flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#fde7c8,#f6d49a);display:grid;place-items:center;color:#a2600f}
+.empty p{margin:0;color:var(--soft);font-size:.92rem}
+.empty b{color:var(--ink);display:block;font-size:1rem}
+
+.share{margin:28px 0 0;background:var(--deep);color:#fff;border-radius:var(--r);padding:18px;display:flex;align-items:center;gap:14px}
+.share p{margin:0;flex:1;font-size:.92rem;color:#dfe8e2}
+.share p b{display:block;color:#fff;font-size:1rem}
+footer{text-align:center;color:var(--soft);font-size:.8rem;padding:28px 0 40px}
+footer a{color:var(--green);font-weight:600;text-decoration:none}
+
+/* Bottom sheet */
+.veil{position:fixed;inset:0;background:rgba(18,28,22,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));max-width:34rem;margin:0 auto;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+.sheet{visibility:hidden}
+.sheet.on{transform:none;visibility:visible;transition:transform .25s ease}
+.sheet .grab{width:44px;height:5px;border-radius:5px;background:#e0d5c1;margin:0 auto 12px}
+.sheet h3{font-family:Cinzel,Georgia,serif;color:var(--green);margin:0 0 4px;font-size:1.15rem}
+.sheet p{margin:0 0 12px;color:var(--soft);font-size:.92rem}
+.pick{display:grid;gap:10px}
+.pick a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;border:1.5px solid var(--line);text-decoration:none;background:#fff}
+.pick a b{display:block}
+.pick a small{color:var(--soft)}
+.sheet label{display:block;font-size:.82rem;font-weight:600;margin:10px 0 4px}
+.sheet input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid #ddd0b9;font:inherit;background:#fff}
+.sheet .msg{margin:10px 0 0;font-size:.9rem}
+.hp{position:absolute;left:-9999px}
+.skel{color:transparent!important;background:linear-gradient(90deg,#eee4d2,#f7efe0,#eee4d2);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="pic" id="pic"></div>
+  <div class="wrap in">
+    <div class="top">
+      <a href="/"><img src="/img/logo-light.webp" alt="Raavanaa" width="150" height="34"></a>
+      <a class="back" id="back" href="/projects">See the project</a>
+    </div>
+    <div class="kicker"><span class="pill" id="stage">Initiated</span><span class="when" id="when"></span></div>
+    <h1 id="title"><span class="skel">Loading the project</span></h1>
+    <p class="tag" id="tag">Everyone behind the day, in one place.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats" aria-label="At a glance">
+    <div class="stat"><b id="n-people">–</b><span>people behind the day</span></div>
+    <div class="stat"><b id="n-ready">–</b><span>ready for the day</span><div class="bar"><i id="bar-ready"></i></div></div>
+    <div class="stat"><b id="n-funded">–</b><span>funded</span><div class="bar"><i id="bar-funded"></i></div></div>
+  </div>
+
+  <div id="mine-slot"></div>
+
+  <section aria-labelledby="h-people">
+    <div class="h"><h2 id="h-people">Everyone behind the day</h2><small>One tap each</small></div>
+    <ul class="people" id="people"></ul>
+  </section>
+
+  <section aria-labelledby="h-ready">
+    <div class="h"><h2 id="h-ready">Getting the day ready</h2><small id="ready-count"></small></div>
+    <div class="ready">
+      <div class="prog"><div class="track"><i id="prog"></i></div><b id="prog-t">0 of 0</b></div>
+      <ul class="tasks" id="tasks"></ul>
+      <p class="note">The requester and organiser tick these on <a id="tick-link" href="/consent">the consent page</a>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-day" id="from-the-day">
+    <div class="h"><h2 id="h-day">From the day</h2><small id="day-count"></small></div>
+    <div id="day"></div>
+  </section>
+
+  <div class="share">
+    <p><b>Bring someone in</b>Send this page to a parent, volunteer or friend.</p>
+    <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3Z"/></svg>
+      Share</a>
+  </div>
+  <footer>Raavanaa · <a href="/about">Who we are</a> · <a href="/money">Open books</a></footer>
+</main>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-h"><div class="grab"></div><div id="sheet-in"></div></div>
+
+<script>
+(function () {
+  "use strict";
+  var Q = new URLSearchParams(location.search), slug = (Q.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var first = function (s) { return String(s || "").trim().split(/\s+/)[0] || ""; };
+  var money = function (cur, n) { return (cur || "Rs ") + Math.round(Number(n) || 0).toLocaleString("en-US"); };
+  var getJSON = function (u) { return fetch(u, { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  var longDay = function (d) { var x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+
+  var I = {
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>',
+    hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4"/><path d="M10 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3 15.5a1.6 1.6 0 0 1 2.4-2L7 15"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 4.5 6.8 4.5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.8 0 5.9 4 4.4 7.3C19.5 16.4 12 21 12 21Z"/></svg>',
+    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21 19"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    cam: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    lock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+  };
+
+  var P = null, CREW = null, VOICES = null, FOLLOW = null, MONEY = null, MINE = null;
+  var link = function (role) { return "/consent?p=" + encodeURIComponent(slug) + "&role=" + role; };
+
+  // ---------- The sponsor's own words: AES-GCM, key only in their link ----------
+  var b64u = function (s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+  function unlock(box, key) {
+    if (!box || !key || !window.crypto || !crypto.subtle) return Promise.resolve(null);
+    try {
+      var all = b64u(box), iv = all.slice(0, 12), ct = all.slice(12);
+      return crypto.subtle.importKey("raw", b64u(key), "AES-GCM", false, ["decrypt"])
+        .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, k, ct); })
+        .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); })
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function mineFromLink() {
+    var f = Q.get("for") || "", t = Q.get("t") || "";
+    if (f && f.indexOf(".") > 0) {
+      var id = f.split(".")[0], key = f.slice(id.length + 1), cfg = (P && P.people_a) || {};
+      return unlock((cfg.private || {})[id], key);
+    }
+    if (t) return getJSON("/api/agree/sponsor/" + encodeURIComponent(t)).then(function (d) {
+      if (!d || d.error || d.slug !== slug) return null;
+      return { to: d.to_name, in_name: d.in_name, note: d.note, thanks: d.thanks, received: d.received, given_at: d.given_at };
+    });
+    return Promise.resolve(null);
+  }
+
+  // ---------- Drawing ----------
+  function drawHero() {
+    var stage = String(P.status || "").match(/impact|done|complete/i) ? "Impact" : (fundedPct() >= 100 || /activ|funded/i.test(P.status || "")) ? "Activated" : "Initiated";
+    $("stage").textContent = stage; $("stage").className = "pill" + (stage === "Activated" ? " act" : stage === "Impact" ? " imp" : "");
+    $("when").textContent = [P.date_text, (P.glance || []).filter(function (g) { return g.k === "Where"; }).map(function (g) { return g.v; })[0] || P.location].filter(Boolean).join(" · ");
+    $("title").textContent = P.title;
+    $("tag").innerHTML = "Everyone behind the day, <b>in one place</b>. Tap your row to play your part.";
+    if (P.cover) $("pic").style.backgroundImage = "url('" + P.cover.replace(/'/g, "%27") + "')";
+    $("back").href = "/projects/" + slug;
+    $("tick-link").href = link("requester");
+    document.title = "The people behind " + P.title + " · Raavanaa";
+  }
+
+  function raised() {
+    var g = ((MONEY && MONEY.gifts) || []).filter(function (x) { return x.project === slug; });
+    var sum = g.reduce(function (s, x) { return s + (Number(x.counted != null ? x.counted : x.amount) || 0); }, 0);
+    var cfg = P.people_a || {};
+    if (cfg.funded) sum = Math.max(sum, Number(P.goal) || 0);
+    if (MINE && MINE.gift) sum = Math.max(sum, Number(MINE.gift) || 0);
+    return sum;
+  }
+  function fundedPct() { var goal = Number(P && P.goal) || 0; return goal ? Math.min(100, Math.round(raised() / goal * 100)) : 0; }
+
+  function signedAs(re) { return ((CREW && CREW.signed) || []).filter(function (s) { return re.test(s.role || ""); })[0]; }
+
+  function drawPeople() {
+    var c = P.consent || {}, cfg = P.people_a || {};
+    var req = signedAs(/request/i), org = signedAs(/organi/i);
+    var vouches = (VOICES && VOICES.vouches) || [];
+    var crew = (CREW && CREW.crew) || [], crewN = (CREW && CREW.crew_total) || 0;
+    var followers = (FOLLOW && FOLLOW.followers && FOLLOW.followers[slug]) || 0;
+    var pct = fundedPct();
+    var sponsorName = (MINE && MINE.to) || cfg.sponsor || "";
+    var names = function (list, n) { var a = list.slice(0, 3).map(function (x) { return esc(first(x.name)); }).join(", "); return a + (n > 3 ? " and " + (n - 3) + " more" : ""); };
+
+    var rows = [
+      { c: "c1", ic: I.pen, role: "Requested by", name: c.requested_by || P.endorsed_by || (P.people && P.people.requested_by) || "The requester",
+        done: !!req, st: req ? "Agreed " + longDay(req.at) : "Waiting to sign", btn: req ? ["l", "Signed", link("requester")] : ["o", "Sign", link("requester")] },
+      { c: "c2", ic: I.flag, role: "Organised by", name: c.organised_by || "The organiser",
+        done: !!org, st: org ? "Agreed " + longDay(org.at) : "Waiting to sign", btn: org ? ["l", "Signed", link("organiser")] : ["o", "Sign", link("organiser")] },
+      { c: "c3", ic: I.hand, role: "Vouched by", name: vouches.length ? names(vouches, vouches.length) : "Be the first to vouch",
+        done: vouches.length > 0, st: vouches.length ? vouches.length + (vouches.length === 1 ? " person knows" : " people know") + " this need is real" : "Anyone who knows the school can vouch",
+        btn: ["g", "Vouch", "/projects/" + slug + "#vouch"] },
+      { c: "c4", ic: I.heart, role: "Sponsor", name: sponsorName || (pct >= 100 ? "A kind sponsor" : "Open for a sponsor"),
+        done: pct >= 100, st: pct >= 100 ? "Paid for the whole day" : pct + "% funded so far",
+        btn: MINE ? ["g", "Your page", "#mine"] : pct >= 100 ? ["g", "Follow the day", "#from-the-day"] : ["o", "Give", "/projects/" + slug + "#give"] },
+      { c: "c5", ic: I.team, role: "Volunteers and parents", name: crewN ? (crew.length ? names(crew, crewN) : crewN + " joined") : "Help on the day",
+        done: crewN > 0, st: crewN ? crewN + " joined so far" + (crew.length < crewN && crew.length ? "" : "") : "Parents agree, volunteers lend a hand", btn: ["g", "Join", "sheet:join"] },
+      { c: "c6", ic: I.bell, role: "Followers", name: followers ? followers + (followers === 1 ? " person follows" : " people follow") : "Get the news of the day",
+        done: followers > 0, st: "Updates by WhatsApp or email", btn: ["l", "Follow", "sheet:follow"] }
+    ];
+    $("people").innerHTML = rows.map(function (r) {
+      var href = r.btn[2], isSheet = href.indexOf("sheet:") === 0;
+      return '<li class="person"><span class="av ' + r.c + '">' + r.ic + (r.done ? '<span class="tick">' + I.check + '</span>' : "") + '</span>' +
+        '<span class="who"><span class="role">' + esc(r.role) + '</span><span class="name">' + esc(r.name).replace(/&amp;/g, "&") + '</span>' +
+        '<span class="st ' + (r.done ? "ok" : (r.role === "Requested by" || r.role === "Organised by") ? "wait" : "") + '"><span class="dot"></span>' + esc(r.st) + '</span></span>' +
+        (isSheet ? '<button class="btn ' + r.btn[0] + '" type="button" data-sheet="' + href.slice(6) + '">' + esc(r.btn[1]) + '</button>'
+                 : '<a class="btn ' + r.btn[0] + '" href="' + esc(href) + '">' + esc(r.btn[1]) + '</a>') + '</li>';
+    }).join("");
+    $("people").querySelectorAll("[data-sheet]").forEach(function (b) { b.addEventListener("click", function () { openSheet(b.dataset.sheet); }); });
+
+    var count = (c.requested_by ? 1 : 0) + (c.organised_by ? 1 : 0) + vouches.length + (sponsorName ? (MINE && /\band\b/.test(MINE.to || "") ? 2 : 1) : 0) + crewN + followers;
+    $("n-people").textContent = count || "–";
+    $("n-funded").textContent = pct + "%";
+    setTimeout(function () { $("bar-funded").style.width = pct + "%"; }, 60);
+  }
+
+  function taskList() {
+    var c = P.consent || {}, out = [{ key: "funds", label: "Funds received", sub: "The requester ticks this when the money arrives." }];
+    if (Array.isArray(c.tasks) && c.tasks.length) return out.concat(c.tasks.map(function (x, i) { return { key: "custom-" + i, label: x }; }));
+    (P.budget || []).forEach(function (b, i) {
+      var it = String(b.item || ""), v = /bus|van|transport|travel/i.test(it) ? "booked" : /food|lunch|meal|snack/i.test(it) ? "arranged" : /gift|prize|book|uniform|kit/i.test(it) ? "bought" : "ready";
+      out.push({ key: "budget-" + i, label: it + ": " + v, sub: money(P.currency, b.amount) });
+    });
+    return out.concat([{ key: "list", label: "List of children and parents' permission ready" },
+      { key: "photos", label: "Photos and story of the day sent to Raavanaa" },
+      { key: "receipts", label: "Receipts and any money left over sent back", sub: "Within 14 days of the day" }]);
+  }
+  function drawTasks() {
+    var have = {}; ((CREW && CREW.tasks) || []).forEach(function (t) { have[t.key] = t; });
+    var list = taskList(), n = 0;
+    $("tasks").innerHTML = list.map(function (x) {
+      var d = have[x.key] && have[x.key].done; if (d) n++;
+      var by = d ? "Ticked by " + esc(have[x.key].by) + (have[x.key].at ? ", " + longDay(have[x.key].at) : "") : (x.sub ? esc(x.sub) : "");
+      return '<li class="' + (d ? "on" : "") + '"><span class="cb">' + I.check + '</span><span><span class="lbl">' + esc(x.label) + '</span>' + (by ? "<small>" + by + "</small>" : "") + '</span></li>';
+    }).join("");
+    var pct = list.length ? Math.round(n / list.length * 100) : 0;
+    $("prog-t").textContent = n + " of " + list.length;
+    $("ready-count").textContent = pct + "% done";
+    $("n-ready").textContent = n + "/" + list.length;
+    setTimeout(function () { $("prog").style.width = pct + "%"; $("bar-ready").style.width = pct + "%"; }, 60);
+  }
+
+  function dayPosts() { return ((FOLLOW && FOLLOW.updates && FOLLOW.updates[slug]) || []).slice(); }
+  function photoGrid(posts) {
+    var pics = posts.filter(function (u) { return u.image; }).concat((P.photos || []).map(function (p) { return typeof p === "string" ? { image: p } : { image: p.src || p.url, title: p.caption }; }).filter(function (x) { return x.image; }));
+    if (!pics.length) return "";
+    return '<div class="photos">' + pics.slice(0, 9).map(function (u, i) {
+      return '<a class="' + (i === 0 ? "big" : "") + '" href="' + esc(u.image) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(u.image) + '\')">' + (u.title ? "<span>" + esc(u.title) + "</span>" : "") + '</a>';
+    }).join("") + "</div>";
+  }
+  function feed(posts, max) {
+    var words = posts.filter(function (u) { return u.title || u.body; }).slice(0, max || 4);
+    return words.length ? '<ul class="feed">' + words.map(function (u) { return "<li><b>" + esc(u.title) + "</b>" + (u.body ? esc(u.body) + "<br>" : "") + '<time>' + esc(longDay(u.at || u.date)) + "</time></li>"; }).join("") + "</ul>" : "";
+  }
+  function drawDay() {
+    var posts = dayPosts(), html = photoGrid(posts) + feed(posts);
+    $("day-count").textContent = posts.length ? posts.length + (posts.length === 1 ? " update" : " updates") : "";
+    $("day").innerHTML = html || '<div class="empty"><span class="ic">' + I.cam + '</span><p><b>Photos arrive here on the day</b>' +
+      esc(P.date_text ? P.date_text + ". " : "") + 'Follow to get each one as it comes in.</p></div>';
+  }
+
+  // ---------- The sponsor's own card ----------
+  function drawMine() {
+    if (!MINE) return;
+    var goal = Number(P.goal) || 0, gift = Number(MINE.gift) || 0, pct = goal ? Math.min(100, Math.round((gift || raised()) / goal * 100)) : 100;
+    var C = 2 * Math.PI * 40, posts = dayPosts();
+    var gifts = ((MONEY && MONEY.gifts) || []).filter(function (x) { return x.project === slug; });
+    var spent = ((MONEY && MONEY.spent) || []).filter(function (x) { return x.project === slug; });
+    var inLine = MINE.in_name ? ' <span style="color:var(--soft)">in the name of ' + esc(MINE.in_name) + '</span>' : "";
+    var moneyHtml = '<ul class="mini">' +
+      (gifts.length ? gifts.map(function (g) { return '<li><b>Received</b><span>' + esc(money(P.currency, g.counted != null ? g.counted : g.amount)) + (g.status === "received" ? "" : " (promised)") + "</span></li>"; }).join("")
+        : gift ? '<li><b>Your gift</b><span>' + esc(money(P.currency, gift)) + '</span></li>' : "") +
+      spent.map(function (s) { return '<li><b>' + esc(s.item) + (s.receipt ? '<span class="rc">receipt</span>' : "") + '</b><span>' + esc(money("Rs ", s.amount)) + "</span></li>"; }).join("") +
+      "</ul>" + (spent.length ? "" : '<div class="soon" style="margin-top:10px"><span class="ic">Rs</span><span>Every rupee spent shows here with its receipt, within 14 days of the day.</span></div>') +
+      '<p class="note"><a href="/money">See the open books</a></p>';
+    var dayHtml = photoGrid(posts) + feed(posts, 3) || '<div class="soon"><span class="ic">' + I.cam.replace(/26/g, "20") + '</span><span>On ' + esc(P.date_text || "the day") + ', photos and short updates from the organiser appear here first.</span></div>';
+    var thanksHtml = MINE.thanks ? '<a class="btn o full" href="' + esc(MINE.thanks) + '">Open the children\u2019s thank-you</a>'
+      : '<div class="soon"><span class="ic">' + I.heart.replace('fill="currentColor"', 'fill="currentColor" width="20" height="20"') + '</span><span>After the day, the children send a thank-you to you, by name. It will open here.</span></div>';
+    var html = '<div class="mine" id="mine"><div class="box">' +
+      '<span class="lock">' + I.lock + ' Only you see this</span>' +
+      '<div class="row1"><div style="flex:1"><div class="dear">Dear ' + esc(MINE.to || "friend") + ',</div>' +
+      '<p class="gift">' + (gift ? 'Your gift of <b>' + esc(money(P.currency, gift)) + '</b>' : 'Your gift') + inLine + (pct >= 100 ? ' pays for the whole day.' : ' is part of this day.') + '</p></div>' +
+      '<div class="ring" aria-label="' + pct + '% funded"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#f0e2c0" stroke-width="9"/>' +
+      '<circle id="ring-arc" cx="46" cy="46" r="40" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" style="transition:stroke-dashoffset 1.1s ease"/>' +
+      '<defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#2a8a57"/><stop offset="1" stop-color="#6fb36b"/></linearGradient></defs></svg>' +
+      '<div class="t"><div><b>' + pct + '%</b><span>funded</span></div></div></div></div>' +
+      (MINE.note ? '<p style="margin-top:10px">' + esc(MINE.note) + '</p>' : '<p style="margin-top:10px">Thank you. Because of you, the little ones of ' + esc(P.submitted_by || "the school") + ' get their day. Everything about it comes to this page: the photos, the money, and the children\u2019s thank-you.</p>') +
+      '<div class="tabs" role="tablist"><button class="on" data-tab="d" role="tab">The day</button><button data-tab="m" role="tab">The money</button><button data-tab="t" role="tab">Thank-you</button></div>' +
+      '<div class="pane" data-pane="d">' + dayHtml + '</div><div class="pane" data-pane="m" hidden>' + moneyHtml + '</div><div class="pane" data-pane="t" hidden>' + thanksHtml + '</div>' +
+      '<div class="fwd"><a class="btn wa" id="wa-mine" target="_blank" rel="noopener" href="#">Send to family</a><a class="btn l" href="/projects/' + esc(slug) + '">The story</a></div>' +
+      '</div></div>';
+    $("mine-slot").innerHTML = html;
+    var arc = $("ring-arc"); setTimeout(function () { arc.style.strokeDashoffset = (C * (1 - pct / 100)).toFixed(1); }, 120);
+    $("mine-slot").querySelectorAll("[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        $("mine-slot").querySelectorAll("[data-tab]").forEach(function (x) { x.classList.toggle("on", x === b); });
+        $("mine-slot").querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.dataset.pane !== b.dataset.tab; });
+      });
+    });
+    $("wa-mine").href = "https://wa.me/?text=" + encodeURIComponent("Our gift is giving the children of " + (P.submitted_by || "the school") + " a day of joy. Photos and updates come here: " + location.href);
+  }
+
+  // ---------- Sheets ----------
+  function openSheet(kind) {
+    var h;
+    if (kind === "join") {
+      h = '<h3 id="sh-h">Be part of the day</h3><p>Pick one. It takes a minute, and your phone or email stays with the team.</p><div class="pick">' +
+        '<a href="' + link("parent") + '"><span class="av c5" style="width:40px;height:40px">' + I.team + '</span><span><b>I am a parent</b><small>Agree for my child to go on the day</small></span></a>' +
+        '<a href="' + link("volunteer") + '"><span class="av c1" style="width:40px;height:40px">' + I.hand + '</span><span><b>I want to volunteer</b><small>Help with the bus, food or gifts</small></span></a></div>';
+    } else {
+      h = '<h3 id="sh-h">Follow the day</h3><p>Get each update and photo of this project. No sign-in. Stop any time.</p>' +
+        '<form id="ff"><input class="hp" name="bot-field" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '<label for="ff-n">Your name</label><input type="text" id="ff-n" maxlength="80" autocomplete="name">' +
+        '<label for="ff-c">WhatsApp number or email</label><input type="text" id="ff-c" maxlength="120" inputmode="email" autocomplete="email" placeholder="+94 77 123 4567 or you@mail.com">' +
+        '<button class="btn g full" style="margin-top:14px" type="submit">Follow</button><p class="msg" id="ff-m" hidden></p></form>';
+    }
+    $("sheet-in").innerHTML = h;
+    $("veil").classList.add("on"); $("sheet").classList.add("on");
+    var f = $("ff");
+    if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var m = $("ff-m"); m.hidden = false; m.style.color = "var(--soft)"; m.textContent = "Saving…";
+      fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: slug, name: $("ff-n").value, contact: $("ff-c").value, "bot-field": f["bot-field"].value }) })
+        .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; })
+        .then(function (d) {
+          if (d && d.ok) { m.style.color = "var(--init)"; m.textContent = "Thank you. You will get each update of the day."; f.querySelector("button").disabled = true;
+            if (FOLLOW) { FOLLOW.followers = FOLLOW.followers || {}; FOLLOW.followers[slug] = (FOLLOW.followers[slug] || 0) + 1; drawPeople(); } }
+          else { m.style.color = "var(--imp)"; m.textContent = (d && d.error) || "Could not save just now. Please try again."; }
+        });
+    });
+  }
+  function closeSheet() { $("veil").classList.remove("on"); $("sheet").classList.remove("on"); }
+  $("veil").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+  // ---------- Start ----------
+  if (!slug) { $("title").textContent = "Which project?"; $("tag").textContent = "Open this page from a project link."; return; }
+  getJSON("/projects.json").then(function (d) {
+    var list = (d && (d.projects || d)) || [];
+    P = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.slug === slug; })[0];
+    if (!P) { $("title").textContent = "Project not found"; $("tag").innerHTML = '<a href="/projects" style="color:#fff">See all projects</a>'; return; }
+    drawHero();
+    $("wa").href = "https://wa.me/?text=" + encodeURIComponent("Everyone behind \u201c" + P.title + "\u201d, in one place. Tap your part: " + location.origin + "/people-a?p=" + slug);
+    return Promise.all([
+      getJSON("/api/agree/crew/" + slug).then(function (x) { CREW = x; }),
+      getJSON("/api/voices/" + slug).then(function (x) { VOICES = x; }),
+      getJSON("/api/follow").then(function (x) { FOLLOW = x; }),
+      getJSON("/api/money").then(function (x) { MONEY = x; }),
+      mineFromLink().then(function (x) { MINE = x; })
+    ]).then(function () {
+      drawHero(); drawMine(); drawPeople(); drawTasks(); drawDay();
+    });
+  });
+})();
+</script>
+</body>
+</html>

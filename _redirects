@@ -85,6 +85,8 @@
 /everyone  /everyone.html  200
 # People page, test build B (SURESH 24 Dec 2026, fair test of two builds): /people-b?p=<slug>, sponsor link adds &s=<token>.
 /people-b  /people-b.html  200
+# People page, design A (fair test, SURESH 24 Dec 2026): /people-a?p=<slug>, sponsor's own link adds &for=<id>.<key>.
+/people-a  /people-a.html  200
 /moment  /moment.html  200
 # Spark a Smile: start a project, as one person or a group (16 Nov 2026)
 /spark  /spark.html  200
