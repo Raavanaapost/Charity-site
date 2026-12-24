@@ -2894,8 +2894,26 @@
       <button type="button" class="pt-btn ghost sm" data-agcrew="${c.id}" data-hide="${c.hidden ? 0 : 1}">${c.hidden ? "Show again" : "Hide"}</button></div></li>`;
     const csv = live.map(c => [c.name, c.role, c.phone, c.email].map(x => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
     return `<section class="pt-card"><h2>The crew for the day <span class="pt-count">${live.length}</span></h2>
-      <p class="pt-sub"><a href="/consent?p=${esc(slug)}" target="_blank" rel="noopener">Consent page</a> (organisers, volunteers, parents) · <a href="/track?p=${esc(slug)}" target="_blank" rel="noopener">Follow link for sponsors</a>${h ? ` · Going: ${h.children} children, ${h.parents} parents, ${h.adults} other adults` : ""}${tasks.length ? ` · ${tasks.length} task${tasks.length > 1 ? "s" : ""} ticked` : ""}</p>
+      <p class="pt-sub"><a href="/projects/${esc(slug)}/people" target="_blank" rel="noopener"><b>People page</b></a> · <a href="/consent?p=${esc(slug)}" target="_blank" rel="noopener">Consent page</a> (organisers, volunteers, parents) · <a href="/track?p=${esc(slug)}" target="_blank" rel="noopener">Follow link for sponsors</a>${h ? ` · Going: ${h.children} children, ${h.parents} parents, ${h.adults} other adults` : ""}${tasks.length ? ` · ${tasks.length} task${tasks.length > 1 ? "s" : ""} ticked` : ""}</p>
+      ${sponsorLinks(a, slug)}
       ${crew.length ? `<ul class="pt-notes">${crew.map(row).join("")}</ul>${live.length ? `<p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-agcsv="${esc("Name,Role,Phone,Email\n" + csv)}">Copy the list (CSV)</button></p>` : ""}` : `<p class="pt-sub">Nobody has joined yet. Send the consent page to the organisers; volunteers and parents add themselves there.</p>`}</section>`;
+  }
+  // A sponsor's own link to the People page (24 Dec 2026): "Dear <name>", their gift, where things stand. No sign-in.
+  function sponsorLinks(a, slug) {
+    const links = a.sponsors || [], gifts = a.gifts || [], url = t => `${location.origin}/projects/${slug}/people?s=${t}`;
+    const msg = (l) => `Dear ${l.to_name}, thank you for making this day happen. Here is your own page to follow everything, from the organisers agreeing to the photos of the day and the children's thank-you: ${url(l.token)}`;
+    const have = new Set(links.map(l => l.give_ref).filter(Boolean));
+    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Sponsor links</h3>
+      ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}</small>
+        <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg(l))}">Send on WhatsApp</a>
+        <button type="button" class="pt-btn ghost sm" data-agcopy="${esc(url(l.token))}">Copy link</button>
+        <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="${esc(url(l.token))}">Open</a>
+        <button type="button" class="pt-btn ghost sm" data-agsp="${esc(l.token)}" data-hide="${l.hidden ? 0 : 1}">${l.hidden ? "Turn on" : "Turn off"}</button></p></div></li>`).join("")}</ul>` : ""}
+      <form data-agspadd class="pt-note-form"><label class="pt-field">Gift<select name="give_ref"><option value="">No gift on the website</option>${gifts.map(g => `<option value="${esc(g.ref)}" data-name="${esc(g.name)}" data-in="${esc(g.in_name || "")}" ${have.has(g.ref) ? "" : "selected"}>${esc(g.ref)} · ${esc(g.name)} · ${esc(g.amount)}</option>`).join("")}</select></label>
+        <label class="pt-field">Dear … (as it shows on their page)<input name="to_name" maxlength="120" placeholder="Elankes and Breyanka"></label>
+        <label class="pt-field">In the name of (optional)<input name="in_name" maxlength="120"></label>
+        <label class="pt-field">A line from the team (optional)<input name="note" maxlength="400"></label>
+        <button class="pt-btn" type="submit">Make a sponsor link</button></form></div>`;
   }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
@@ -2913,6 +2931,11 @@
     app.querySelectorAll("[data-aghide]").forEach(b => b.onclick = () => save(`/api/agreements/signatures/${b.dataset.aghide}`, { method: "PATCH", body: JSON.stringify({ hidden: true }) }, "Hidden"));
     app.querySelectorAll("[data-agshow]").forEach(b => b.onclick = () => save(`/api/agreements/signatures/${b.dataset.agshow}`, { method: "PATCH", body: JSON.stringify({ hidden: false }) }, "Shown again"));
     app.querySelectorAll("[data-agcrew]").forEach(b => b.onclick = () => save(`/api/agreements/crew/${b.dataset.agcrew}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.hide === "1" }) }, b.dataset.hide === "1" ? "Hidden" : "Shown again"));
+    app.querySelectorAll("[data-agsp]").forEach(b => b.onclick = () => save(`/api/agreements/sponsors/${b.dataset.agsp}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.hide === "1" }) }, b.dataset.hide === "1" ? "Turned off" : "Turned on"));
+    const spf = app.querySelector("[data-agspadd]");
+    if (spf) { const fill = () => { const o = spf.give_ref.selectedOptions[0]; if (o && o.dataset.name && !spf.to_name.dataset.typed) spf.to_name.value = o.dataset.name; if (o && o.dataset.in && !spf.in_name.value) spf.in_name.value = o.dataset.in; };
+      spf.to_name.addEventListener("input", () => { spf.to_name.dataset.typed = 1; }); spf.give_ref.addEventListener("change", fill); fill();
+      spf.onsubmit = e => { e.preventDefault(); save(`/api/agreements/${encodeURIComponent(slug)}/sponsors`, { method: "POST", body: JSON.stringify({ give_ref: spf.give_ref.value, to_name: spf.to_name.value, in_name: spf.in_name.value, note: spf.note.value }) }, "Sponsor link made. Send it on WhatsApp."); }; }
     app.querySelectorAll("[data-agcsv]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.agcsv).then(() => toast("List copied"), () => toast("Could not copy")); });
     const g = app.querySelector("[data-agsig]");
     if (g) g.onsubmit = e => { e.preventDefault(); const v = k => (g.elements[k] || {}).value || "";
