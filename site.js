@@ -2489,6 +2489,11 @@ window.RAAV_FEATURES = (function () {
       if (!FEAT.sponsor && FEAT.moment) { location.href = (TA_PATH ? "/ta" : "") + "/moment?for=memory" + (GIVE_OPEN.has(slug) ? "&project=" + encodeURIComponent(slug) : "") + "#mo-step-2"; return; }
       location.href = (TA_PATH ? "/ta" : "") + (GIVE_OPEN.has(slug) ? "/give?project=" + encodeURIComponent(slug) : "/fund");
     }));
+    // Back from signing in to give (/projects/<slug>#give, 24 Dec 2026): open the giving form again, by the budget.
+    if (location.hash === "#give" && !wireDonate.reopened) {
+      const b = root.querySelector(".b-give [data-donate]") || root.querySelector("[data-donate]");
+      if (b) { wireDonate.reopened = true; history.replaceState(null, "", location.pathname + location.search); setTimeout(() => { b.click(); const box = root.querySelector(".pl-inline"); if (box) box.scrollIntoView({ block: "start" }); }, 60); }
+    }
   }
   function wireTale(root, open, remember) {
     const box = root.querySelector(".ptale"); if (!box) return;
@@ -2511,6 +2516,7 @@ window.RAAV_FEATURES = (function () {
     try { if (/[?&]gifts=live\b/.test(location.search)) sessionStorage.setItem("raavLiveGifts", "1"); return sessionStorage.getItem("raavLiveGifts") === "1"; } catch (_) { return /[?&]gifts=live\b/.test(location.search); } })();
   let GIVE_ON = false;
   const GIVE_OPEN = new Set();
+  const GIVE_SIGNIN = true;   // sponsors sign in at the amount (SURESH 24 Dec 2026); false = the old form with no sign-in
   let G_CTX = null;   // site, projects and gift totals, so the giving form can open in place on a project page
   // "?p=<funded %>" on shared project links (SURESH 25 Nov 2026: "why 100% not updated in the sharing snapshot").
   // WhatsApp and Facebook keep a link's preview by its address, so the same link shared again showed the old %.
@@ -4594,9 +4600,19 @@ ${st === 3 ? lowHTML : ""}
         reach.hidden = !text;
         if (msg.classList.contains("bad")) msg.hidden = true;
       };
-      f.addEventListener("change", update); f.addEventListener("input", update); update();
+      f.addEventListener("change", update); f.addEventListener("input", update);
+      // Back from signing in (sponsors sign in at the amount, 24 Dec 2026): put their amount and money back, kept a day.
+      const DRAFT = "raav-pledge-draft";
+      try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+        if (d && d.slug === f.dataset.slug && Date.now() - d.at < 864e5) { if (d.own) ownIn.value = d.own; if (curSel && d.cur && PL_CURS.includes(d.cur)) curSel.value = d.cur; full = !!d.full; }
+        if (d && (d.slug === f.dataset.slug || Date.now() - d.at >= 864e5) && f.querySelector('[name="name"]')) localStorage.removeItem(DRAFT); } catch (e) { /* none */ }
+      update();
+      const keepDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ slug: f.dataset.slug, own: ownIn.value, cur: curSel ? curSel.value : "", full, at: Date.now() })); } catch (e) { /* none */ } };
+      f.querySelectorAll("[data-pl-signin]").forEach(a => a.addEventListener("click", keepDraft));
       f.addEventListener("submit", async e => {
         e.preventDefault();
+        const siBox = f.querySelector("[data-pl-signin-box]");
+        if (siBox) { if (!amount()) { say("Please type how much you would like to give.", true); ownIn.focus(); return; } siBox.scrollIntoView({ block: "center", behavior: "smooth" }); siBox.classList.add("pl-si-ping"); setTimeout(() => siBox.classList.remove("pl-si-ping"), 1200); return; }
         const v = amount(), nameIn = f.querySelector('[name="name"]'), ct = f.querySelector('[name="contact"]');
         if (!v) { say("Please type how much you would like to give.", true); ownIn.focus(); return; }
         const name = nameIn.value.trim(), contact = ct.value.trim();
@@ -4617,7 +4633,7 @@ ${st === 3 ? lowHTML : ""}
           tribute: trName ? `${body.tribute_words} ${trName}` : "", message: follow ? "Wants to follow the project" : "", lang: "en", "bot-field": body["bot-field"], listing: show ? "Name and amount" : "Anonymous", country: body.country || "" });
         try {
           const [r, n] = await Promise.all([
-            fetch("/api/pledge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null),
+            authHeader().catch(() => ({})).then(h => fetch("/api/pledge", { method: "POST", headers: { "Content-Type": "application/json", ...h }, body: JSON.stringify(body) })).catch(() => null),
             fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: copy.toString() }).catch(() => null)]);
           const out = r ? await r.json().catch(() => ({})) : {};
           if (r && r.status === 400 && out.error) { say(out.error, true); pay.disabled = false; return; }
@@ -4649,6 +4665,10 @@ ${st === 3 ? lowHTML : ""}
     };
     const pledgeHTML = (x, picks, bp, left) => {
       const cur = String(x.currency || site.currency || "$").trim();
+      // Sponsors sign in at the amount (SURESH 24 Dec 2026, "Sign in at the amount"): Google or an emailed link, no
+      // password. Signed out, the name and contact part is a sign-in box; they come back to /projects/<slug>#give,
+      // the form opens again with their amount, and their name and email are filled in. GIVE_SIGNIN = false turns it off.
+      const me = GIVE_SIGNIN ? account() : { email: "", name: "" }, back = `/projects/${slugOf(x)}#give`;
       return `<section class="give-one pledge-one">
         <div class="give-proj big pl-proj">${card(x).replace(/^<a [^>]*>/, "").replace(/<\/a>$/, "")}</div>
         <div class="panel give-box">
@@ -4666,11 +4686,18 @@ ${st === 3 ? lowHTML : ""}
               <span class="pl-amt-row">${isRupees(x) ? `<select name="cur" aria-label="Currency">${PL_CURS.map(c => `<option value="${c}">${c === "LKR" ? "Rs" : c}</option>`).join("")}</select>` : `<b class="pl-cur">${esc(cur)}</b>`}
               <span class="pl-money"><i data-sym aria-hidden="true">${isRupees(x) ? "Rs" : esc(cur)}</i><input name="own" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Any amount" required><em data-code aria-hidden="true"></em><button type="button" class="pl-fill" data-fill title="Fund it fully" aria-label="Fund it fully"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 12.3l2.6 2.6L16.2 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Full</span></button></span></span></label>
             <p class="give-reach" role="status" hidden></p>
-            <label><span>Your name</span><input name="name" maxlength="80" autocomplete="name" required></label>
-            <label><span>Email or WhatsApp</span><input name="contact" maxlength="120" required autocomplete="email" placeholder="you@example.com or 077 123 4567"></label>
+            ${!me ? `<div class="pl-signin" data-pl-signin-box>
+              <p class="pl-si-t"><b>Sign in to give</b></p>
+              <p class="note">Your gift and every update from the day stay together in your Raavanaa account. No password needed.</p>
+              <a class="btn pl-si-btn" data-pl-signin href="/members?google=1&amp;next=${encodeURIComponent(back)}">Continue with Google</a>
+              <a class="btn ghost pl-si-btn" data-pl-signin href="/members?link=1&amp;next=${encodeURIComponent(back)}">Email me a sign-in link</a>
+              <p class="note fine">Your amount is kept. After signing in you come straight back here to finish.</p>
+            </div>` : `${me.email ? `<p class="note pl-me">Signed in as <b>${esc(me.email)}</b> · <a href="/members?signout">Not you?</a></p>` : ""}
+            <label><span>Your name</span><input name="name" maxlength="80" autocomplete="name" required value="${esc(me.name)}"></label>
+            <label><span>Email or WhatsApp</span><input name="contact" maxlength="120" required autocomplete="email" placeholder="you@example.com or 077 123 4567" value="${esc(me.email)}"></label>
             ${FEAT.money ? `<label class="pl-country"><span>Where are you giving from? <small>(country only, shown on our <a href="/money" target="_blank" rel="noopener">Open Books</a>)</small></span><select name="country"><option value="">Choose a country</option>${PL_COUNTRIES.map(c => `<option>${c}</option>`).join("")}</select></label>` : ""}
             <label class="give-check"><input type="checkbox" name="show" value="yes" checked> <span>Show my name and amount on the project <small>(untick to show it as anonymous)</small></span></label>
-            <label class="give-check"><input type="checkbox" name="follow" value="yes" checked> <span>Follow this project <small>(sign in with this email to see it in My account)</small></span></label>
+            <label class="give-check"><input type="checkbox" name="follow" value="yes" checked> <span>Follow this project <small>(${me.email ? "you'll see it in My account" : "sign in with this email to see it in My account"})</small></span></label>
             ${MOMENT ? "" : `<details class="pl-tribute"><summary>Give it in someone's name <small>(optional)</small></summary>
               <label><span>This gift is</span><select name="tribute_kind">${REASONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
               <label><span>Their name</span><input name="tribute_name" maxlength="60" placeholder="e.g. Amma, Kamala Rajan"></label>
@@ -4678,7 +4705,7 @@ ${st === 3 ? lowHTML : ""}
             <button class="btn give-pay" type="submit">${HEART_SVG}<span>Create the moment</span></button>
             ${(x.money && x.money.rule) || site.money_rule ? `<p class="note give-rule"><span>${esc((x.money && x.money.rule) || site.money_rule)}${x.money ? ` <a href="/projects/${esc(slugOf(x))}/money">See every rupee</a>` : ""}</span></p>` : ""}
             ${SAFE}
-            <p class="note fine give-between">Raavanaa shares every update of the day with you. To protect the children and families, we never pass on contact details either way. Any message goes through our team.</p>
+            <p class="note fine give-between">Raavanaa shares every update of the day with you. To protect the children and families, we never pass on contact details either way. Any message goes through our team.</p>`}
             <p class="note give-msg" role="status" hidden></p>
           </form>
         </div>

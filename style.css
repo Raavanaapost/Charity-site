@@ -2655,6 +2655,13 @@ body[data-light] .mosaic{margin-top:8px}
 .pl-lede{margin:-4px 0 14px;font-family:var(--display);font-size:17px;line-height:1.45;color:var(--muted)}
 .pl-lede b{color:var(--brand)}
 .pledge-form .give-check small{color:var(--muted);font-size:13px}
+/* Sponsors sign in at the amount (SURESH 24 Dec 2026) */
+.pl-signin{margin:6px 0 4px;padding:16px;border:2px solid #f0d9a8;border-radius:14px;background:#fffaf0;display:flex;flex-direction:column;gap:10px;transition:box-shadow .3s}
+.pl-signin .note{margin:0}
+.pl-si-t{margin:0;font-family:var(--display);font-size:19px;color:var(--brand)}
+.pl-si-btn{display:flex;justify-content:center;width:100%;text-align:center;text-decoration:none}
+.pl-si-ping{box-shadow:0 0 0 4px rgba(234,162,28,.45)}
+.pl-me{margin:2px 0 8px}
 .pl-tribute{border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
 .pl-tribute summary{cursor:pointer;font-weight:600;color:var(--brand)}
 .pl-tribute summary small{font-weight:400;color:var(--muted)}
