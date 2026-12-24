@@ -2636,6 +2636,9 @@ body[data-light] .mosaic{margin-top:8px}
 .pl-si-btn{display:flex;justify-content:center;width:100%;text-align:center;text-decoration:none}
 .pl-si-ping{box-shadow:0 0 0 4px rgba(234,162,28,.45)}
 .pl-me{margin:2px 0 8px}
+/* Google "G" on every Continue with Google button (SURESH 24 Dec 2026) */
+.member-google,.pt-google,.pl-si-g{display:inline-flex!important;align-items:center;justify-content:center;gap:10px;background:#fff!important}
+.g-logo{flex:none;width:20px;height:20px}
 .pl-tribute{border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
 .pl-tribute summary{cursor:pointer;font-weight:600;color:var(--brand)}
 .pl-tribute summary small{font-weight:400;color:var(--muted)}
