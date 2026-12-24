@@ -99,6 +99,8 @@
 # "Giving is caring" picture story for parents to read with their child (SURESH 23 Dec 2026)
 /caring/*  /kids.html  200
 /poster/*  /poster.html  200
+# People page per project (SURESH 24 Dec 2026): everyone behind the day, one button each; ?s=<token> = sponsor's own card.
+/projects/:slug/people  /people.html  200
 /projects/*  /project.html  200
 /post  /post.html  200
 /post-royal  /post-royal.html  200
