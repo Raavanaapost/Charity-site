@@ -358,8 +358,8 @@ export const FUNDED_CLOSE = "Enjoy the day. Waiting for the impact.";
 export const FUNDED_NOTE = "Thanks to a sponsor's generosity, what would have been just another day becomes a special one, a memory to last a lifetime.";
 // Stand-out badges for the 100% cards (SURESH 24 Dec 2026: "under a highlighted icon ... so it stands out"): a filled
 // pill with a white icon (tick = fully funded, spark = activated) and the word in white. k scales it; x is its centre or start.
-function badge100(x: number, cy: number, word: string, col: string, icon: "tick" | "spark", k = 1, anchor: "middle" | "start" = "middle", soft = false) {
-  const h = 64 * k, fs = 28 * k, w = Math.round(word.length * fs * 0.7 + h + 30 * k), bx = anchor === "middle" ? x - w / 2 : x, r = h / 2 - 9 * k;
+function badge100(x: number, cy: number, word: string, col: string, icon: "tick" | "spark", k = 1, anchor: "middle" | "start" | "end" = "middle", soft = false) {
+  const h = 64 * k, fs = 28 * k, w = Math.round(word.length * fs * 0.7 + h + 30 * k), bx = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x, r = h / 2 - 9 * k;
   const ic = icon === "tick"
     ? `<path d="M${-r * 0.5} 0 l${r * 0.35} ${r * 0.38} l${r * 0.68} ${-r * 0.75}" fill="none" stroke="${col}" stroke-width="${5 * k}" stroke-linecap="round" stroke-linejoin="round"/>`
     : `<path d="M0 ${-r * 0.72} L${r * 0.2} ${-r * 0.2} L${r * 0.72} 0 L${r * 0.2} ${r * 0.2} L0 ${r * 0.72} L${-r * 0.2} ${r * 0.2} L${-r * 0.72} 0 L${-r * 0.2} ${-r * 0.2}Z" fill="${col}"/>`;
@@ -399,8 +399,10 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
   ${badge100(208, ph + 70, "FULLY FUNDED", "#1f7a47", "tick", 0.92)}
   <text x="212" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
-  ${badge100(872, ph + 70, "ACTIVATED", "#c9822a", "spark", 0.92, "middle", true)}
-  <text transform="translate(872 ${ph + 150}) skewX(-12)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="32" fill="#d9541a">Let the smile begin</text>
+  <g transform="translate(864 ${ph + 86}) skewX(-8)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="44" fill="#d9541a">
+    <text y="0" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">Let the smile</text>
+    <text y="54" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">begin</text></g>
+  ${badge100(W - 44, 75, "ACTIVATED", "#c8381e", "spark", 0.95, "end")}
   ${placeT ? `<g transform="translate(44 44)" filter="url(#sh)"><rect width="${pw}" height="62" rx="31" fill="#fbf6ea"/>
     <path transform="translate(24 15)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
     <text x="58" y="41" font-family="Inter" font-weight="800" font-size="26" letter-spacing="1.5" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
