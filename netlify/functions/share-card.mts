@@ -358,11 +358,15 @@ export const FUNDED_CLOSE = "Enjoy the day. Waiting for the impact.";
 export const FUNDED_NOTE = "Thanks to a sponsor's generosity, what would have been just another day becomes a special one, a memory to last a lifetime.";
 // Stand-out badges for the 100% cards (SURESH 24 Dec 2026: "under a highlighted icon ... so it stands out"): a filled
 // pill with a white icon (tick = fully funded, spark = activated) and the word in white. k scales it; x is its centre or start.
-function badge100(x: number, cy: number, word: string, col: string, icon: "tick" | "spark", k = 1, anchor: "middle" | "start" = "middle") {
+function badge100(x: number, cy: number, word: string, col: string, icon: "tick" | "spark", k = 1, anchor: "middle" | "start" = "middle", soft = false) {
   const h = 64 * k, fs = 28 * k, w = Math.round(word.length * fs * 0.7 + h + 30 * k), bx = anchor === "middle" ? x - w / 2 : x, r = h / 2 - 9 * k;
   const ic = icon === "tick"
     ? `<path d="M${-r * 0.5} 0 l${r * 0.35} ${r * 0.38} l${r * 0.68} ${-r * 0.75}" fill="none" stroke="${col}" stroke-width="${5 * k}" stroke-linecap="round" stroke-linejoin="round"/>`
     : `<path d="M0 ${-r * 0.72} L${r * 0.2} ${-r * 0.2} L${r * 0.72} 0 L${r * 0.2} ${r * 0.2} L0 ${r * 0.72} L${-r * 0.2} ${r * 0.2} L${-r * 0.72} 0 L${-r * 0.2} ${-r * 0.2}Z" fill="${col}"/>`;
+  // soft (SURESH 24 Dec 2026: ACTIVATED "a little bit, not that highlighted"): cream pill, coloured outline and word.
+  if (soft) return `<g><rect x="${bx}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#fff8ec" stroke="${col}" stroke-width="${3 * k}"/>
+    <g transform="translate(${bx + h / 2} ${cy})"><circle r="${r}" fill="${col}"/>${ic.replace(`fill="${col}"`, 'fill="#fff"')}</g>
+    <text x="${bx + h + 6 * k}" y="${cy + fs * 0.36}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="${1.5 * k}" fill="${col}">${word}</text></g>`;
   return `<g><rect x="${bx}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${col}" filter="url(#sh)"/>
     <g transform="translate(${bx + h / 2} ${cy})"><circle r="${r}" fill="#fff"/>${ic}</g>
     <text x="${bx + h + 6 * k}" y="${cy + fs * 0.36}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="${1.5 * k}" fill="#fff">${word}</text></g>`;
@@ -385,6 +389,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
     const placeT = ((pr.place || "").length <= 40 ? pr.place || "" : (pr.place || "").split(",").slice(0, 2).join(",")).toUpperCase(), pw = Math.round(placeT.length * 18.2 + 84);
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><clipPath id="t"><rect x="16" y="16" width="${W - 32}" height="${ph}" rx="24"/></clipPath>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6a821"/><stop offset="1" stop-color="#d9541a"/></linearGradient>
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
   <rect width="${W}" height="${H}" fill="#fbf6ea"/>
   <rect x="16" y="16" width="${W - 32}" height="${ph}" fill="#e2efe6" clip-path="url(#t)"/>
@@ -394,15 +399,15 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
   ${badge100(208, ph + 70, "FULLY FUNDED", "#1f7a47", "tick", 0.92)}
   <text x="212" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Thank you</text>
-  ${badge100(872, ph + 70, "ACTIVATED", "#d9661a", "spark", 0.92)}
-  <text x="868" y="${ph + 148}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="30" fill="#1f4d3a">Let the smile begin</text>
+  ${badge100(872, ph + 70, "ACTIVATED", "#c9822a", "spark", 0.92, "middle", true)}
+  <text transform="translate(872 ${ph + 150}) skewX(-12)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="32" fill="#d9541a">Let the smile begin</text>
   ${placeT ? `<g transform="translate(44 44)" filter="url(#sh)"><rect width="${pw}" height="62" rx="31" fill="#fbf6ea"/>
     <path transform="translate(24 15)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
     <text x="58" y="41" font-family="Inter" font-weight="800" font-size="26" letter-spacing="1.5" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
   <g transform="translate(${W / 2} ${ph})">
     <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
-    <circle r="104" fill="none" stroke="#eaa21c" stroke-width="30" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
-    <text y="16" text-anchor="middle" font-family="Inter" font-weight="800" font-size="54" fill="#1c2a22">100%</text>
+    <circle r="104" fill="none" stroke="url(#rg)" stroke-width="32" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
+    <text y="18" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="58" fill="#1f4d3a">100%</text>
     <text y="50" text-anchor="middle" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
   </g>
   <rect x="16" y="16" width="${W - 32}" height="${H - 32}" rx="24" fill="none" stroke="#c9a24a" stroke-width="5"/>
