@@ -2242,6 +2242,7 @@
           ${l.stopped ? "" : `<p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="/day/${esc(l.token)}">Open</a>
           <a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(dayMsg(p, l))}">Send on WhatsApp</a>
           <button type="button" class="pt-btn ghost sm" data-dlcopy="${esc(HERE + "/day/" + l.token)}">Copy link</button>
+          <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hello${l.label ? " " + l.label : ""}, here are your organiser's tools for "${p.title}": sign the consent, add your own tasks, give tasks to your crew and post photos from the day. Keep this link to yourself: ${HERE}/consent?p=${p.slug}&role=organiser&lang=ta&d=${l.token}`)}">Send organiser's tools</a>
           <button type="button" class="pt-btn ghost sm" data-dlstop="${esc(l.token)}">Stop</button></p>`}</div></li>`).join("")}</ul></section>
       <section class="pt-card"><h2>Thank-you pages for the sponsors</h2>
         <p class="pt-sub">One private page per sponsor, from the children and the school, addressed to them by name: their words, a photo or drawing, the letter, a video, and their part of the day. Nobody else sees it. Then send them the link with one tap.</p>
