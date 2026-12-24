@@ -307,4 +307,8 @@ export default async (req: Request, context: Context) => {
   return json({ error: "Not found" }, 404);
 };
 
-export const config: Config = { path: ["/api/agree", "/api/agree/*", "/api/agreements", "/api/agreements/*"] };
+// Speed limit (baseline review, 24 Dec 2026): stops a flood of fake crew names or ticks; a person or the portal stays far below it.
+export const config: Config = {
+  path: ["/api/agree", "/api/agree/*", "/api/agreements", "/api/agreements/*"],
+  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 40 },
+};
