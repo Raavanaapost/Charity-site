@@ -169,6 +169,7 @@ a{color:inherit}
       var it = String(b.item || ""), v = /bus|van|transport|travel/i.test(it) ? "booked" : /food|lunch|meal|snack/i.test(it) ? "arranged" : /gift|prize|book|uniform|kit/i.test(it) ? "bought" : "ready";
       out.push({ key: "budget-" + i, label: it + ": " + v, sub: rs(b.amount, P.currency) });
     });
+    (C.own || []).forEach(function (o) { out.push({ key: "own-" + o.id, label: o.label, sub: o.to ? "For: " + o.to : "" }); });
     return out.concat([{ key: "list", label: "List of children and parents' permission ready" }, { key: "photos", label: "Photos and story of the day sent to Raavanaa" }, { key: "receipts", label: "Receipts and any money left over sent to Raavanaa" }]);
   }
   function nameHit(a, b) {
