@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raavanaa</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raavanaa">
+<meta property="og:title" content="">
+<meta property="og:description" content="">
+<meta property="og:image" content="">
+<meta property="og:url" content="">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<!-- A poster page of its own (SURESH 24 Dec 2026): a WhatsApp tap opens the poster first, then See the project.
+     Standalone on purpose: nothing here touches the project page. /poster/<slug> -> this file (_redirects). -->
+<style>
+html,body{margin:0;height:100%;background:#fbf4e2}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;box-sizing:border-box;min-height:100vh;min-height:100dvh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+img{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);border-radius:14px;box-shadow:0 8px 30px rgba(31,77,58,.25)}
+a.go{display:inline-flex;align-items:center;gap:10px;padding:15px 30px;border-radius:999px;background:#1f4d3a;color:#fff;font-weight:800;font-size:19px;text-decoration:none}
+a.go b{font-size:24px;line-height:1}
+p{margin:0;color:#6f6a5e}
+</style>
+</head>
+<body>
+<img id="pic" alt="" hidden>
+<a class="go" id="go" href="/projects">See the project <b aria-hidden="true">&rsaquo;</b></a>
+<script>
+(async () => {
+  const slug = decodeURIComponent(location.pathname.replace(/^\/poster\//, "").replace(/\/+$/, "")).toLowerCase();
+  const go = document.getElementById("go"), pic = document.getElementById("pic");
+  go.href = "/projects/" + encodeURIComponent(slug);
+  let list = [];
+  try { const d = await (await fetch("/projects.json")).json(); list = Array.isArray(d) ? d : (d.projects || []); } catch (_) { }
+  const p = list.find(x => x.slug === slug);
+  if (!p || !p.funded_poster) { location.replace(go.href); return; }
+  document.title = p.title + " \u00b7 Raavanaa";
+  pic.src = p.funded_poster + "?v=1"; pic.alt = p.title + ": 100% funded"; pic.hidden = false;
+  pic.onclick = () => { location.href = go.href; };
+})();
+</script>
+<script src="/track.js" defer></script>
+</body>
+</html>

@@ -98,6 +98,7 @@
 /thank-you  /thank-you.html  200
 # "Giving is caring" picture story for parents to read with their child (SURESH 23 Dec 2026)
 /caring/*  /kids.html  200
+/poster/*  /poster.html  200
 /projects/*  /project.html  200
 /post  /post.html  200
 /post-royal  /post-royal.html  200

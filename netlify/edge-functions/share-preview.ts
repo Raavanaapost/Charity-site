@@ -50,7 +50,7 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   const path = ta ? url.pathname.slice(3) : url.pathname;
   // The "waiting for a smile" round-up (SURESH 15 Dec 2026): the collage of the newest Initiated projects and the
   // season headline. ?v= changes with the list and the season, so a new send shows the newest picture.
-  if (path === "/waiting" || path === "/waiting.html") {
+  if (path === "/waiting", "/poster/*" || path === "/waiting.html") {
     let html = await res.text();
     try {
       const r = await roundup(url.origin);
@@ -133,6 +133,24 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
     html = setMeta(html, "name", "twitter:description", text);
     html = setMeta(html, "name", "twitter:image", img);
     html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    return new Response(html, { status: 200, headers });
+  }
+  // A project's own poster page (SURESH 24 Dec 2026): a small preview, the tap opens the poster full screen.
+  const pm = path.match(/^\/poster\/([a-z0-9-]{1,80})\/?$/);
+  if (pm) {
+    let html = await res.text();
+    try {
+      const pr = (await allProgress(url.origin))[pm[1]];
+      if (pr && pr.poster) {
+        const title = `100% funded: ${pr.title}`, img = url.origin + pr.poster.replace(/\.jpg$/, "-thumb.jpg") + "?v=1";
+        for (const [a2, k, val] of [["property", "og:title", title], ["property", "og:description", ""], ["property", "og:image", img],
+          ["property", "og:image:width", "300"], ["property", "og:image:height", "300"], ["property", "og:image:type", "image/jpeg"],
+          ["property", "og:url", url.origin + "/poster/" + pm[1]], ["name", "twitter:card", "summary"]] as const) html = setMeta(html, a2, k, val);
+        html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+      }
+    } catch (_) { /* the page still works */ }
     const headers = new Headers(res.headers);
     headers.delete("content-length");
     return new Response(html, { status: 200, headers });
