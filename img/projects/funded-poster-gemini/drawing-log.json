@@ -1,0 +1,16 @@
+{
+ "maha-100-poster-free-v1.jpg": {
+  "engine": "gemini",
+  "model": "gemini-3.1-flash-image",
+  "style": "coloured-pencil",
+  "tries": 1,
+  "check": {
+   "realistic_face": false,
+   "any_text_or_logo": true,
+   "looks_like_photo": false,
+   "note": "This is a stylized storybook-style illustration featuring cartoon children on a beach with promotional text."
+  },
+  "made": "2026-12-24 00:28",
+  "scene": "Design one eye-catching tall celebration poster for sharing in WhatsApp groups, in your own layout. Theme: a project on raavanaa.org is now 100% funded and Activated. The day: a happy trip to the beach for the little children of Maha Arivagam pre-school in Poonakary, Kilinochchi, northern Sri Lanka. Style: warm hand-drawn coloured-pencil, like a children's picture book; colours cream, deep green, gold and warm orange. Words to use, spelled exactly: 100% FUNDED, ACTIVATED, A day of joy for the Maha Arivagam pre-school children, Poonakary, Kilinochchi, raavanaa.org. No other words, no logos."
+ }
+}
