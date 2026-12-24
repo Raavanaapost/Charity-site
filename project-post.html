@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raavanaa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbf6ea">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Literata:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@800&display=swap">
+<!--
+  The project page as one social post (SURESH 24 Dec 2026: "like a Facebook ... like and comment and star ... within a
+  phone view, within one full page ... the main one should be there, not clustered, expanded view after").
+  Address /projects/<slug>/post (_redirects). Draft only; the normal project page /projects/<slug> is not changed.
+  First screen: who asked + Follow, the picture (double-tap = like), Like / Comment / Star / Share, the counts, title and
+  short line, the funding line with one button, the newest comment. Below, one tab open at a time: Story, Comments,
+  Vouches, Budget.
+  Uses what exists: /projects.json + /api/projects, /api/voices (comments, stars, vouches; sign-in), /api/follow
+  (followers, follow without sign-in), /api/money (gifts). New: /api/likes (one heart per device, no sign-in).
+-->
+<style>
+:root{--cream:#fbf6ea;--card:#fffdf8;--ink:#22201b;--soft:#6d675d;--line:#ebe3d2;--green:#0f5132;--green2:#1f7a47;--sun:#e5851a;--gold:#f2b21c;--heart:#e0344b;--star:#f2a81c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 "Familjen Grotesk",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+.app{max-width:520px;margin:0 auto;background:var(--card);min-height:100vh;box-shadow:0 0 0 1px var(--line)}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 12px 0 14px;background:rgba(255,253,248,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top img{height:30px;width:auto;display:block}
+.top .tb{display:flex;gap:4px}
+.ib{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.ib:active{background:#0000000d}
+.ib svg{width:24px;height:24px}
+/* author row */
+.who{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,#1f7a47,#0f5132);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold)}
+.who-t{flex:1;min-width:0}
+.who-t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-t small{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green2);flex:none}
+.stg{color:var(--green2);font-weight:700}
+.fol{flex:none;height:34px;padding:0 16px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:14px}
+.fol.on{background:#fff;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
+/* picture */
+.pic{position:relative;aspect-ratio:16/10;background:#efe6d4;overflow:hidden;user-select:none;-webkit-user-select:none}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.when{position:absolute;left:12px;top:12px;background:rgba(15,81,50,.88);color:#fff;font-weight:700;font-size:13px;padding:5px 11px;border-radius:999px}
+.burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;opacity:0;pointer-events:none;transform:scale(.3)}
+.burst.go{animation:burst .8s ease-out}
+@keyframes burst{15%{opacity:1;transform:scale(1.15)}30%{transform:scale(.95)}45%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+/* actions */
+.acts{display:flex;align-items:center;gap:2px;padding:6px 6px 0}
+.act{display:flex;align-items:center;gap:4px;height:44px;padding:0 7px;border-radius:999px;font-weight:600;font-size:14px}
+.act:active{background:#0000000a}
+.act svg{width:27px;height:27px}
+.act.liked svg{fill:var(--heart);stroke:var(--heart);animation:pop .35s}
+.act.starred svg{fill:var(--star);stroke:var(--star)}
+@keyframes pop{40%{transform:scale(1.3)}}
+.acts .sp{flex:1}
+.give{white-space:nowrap;flex:none;height:36px;padding:0 13px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--sun));color:#3a2200;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;text-decoration:none;box-shadow:0 3px 10px rgba(229,133,26,.3);margin-right:6px}
+.counts{padding:0 15px;font-size:14px;color:var(--soft)}
+.counts b{color:var(--ink)}
+.counts .st{color:var(--star)}
+/* caption */
+.cap{padding:6px 15px 0}
+.cap h1{margin:0;font:800 20px/1.22 "Playfair Display",Georgia,serif;color:var(--green)}
+.cap p{margin:4px 0 0;font:15px/1.45 Literata,Georgia,serif;color:#3b372f}
+.more{color:var(--soft);font-weight:600}
+/* funding */
+.fund{display:flex;align-items:center;gap:10px;margin:10px 15px 0;font-size:13px;color:var(--soft)}
+.bar{flex:1;height:6px;border-radius:9px;background:#f1e6cf;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--sun));border-radius:9px;transition:width .6s}
+.fund b{color:var(--ink)}
+/* newest comment */
+.peek{padding:8px 15px 0;font-size:14px}
+.peek a{color:var(--soft);text-decoration:none}
+.peek p{margin:3px 0 0}
+.peek p b{margin-right:5px}
+.add{display:flex;align-items:center;gap:9px;margin:9px 15px 0;padding-bottom:14px;color:var(--soft);font-size:14px;width:calc(100% - 30px);text-align:left}
+.add .av{width:28px;height:28px;font-size:11px;box-shadow:none;background:#c9bfa9}
+/* expanded part */
+.tabs{position:sticky;top:50px;z-index:10;display:flex;background:var(--card);border-top:8px solid var(--cream);border-bottom:1px solid var(--line)}
+.tab{flex:1;height:46px;font-weight:700;font-size:14px;color:var(--soft);border-bottom:2.5px solid transparent}
+.tab.on{color:var(--green);border-color:var(--green)}
+.tab span{font-weight:600;color:var(--soft);font-size:12px;margin-left:3px}
+.pane{padding:16px 15px 40px;min-height:55vh}
+.pane[hidden]{display:none}
+.story{font:16px/1.65 Literata,Georgia,serif;color:#2f2b24}
+.story h2{font:700 17px/1.3 "Familjen Grotesk",sans-serif;color:var(--green);margin:20px 0 6px}
+.story h2:first-child{margin-top:0}
+.story p{margin:0 0 12px}
+.story ul{margin:0 0 12px;padding-left:20px}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.clist .av{width:34px;height:34px;font-size:13px;box-shadow:none}
+.clist p{margin:2px 0 0}
+.clist small{color:var(--soft);font-size:12px}
+.none{color:var(--soft);padding:8px 0}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 14px;background:#fff}
+textarea,input,select{width:100%;font:inherit;font-size:16px;border:1px solid #d8ceb9;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:10px;border-radius:12px;background:var(--green);color:#fff;font-weight:700;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
+.err{color:#b3261e;font-size:14px;margin-top:8px}
+.ok{color:var(--green2);font-weight:600;margin-top:8px}
+.vl{list-style:none;margin:0 0 12px;padding:0}
+.vl li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.vl .av{width:34px;height:34px;font-size:13px;box-shadow:none}
+.vl small{display:block;color:var(--soft)}
+.bud{width:100%;border-collapse:collapse;font-size:15px}
+.bud td{padding:10px 0;border-bottom:1px solid var(--line)}
+.bud td:last-child{text-align:right;font-weight:600}
+.bud tr.t td{font-weight:700;color:var(--green);border-bottom:0}
+.note{color:var(--soft);font-size:13px;margin-top:12px}
+/* sheet */
+.veil{position:fixed;inset:0;z-index:50;background:rgba(20,18,14,.45);display:none;align-items:flex-end;justify-content:center}
+.veil.on{display:flex}
+.sheet{width:100%;max-width:520px;background:var(--card);border-radius:20px 20px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:40px;height:5px;border-radius:9px;background:#d9d0bf;margin:0 auto 12px}
+.sheet h3{margin:0 0 4px;font:800 19px/1.25 "Playfair Display",Georgia,serif;color:var(--green)}
+.sheet .sub{color:var(--soft);margin:0 0 6px;font-size:14px}
+.stars{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}
+.stars button svg{width:40px;height:40px;stroke:var(--star);fill:none}
+.stars button.on svg{fill:var(--star)}
+.avg{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--soft);font-size:14px;margin-top:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22201b;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.full{display:block;text-align:center;color:var(--soft);font-size:13px;padding:6px 0 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a href="/overview" aria-label="Raavanaa, home"><img src="/img/logo-450.webp?v=6" alt="Raavanaa" width="450" height="149"></a>
+    <div class="tb"><button class="ib" id="shareTop" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button></div>
+  </header>
+
+  <section id="post" hidden>
+    <div class="who">
+      <div class="av" id="av"></div>
+      <div class="who-t"><b id="by"></b><small><span class="dot" id="dot"></span><span class="stg" id="stage"></span><span>·</span><span id="place"></span></small></div>
+      <button class="fol" id="fol">Follow</button>
+    </div>
+    <div class="pic" id="pic"><img id="cover" alt=""><span class="when" id="when" hidden></span>
+      <svg class="burst" id="burst" viewBox="0 0 24 24"><path fill="#fff" stroke="#fff" stroke-width="1" d="M12 21s-7.5-4.6-9.3-9.6C1.5 8 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.7 3.5 4.5 6.9C19.5 16.4 12 21 12 21z"/></svg>
+    </div>
+    <div class="acts">
+      <button class="act" id="like" aria-label="Like"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-9.3-9.6C1.5 8 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.7 3.5 4.5 6.9C19.5 16.4 12 21 12 21z"/></svg><span id="likeN"></span></button>
+      <button class="act" id="cmt" aria-label="Comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 11.6c0 4.400-3.800 7.900-8.500 7.900-1.300 0-2.500-.2-3.600-.7L3.500 20.500l1.300-4.100c-.9-1.400-1.300-3-1.300-4.700C3.500 7.300 7.300 3.700 12 3.700s8.500 3.500 8.500 7.900z"/></svg><span id="cmtN"></span></button>
+      <button class="act" id="star" aria-label="Star rating"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg><span id="starN"></span></button>
+      <button class="act" id="share" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+      <span class="sp"></span>
+      <a class="give" id="give" href="#"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 21s-7.5-4.6-9.3-9.6C1.5 8 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.7 3.5 4.5 6.9C19.5 16.4 12 21 12 21z"/></svg>Make the smile</a>
+    </div>
+    <div class="counts" id="counts"></div>
+    <div class="cap"><h1 id="title"></h1><p><span id="tag"></span> <button class="more" id="more">more</button></p></div>
+    <div class="fund"><div class="bar"><i id="barI"></i></div><span id="fundT"></span></div>
+    <div class="peek" id="peek"></div>
+    <button class="add" id="addC"><span class="av" id="meAv">+</span>Add a comment…</button>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button class="tab on" data-t="story">Story</button>
+    <button class="tab" data-t="comments">Comments<span id="tC"></span></button>
+    <button class="tab" data-t="vouches">Vouches<span id="tV"></span></button>
+    <button class="tab" data-t="budget">Budget</button>
+  </nav>
+  <div class="pane story" id="p-story"></div>
+  <div class="pane" id="p-comments" hidden></div>
+  <div class="pane" id="p-vouches" hidden></div>
+  <div class="pane" id="p-budget" hidden></div>
+  <p class="full" id="fullLink"></p>
+</div>
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="/keep-signed-in.js?v=1"></script>
+<script>
+(function () {
+  var slug = (location.pathname.match(/^\/projects\/([a-z0-9-]+)\/post/) || [])[1] || (new URLSearchParams(location.search).get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var getJ = function (u) { return fetch(u, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  var num = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+  var P = null, V = { vouches: [], comments: [], ratings: {} }, L = { count: 0, mine: false }, FOL = 0, RAISED = 0, ST = 1;
+  var STAGE = { 1: ["Initiated", "#1f7a47"], 2: ["Activated", "#b97a06"], 3: ["Impact", "#c8381e"] };
+  var KNOW = [["know", "I know the place or the people"], ["community", "From the community there"], ["old", "Old student of the school there"], ["gave", "I gave to it"], ["read", "I read about it here"]];
+  var RQ = { 1: { q: "How much is this needed?", opts: KNOW }, 2: { q: "How well is it going?", opts: [["organised", "I'm helping organise it"]].concat(KNOW) },
+    3: { q: "How did the day go?", opts: [["day", "I was there on the day"], ["parent", "Parent or teacher"], ["organised", "I helped organise it"], ["gave", "I gave to it"], ["community", "From the community there"]] } };
+  var STAR = '<svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg>';
+
+  // This phone's own random id for likes (nothing personal).
+  var DEV = (function () { var k = "raav.dev", v = ""; try { v = localStorage.getItem(k) || ""; if (!/^[a-z0-9]{12,40}$/.test(v)) { v = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 20); localStorage.setItem(k, v); } } catch (e) { v = "tmp" + Math.random().toString(36).slice(2, 14); } return v; })();
+  function account() { try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); if (!u || !u.email) return null; var m = u.user_metadata || {}; return { email: u.email, name: m.full_name || m.name || u.email.split("@")[0] }; } catch (e) { return null; } }
+  function auth() { return (window.raavAuth ? window.raavAuth.token() : Promise.resolve("")).then(function (t) { return t ? { Authorization: "Bearer " + t } : {}; }); }
+  var initials = function (s) { var w = String(s || "?").replace(/[^A-Za-z\u0B80-\u0BFF ]/g, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); };
+  var ago = function (iso) { var d = new Date(iso), s = (Date.now() - d) / 1000; if (isNaN(d)) return ""; if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min"; if (s < 86400) return Math.round(s / 3600) + " h"; if (s < 86400 * 7) return Math.round(s / 86400) + " d"; return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+  var money = function (n) { return (P.currency || "Rs ") + Math.round(n).toLocaleString("en-US"); };
+  function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, 2200); }
+  function md(s) {
+    var inl = function (t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>"); };
+    return String(s || "").split(/\n{2,}/).map(function (b) {
+      b = b.trim(); if (!b) return "";
+      if (/^##\s/.test(b)) return "<h2>" + inl(b.replace(/^##\s*/, "")) + "</h2>";
+      if (/^- /m.test(b)) return "<ul>" + b.split("\n").map(function (l) { return "<li>" + inl(l.replace(/^- /, "")) + "</li>"; }).join("") + "</ul>";
+      return "<p>" + inl(b) + "</p>";
+    }).join("");
+  }
+  function goal() { return num(P.goal) || (P.budget || []).reduce(function (a, x) { return a + num(x && x.amount); }, 0); }
+  function stageOf() { if (/complete/i.test(P.status || "")) return 3; var g = goal(); return P.verified && g > 0 && RAISED >= g ? 2 : 1; }
+  function dayText() {
+    var m = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(P.date_text || ""); if (!m) return "";
+    var d = new Date(m[1] + " " + m[2] + " " + m[3] + " 12:00:00"); if (isNaN(d)) return "";
+    var a = new Date(); a.setHours(12, 0, 0, 0); var n = Math.round((d - a) / 864e5);
+    var short = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return n > 1 ? short + " · in " + n + " days" : n === 1 ? "Tomorrow · " + short : n === 0 ? "Today" : short;
+  }
+  function rating() { var r = (V.ratings && V.ratings[ST]) || {}; return { count: r.count || 0, average: r.average || 0 }; }
+  function comments() { return (V.comments || []).filter(function (c) { return c.comment; }); }
+  function vouches() { var seen = {}, out = []; (V.vouches || []).concat((P.vouched || []).filter(function (v) { return v && v.name; })).forEach(function (v) { var k = String(v.name).toLowerCase().trim(); if (!seen[k]) { seen[k] = 1; out.push(v); } }); return out; }
+
+  // The counts line under the buttons, like a social post.
+  function drawCounts() {
+    var c = comments().length, r = rating(), v = vouches().length, bits = [];
+    $("likeN").textContent = L.count || ""; $("cmtN").textContent = c || ""; $("starN").textContent = r.count ? r.average.toFixed(1) : "";
+    $("like").classList.toggle("liked", !!L.mine);
+    $("star").classList.toggle("starred", !!r.count);
+    bits.push("<b>" + L.count + "</b> " + (L.count === 1 ? "like" : "likes"));
+    bits.push("<b>" + FOL + "</b> " + (FOL === 1 ? "follower" : "followers"));
+    if (v) bits.push("<b>" + v + "</b> vouched");
+    if (r.count) bits.push("<b>" + r.count + "</b> rated");
+    $("counts").innerHTML = bits.join(" · ");
+    $("tC").textContent = c ? c : ""; $("tV").textContent = v ? v : "";
+    var last = comments()[0];
+    $("peek").innerHTML = last ? (c > 1 ? '<a href="#" data-open="comments">View all ' + c + " comments</a>" : "") + "<p><b>" + esc(last.name) + "</b>" + esc(last.comment.length > 110 ? last.comment.slice(0, 108) + "…" : last.comment) + "</p>" : "";
+    var me = account(); $("meAv").textContent = me ? initials(me.name) : "+";
+  }
+  function drawFund() {
+    var g = goal(), pc = g ? Math.min(100, Math.round(RAISED / g * 100)) : 0;
+    $("barI").style.width = pc + "%";
+    $("fundT").innerHTML = g ? "<b>" + pc + "%</b> of " + money(g) : "Budget being set";
+    $("give").hidden = pc >= 100 || ST === 3;
+  }
+  function draw() {
+    ST = stageOf();
+    document.title = P.title + " · Raavanaa";
+    var by = (P.people && P.people.requested_by) || P.submitted_by || P.organization || "Raavanaa";
+    $("av").textContent = initials(by); $("by").textContent = by;
+    $("stage").textContent = STAGE[ST][0]; $("stage").style.color = $("dot").style.background = STAGE[ST][1];
+    $("place").textContent = P.location || P.city || "";
+    $("cover").src = P.cover || "/img/og-image.jpg"; $("cover").alt = P.title;
+    var w = dayText(); $("when").hidden = !w; $("when").textContent = w;
+    $("title").textContent = P.title;
+    $("tag").textContent = P.tagline || P.summary || "";
+    $("give").href = "/projects/" + slug + "#give";
+    $("p-story").innerHTML = md(P.story || P.summary || "") + (P.glance && P.glance.length ? "" : "");
+    var b = (P.budget || []).filter(function (x) { return x && x.item; });
+    $("p-budget").innerHTML = b.length ? '<table class="bud">' + b.map(function (x) { return "<tr><td>" + esc(x.item) + "</td><td>" + money(num(x.amount)) + "</td></tr>"; }).join("") + '<tr class="t"><td>Total</td><td>' + money(goal()) + "</td></tr></table>" +
+      '<p class="note">' + (RAISED ? money(RAISED) + " given so far. " : "") + 'Every gift is shown on the <a href="/money">Open Books</a> page.</p><a class="btn" href="/projects/' + slug + '#give">Make the smile</a>' : '<p class="none">The budget is being worked out.</p>';
+    $("fullLink").innerHTML = '<a href="/projects/' + slug + '">Open the full project page</a>';
+    drawFund(); drawCounts(); drawComments(); drawVouches();
+    $("post").hidden = false; $("tabs").hidden = false;
+  }
+  function drawComments() {
+    var me = account(), cm = comments();
+    var form = me ? '<div class="box" id="cbox"><label for="ctext" style="margin-top:0">Comment as ' + esc(me.name) + '</label><textarea id="ctext" maxlength="1000" placeholder="Say something kind or helpful…"></textarea><button class="btn" id="csend">Post comment</button><div class="err" id="cerr" hidden></div></div>'
+      : '<div class="box"><p style="margin:0">Sign in to comment. It takes a minute, and no phone number is needed.</p><a class="btn" href="/members?next=' + encodeURIComponent(location.pathname + "#comments") + '">Sign in to comment</a></div>';
+    $("p-comments").innerHTML = form + (cm.length ? '<ul class="clist">' + cm.map(function (c) {
+      return '<li><span class="av">' + esc(initials(c.name)) + '</span><div><b>' + esc(c.name) + '</b> ' + (c.stars ? '<span style="color:var(--star)">' + "★★★★★".slice(0, c.stars) + "</span>" : "") + "<p>" + esc(c.comment) + "</p><small>" + esc(ago(c.at)) + (c.involved ? " · " + esc(c.involved) : "") + "</small></div></li>";
+    }).join("") + "</ul>" : '<p class="none">No comments yet. Be the first.</p>');
+    var s = $("csend"); if (s) s.onclick = function () {
+      var t = $("ctext").value.trim(), e = $("cerr"); e.hidden = true; if (t.length < 2) { e.textContent = "Please write your comment."; e.hidden = false; return; }
+      s.disabled = true; s.textContent = "Posting…";
+      send({ kind: "comment", comment: t }).then(function (out) {
+        s.disabled = false; s.textContent = "Post comment";
+        if (!out.ok) { e.innerHTML = esc(out.error || "Could not post. Please try again."); e.hidden = false; return; }
+        drawCounts(); drawComments(); toast("Comment posted. Thank you!");
+      });
+    };
+  }
+  function drawVouches() {
+    var vs = vouches();
+    $("p-vouches").innerHTML = (vs.length ? '<ul class="vl">' + vs.map(function (v) { return '<li><span class="av">' + esc(initials(v.name)) + "</span><div><b>" + esc(v.name) + "</b>" + (v.role ? "<small>" + esc(v.role) + "</small>" : "") + "</div></li>"; }).join("") + "</ul>"
+      : '<p class="none">Nobody has vouched yet. If you know this place or the people, your word helps others trust it.</p>') +
+      '<a class="btn ghost" href="/projects/' + slug + '#vouch">I can vouch for this</a>';
+  }
+  function send(body) {
+    return auth().then(function (h) {
+      return fetch("/api/voices/" + slug, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
+    }).then(function (out) {
+      if (out && out.ok) V = out;
+      if (out && out.signin) out.error = 'Your sign-in has run out. <a href="/members?next=' + encodeURIComponent(location.pathname) + '">Sign in again</a>.';
+      return out || { ok: false };
+    });
+  }
+
+  // Like: one tap (or double-tap the picture), no sign-in.
+  function like(on) {
+    if (on === L.mine) return;
+    L.mine = on; L.count = Math.max(0, L.count + (on ? 1 : -1)); drawCounts();
+    fetch("/api/likes/" + slug, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEV, on: on }) })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { L = d; drawCounts(); } }).catch(function () { });
+  }
+  $("like").onclick = function () { like(!L.mine); };
+  var lastTap = 0;
+  $("pic").addEventListener("click", function () {
+    var t = Date.now(); if (t - lastTap < 320) { var b = $("burst"); b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); like(true); lastTap = 0; } else lastTap = t;
+  });
+
+  // Tabs: one part open at a time.
+  function open(t, scroll) {
+    document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); });
+    ["story", "comments", "vouches", "budget"].forEach(function (k) { $("p-" + k).hidden = k !== t; });
+    if (scroll) $("tabs").scrollIntoView({ behavior: "smooth" });
+  }
+  $("tabs").onclick = function (e) { var b = e.target.closest(".tab"); if (b) open(b.dataset.t, false); };
+  document.addEventListener("click", function (e) { var a = e.target.closest("[data-open]"); if (a) { e.preventDefault(); open(a.dataset.open, true); } });
+  $("more").onclick = function () { open("story", true); };
+  $("cmt").onclick = $("addC").onclick = function () { open("comments", true); setTimeout(function () { var t = $("ctext"); if (t) t.focus({ preventScroll: true }); }, 450); };
+
+  // Sheets: stars and follow.
+  function sheet(html) { $("sheet").innerHTML = '<div class="grab"></div>' + html; $("veil").classList.add("on"); }
+  function close() { $("veil").classList.remove("on"); }
+  $("veil").onclick = function (e) { if (e.target === this) close(); };
+  $("star").onclick = function () {
+    var me = account(), r = rating(), q = RQ[ST], pick = 0;
+    var avg = r.count ? '<div class="avg"><b style="color:var(--ink);font-size:18px">' + r.average.toFixed(1) + "</b> from " + r.count + (r.count === 1 ? " person" : " people") + "</div>" : '<div class="avg">No stars yet. Be the first.</div>';
+    if (!me) return sheet("<h3>" + esc(q.q) + "</h3>" + avg + '<p class="sub" style="margin-top:12px">Sign in to give your stars. One rating per person, no phone number needed.</p><a class="btn" href="/members?next=' + encodeURIComponent(location.pathname + "#star") + '">Sign in to rate</a>');
+    sheet("<h3>" + esc(q.q) + "</h3>" + avg + '<div class="stars" id="sp">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-n="' + n + '" aria-label="' + n + ' stars">' + STAR + "</button>"; }).join("") + "</div>" +
+      '<label for="sinv">How do you know about it?</label><select id="sinv"><option value="">Choose one</option>' + q.opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + "</option>"; }).join("") + "</select>" +
+      '<label for="sw">A few words (if you like)</label><textarea id="sw" maxlength="1000" style="min-height:60px"></textarea><button class="btn" id="ssend">Give my stars</button><div class="err" id="serr" hidden></div>');
+    $("sp").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; pick = +b.dataset.n; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", +x.dataset.n <= pick); }); };
+    $("ssend").onclick = function () {
+      var e = $("serr"), inv = $("sinv").value; e.hidden = true;
+      if (!pick) { e.textContent = "Please tap 1 to 5 stars."; e.hidden = false; return; }
+      if (!inv) { e.textContent = "Please say how you know about it."; e.hidden = false; return; }
+      var btn = this; btn.disabled = true; btn.textContent = "Saving…";
+      send({ kind: "rating", stars: pick, involved: inv, comment: $("sw").value.trim(), name: me.name }).then(function (out) {
+        btn.disabled = false; btn.textContent = "Give my stars";
+        if (!out.ok) { e.innerHTML = out.error || "Could not save. Please try again."; e.hidden = false; return; }
+        close(); drawCounts(); drawComments(); toast("Thank you for your stars!");
+      });
+    };
+  };
+  function followed() { try { return localStorage.getItem("raav.follow." + slug) === "1"; } catch (e) { return false; } }
+  function drawFol() { var on = followed(); $("fol").textContent = on ? "Following" : "Follow"; $("fol").classList.toggle("on", on); }
+  $("fol").onclick = function () {
+    if (followed()) return toast("You're following this project.");
+    var me = account();
+    sheet('<h3>Follow this project</h3><p class="sub">Get each step on WhatsApp or by email: when it is funded, the day itself, and the photos after. Stop any time.</p>' +
+      '<label for="fn">Your name</label><input id="fn" autocomplete="name" value="' + esc(me ? me.name : "") + '"><label for="fc">WhatsApp number or email</label><input id="fc" inputmode="email" autocomplete="email" value="' + esc(me ? me.email : "") + '" placeholder="+94 77… or name@email.com"><input id="fb" hidden tabindex="-1" autocomplete="off">' +
+      '<button class="btn" id="fsend">Follow</button><div class="err" id="ferr" hidden></div>');
+    $("fsend").onclick = function () {
+      var btn = this, e = $("ferr"); e.hidden = true; btn.disabled = true;
+      fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slug, name: $("fn").value, contact: $("fc").value, "bot-field": $("fb").value }) })
+        .then(function (r) { return r.json(); }).then(function (d) {
+          btn.disabled = false;
+          if (!d.ok) { e.textContent = d.error || "Please try again."; e.hidden = false; return; }
+          try { localStorage.setItem("raav.follow." + slug, "1"); } catch (x) { }
+          FOL++; close(); drawFol(); drawCounts(); toast("You're following. Thank you!");
+        }).catch(function () { btn.disabled = false; e.textContent = "Please try again."; e.hidden = false; });
+    };
+  };
+  function share() {
+    var url = location.origin + "/projects/" + slug, text = P.title + "\n" + (P.tagline || "");
+    if (navigator.share) return navigator.share({ title: P.title, text: text, url: url }).catch(function () { });
+    location.href = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + url);
+  }
+  $("share").onclick = $("shareTop").onclick = function () { if (P) share(); };
+
+  if (!slug) { document.querySelector(".app").insertAdjacentHTML("beforeend", '<p class="pane">Which project? Open this page from a project.</p>'); return; }
+  Promise.all([getJ("/projects.json"), getJ("/api/projects")]).then(function (r) {
+    var all = ((r[0] && r[0].projects) || []).concat((r[1] && r[1].projects) || []);
+    P = all.filter(function (x) { return x && x.slug === slug && !x.hidden; })[0];
+    if (!P) { document.querySelector(".app").insertAdjacentHTML("beforeend", '<p class="pane">We could not find this project. <a href="/projects">See all projects</a></p>'); return; }
+    RAISED = (P.funders || []).filter(function (x) { return x && x.name; }).reduce(function (a, x) { return a + num(x.amount); }, 0);
+    draw(); drawFol();
+    Promise.all([
+      getJ("/api/voices/" + slug).then(function (d) { if (d && d.ok) V = d; }),
+      getJ("/api/likes/" + slug + "?d=" + DEV).then(function (d) { if (d && d.ok) L = d; }),
+      getJ("/api/follow").then(function (d) { if (d && d.followers) FOL = d.followers[slug] || 0; }),
+      getJ("/api/money").then(function (d) { if (d && d.gifts) RAISED += d.gifts.filter(function (g) { return g.project === slug; }).reduce(function (a, g) { return a + num(g.counted || g.amount); }, 0); })
+    ]).then(function () {
+      draw();
+      if (location.hash === "#comments") open("comments", true);
+      if (location.hash === "#star") $("star").click();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -107,6 +107,8 @@
 /poster/*  /poster.html  200
 # People page per project (SURESH 24 Dec 2026): everyone behind the day, one button each; ?s=<token> = sponsor's own card.
 /projects/:slug/people  /people.html  200
+# The project page as one social post (SURESH 24 Dec 2026): picture, like, comment, star, follow on one phone screen; story and the rest on a tap. Draft preview.
+/projects/:slug/post  /project-post.html  200
 /projects/*  /project.html  200
 /post  /post.html  200
 /post-royal  /post-royal.html  200
