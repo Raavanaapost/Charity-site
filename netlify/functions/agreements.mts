@@ -7,6 +7,9 @@
 //          (POST /api/agree also takes an optional email and headcount {children, parents, adults}; with kind "crew" it is a
 //           volunteer or parent joining the day: saved to project_crew, not as a signature; 24 Dec 2026)
 //   PATCH  /api/agreements/crew/:id                 team: {hidden: true|false}
+//   GET    /api/agree/sponsor/:token               public: a sponsor's own section on /projects/<slug>/people?s=<token>
+//   POST   /api/agreements/:slug/sponsors          team: make a sponsor link {give_ref, to_name, in_name, note}
+//   PATCH  /api/agreements/sponsors/:token         team: {hidden: true|false}
 //   POST   /api/agree/task                          public: tick or untick a task on /consent {project, key, done, by}
 //   GET    /api/agreements                          team: every project's agreement count (dashboard, tracker list)
 //   GET    /api/agreements/:slug                    team: the tracker for one project (people, signatures, steps)
@@ -77,9 +80,11 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
   const crew = await safe(async () => (await db.sql`SELECT id, name, role, phone, email, keep_in_touch, show_name, added_by, created_at, hidden FROM project_crew WHERE slug = ${slug} ORDER BY hidden, created_at`) as Row[], [] as Row[]);
   const headcount = await safe(async () => ((await db.sql`SELECT children, parents, adults, given_by, created_at FROM project_headcount WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 1`) as Row[])[0] || null, null as Row | null);
   const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
+  const sponsors = await safe(async () => (await db.sql`SELECT token, give_ref, to_name, in_name, note, created_by, created_at, opened_at, hidden FROM project_sponsor_links WHERE slug = ${slug} ORDER BY created_at`) as Row[], [] as Row[]);
+  const gifts = await safe(async () => (await db.sql`SELECT ref, name, amount, status, tribute FROM give_requests WHERE project_slug = ${slug} AND status <> 'closed' ORDER BY received_at`) as Row[], [] as Row[]);
   return {
     slug,
-    crew, headcount, tasks,
+    crew, headcount, tasks, sponsors, gifts: gifts.map((g) => ({ ref: g.ref, name: g.name, amount: g.amount, status: g.status, in_name: (g.tribute && (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute).name) || "" })),
     people: matchPeople(people, live),
     signatures: sigs,
     request: sug ? { ref: sug.ref, by: String(sug.contact || "").split(/[,(]/)[0].trim(), at: sug.received_at, type: sug.request_type,
@@ -127,6 +132,18 @@ export default async (req: Request, context: Context) => {
         RETURNING id`) as Row[];
       await extras(db, slug, b, sig?.id || null, name);
       return json({ ok: true });
+    }
+    if (m === "GET" && parts[2] === "sponsor" && parts[3]) {
+      const tok = clip(parts[3], 40);
+      const [l] = await safe(async () => (await db.sql`UPDATE project_sponsor_links SET opened_at = COALESCE(opened_at, NOW()) WHERE token = ${tok} AND NOT hidden
+        RETURNING slug, give_ref, to_name, in_name, note`) as Row[], [] as Row[]);
+      if (!l) return json({ error: "Not found" }, 404);
+      const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
+      const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
+        ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
+      const tr = g && g.tribute ? (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute) : null;
+      return json({ slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
+        received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" });
     }
     if (m === "POST" && parts[2] === "task") {
       let b: Row = {}; try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
@@ -217,6 +234,23 @@ export default async (req: Request, context: Context) => {
     await db.sql`INSERT INTO agreement_signatures (slug, person_id, name, role, organisation, phone, language, version, source, added_by, signed_at)
       VALUES (${slug}, ${pid}, ${name}, ${clip(b.role, 60)}, ${clip(b.organisation, 160)}, ${clip(b.phone, 40)}, ${clip(b.language, 20) || "English"}, ${clip(b.version, 60) || "v1 26 Nov 2026 (9 points)"}, 'email', ${who}, ${at})`;
     return json(await tracker(db, slug));
+  }
+  if (m === "POST" && parts[3] === "sponsors") {
+    const slug = clip(parts[2], 100);
+    if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
+    let b: Row = {}; try { b = await req.json(); } catch { /* empty */ }
+    const to = clip(b.to_name, 120);
+    if (!to) return json({ error: "Please add who the link is for." }, 400);
+    await db.sql`INSERT INTO project_sponsor_links (slug, give_ref, to_name, in_name, note, created_by)
+      VALUES (${slug}, ${clip(b.give_ref, 20)}, ${to}, ${clip(b.in_name, 120)}, ${clip(b.note, 400)}, ${who})`;
+    return json(await tracker(db, slug));
+  }
+  if (m === "PATCH" && parts[2] === "sponsors" && parts[3]) {
+    let b: Row = {}; try { b = await req.json(); } catch { /* empty */ }
+    const [l] = (await db.sql`SELECT slug FROM project_sponsor_links WHERE token = ${clip(parts[3], 40)}`) as Row[];
+    if (!l) return json({ error: "Not found" }, 404);
+    if (typeof b.hidden === "boolean") await db.sql`UPDATE project_sponsor_links SET hidden = ${b.hidden} WHERE token = ${clip(parts[3], 40)}`;
+    return json(await tracker(db, l.slug));
   }
   if (m === "PATCH" && parts[2] === "crew" && parts[3]) {
     const id = parseInt(parts[3], 10);
