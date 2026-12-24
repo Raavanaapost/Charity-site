@@ -372,7 +372,70 @@ function badge100(x: number, cy: number, word: string, col: string, icon: "tick"
     <g transform="translate(${bx + h / 2} ${cy})"><circle r="${r}" fill="#fff"/>${ic}</g>
     <text x="${bx + h + 6 * k}" y="${cy + fs * 0.36}" font-family="Inter" font-weight="800" font-size="${fs}" letter-spacing="${1.5 * k}" fill="#fff">${word}</text></g>`;
 }
-function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, close = FUNDED_CLOSE) {
+
+// THE 100% POSTER (SURESH 24 Dec 2026; the tall picture a phone sends with the link, the standard for every fully funded
+// project). His reference: cream paper in a gold frame with palm leaves and hibiscus (frame-100.jpg, drawn once by Gemini,
+// empty in the middle), the place at the top, the project's drawing, a hand-written blue "Thank you!" over the 100% ring,
+// "for your generosity" curving under it, a heart in hands with "Your kindness. Their happiness.", a gold ACTIVATED pill,
+// a big red hand-written "Let the smile begin.", the title and raavanaa.org.
+function poster100SVG(pr: Progress, art: string, frame: string) {
+  const W = 1080, H = 1350, cx = 540, ry = 742, R = 86, C = 2 * Math.PI * R;
+  const placeT = ((pr.place || "").length <= 40 ? pr.place || "" : (pr.place || "").split(",").slice(0, 2).join(",")).toUpperCase();
+  const pw = placeT.length * 20 + 40;
+  const t = pr.title.toUpperCase(), title = wrap(t, 22, 3), tfs = 31;
+  const ty = 1094 - (title.length - 1) * 19;
+  const line = (y: number, w: number) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="3" rx="1.5" fill="#d9a62e"/>`;
+  const star = (x: number, y: number, r: number) => `<path transform="translate(${x} ${y})" d="M0 ${-r} L${r * .25} ${-r * .25} L${r} 0 L${r * .25} ${r * .25} L0 ${r} L${-r * .25} ${r * .25} L${-r} 0 L${-r * .25} ${-r * .25}Z" fill="#e8a31e"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8b42a"/><stop offset="1" stop-color="#e2711b"/></linearGradient>
+    <linearGradient id="fadeB" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fadeS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".06" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="pm"><rect x="78" y="104" width="924" height="560" fill="url(#fadeB)"/></mask>
+    <mask id="pm2"><rect x="78" y="104" width="924" height="560" fill="url(#fadeS)"/></mask>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#6b4a12" flood-opacity=".22"/></filter>
+    <path id="arc" d="M${cx - 146} ${ry + 80} Q ${cx} ${ry + 182} ${cx + 146} ${ry + 80}"/>
+  </defs>
+  <rect width="${W}" height="${H}" fill="#fbf4e2"/>
+  ${frame ? `<image width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" xlink:href="${frame}" href="${frame}"/>` : `<rect x="22" y="22" width="${W - 44}" height="${H - 44}" rx="34" fill="none" stroke="#d9a62e" stroke-width="5"/>`}
+  ${art ? `<g mask="url(#pm2)"><image x="78" y="104" width="924" height="560" preserveAspectRatio="xMidYMid slice" mask="url(#pm)" xlink:href="${art}" href="${art}"/></g>` : ""}
+  ${placeT ? `<g><rect x="${cx - pw / 2 - 34}" y="30" width="${pw + 68}" height="58" rx="29" fill="#fbf4e2"/>
+    <path transform="translate(${cx - pw / 2 - 8} 41) scale(1.05)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#d9541a"/>
+    <text x="${cx + 16}" y="71" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="32" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
+  <g transform="translate(${cx} ${ry})">
+    <circle r="${R + 34}" fill="#fffaf0" filter="url(#sh)"/>
+    <circle r="${R}" fill="none" stroke="url(#rg)" stroke-width="30" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}"/>
+    <text y="6" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="56" fill="#1f4d3a">100%</text>
+    <text y="44" text-anchor="middle" font-family="Inter" font-weight="800" font-size="24" letter-spacing="1" fill="#1d4f8f">FUNDED</text>
+  </g>
+  <text font-family="Inter" font-weight="800" font-size="22" letter-spacing="2.5" fill="#1d3f8f"><textPath href="#arc" xlink:href="#arc" startOffset="50%" text-anchor="middle">FOR YOUR GENEROSITY.</textPath></text>
+  <g transform="translate(${cx} ${ry - 108}) rotate(-7)">
+    <text text-anchor="middle" font-family="Great Vibes" font-size="108" fill="#fffaf0" stroke="#fffaf0" stroke-width="14" stroke-linejoin="round">Thank you!</text>
+    <text text-anchor="middle" font-family="Great Vibes" font-size="108" fill="#1d3f8f">Thank you!</text>
+  </g>
+  ${star(cx - 250, ry - 150, 13)}${star(cx + 250, ry - 190, 14)}${star(cx + 205, ry - 100, 9)}
+  <g transform="translate(212 ${ry - 18})">
+    ${[-60, -30, 0, 30, 60].map(a => `<rect x="-2.5" y="-74" width="5" height="16" rx="2.5" fill="#e8a31e" transform="rotate(${a})"/>`).join("")}
+    <path d="M0 26 C -34 2, -38 -26, -18 -34 C -8 -38, 0 -30, 0 -22 C 0 -30, 8 -38, 18 -34 C 38 -26, 34 2, 0 26Z" fill="#e0502a"/>
+    <path d="M-62 8 C -54 34, -30 50, -4 46 L -4 38 C -24 38, -40 26, -46 6Z" fill="#e8a31e"/>
+    <path d="M62 8 C 54 34, 30 50, 4 46 L 4 38 C 24 38, 40 26, 46 6Z" fill="#e8a31e"/>
+    <path d="M-70 36 C -96 28, -110 10, -112 -6 C -92 -2, -78 14, -70 36Z M70 36 C 96 28, 110 10, 112 -6 C 92 -2, 78 14, 70 36Z" fill="#5f9a3a"/>
+    <g transform="skewX(-8)" text-anchor="middle" font-family="Inter" font-weight="800" font-size="27" fill="#1f4d3a"><text y="96">Your kindness.</text><text y="130">Their happiness.</text></g>
+  </g>
+  <g transform="translate(852 ${ry})">
+    <rect x="-140" y="-34" width="280" height="68" rx="34" fill="#fffaf0" stroke="#d9a62e" stroke-width="4"/>
+    <circle cx="-100" r="21" fill="#d9a62e"/>${star(-100, 0, 12).replace('fill="#e8a31e"', 'fill="#fffaf0"')}
+    <text x="20" y="10" text-anchor="middle" font-family="Inter" font-weight="800" font-size="28" letter-spacing="1.5" fill="#c08a1e">ACTIVATED</text>
+  </g>
+  ${line(884, 360)}
+  <text x="${cx}" y="975" text-anchor="middle" font-family="Great Vibes" font-size="100" fill="#c8381e">Let the smile begin.</text>
+  ${line(1008, 360)}
+  ${title.map((l, i) => `<text x="${cx}" y="${ty + i * 42}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${tfs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
+  ${line(ty + (title.length - 1) * 42 + 30, 360)}
+  <text x="${cx}" y="1262" text-anchor="middle" font-family="Inter" font-weight="800" font-size="36" fill="#1f4d3a">raavanaa.org</text>
+</svg>`;
+}
+function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, close = FUNDED_CLOSE, frame = "") {
   const who = madePossibleBy(pr), w = happeningWhen(pr.day);
   const when = pr.day ? (w.big === "today" ? "Happening today" : w.top === "It happened on" ? "" : `Happening ${w.top.replace(/^Happening\s*/, "")} ${w.big}`.replace(/\s+/g, " ").trim()) : "";
   const place = (pr.place || "").length <= 34 ? pr.place : (pr.place || "").split(",")[0];
@@ -380,45 +443,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   const when2 = when || (pr.when && !/confirm|\btb[cd]\b|not set/i.test(pr.when) && pr.when.length <= 34 ? `Happening ${pr.when.replace(/\s*\d{4}$/, "")}` : "");
   const facts = [when2, place].filter(Boolean).join("  \u00b7  ");
   const logo = `href="data:image/png;base64,${A.logoPng}" xlink:href="data:image/png;base64,${A.logoPng}"`;
-  if (look === 3) {
-    // The tall picture a phone sends WITH the link (SURESH 23 Dec 2026: "make the preview bigger"): a link preview
-    // can't grow, but a picture message fills the chat. Same parts as look 2, stacked: drawing, circle, title, raavanaa.org.
-    const W = 1080, H = 1350, ph = 870, C = 2 * Math.PI * 104;
-    const t = pr.title.length, fs = t <= 30 ? 66 : t <= 48 ? 58 : 50, title = wrap(pr.title, Math.floor(900 / (fs * 0.62)), 3), lh = Math.round(fs * 1.2);
-    const y0 = ph + 240;
-    // The place (SURESH 24 Dec 2026: "the city and the sub-city, whatever detail we have"), in a pill on the picture.
-    const placeT = ((pr.place || "").length <= 40 ? pr.place || "" : (pr.place || "").split(",").slice(0, 2).join(",")).toUpperCase(), pw = Math.round(placeT.length * 18.2 + 84);
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs><clipPath id="t"><rect x="16" y="16" width="${W - 32}" height="${ph}" rx="24"/></clipPath>
-    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6a821"/><stop offset="1" stop-color="#d9541a"/></linearGradient>
-    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1f4d3a" flood-opacity=".22"/></filter></defs>
-  <rect width="${W}" height="${H}" fill="#fbf6ea"/>
-  <rect x="16" y="16" width="${W - 32}" height="${ph}" fill="#e2efe6" clip-path="url(#t)"/>
-  ${art ? `<image x="16" y="16" width="${W - 32}" height="${ph}" preserveAspectRatio="xMidYMid slice" clip-path="url(#t)" xlink:href="${art}" href="${art}"/>` : ""}
-  ${title.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${fs}" fill="#1f4d3a">${esc(l)}</text>`).join("")}
-  <rect x="${W / 2 - 50}" y="${y0 + (title.length - 1) * lh + 40}" width="100" height="5" rx="2.5" fill="#c9a24a"/>
-  <text x="${W / 2}" y="${H - 62}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="30" letter-spacing="1" fill="#1f4d3a">raavanaa.org</text>
-  ${/* SURESH 24 Dec 2026: no "Fully funded" (the ring says it); a hand-signed "Thank you" like a signature instead. */ ""}
-  <g transform="translate(212 ${ph + 110}) rotate(-7)">
-    <text text-anchor="middle" font-family="Great Vibes" font-size="92" fill="#1f4d3a">Thank you</text>
-    <path d="M-140 24 C -60 42, 70 36, 140 12" fill="none" stroke="#c9a24a" stroke-width="5" stroke-linecap="round"/>
-  </g>
-  <g transform="translate(864 ${ph + 86}) skewX(-8)" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="44" fill="#d9541a">
-    <text y="0" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">Let the smile</text>
-    <text y="54" stroke="#fbf6ea" stroke-width="8" stroke-linejoin="round" paint-order="stroke">begin</text></g>
-  ${badge100(W - 44, 75, "ACTIVATED", "#c8381e", "spark", 0.95, "end")}
-  ${placeT ? `<g transform="translate(44 44)" filter="url(#sh)"><rect width="${pw}" height="62" rx="31" fill="#fbf6ea"/>
-    <path transform="translate(24 15)" d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 21 11 21s11-12.8 11-21C22 4.9 17.1 0 11 0zm0 15.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" fill="#c8381e"/>
-    <text x="58" y="41" font-family="Inter" font-weight="800" font-size="26" letter-spacing="1.5" fill="#1f4d3a">${esc(placeT)}</text></g>` : ""}
-  <g transform="translate(${W / 2} ${ph})">
-    <circle r="150" fill="#fbf6ea" filter="url(#sh)"/>
-    <circle r="104" fill="none" stroke="url(#rg)" stroke-width="32" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>
-    <text y="18" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="58" fill="#1f4d3a">100%</text>
-    <text y="50" text-anchor="middle" font-family="Inter" font-weight="600" font-size="17" letter-spacing="2" fill="#6f6a5e">FUNDED</text>
-  </g>
-  <rect x="16" y="16" width="${W - 32}" height="${H - 32}" rx="24" fill="none" stroke="#c9a24a" stroke-width="5"/>
-</svg>`;
-  }
+  if (look === 3) return poster100SVG(pr, art, frame);
   if (look === 2) {
     // Look 2 v5 (SURESH 23 Dec 2026 23:21Z: "I don't need any text ... just the title, a little bit large to stand out,
     // and raavanaa.org, with a very neat frame"): the drawing half, the 100% circle on the seam, a big title, raavanaa.org.
@@ -469,7 +494,7 @@ function fundedSVG(pr: Progress, art: string, look: number, note = FUNDED_NOTE, 
   ${facts ? `<text x="${cx}" y="${yBy + by.length * 30 + 28}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="22" fill="#8a3a14">${esc(facts)}</text>` : ""}
 </svg>`;
 }
-export const renderFunded = (pr: Progress, art: string, look: number, note?: string, close?: string) => toJpeg(fundedSVG(pr, art, look, note, close));
+export const renderFunded = (pr: Progress, art: string, look: number, note?: string, close?: string, frame = "") => toJpeg(fundedSVG(pr, art, look, note, close, frame), look === 3 ? 1080 : 1200);
 
 export const renderCard = (pr: Progress, art: string, owner = "") => toJpeg(cardSVG(pr, art, owner));
 export const renderSite = (c: SiteCounts, art: string, stages: string[]) => toJpeg(siteSVG(c, art, stages));
@@ -636,7 +661,7 @@ export default async (req: Request, context: Context) => {
   // The big tall poster for WhatsApp (SURESH 19 Dec 2026), any stage.
   // 100% funded card (SURESH 23 Dec 2026), for a project whose money is all in (Activated, or Initiated at 100%).
   const fl = url.searchParams.get("funded");
-  if (pr && fl && (pr.stage === 2 || (pr.goal > 0 && pr.pct >= 100))) return new Response(renderFunded(pr, await artData(url.origin, pr), fl === "3" ? 3 : fl === "2" ? 2 : 1), { headers: imgHeaders });
+  if (pr && fl && (pr.stage === 2 || (pr.goal > 0 && pr.pct >= 100))) return new Response(renderFunded(pr, await artData(url.origin, pr), fl === "3" ? 3 : fl === "2" ? 2 : 1, undefined, undefined, fl === "3" ? await picData(url.origin, "/img/share/frame-100.jpg") : ""), { headers: imgHeaders });
   if (pr && url.searchParams.has("poster")) {
     const art = showsImpact(pr) && pr.pic.startsWith("/") ? await picData(url.origin, pr.pic).then((d) => d || artData(url.origin, pr)) : await artData(url.origin, pr);
     return new Response(renderPoster(pr, art), { headers: imgHeaders });
