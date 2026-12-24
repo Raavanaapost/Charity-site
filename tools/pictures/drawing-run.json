@@ -2,17 +2,17 @@
  "defaults": {
   "style": "coloured-pencil",
   "engine": "gemini",
-  "versions": 2,
+  "versions": 1,
   "aspect": "poster"
  },
  "runs": [
   {
    "slug": "maha-arivagam-joy-trip-2026",
    "folder": "funded-poster-gemini",
-   "name": "maha-100-poster",
+   "name": "maha-100-poster-free",
    "poster": true,
-   "prompt": "Design a tall 4:5 celebration poster for a WhatsApp share, in warm cream (#fbf6ea), deep green (#1f4d3a), gold (#c9a24a) and orange (#e8a31e). Top two thirds: a hand-drawn coloured-pencil picture-book drawing of a happy day out in northern Sri Lanka: a brightly painted local bus, palm trees, balloons and a kite, small pre-school children aged 4 and 5 in white and blue uniforms holding hands in a circle, two teachers in sarees, a picnic mat with food, the sea behind. A small cream pill at the top left with a red map pin and the words POONAKARY, KILINOCHCHI. On the line where the drawing meets the cream lower part, a big round badge: a thick orange ring with 100% in bold dark letters and FUNDED small underneath. Left of the ring a green pill badge with a white tick and the words FULLY FUNDED, with 'Thank you' under it in an elegant serif. Right of the ring an orange pill badge with a white star and the word ACTIVATED, with 'Let the smile begin' under it. Below, the title in large elegant serif capitals, deep green, centred: A DAY OF JOY FOR THE MAHA ARIVAGAM PRE-SCHOOL CHILDREN, then a short gold line, and at the bottom raavanaa.org. A thin gold rounded frame around the whole poster. Spell every word exactly as written, no other words, no logos."
+   "prompt": "Design one eye-catching tall celebration poster for sharing in WhatsApp groups, in your own layout. Theme: a project on raavanaa.org is now 100% funded and Activated. The day: a happy trip to the beach for the little children of Maha Arivagam pre-school in Poonakary, Kilinochchi, northern Sri Lanka. Style: warm hand-drawn coloured-pencil, like a children's picture book; colours cream, deep green, gold and warm orange. Words to use, spelled exactly: 100% FUNDED, ACTIVATED, A day of joy for the Maha Arivagam pre-school children, Poonakary, Kilinochchi, raavanaa.org. No other words, no logos."
   }
  ],
- "asked": "SURESH 24 Dec 2026: make the same 100% funded tall poster with Gemini to compare with the coded one"
+ "asked": "SURESH 24 Dec 2026: give Gemini only the theme and details, let it design one 100% funded poster"
 }
