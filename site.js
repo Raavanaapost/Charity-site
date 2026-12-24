@@ -4092,17 +4092,6 @@ ${st === 3 ? lowHTML : ""}
       // shares its ?funded=2 link, so the preview is the 100% card.
       // SURESH 23 Dec 2026 "make the preview bigger": a link preview can't grow, so on phones a fully funded project
       // sends the tall 100% picture with the link under it (the share sheet; pick WhatsApp). Elsewhere the wa.me link.
-      // Tapping the WhatsApp preview of a ?funded= link opens this page, so it opens on the poster first, full screen
-      // (SURESH 24 Dec 2026: "when they click the poster, it will come"), with See the project under it.
-      if (p.funded_poster && new URLSearchParams(location.search).has("funded") && !document.querySelector(".poster-view")) {
-        const pv = document.createElement("div");
-        pv.className = "poster-view";
-        pv.innerHTML = `<img src="${esc(p.funded_poster)}?v=1" alt="${esc(p.title)}: 100% funded"><button type="button">See the project <b aria-hidden="true">›</b></button>`;
-        const close = () => { pv.remove(); document.documentElement.style.overflow = ""; };
-        pv.querySelector("button").onclick = close;
-        document.documentElement.style.overflow = "hidden";
-        document.body.appendChild(pv);
-      }
       app.querySelectorAll("[data-top-share]").forEach(b => {
         // Always the raavanaa.org address, also when tried on the draft (SURESH 24 Dec 2026: "the link says draft").
         const u = new URL("https://raavanaa.org" + location.pathname);

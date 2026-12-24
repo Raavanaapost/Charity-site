@@ -3935,9 +3935,3 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .top-share svg{width:22px;height:22px}
 .kids-link{border-color:#e0a21c;background:#fdf3dc;color:#8a4a06;text-decoration:none;margin-top:-6px}
 .kids-link svg{color:#c8381e}
-
-/* 100% poster first, when a ?funded= share link is opened (SURESH 24 Dec 2026) */
-.poster-view{position:fixed;inset:0;z-index:9999;background:#fbf4e2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px}
-.poster-view img{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);border-radius:14px;box-shadow:0 8px 30px rgba(31,77,58,.25)}
-.poster-view button{display:flex;align-items:center;gap:10px;padding:15px 30px;border:0;border-radius:999px;background:#1f4d3a;color:#fff;font:800 19px/1 Inter,system-ui,sans-serif;cursor:pointer}
-.poster-view button b{font-size:24px;line-height:1}
