@@ -33,6 +33,7 @@ export async function getMember() {
 // "?next=/initiate": after signing in or confirming the email, go back there. Kept for a day in localStorage,
 // because the confirmation email may open in a new tab. Only paths on this site are accepted.
 const NEXT_KEY = "raav-next";
+const LINK_KEY = "raav-link-asked";   // this browser asked for an emailed sign-in link (kept a day)
 const nextFromUrl = new URLSearchParams(location.search).get("next") || "";
 if (/^\/[a-z0-9\/-]*(#[a-z0-9-]*)?$/i.test(nextFromUrl) && !nextFromUrl.startsWith("//")) { try { localStorage.setItem(NEXT_KEY, JSON.stringify({ to: nextFromUrl, at: Date.now() })); } catch (e) {} }
 // Is this person on the team (can open the dashboard)? Asks the server, which knows who an admin added.
@@ -60,7 +61,11 @@ export async function render(app, site) {
   const tok = k => { const m = h.match(new RegExp(k + "=([^&]+)")); return m ? decodeURIComponent(m[1]) : ""; };
   const clean = () => history.replaceState(null, "", HOME);
   if (tok("invite_token")) { location.replace("/portal" + h); return; }
-  if (tok("recovery_token")) { const t = tok("recovery_token"); clean(); return newPassword(app, t); }
+  if (tok("recovery_token")) { const t = tok("recovery_token"); clean();
+    // An emailed sign-in link (24 Dec 2026): sign straight in, no new password asked.
+    let asked = null; try { asked = JSON.parse(localStorage.getItem(LINK_KEY) || "null"); } catch (e) {}
+    if (asked && Date.now() - asked.at < 864e5) { try { localStorage.removeItem(LINK_KEY); } catch (e) {} return linkSignIn(app, site, t); }
+    return newPassword(app, t, site); }
   if (tok("confirmation_token")) {
     const t = tok("confirmation_token"); clean();
     try { const id = await identity(); await id.confirmEmail(t); return account(app, site, "Your email is confirmed. Welcome to Raavanaa!"); }
@@ -81,6 +86,13 @@ export async function render(app, site) {
   }
   const me = await getMember();
   if (me) return account(app, site);
+  // From the giving form (sponsors sign in at the amount, 24 Dec 2026): ?google=1 goes straight to Google,
+  // ?link=1 opens "Email me a sign-in link".
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("google") === "1" && !/access_token=|error=/.test(h)) {
+    try { const id = await identity(); const st = await id.getSettings(); if (st.providers && st.providers.google) { id.oauthLogin("google"); return; } } catch (e) { /* fall back to the form */ }
+  }
+  if (qs.get("link") === "1") return signedOut(app, site, "link");
   return signedOut(app, site, new URLSearchParams(location.search).get("signin") !== null ? "login" : "join"); // Sign up first (SURESH 18 Nov); /members?signin opens Sign in
 }
 
@@ -119,6 +131,7 @@ async function signedOut(app, site, mode = "login", msg = "") {
   const canJoin = !settings.disableSignup;
   const ask = mode === "join" && !canJoin; // sign-ups are invite-only in Netlify: collect a request instead
   const google = settings.providers && settings.providers.google;
+  if (mode === "link") return linkForm(app, site, google, msg);
   const join = mode === "join";
   app.innerHTML = `<section class="intro about-page member-page">
     ${header("Members", join ? "Join <span class=\"org\">Raavanaa</span> Community" : "Welcome <span class=\"org\">back</span>",
@@ -139,6 +152,7 @@ async function signedOut(app, site, mode = "login", msg = "") {
           ${join ? `<span class="opt">At least 8 characters.</span>` : ""}</label>`}
         <button class="btn" type="submit">${ask ? "Ask for an invite" : join ? "Create my account" : "Sign in"}</button>
         ${join ? "" : `<button type="button" class="member-link" data-forgot>Forgot your password?</button>`}
+        ${ask ? "" : `<button type="button" class="member-link" data-mode="link">No password? Email me a sign-in link</button>`}
         <p class="note member-msg" role="status">${esc(msg)}</p>
       </form>
       <aside class="panel member-why">
@@ -193,15 +207,78 @@ async function signedOut(app, site, mode = "login", msg = "") {
   };
 }
 
-function newPassword(app, token) {
+// "Email me a sign-in link" (24 Dec 2026, for sponsors and followers): no password to remember. Netlify Identity has no
+// magic link of its own, so a new email gets a sign-up (with a random password nobody needs) and its confirmation link
+// signs them in; an email that already has an account gets a reset link, which this browser then uses to sign straight in.
+function linkForm(app, site, google, msg = "") {
+  app.innerHTML = `<section class="intro about-page member-page">
+    ${header("Members", 'Sign in with a <span class="org">link</span>', "We email you a link. Tap it and you are signed in. No password needed.")}
+    ${hero(true)}
+    <form class="panel form member-card" id="m-link" novalidate>
+      ${google ? `<button type="button" class="btn ghost member-google" data-google>Continue with Google</button>
+        <p class="member-or"><span>or with email</span></p>` : ""}
+      <label>Your name <span class="opt">(if you are new)</span><input name="name" autocomplete="name" maxlength="80"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <button class="btn" type="submit">Email me a sign-in link</button>
+      <button type="button" class="member-link" data-mode="login">Sign in with a password instead</button>
+      <p class="note member-msg" role="status">${esc(msg)}</p>
+    </form></section>`;
+  const f = app.querySelector("#m-link"), out = f.querySelector(".member-msg");
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => signedOut(app, site, b.dataset.mode));
+  const g = app.querySelector("[data-google]");
+  if (g) g.onclick = async () => { try { const id = await identity(); id.oauthLogin("google"); } catch (e) { out.textContent = niceError(e, "Google sign-in is not available right now."); } };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (!f.reportValidity()) return;
+    const email = String(f.querySelector("[name=email]").value).trim().toLowerCase(), name = String(f.querySelector("[name=name]").value).trim();
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; out.textContent = "One moment...";
+    const pw = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+    try {
+      const id = await identity();
+      let sent = "signup";
+      try { await id.signup(email, pw, { full_name: name || email.split("@")[0] }); }
+      catch (err) {
+        if (!/already|registered|exists/i.test(String(err && err.message))) throw err;
+        await id.requestPasswordRecovery(email); sent = "link";
+        try { localStorage.setItem(LINK_KEY, JSON.stringify({ at: Date.now() })); } catch (e2) {}
+      }
+      f.innerHTML = `<h2>Check your email</h2><p>We sent a link to <b>${esc(email)}</b>. Open it on this phone or computer and you are signed in${sent === "link" ? "" : " to your new Raavanaa account"}.</p>
+        <p class="note">Nothing there after a minute? Look in Spam or Promotions. The email comes from Netlify for Raavanaa.</p>`;
+    } catch (err) {
+      out.textContent = /429|rate/i.test(String(err && err.message)) ? "We sent a link to this email a moment ago. Please check your inbox, or try again in a few minutes."
+        : niceError(err, "We could not send the link. Please try again.");
+      btn.disabled = false;
+    }
+  };
+}
+// Sign in with the token from an emailed link, without asking for a new password.
+async function linkSignIn(app, site, token) {
+  app.innerHTML = `<section class="intro about-page member-page">${header("Members", 'Signing you <span class="org">in</span>')}<p class="lede">One moment...</p></section>`;
+  try {
+    const r = await fetch("/.netlify/identity/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, type: "recovery" }) });
+    const t = await r.json().catch(() => ({}));
+    if (!r.ok || !t.access_token) throw new Error(t.msg || "expired");
+    const end = "; path=/; secure; samesite=lax; max-age=" + 400 * 24 * 3600;
+    document.cookie = "nf_jwt=" + encodeURIComponent(t.access_token) + end;
+    if (t.refresh_token) document.cookie = "nf_refresh=" + encodeURIComponent(t.refresh_token) + end;
+    const id = await identity(); await id.hydrateSession();
+    return account(app, site, "You are signed in.");
+  } catch (e) {
+    return signedOut(app, site, "link", "That link has expired or was already used. Ask for a new one below.");
+  }
+}
+
+function newPassword(app, token, site) {
   app.innerHTML = `<section class="intro about-page member-page">
     ${header("Members", "Choose a <span class=\"org\">new password</span>")}
     <form class="panel form member-card" id="m-pw">
       <label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required><span class="opt">At least 8 characters.</span></label>
       <button class="btn" type="submit">Save password</button>
+      <button type="button" class="member-link" data-just-in>No password, just sign me in</button>
       <p class="note member-msg" role="status"></p>
     </form></section>`;
   const f = app.querySelector("#m-pw"), out = f.querySelector(".member-msg");
+  app.querySelector("[data-just-in]").onclick = () => linkSignIn(app, site, token);
   f.onsubmit = async e => {
     e.preventDefault(); out.textContent = "One moment...";
     try { const id = await identity(); await id.recoverPassword(token, String(new FormData(f).get("password"))); account(app, null, "Your new password is saved."); }
