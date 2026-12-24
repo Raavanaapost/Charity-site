@@ -29,7 +29,8 @@ RULES = ("People are drawn simply, as in a picture book: faces are soft simple s
 CHECK = ('Look at this picture and answer only with JSON: {"realistic_face": true/false, "any_text_or_logo": true/false, '
          '"looks_like_photo": true/false, "note": "one short sentence"}. realistic_face is true only if any face has detailed, '
          'photo-like or portrait-like features.')
-SIZES = {"landscape": ("1536x1024", "4:3"), "portrait": ("1024x1536", "3:4"), "square": ("1024x1024", "1:1"), "wide": ("1536x1024", "21:9")}
+SIZES = {"landscape": ("1536x1024", "4:3"), "portrait": ("1024x1536", "3:4"), "square": ("1024x1024", "1:1"), "wide": ("1536x1024", "21:9"),
+         "poster": ("1024x1536", "4:5")}
 
 
 def http(url, body=None, headers=None, tries=5):
@@ -120,6 +121,11 @@ def draw_one(run):
     slug, style = run["slug"], run.get("style", "coloured-pencil")
     aspect = run.get("aspect", "landscape")
     prompt = STYLES.get(style, style) + "\n\n" + RULES + "\n\nThe picture: " + (run.get("prompt") or scene_from_project(slug))
+    # A poster WITH words (SURESH 24 Dec 2026: "make the same 100% card with Gemini, let's see"): the run's own prompt,
+    # the simple-faces rule kept, and the no-text check skipped because the words are the point.
+    poster = bool(run.get("poster"))
+    if poster:
+        prompt = RULES.split("Absolutely no text")[0] + "\n\n" + run["prompt"]
     okey, gkey = os.environ.get("OPENAI_API_KEY", ""), os.environ.get("GEMINI_API_KEY", "")
     engine = run.get("engine", "auto")
     if engine == "auto": engine = "openai" if okey else "gemini"
@@ -148,7 +154,7 @@ def draw_one(run):
                 r = check(img, mime)
             except Exception as e:
                 r = {"note": f"check failed: {e}", "realistic_face": True}
-            ok = not (r.get("realistic_face", True) or r.get("any_text_or_logo", True) or r.get("looks_like_photo", True))
+            ok = not (r.get("realistic_face", True) or (not poster and r.get("any_text_or_logo", True)) or r.get("looks_like_photo", True))
             print(f"v{v} try {attempt}: {'ok' if ok else 'rejected'} ({r.get('note', '')})", flush=True)
             if ok:
                 im = Image.open(io.BytesIO(img)).convert("RGB")

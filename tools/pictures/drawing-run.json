@@ -2,82 +2,17 @@
  "defaults": {
   "style": "coloured-pencil",
   "engine": "gemini",
-  "versions": 1,
-  "aspect": "landscape"
+  "versions": 2,
+  "aspect": "poster"
  },
  "runs": [
   {
-   "slug": "eyrie-ramboda-learning-materials",
-   "folder": "eyrie-ramboda",
-   "name": "learning-materials-drawing",
-   "prompt": "On a wooden school desk in a simple hill-country classroom with a tin roof, neat piles of new exercise books, pencils, pens, rulers, geometry boxes and a few school bags, ready to hand out. Through the open window, misty green tea hills of Ramboda in Sri Lanka. A few students in white school uniforms and warm sweaters seen from behind, waiting. Warm, hopeful."
-  },
-  {
-   "slug": "eyrie-ramboda-photocopier",
-   "folder": "eyrie-ramboda",
-   "name": "photocopier-drawing",
-   "prompt": "A simple school office in the misty tea hills of Ramboda, Sri Lanka: a new grey office photocopier on a wooden table, warm sheets of fresh worksheets coming out, stacks of paper beside it. A teacher in a saree seen from behind gathering the pages. Through the window, green tea bushes and a long winding road down the hill to a far-away town. Warm, hopeful."
-  },
-  {
-   "slug": "eyrie-ramboda-colour-printer",
-   "folder": "eyrie-ramboda",
-   "name": "colour-printer-drawing",
-   "prompt": "A small colour printer on a wooden table in a simple tin-roofed school office in the tea hills of Ramboda, Sri Lanka, printing a bright colourful map of Sri Lanka and a page of flowers and birds. Colourful printed charts pinned on a blue wall. Misty green tea hills through the window. Warm, cheerful."
-  },
-  {
-   "slug": "eyrie-ramboda-sports-equipment",
-   "folder": "eyrie-ramboda",
-   "name": "sports-equipment-drawing",
-   "prompt": "A red-earth school playground with a wire fence in the misty green tea hills of Ramboda, Sri Lanka. New footballs, a volleyball net, cricket bats, skipping ropes and orange cones laid out on the ground. Small figures of students in white uniforms and warm sweaters running and playing in the distance, seen from far away. Joyful, energetic."
-  },
-  {
-   "slug": "eyrie-ramboda-jackets-rain-kits",
-   "folder": "eyrie-ramboda",
-   "name": "jackets-rain-kits-drawing",
-   "prompt": "A misty, rainy morning on a red-earth path winding through green tea bushes in Ramboda, Sri Lanka. A line of students in white school uniforms with new bright warm jackets and colourful rain ponchos walk away from us up the hill towards a small school, seen from behind. Soft rain, low clouds on the hills. Warm, hopeful."
-  },
-  {
-   "slug": "eyrie-ramboda-transport",
-   "folder": "eyrie-ramboda",
-   "name": "transport-drawing",
-   "prompt": "A small white school van driving up a winding hill road through green tea estates in the misty hills of Ramboda, Sri Lanka, early morning, with estate line houses far below. Small figures of students in white uniforms waiting at a roadside stop with school bags, seen from far away. Calm, hopeful."
-  },
-  {
-   "slug": "eyrie-ramboda-extra-classes",
-   "folder": "eyrie-ramboda",
-   "name": "extra-classes-drawing",
-   "prompt": "An evening extra class in a simple tin-roofed hill-country school hall: a teacher at a blackboard covered in maths diagrams (no letters or numbers readable), older students in white uniforms and sweaters seen from behind, bent over notebooks at old wooden desks, a warm lamp glowing. Outside the window, dusk over misty tea hills in Ramboda, Sri Lanka. Focused, hopeful."
-  },
-  {
-   "slug": "eyrie-ramboda-resource-persons",
-   "folder": "eyrie-ramboda",
-   "name": "resource-persons-drawing",
-   "prompt": "A visiting trainer with a laptop and a small projector giving a workshop in a simple tin-roofed school hall in the tea hills of Ramboda, Sri Lanka. A bright picture of a globe and books on the screen. Students in white uniforms and sweaters seen from behind, listening eagerly; teachers standing at the side. Misty green hills outside. Warm, curious."
-  },
-  {
-   "slug": "eyrie-ramboda-activity-room",
-   "folder": "eyrie-ramboda",
-   "name": "activity-room-drawing",
-   "prompt": "A bright new activity room in a small hill-country school in Ramboda, Sri Lanka: low tables with paints, clay, simple science kits and musical instruments, colourful children's paintings (no letters) on the walls, big windows looking out on misty green tea hills. Students in white uniforms seen from behind working together in groups. Joyful, creative."
-  },
-  {
-   "slug": "eyrie-ramboda-office-cupboards",
-   "folder": "eyrie-ramboda",
-   "name": "office-cupboards-drawing",
-   "prompt": "A tidy small school office in the misty tea hills of Ramboda, Sri Lanka, with new green steel cupboards against a blue wall, doors open to show neat files, books and boxes on the shelves. A wooden desk, a window with green tea bushes and mist outside. Calm, orderly, warm light."
-  },
-  {
-   "slug": "eyrie-ramboda-sound-system",
-   "folder": "eyrie-ramboda",
-   "name": "sound-system-drawing",
-   "prompt": "A school morning assembly on a red-earth playground in the misty tea hills of Ramboda, Sri Lanka: two speakers on stands and a microphone at the front, a teacher speaking, rows of students in white uniforms and sweaters seen from behind, a flag pole with a plain cloth flag, music notes floating in the air. Warm, cheerful."
-  },
-  {
-   "slug": "eyrie-ramboda-teachers-toilets",
-   "folder": "eyrie-ramboda",
-   "name": "teachers-toilets-drawing",
-   "prompt": "A small, clean new building with a tiled roof and a water tank beside a simple hill-country school in Ramboda, Sri Lanka, surrounded by green tea bushes and mist, flowers planted along a neat path. No people. Calm, tidy, hopeful."
+   "slug": "maha-arivagam-joy-trip-2026",
+   "folder": "funded-poster-gemini",
+   "name": "maha-100-poster",
+   "poster": true,
+   "prompt": "Design a tall 4:5 celebration poster for a WhatsApp share, in warm cream (#fbf6ea), deep green (#1f4d3a), gold (#c9a24a) and orange (#e8a31e). Top two thirds: a hand-drawn coloured-pencil picture-book drawing of a happy day out in northern Sri Lanka: a brightly painted local bus, palm trees, balloons and a kite, small pre-school children aged 4 and 5 in white and blue uniforms holding hands in a circle, two teachers in sarees, a picnic mat with food, the sea behind. A small cream pill at the top left with a red map pin and the words POONAKARY, KILINOCHCHI. On the line where the drawing meets the cream lower part, a big round badge: a thick orange ring with 100% in bold dark letters and FUNDED small underneath. Left of the ring a green pill badge with a white tick and the words FULLY FUNDED, with 'Thank you' under it in an elegant serif. Right of the ring an orange pill badge with a white star and the word ACTIVATED, with 'Let the smile begin' under it. Below, the title in large elegant serif capitals, deep green, centred: A DAY OF JOY FOR THE MAHA ARIVAGAM PRE-SCHOOL CHILDREN, then a short gold line, and at the bottom raavanaa.org. A thin gold rounded frame around the whole poster. Spell every word exactly as written, no other words, no logos."
   }
  ],
- "asked": "SURESH 17 Dec 2026: split the Eyrie school (Ramboda) letter into one project per need; Gemini drawings from words only"
+ "asked": "SURESH 24 Dec 2026: make the same 100% funded tall poster with Gemini to compare with the coded one"
 }
