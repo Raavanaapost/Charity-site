@@ -71,6 +71,9 @@ a{color:inherit}
 .who b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who span{font-size:.84rem;color:var(--soft)}
 .who span.y{color:var(--green);font-weight:600}.who span.w{color:var(--amber);font-weight:600}
+.ppl li.grp{align-items:flex-start;margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.cat{display:block;text-decoration:none;background:#f3ecdc;border-radius:12px;padding:8px 10px;font-size:.82rem}.cat b{display:block;font-size:.88rem}.cat span{color:var(--soft)}.cat.on{background:#e3f0e6}.cat.on span{color:var(--green);font-weight:600}
 .go{flex:none;text-decoration:none;font-weight:700;font-size:.85rem;padding:9px 14px;border-radius:12px;background:var(--green);color:#fff;border:0;font-family:inherit}
 .go.ghost{background:#efe7d8;color:var(--ink)}
 .go.done{background:#e3f0e6;color:var(--green)}
@@ -144,7 +147,7 @@ a{color:inherit}
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
-  var first = function (s) { return String(s || "").trim().split(/\s+/)[0]; };
+  var first = function (s) { var w = String(s || "").trim().split(/[\s.]+/).filter(Boolean); return w.find(function (x) { return x.length >= 3; }) || w[0] || ""; };
   var ini = function (s) { var w = String(s || "?").trim().split(/\s+/); return (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase(); };
   var day = function (d) { return d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; };
   var lk = function (d) { return new Date(d).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }); };
@@ -163,9 +166,14 @@ a{color:inherit}
     });
     return out.concat([{ key: "list", label: "List of children and parents' permission ready" }, { key: "photos", label: "Photos and story of the day sent to Raavanaa" }, { key: "receipts", label: "Receipts and any money left over sent to Raavanaa" }]);
   }
+  function nameHit(a, b) {
+    var w = function (x) { return String(x || "").toLowerCase().split(/[^a-z\u0b80-\u0bff]+/).filter(function (y) { return y.length >= 4; }); };
+    var B = w(b); return w(a).some(function (x) { return B.indexOf(x) >= 0; });
+  }
+  function same() { var c = (P && P.consent) || {}; return !!(c.requested_by && c.organised_by && nameHit(c.requested_by, c.organised_by)); }
   function signedFor(kind, want) {
-    var role = kind === "requester" ? "requested by" : "organiser";
-    return (C.signed || []).find(function (x) { return norm(x.role) === role; }) || (want ? (C.signed || []).find(function (x) { return norm(x.name) === norm(first(want)); }) : null) || null;
+    var roles = same() ? ["requested by", "organiser", "person in charge"] : [kind === "requester" ? "requested by" : "organiser"];
+    return (C.signed || []).find(function (x) { return roles.indexOf(norm(x.role)) >= 0; }) || (want ? (C.signed || []).find(function (x) { return nameHit(x.name, want); }) : null) || null;
   }
   function gifts() { return (G && G.pledges && G.pledges[slug]) || []; }
   function updates() { return ((F && F.updates && F.updates[slug]) || []).slice().sort(function (a, b) { return String(b.at || b.date).localeCompare(String(a.at || a.date)); }); }
@@ -188,23 +196,30 @@ a{color:inherit}
     $("back").href = "/projects/" + slug;
     // People
     var req = signedFor("requester", c.requested_by || P.endorsed_by), org = signedFor("organiser", c.organised_by);
-    var vouches = (V && V.vouches) || [], fol = (F && F.followers && F.followers[slug]) || 0, roles = C.crew_roles || {};
+    var vouches = ((V && V.vouches) || []).slice();
+    if (P.endorsed_by && !vouches.some(function (v) { return nameHit(v.name, P.endorsed_by); })) vouches.unshift({ name: P.endorsed_by });
+    var fol = (F && F.followers && F.followers[slug]) || 0, roles = C.crew_roles || {};
     var sponsors = gifts().filter(function (g) { return g.name; });
     var rows = [];
     var row = function (o) { rows.push(o); };
-    row({ role: "Requested by", name: c.requested_by || P.endorsed_by || P.submitted_by || "The requester", ok: !!req, note: req ? "Agreed " + day(req.at) : "Waiting to agree", y: !!req, btn: req ? ["Agreed ✓", "", "done"] : ["Sign", link("requester")] });
-    row({ role: "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Agreed " + day(org.at) : "Waiting to agree", y: !!org, btn: org ? ["Agreed ✓", "", "done"] : ["Sign", link("organiser")] });
+    var one = same();
+    if (!one) row({ role: "Requested by", name: c.requested_by || P.submitted_by || "The requester", ok: !!req, note: req ? "Agreed " + day(req.at) : "Waiting to agree", y: !!req, btn: req ? ["Agreed ✓", "", "done"] : ["Sign", link("requester")] });
+    row({ role: one ? "Requested and organised by" : "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Agreed " + day(org.at) : "Waiting to agree", y: !!org, btn: org ? ["Agreed ✓", "", "done"] : ["Sign", link("organiser")] });
     sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
     row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
-    row({ role: "Volunteers", name: (C.crew || []).filter(function (x) { return x.role === "Volunteer"; }).map(function (x) { return x.name; }).join(", ") || "Helpers on the day", ok: (roles.Volunteer || 0) > 0, note: (roles.Volunteer || 0) + " joined", btn: ["Join", link("volunteer"), "ghost"] });
-    row({ role: "Parents", name: "Parents of the children", ok: (roles.Parent || 0) > 0, note: (roles.Parent || 0) + " agreed", btn: ["Agree", link("parent"), "ghost"] });
+    // Assisted by (SURESH 24 Dec 2026): the people who help the organiser, in groups under him.
+    var AS = [["Teacher", "Teachers", "teacher"], ["Parent", "Parents", "parent"], ["Volunteer", "Volunteers", "volunteer"], ["Helper", "Helpers", "helper"]];
+    var asN = AS.reduce(function (t, g) { return t + (roles[g[0]] || 0); }, 0);
+    row({ role: "Assisted by", name: asN ? asN + " helping " + first(c.organised_by || "the organiser") : "Teachers, parents, volunteers, helpers", ok: asN > 0, note: "", btn: ["Join", link("volunteer"), "ghost"], sub:
+      '<div class="cats">' + AS.map(function (g) { var n = roles[g[0]] || 0, names = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
+        return '<a class="cat' + (n ? " on" : "") + '" href="' + esc(link(g[2])) + '"><b>' + esc(g[1]) + '</b><span>' + (n ? n + (names.length ? " · " + esc(names.slice(0, 3).join(", ")) : "") : "Join") + '</span></a>'; }).join("") + '</div>' });
     row({ role: "Following", name: fol ? fol + " people follow this day" : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
     $("ppl").innerHTML = rows.map(function (r, i) {
       var b = r.btn[1] ? '<a class="go ' + (r.btn[2] || "") + '" href="' + esc(r.btn[1]) + '">' + esc(r.btn[0]) + '</a>' : '<span class="go ' + (r.btn[2] || "") + '">' + esc(r.btn[0]) + '</span>';
-      return '<li><span class="av' + (r.ok ? " ok" : "") + '" style="background:' + COL[i % COL.length] + '">' + esc(ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b><span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span></div>' + b + '</li>';
+      return '<li class="' + (r.sub ? "grp" : "") + '"><span class="av' + (r.ok ? " ok" : "") + '" style="background:' + COL[i % COL.length] + '">' + esc(r.sub ? "+" : ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + (r.sub || "") + '</div>' + (r.sub ? "" : b) + '</li>';
     }).join("");
-    var nOk = (req ? 1 : 0) + (org ? 1 : 0);
-    $("n-ok").textContent = nOk + "/2"; $("n-fol").textContent = fol; $("n-ppl").textContent = rows.length + " roles";
+    var need = one ? 1 : 2, nOk = one ? (org ? 1 : 0) : (req ? 1 : 0) + (org ? 1 : 0);
+    $("n-ok").textContent = nOk + "/" + need; $("n-fol").textContent = fol; $("n-ppl").textContent = rows.length + " roles";
     // Ready
     var list = taskList(), have = {}, done = 0;
     (C.tasks || []).forEach(function (x) { have[x.key] = x; });
@@ -228,7 +243,7 @@ a{color:inherit}
       var funds = have.funds && have.funds.done;
       var steps = [
         ["Your gift reached Raavanaa", S.received || funds, S.given_at ? day(S.given_at) : ""],
-        ["Both organisers agreed", nOk >= 2, nOk + " of 2"],
+        [need === 1 ? "The organiser agreed" : "Both organisers agreed", nOk >= need, nOk + " of " + need],
         ["Money received by the organisers", funds, funds ? day(have.funds.at) : ""],
         ["Getting the day ready", pct >= 100, pct + "%"],
         ["The day: " + (P.date_text || "coming soon"), st === 3 || ups.length > 0, ups.length ? ups.length + " posts" : ""],
