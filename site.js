@@ -5312,6 +5312,7 @@ ${st === 3 ? lowHTML : ""}
         if (ev) {
           const form = ev.closest("form"), list = ev.querySelector("[data-ev-list]"), say = ev.querySelector("[data-ev-msg]"), skip = ev.querySelector("[data-ev-skip]");
           const items = [], MAX = 4, PART = 4 * 1024 * 1024;
+          const photosOnly = ev.dataset.photosOnly !== undefined;
           const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
           const draw = () => {
             list.innerHTML = items.map((it, k) => `<li>${it.preview ? `<img src="${it.preview}" alt="">` : `<span class="ev-ico">${it.type === "application/pdf" ? "PDF" : it.type.startsWith("audio/") ? "VOICE" : "VIDEO"}</span>`}<span class="ev-name">${esc(it.name)}<small>${kb(it.blob.size)}</small></span><button type="button" data-ev-del="${k}" aria-label="Remove">✕</button></li>`).join("");
@@ -5337,6 +5338,8 @@ ${st === 3 ? lowHTML : ""}
             for (const file of files) {
               if (items.length >= MAX) { say.textContent = `Up to ${MAX} files.`; break; }
               const t = (file.type || guess(file.name) || (fromCamera ? "image/jpeg" : "")).toLowerCase();
+              // The request form takes photos only (SURESH 24 Dec 2026); people speak instead of sending a voice note.
+              if (photosOnly && !t.startsWith("image/")) { say.textContent = "Only photos here. To tell us more, tap Tap and speak."; continue; }
               if (t.startsWith("image/")) {
                 const blob = await shrink(file);
                 if (blob.size > 8 * 1048576) { say.textContent = "That photo is too big."; continue; }
@@ -5452,6 +5455,8 @@ ${st === 3 ? lowHTML : ""}
           ev.querySelectorAll("input[type=file]").forEach(inp => inp.addEventListener("change", () => { try { localStorage.removeItem("raav-cam"); } catch (e) {} fromCamera = inp === camIn; const fl = [...inp.files]; inp.value = ""; if (fl.length) { say.textContent = "Adding..."; add(fl); } }));
           if (skip) skip.addEventListener("change", () => { if (skip.checked) say.textContent = ""; });
           form._evCount = () => items.length;
+          // Used by initiate-speak.js only when the words could not be typed: the person's voice goes to the team instead.
+          form._evVoice = (blob, name) => { if (items.length >= MAX) return false; items.push({ blob, name, type: (blob.type || "audio/webm").split(";")[0] }); draw(); keep(); return true; };
           form._check = () => true; // a photo or document is optional (inside "Add more details")
           // On /send there is no form to fill, so something must come with it: a voice note, a photo, or a few words.
           if (form.dataset.quick !== undefined || document.body.dataset.quick === "1") form._check = () => {
