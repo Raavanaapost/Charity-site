@@ -9,8 +9,9 @@ The owner's rule stays: nothing goes live until he says "post". These steps run 
 2. **Diff review.** `node tools/prepost/review.mjs --commits <the commits to post>` writes `review.md`: what changes,
    what it can break, warnings (database order, sign-in, redirects, secrets, phone numbers), before/after pictures,
    and the test results. It exits non-zero when a test fails: then there is no post.
-3. **Code review by Claude** of `changes.diff` (correctness), and **by Codex** on GitHub: the post goes as a pull
-   request `post/<date>` into `main`; Codex reviews it automatically (rules in `/AGENTS.md`, "Code Review Rules").
+3. **Code review by Claude** of `changes.diff` (correctness), and **by Codex** on GitHub. DECIDED 25 Dec 2026 (SURESH):
+   every post goes as a pull request: `bash tools/prepost/open-post-pr.sh "<title>" <commits…>` makes `post/<date>`
+   from live, cherry-picks, runs the review and opens the pull request; Codex reviews it (rules in `/AGENTS.md`).
 4. **The owner** looks at review.md and the pictures, says "post"; the pull request is merged and deployed once.
 
 Test account: a normal member account (never an admin). Its email and password are in the GitHub secrets
