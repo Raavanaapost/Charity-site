@@ -4640,7 +4640,7 @@ ${st === 3 ? lowHTML : ""}
             authHeader().catch(() => ({})).then(h => fetch("/api/pledge", { method: "POST", headers: { "Content-Type": "application/json", ...h }, body: JSON.stringify(body) })).catch(() => null),
             fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: copy.toString() }).catch(() => null)]);
           const out = r ? await r.json().catch(() => ({})) : {};
-          if (r && r.status === 400 && out.error) { say(out.error, true); pay.disabled = false; return; }
+          if (r && (r.status === 400 || r.status === 401) && out.error) { say(out.error, true); pay.disabled = false; return; }
           if (!(r && r.ok && out.ok) && !(n && n.ok)) throw new Error("not saved");
           // Show it at once: on this page, and on the project page (this browser) until the list catches up.
           const pct = pctWith(body.amount_value);
@@ -4854,6 +4854,8 @@ ${st === 3 ? lowHTML : ""}
         const nameIn = f.querySelector('[name="name"]'), ct = f.querySelector('[name="contact"]'), chip = f.querySelector('[name="pick"]:checked');
         const pick = chip ? chip.value : "unsure";
         if (pick === "other" && !ownIn.value.trim()) { say("Please tell us roughly how much, or choose “Not sure yet”.", true); ownIn.focus(); return; }
+        // A gift to a project needs a sign-in (the server checks it too, login review 25 Dec 2026).
+        if (GIVE_SIGNIN && f.dataset.kind === "project" && !account()) { say("Please sign in first. Taking you there…"); location.href = "/members?link=1&next=" + encodeURIComponent(location.pathname); return; }
         if (!nameIn.value.trim()) { say("Please add your name.", true); nameIn.focus(); return; }
         const contact = ct.value.trim();
         if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) || contact.replace(/\D/g, "").length >= 7)) { say("Please add a WhatsApp number or an email address, so we can reply.", true); ct.focus(); return; }
@@ -4883,10 +4885,10 @@ ${st === 3 ? lowHTML : ""}
           listing: listing === "own" ? "In their own words: " + listWords : { both: "Name and amount", name: "Name only", anonymous: "Anonymous" }[listing] || "" });
         try {
           const [r, n] = await Promise.all([
-            fetch("/api/pledge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null),
+            authHeader().catch(() => ({})).then(h => fetch("/api/pledge", { method: "POST", headers: { "Content-Type": "application/json", ...h }, body: JSON.stringify(body) })).catch(() => null),
             fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: copy.toString() }).catch(() => null)]);
           const out = r ? await r.json().catch(() => ({})) : {};
-          if (r && r.status === 400 && out.error) { say(out.error, true); pay.disabled = false; return; }
+          if (r && (r.status === 400 || r.status === 401) && out.error) { say(out.error, true); pay.disabled = false; return; }
           if (!(r && r.ok && out.ok) && !(n && n.ok)) throw new Error("not saved");
           const slug = body.project || "", box = document.createElement("div");
           box.className = "give-done"; box.tabIndex = -1; box.setAttribute("role", "status");

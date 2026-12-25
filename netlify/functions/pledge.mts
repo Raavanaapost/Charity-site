@@ -5,7 +5,7 @@
 // to Netlify Forms ("give-request"), which keeps a copy and can email the team.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { whoIs } from "../lib/whois.mts";
 import { TRIBUTE_WORDS } from "../lib/give-core.mts";
 import { escHtml, sendMail, teamEmail } from "../lib/mail.mts";
 import { follow as addFollower } from "../lib/follow.mts";
@@ -31,6 +31,12 @@ export default async (req: Request) => {
   const kind = ["project", "general", "member"].includes(String(f.kind)) ? String(f.kind) : "general";
   // The project's short name from its address (/projects/<slug>); without one the gift is for the Raavanaa Fund.
   const slug = /^[a-z0-9-]{1,80}$/.test(String(f.project || "")) ? String(f.project) : "";
+  // Sponsors sign in before they give to a project (SURESH 24 Dec 2026). Login review (25 Dec): the page asked for it,
+  // but this server took a project gift without a sign-in, so anyone could add a made-up pledge and move the % bar.
+  // Now the sign-in is checked here with Netlify Identity. Netlify env GIVE_SIGNIN=off turns it off again.
+  const who = await whoIs(req);
+  if (kind === "project" && slug && Netlify.env.get("GIVE_SIGNIN") !== "off" && !who)
+    return json({ ok: false, signin: true, error: "Please sign in first (Google or an emailed link), then send your gift." }, 401);
   const moment = /^[a-z0-9]{6,16}$/.test(String(f.moment || "")) ? String(f.moment) : "";
   let tribute: Record<string, string> | null = null;
   if (f.tribute_on === "yes" && clip(f.tribute_name, 60)) {
@@ -47,8 +53,7 @@ export default async (req: Request) => {
   // Open Books (25 Nov 2026): where they give from (a country name from the form's list) and the money they typed it in.
   const country = clip(f.country, 40).replace(/[^\p{L} .'()-]/gu, "");
   const currency = /^[A-Z]{3}$/.test(String(f.currency || "")) ? String(f.currency) : "";
-  const user = await getUser().catch(() => null);
-  const memberEmail = user && user.email ? user.email.toLowerCase() : "";
+  const memberEmail = who ? who.email : "";
   const row = {
     amount: clip(f.amount, 60), message: clip(f.message ?? f.wish, 500), lang: f.lang === "ta" ? "ta" : "en",
     kind: kind === "project" && !slug ? "general" : kind,
