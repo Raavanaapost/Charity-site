@@ -70,7 +70,7 @@ a{color:inherit}
 .av.ok::after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:var(--green);border:2px solid var(--card);font-size:.65rem;display:grid;place-items:center}
 .who{flex:1;min-width:0}
 .who small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
-.who b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who b{display:block;font-size:1rem;overflow-wrap:anywhere}
 .who span{font-size:.84rem;color:var(--soft)}
 .who span.y{color:var(--green);font-weight:600}.who span.w{color:var(--amber);font-weight:600}
 .ppl li.grp{align-items:flex-start;margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}
@@ -214,24 +214,25 @@ a{color:inherit}
     var one = same();
     if (!one) row({ role: "Requested by", name: c.requested_by || P.submitted_by || "The requester", ok: !!req, note: req ? "Signed " + day(req.at) : "Not signed yet", y: !!req, st: req ? "Signed ✓" : "Not yet", btn: req ? ["Signed ✓", "", "done"] : ["Sign", link("requester")] });
     row({ role: one ? "Requested and organised by" : "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Signed " + day(org.at) : "Not signed yet", y: !!org, st: org ? "Signed ✓" : "Not yet", btn: org ? ["Signed ✓", "", "done"] : ["Sign", link("organiser")] });
-    sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave ✓", btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
-    row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", st: vouches.length ? "Vouched ✓" : "Not yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
+    // The crew sits right under the organiser (SURESH 25 Dec 2026).
     // Assisted by (SURESH 24 Dec 2026): the people who help the organiser, in groups under him.
-    var AS = [["Teacher", "Teachers", "teacher", "a teacher"], ["Parent", "Parents", "parent", "a parent"], ["Volunteer", "Volunteers", "volunteer", "a volunteer"], ["Helper", "Helpers (driver, cook)", "helper", "a helper"]];
+    var AS = [["Teacher", "Teachers", "teacher", "a teacher"], ["Parent", "Parents", "parent", "a parent"], ["Volunteer", "Volunteers", "volunteer", "a volunteer"], ["Helper", "Helpers", "helper", "a helper"]];
     var asN = AS.reduce(function (t, g) { return t + (roles[g[0]] || 0); }, 0);
     // The crew (SURESH 24 Dec 2026): the people who help the organiser, in groups under him. Each group opens on a tap to
     // show who is in it (first names of those who chose to show them), with Sign and Follow for anyone new.
-    row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Teachers, parents, volunteers, helpers", ok: asN > 0, note: "", st: asN ? asN + " signed" : "Not yet", sub:
+    row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Helping " + first(c.organised_by || "the organiser"), ok: asN > 0, note: "", st: asN ? asN + " signed" : "Not yet", sub:
       '<div class="cats">' + AS.map(function (g) { var n = roles[g[0]] || 0, names = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
         var more = n - names.length;
         return '<details class="cat' + (n ? " on" : "") + '"><summary><b>' + esc(g[1]) + '</b><span>' + (n ? n + " signed" : "None yet") + '</span></summary><div class="cat-in">' +
           (names.length ? '<p>' + esc(names.join(", ")) + (more > 0 ? " and " + more + " more" : "") + '</p>' : n ? '<p>' + n + " signed (names kept private)</p>" : '<p>Nobody has signed yet.</p>') +
           (RO ? "" : '<div class="cat-btns"><a class="go" href="' + esc(link(g[2])) + '">Sign as ' + esc(g[3]) + '</a><a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a></div>') + '</div></details>'; }).join("") + '</div>' });
-    row({ role: "Following", name: fol ? fol + " people follow this day" : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
+    sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave ✓", btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
+    row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", st: vouches.length ? "Vouched ✓" : "Not yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
+    row({ role: "Following", icon: "♥", name: fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
     $("ppl").innerHTML = rows.map(function (r, i) {
       if (RO) { var b0 = r.st ? '<span class="go ' + (/✓/.test(r.st) ? "done" : "ghost") + '">' + esc(r.st) + '</span>' : ""; }
       var b = RO ? b0 : !r.btn ? "" : r.btn[1] ? '<a class="go ' + (r.btn[2] || "") + '" href="' + esc(r.btn[1]) + '">' + esc(r.btn[0]) + '</a>' : '<span class="go ' + (r.btn[2] || "") + '">' + esc(r.btn[0]) + '</span>';
-      return '<li class="' + (r.sub ? "grp" : "") + '"><span class="av' + (r.ok ? " ok" : "") + '" style="background:' + COL[i % COL.length] + '">' + esc(r.sub ? "+" : ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + (r.sub || "") + '</div>' + (r.sub && !RO ? "" : b) + '</li>';
+      return '<li class="' + (r.sub ? "grp" : "") + '"><span class="av' + (r.ok ? " ok" : "") + '" style="background:' + COL[i % COL.length] + '">' + esc(r.sub ? "+" : r.icon || ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + (r.sub || "") + '</div>' + (r.sub && !RO ? "" : b) + '</li>';
     }).join("");
     var need = one ? 1 : 2, nOk = one ? (org ? 1 : 0) : (req ? 1 : 0) + (org ? 1 : 0);
     $("n-ok").textContent = nOk + "/" + need; $("n-fol").textContent = fol; $("n-ppl").textContent = rows.length + " roles";
