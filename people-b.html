@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Great+Vibes&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
 <!-- People page, test build B (SURESH 24 Dec 2026): /people-b?p=<slug>. Works for any project slug.
      One page that brings everyone behind a project's day together. One row per role, one button each:
        Requested by / Organised by -> Sign (/consent, their role)   Vouched by -> Vouch (project page, vouch form)
@@ -170,6 +170,27 @@ body.sp .pub{display:none!important}
 .lk i{font-style:normal;width:38px;height:38px;border-radius:11px;background:#f3ecdc;display:grid;place-items:center;flex:none}.lk b{display:block}.lk small{display:block;color:var(--soft);font-size:.82rem}.lk em{margin-left:auto;font-style:normal;color:var(--green);font-weight:700}
 .own{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.own a{display:block;border-radius:12px;overflow:hidden;background:#f6f0e4;color:var(--ink);text-decoration:none;font-size:.82rem}.own img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.own span{display:block;padding:7px 9px}
 .tog{margin-top:14px;padding:12px;border-radius:14px;background:#f6f0e4;font-size:.9rem}.tog b{display:block;margin-bottom:4px}
+/* Project Smile masthead (SURESH 25 Dec 2026): set like the front of a newspaper or a magazine feature. Look A = paper, look B = green and gold script. */
+.ps{max-width:30rem;margin:14px auto 0;border-radius:6px;padding:16px 18px 18px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.ps-a{background:#fbf6ea;color:#1d1a14;background-image:linear-gradient(rgba(120,90,30,.05) 1px,transparent 1px);background-size:100% 26px}
+.ps-a .dl{display:flex;justify-content:space-between;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#6e6354;border-bottom:1px solid #1d1a14;padding-bottom:6px}
+.ps-a .mh{font-family:"Playfair Display",Georgia,serif;font-weight:900;font-size:2.9rem;line-height:1;margin:10px 0 6px;letter-spacing:-.01em}
+.ps-a .mh i{font-style:italic;font-weight:700;color:#1f6b45}
+.ps-a .rule{border-top:3px double #1d1a14;border-bottom:1px solid #1d1a14;height:4px;margin:0 0 12px}
+.ps-a .by{font-family:Cinzel,Georgia,serif;font-size:.86rem;letter-spacing:.12em;color:#9a6b12}
+.ps-a .by b{color:#1d1a14}
+.ps-a .hl{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:1.42rem;line-height:1.2;margin:8px 0 6px}
+.ps-a .sf{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.12rem;color:#4b4335;margin:0}
+.ps-a .ft{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #d9ccb3;padding-top:10px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#6e6354}
+.ps-b{background:radial-gradient(130% 100% at 50% 0%,#1f5a40 0%,#0f3324 70%);color:#f6ecd2;border:1.5px solid #d7b15a;outline:1px solid rgba(215,177,90,.45);outline-offset:-8px;padding:22px 20px 22px}
+.ps-b .dl{font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:#d7b15a}
+.ps-b .mh{font-family:"Great Vibes",cursive;font-size:3.6rem;line-height:1.05;color:#f3d48a;margin:6px 0 0;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.ps-b .rule{width:120px;height:10px;margin:2px auto 10px;background:radial-gradient(circle,#d7b15a 2.5px,transparent 3px) center/12px 10px no-repeat,linear-gradient(#d7b15a,#d7b15a) center/100% 1px no-repeat}
+.ps-b .by{font-family:Cinzel,Georgia,serif;font-size:.84rem;letter-spacing:.18em;text-transform:uppercase;color:#d7b15a}
+.ps-b .by b{color:#fff7e2}
+.ps-b .hl{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:1.5rem;line-height:1.2;margin:12px 0 4px;color:#fff7e2}
+.ps-b .sf{font-size:.88rem;color:#cfe0d5;margin:0}
+.ps-b .ft{margin-top:14px;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:#d7b15a}
 </style>
 <script src="/keep-signed-in.js?v=1"></script>
 </head>
@@ -179,7 +200,7 @@ body.sp .pub{display:none!important}
     <a href="/" style="border:0;padding:0"><img src="/img/logo-light.webp?v=6" alt="Raavanaa" onerror="this.src='/img/logo-450.webp?v=6'"></a>
     <a id="back" href="/projects">The project ›</a>
   </div>
-  <div class="hero">
+  <div class="hero" id="hero">
     <div class="kicker" id="kicker">Together for one day</div>
     <h1 id="title">The people behind the day</h1>
     <p id="sub">Everyone who makes this day happen, in one place.</p>
@@ -370,8 +391,15 @@ body.sp .pub{display:none!important}
     // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
     var by = SP.in_name || SP.to_name;
     document.title = "Project Smile by " + by + " · " + P.title + " · Raavanaa";
-    $("kicker").textContent = "A Raavanaa day"; $("title").textContent = "Project Smile";
-    $("sub").innerHTML = 'by <b>' + esc(by) + '</b><br><span style="opacity:.85">' + esc(P.title) + '</span>';
+    var LOOK = q.get("look") === "b" ? "b" : "a", nD = daysTo(), whenTxt = nD == null ? "" : nD > 1 ? "In " + nD + " days" : nD === 1 ? "Tomorrow" : nD === 0 ? "Today" : "The day has happened";
+    var dt = (P.date_text || "").toUpperCase(), place = String(P.location || "").split(",")[0];
+    $("hero").innerHTML = LOOK === "a"
+      ? '<div class="ps ps-a"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
+        '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
+        '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
+      : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project Smile</div><div class="rule"></div>' +
+        '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
+        '<div class="ft">' + esc(whenTxt) + (funded() ? " · Fully funded" : "") + '</div></div>';
     $("lockText").textContent = SP.sample || SP.preview ? "Preview of the sponsor's private view" : SP.shared ? "Shared with you · view only" : "Only you see this";
     var BT = T.filter(function (x) { return /^(budget|custom)/.test(x.key); }), bd = BT.filter(function (x) { return x.done; }).length, allSet = fundsIn && bd === BT.length;
     $("ok2").innerHTML = '<div class="' + (fundsIn ? "y" : "") + '"><b>' + (fundsIn ? "Money received ✓" : "Money on its way") + '</b><small>' + (fundsIn ? "The organiser has it" : "Ticked when it arrives") + '</small></div>' +
