@@ -2,7 +2,7 @@
 //   GET /api/my-requests
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import data from "../../projects.json" with { type: "json" };
 const TITLE: Record<string, string> = Object.fromEntries(((data as { projects?: { slug?: string; title?: string }[] }).projects || []).filter((p) => p && p.slug).map((p) => [p.slug!, p.title || p.slug!]));
 
@@ -11,8 +11,8 @@ const STEP: Record<string, string> = {
   declined: "Not taken forward", project: "Now a project",
 };
 
-export default async () => {
-  const user = await getUser().catch(() => null);
+export default async (req: Request) => {
+  const user = await currentUser(req).catch(() => null);
   if (!user || !user.email) return Response.json({ ok: false, error: "Please sign in." }, { status: 401 });
   const db = getDatabase();
   const rows = await db.sql<Record<string, any>>`

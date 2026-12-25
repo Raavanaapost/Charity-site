@@ -43,7 +43,7 @@ async function list(db: ReturnType<typeof getDatabase>) {
 }
 
 export default async (req: Request) => {
-  const me = await teamAccess();
+  const me = await teamAccess(req);
   if (!me) return json({ error: "Sign in with a team account." }, 401);
   const db = getDatabase();
   if (req.method === "GET") return json(await list(db));

@@ -18,7 +18,7 @@
 // someone else's project. Phone and contact details are never public.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { teamAccess } from "../lib/team-access.mts";
 import { allProgress } from "../lib/share-progress.mts";
 
@@ -59,8 +59,8 @@ const social = (v: unknown, kind: "facebook" | "instagram") => {
 };
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "group";
 
-async function me() {
-  const u = await getUser().catch(() => null);
+async function me(req: Request) {
+  const u = await currentUser(req).catch(() => null);
   if (!u || !u.email) return null;
   const meta = u as { user_metadata?: { full_name?: string }; userMetadata?: { full_name?: string } };
   const email = u.email.toLowerCase();
@@ -159,7 +159,7 @@ export default async (req: Request) => {
   try {
     // ---- Team: check, list, hide, link raavanaa.org projects ----
     if (parts[0] === "team") {
-      const t = await teamAccess();
+      const t = await teamAccess(req);
       if (!t) return json({ ok: false, error: "Team only." }, 403);
       if (req.method === "PATCH") {
         const id = Number(body.id) || 0;
@@ -211,7 +211,7 @@ export default async (req: Request) => {
 
     // ---- Signed in: my groups ----
     if (parts[0] === "mine") {
-      const who = await me();
+      const who = await me(req);
       if (!who) return json({ ok: true, run: [], follow: [] });
       const run = (await db.sql<Row>`SELECT * FROM community_groups WHERE (owner_email = ${who.email} OR ${who.email} = ANY(admins)) AND status <> 'hidden' ORDER BY created_at DESC`) as Row[];
       const fol = (await db.sql<Row>`SELECT g.* FROM community_groups g JOIN group_follows f ON f.group_id = g.id WHERE f.email = ${who.email} AND g.status = 'listed' ORDER BY f.created_at DESC`) as Row[];
@@ -238,7 +238,7 @@ export default async (req: Request) => {
       }
       if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
       if (clip(body["bot-field"], 10)) return json({ ok: true });
-      const who = await me();
+      const who = await me(req);
       if (!who) return json({ ok: false, signin: true, error: "Please sign in first." }, 401);
       const f = fields(body);
       if (f.name.length < 3) return json({ ok: false, error: "Please give your group's name." }, 400);
@@ -259,8 +259,8 @@ export default async (req: Request) => {
 
     // ---- One group ----
     const [g] = (await db.sql<Row>`SELECT * FROM community_groups WHERE slug = ${parts[0]}`) as Row[];
-    const who = await me();
-    const team = !!(who && (await teamAccess()));
+    const who = await me(req);
+    const team = !!(who && (await teamAccess(req)));
     const admin = g ? isAdmin(g, who?.email) : false;
     if (!g || (g.status !== "listed" && !admin && !team)) return json({ ok: false, error: "We could not find that group." }, 404);
     const sub = parts[1] || "";

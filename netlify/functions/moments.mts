@@ -15,7 +15,7 @@
 // Givers show by name only if they ticked "show my name"; amounts are shown only as the total.
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { TRIBUTE_WORDS } from "../lib/give-core.mts";
 
 const json = (body: unknown, status = 200, cache = "no-store") => Response.json(body, { status, headers: { "Cache-Control": cache } });
@@ -35,7 +35,7 @@ const newCode = () => {
 };
 
 type Row = Record<string, any>;
-const member = async () => { const u = await getUser().catch(() => null); return u && u.email ? { email: u.email.toLowerCase() } : null; };
+const member = async (req: Request) => { const u = await currentUser(req).catch(() => null); return u && u.email ? { email: u.email.toLowerCase() } : null; };
 
 async function create(req: Request) {
   let b: Record<string, unknown>;
@@ -51,7 +51,7 @@ async function create(req: Request) {
   const circle = b.circle === "friends" ? "friends" : "family";
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || "")) && !isNaN(Date.parse(String(b.day))) ? String(b.day) : null;
   const db = getDatabase();
-  const me = await member();
+  const me = await member(req);
   const ownerKey = newCode() + newCode() + newCode();
   for (let i = 0; i < 4; i++) {
     const code = newCode();

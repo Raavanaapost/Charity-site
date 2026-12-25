@@ -178,7 +178,7 @@ export default async (req: Request, context: Context) => {
   }
 
   // --- Team ---
-  const me = await teamAccess();
+  const me = await teamAccess(req);
   if (!me) return json({ error: "Please sign in with a team account." }, 401);
   const parts = path.replace(/^\/api\/materials\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   const who = me.name || me.email;

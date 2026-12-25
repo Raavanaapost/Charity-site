@@ -26,7 +26,7 @@
 // the draft) the code goes to the team, who check the person and approve by hand. No money moves through Inaippu.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { createHash, randomInt } from "node:crypto";
 import { teamAccess } from "../lib/team-access.mts";
 import { sendMail, teamEmail, escHtml } from "../lib/mail.mts";
@@ -59,8 +59,8 @@ const TRUST = ["web", "register", "claimed", "known"];
 const ACTIVITY = ["active", "quiet", "closed", "unknown"];
 const BOARD = ["need", "offer", "partner"];
 
-async function me() {
-  const u = await getUser().catch(() => null);
+async function me(req: Request) {
+  const u = await currentUser(req).catch(() => null);
   if (!u || !u.email) return null;
   const meta = u as { user_metadata?: { full_name?: string }; userMetadata?: { full_name?: string } };
   const email = u.email.toLowerCase();
@@ -143,7 +143,7 @@ export default async (req: Request) => {
     // Netlify env INAIPPU_IMPORT_KEY (branch deploys only). Draft host only, import action only; never on raavanaa.org.
     const ik = Netlify.env.get("INAIPPU_IMPORT_KEY") || "";
     const byKey = ik.length >= 24 && /^draft--/.test(u.hostname) && req.method === "POST" && req.headers.get("x-import-key") === ik && body.action === "import";
-    const t = byKey ? { email: "claude-import", name: "Claude import", roles: [], admin: false, owner: false } : await teamAccess();
+    const t = byKey ? { email: "claude-import", name: "Claude import", roles: [], admin: false, owner: false } : await teamAccess(req);
     if (!t) return json({ ok: false, error: "Team only." }, 403);
     if (req.method === "GET") return json(await teamView(db));
     if (req.method !== "POST") return json({ ok: false, error: "Not allowed" }, 405);
@@ -280,8 +280,8 @@ export default async (req: Request) => {
   }
   if (req.method === "GET" && parts[0] === "org" && parts[1] && !parts[2]) {
     const o = await orgBySlug(db, parts[1]);
-    const who = await me();
-    const t = o && o.status !== "listed" ? await teamAccess() : null;
+    const who = await me(req);
+    const t = o && o.status !== "listed" ? await teamAccess(req) : null;
     if (!o || (o.status !== "listed" && !t && !manages(o, who?.email || ""))) return json({ ok: false, error: "Not found." }, 404);
     const ev = (await db.sql<Row>`SELECT e.*, (SELECT COUNT(*)::int FROM org_event_rsvps r WHERE r.event_id = e.id) AS going,
       EXISTS (SELECT 1 FROM org_event_rsvps r WHERE r.event_id = e.id AND r.email = ${who?.email || ""}) AS mine
@@ -295,7 +295,7 @@ export default async (req: Request) => {
   }
 
   // ----- Signed in -----
-  const who = await me();
+  const who = await me(req);
   if (!who) return json({ ok: false, error: "Please sign in first." }, 401);
 
   if (req.method === "GET" && parts[0] === "me") {
@@ -391,7 +391,7 @@ export default async (req: Request) => {
     if (!room) return json({ ok: false, error: "No such room." }, 404);
     const mineOrgs = (await db.sql<Row>`SELECT id, name FROM org_directory WHERE ${who.email} = ANY(managers) AND status = 'listed'`) as Row[];
     const allowed = mineOrgs.filter((m) => !(room.members || []).length || room.members.includes(m.id));
-    const t = allowed.length ? null : await teamAccess();
+    const t = allowed.length ? null : await teamAccess(req);
     if (!allowed.length && !t) return json({ ok: false, error: "Rooms are for organisations that have claimed their page." }, 403);
     if (req.method === "GET") {
       const posts = (await db.sql<Row>`SELECT p.id, p.body, p.created_at, o.name AS org_name, o.slug AS org_slug FROM org_room_posts p JOIN org_directory o ON o.id = p.org_id

@@ -9,7 +9,7 @@
 // trusted local volunteers who visit requests; first name and district only, the same as on the vouching page).
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { teamAccess } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -25,8 +25,8 @@ const shortName = (n: string) => {
   return w.length > 1 ? `${first} ${w[w.length - 1].charAt(0).toUpperCase()}.` : first;
 };
 
-async function teamMember() {
-  const m = await teamAccess();
+async function teamMember(req: Request) {
+  const m = await teamAccess(req);
   return m ? m.email : null;
 }
 
@@ -59,7 +59,7 @@ export default async (req: Request) => {
   const isTeam = /\/team\/?$/.test(new URL(req.url).pathname);
   try {
     if (isTeam) {
-      const who = await teamMember();
+      const who = await teamMember(req);
       if (!who) return json({ ok: false, error: "Team only." }, 403);
       const db = getDatabase();
       if (req.method === "PATCH") {
@@ -79,7 +79,7 @@ export default async (req: Request) => {
     if (clip(f["bot-field"], 10)) return json({ ok: true }); // robots fill the hidden field
     const name = clip(f.name, 80), contact = clip(f.email ?? f.contact, 120);
     if (!name || !contact) return json({ ok: false, error: "Please add your name and a WhatsApp number or email." }, 400);
-    const user = await getUser().catch(() => null);
+    const user = await currentUser(req).catch(() => null);
     const member = user && user.email ? user.email.toLowerCase() : "";
     const db = getDatabase();
     await db.sql`INSERT INTO volunteers (name, contact, phone, city, skills, help, availability, message, source, member_email, show_public)

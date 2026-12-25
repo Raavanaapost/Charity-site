@@ -55,7 +55,7 @@ export default async (req: Request) => {
   const db = getDatabase();
   const u = new URL(req.url);
   const parts = u.pathname.replace(/^\/api\/place-sites\/?/, "").split("/").filter(Boolean);
-  const team = req.headers.get("cookie") || req.headers.get("authorization") ? await teamAccess().catch(() => null) : null;
+  const team = req.headers.get("cookie") || req.headers.get("authorization") ? await teamAccess(req).catch(() => null) : null;
 
   if (req.method === "GET" && !parts[0]) {
     if (!team) return json({ ok: false, error: "Team only." }, 403);

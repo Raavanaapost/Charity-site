@@ -21,6 +21,6 @@ export async function dayLinkHolder(db: ReturnType<typeof getDatabase>, req: Req
       WHERE token = ${token} AND claimed_email = '' RETURNING token`) as Record<string, any>[];
     if (won.length) return { ok: true, email: who.email };
   }
-  if (await teamAccess().catch(() => null)) return { ok: true, email: who.email };
+  if (await teamAccess(req).catch(() => null)) return { ok: true, email: who.email };
   return { ok: false, status: 403, error: "This link belongs to another account. Please sign in with the account you first used, or ask the Raavanaa team." };
 }

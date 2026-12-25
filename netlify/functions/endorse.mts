@@ -5,7 +5,7 @@
 // person who sent the request cannot vouch for their own.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { whoIs } from "../lib/whois.mts";
 import { makeProject, VOUCHES_NEEDED, VOUCH_NEEDS_ROLE, LIVE_ON_VOUCH, OPEN_VOUCH } from "../lib/request-project.mts";
 
@@ -124,7 +124,7 @@ export default async (req: Request) => {
   if (key === phoneKey(s.reach)) return json({ ok: false, error: "This is the number that sent the request. Please ask other people to vouch for it." }, 409);
 
   // Signed in? Keep their email so My account can list the projects they vouched for.
-  const user = await getUser().catch(() => null);
+  const user = await currentUser(req).catch(() => null);
   const memberEmail = user && user.email ? user.email.toLowerCase() : "";
   const added = await db.sql<{ id: number }>`
     INSERT INTO endorsements (suggestion_id, name, relation, role, phone, phone_key, member_email)

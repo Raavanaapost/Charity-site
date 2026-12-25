@@ -19,7 +19,7 @@
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { teamAccess } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -474,7 +474,7 @@ export default async (req: Request, context?: any) => {
   const parts = new URL(req.url).pathname.replace(/^\/api\/schools\/?/, "").split("/").filter(Boolean);
   try {
     if (parts[0] === "team") {
-      const who = await teamAccess();
+      const who = await teamAccess(req);
       if (!who) return bad("Please sign in to the team portal.", 401);
       if (parts[1] === "log" && req.method === "GET") {
         const sid = Number(new URL(req.url).searchParams.get("school")) || 0;
@@ -512,9 +512,9 @@ export default async (req: Request, context?: any) => {
     }
     if (parts[1] === "me") {
       if (!s.has_page) return bad("No such school.", 404);
-      const u = await getUser().catch(() => null);
+      const u = await currentUser(req).catch(() => null);
       const user = u && u.email ? { email: u.email.toLowerCase(), name: (u as any).user_metadata?.full_name || (u as any).userMetadata?.full_name || u.email.split("@")[0] } : null;
-      const team = !!(user && (await teamAccess()));
+      const team = !!(user && (await teamAccess(req)));
       if (parts[2] === "photo" && req.method === "GET") { // a waiting entry photo, for the principal to check
         const v = await staffView(db, s, user, team);
         const [e] = (await db.sql<Row>`SELECT p.school_id FROM school_entries e JOIN school_posts p ON p.id = e.post_id WHERE e.id = ${Number(parts[3]) || 0}`) as Row[];

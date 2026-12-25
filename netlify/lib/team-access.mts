@@ -1,20 +1,20 @@
 // Who may use the team portal (one rule for every function).
 // A signed-in Netlify Identity user is on the team when ANY of these is true:
-//   1. their Identity role is "admin" or "team" (set by hand in Netlify),
+//   1. their role is "admin" or "team" (Netlify Identity role, or Supabase app_metadata.roles),
 //   2. their email is in the PORTAL_ADMINS environment variable (the owner; always admin, cannot be removed in the portal),
 //   3. their email was added in the portal under Team & logins (table portal_access, 20 Nov 2026).
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "./auth.mts";
 
 export type TeamMember = { email: string; name: string; roles: string[]; admin: boolean; owner: boolean };
 
 export const ownerEmails = () => (Netlify.env.get("PORTAL_ADMINS") || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
 
-export async function teamAccess(): Promise<TeamMember | null> {
-  const user = await getUser().catch(() => null);
-  if (!user || !user.email) return null;
-  const email = user.email.toLowerCase();
-  const roles: string[] = Array.isArray((user as any).roles) ? (user as any).roles : [];
+export async function teamAccess(req: Request): Promise<TeamMember | null> {
+  const user = await currentUser(req).catch(() => null);
+  if (!user) return null;
+  const email = user.email;
+  const roles: string[] = user.roles;
   const owner = ownerEmails().includes(email);
   let admin = owner || roles.includes("admin");
   let team = admin || roles.includes("team");
@@ -27,7 +27,6 @@ export async function teamAccess(): Promise<TeamMember | null> {
     } catch { /* table not there yet: fall back to roles only */ }
   }
   if (!team) return null;
-  const meta = user as { user_metadata?: { full_name?: string }; userMetadata?: { full_name?: string } };
-  const name = meta.user_metadata?.full_name || meta.userMetadata?.full_name || listedName || email.split("@")[0];
+  const name = user.user_metadata?.full_name || listedName || email.split("@")[0];
   return { email, name, roles, admin, owner };
 }

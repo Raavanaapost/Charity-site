@@ -2,7 +2,7 @@
 // The same form is also sent to Netlify Forms, which keeps a copy and can email the team.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { notify, teamAlert } from "../lib/notify.mts";
 import { mailOn } from "../lib/mail.mts";
 
@@ -27,7 +27,7 @@ export default async (req: Request) => {
   // Anyone can send a request; signing in is no longer needed (SURESH 28 Nov 2026, was members only since 9 Nov).
   // Signed in: the request is tied to the account and the email is used to reach them. Not signed in: they give
   // a phone, WhatsApp or email in "reach". SURESH still approves every request before anything goes public.
-  const user = await getUser().catch(() => null);
+  const user = await currentUser(req).catch(() => null);
   // "" (not null) for guests: the member_email column is NOT NULL DEFAULT ''. A null here made every guest request fail
   // (502) from 28 Nov to 30 Nov 2026, so nothing reached the portal even though the email alert still came.
   const memberEmail = user && user.email ? user.email.toLowerCase() : "";

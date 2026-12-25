@@ -12,6 +12,8 @@
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { admin } from "@netlify/identity";
+import { createClient } from "@supabase/supabase-js";
+import { supabaseOn } from "../lib/auth.mts";
 import { teamAccess, ownerEmails } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -90,19 +92,40 @@ async function activity(email: string) {
   return ev.filter((e) => e.at).sort((a, b) => b.at.localeCompare(a.at));
 }
 
-async function allUsers() {
+// Every sign-in account. Supabase Auth since 25 Dec 2026 (its admin list, with the server-only service key); people
+// who have only an old Netlify Identity account are listed too until they sign in once with Supabase.
+async function supabaseUsers() {
+  const key = Netlify.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!supabaseOn() || !key) return [];
+  const sb = createClient(Netlify.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const users: any[] = [];
   for (let page = 1; page <= 100; page++) {
-    const batch = await admin.listUsers({ page, perPage: 100 });
-    users.push(...batch);
-    if (batch.length < 100) break;
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 100 });
+    if (error) throw error;
+    for (const u of data.users) users.push({ email: u.email, name: u.user_metadata?.full_name || u.user_metadata?.name || "", userMetadata: u.user_metadata || {},
+      roles: Array.isArray(u.app_metadata?.roles) ? u.app_metadata.roles : [], provider: u.app_metadata?.provider || "email",
+      createdAt: u.created_at, confirmedAt: u.email_confirmed_at || u.confirmed_at, lastSignInAt: u.last_sign_in_at });
+    if (data.users.length < 100) break;
   }
+  return users;
+}
+
+async function allUsers() {
+  const users: any[] = await supabaseUsers();
+  const seen = new Set(users.map((u) => String(u.email || "").toLowerCase()));
+  try {
+    for (let page = 1; page <= 100; page++) {
+      const batch = await admin.listUsers({ page, perPage: 100 });
+      for (const u of batch) if (!seen.has(String(u.email || "").toLowerCase())) users.push(u);
+      if (batch.length < 100) break;
+    }
+  } catch (e) { if (!users.length) throw e; /* Netlify Identity switched off: Supabase list only */ }
   return users;
 }
 
 export default async (req: Request) => {
   if (req.method !== "GET") return json({ error: "Not allowed" }, 405);
-  const me = await teamAccess();
+  const me = await teamAccess(req);
   if (!me) return json({ error: "Please sign in to the team portal." }, 401);
   if (!me.admin) return json({ error: "Only admins can see the members list." }, 403);
   const one = new URL(req.url).searchParams.get("email");

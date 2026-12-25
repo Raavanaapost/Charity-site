@@ -14,7 +14,7 @@
 // Emails of followers, reporters and people who suggest links are never public. Never a street or a home.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import { teamAccess } from "../lib/team-access.mts";
 
 type Row = Record<string, any>;
@@ -56,8 +56,8 @@ async function robotCheck(db: DB, villageId: number, k: string, name: string, u:
 }
 const kind = (v: unknown) => (clip(v, 20) in KINDS ? clip(v, 20) : "other");
 
-async function me() {
-  const u = await getUser().catch(() => null);
+async function me(req: Request) {
+  const u = await currentUser(req).catch(() => null);
   if (!u || !u.email) return null;
   const meta = u as { user_metadata?: { full_name?: string }; userMetadata?: { full_name?: string } };
   const email = u.email.toLowerCase();
@@ -114,7 +114,7 @@ export default async (req: Request) => {
 
   // ----- Team -----
   if (parts[0] === "team") {
-    const t = await teamAccess();
+    const t = await teamAccess(req);
     if (!t) return json({ ok: false, error: "Team only." }, 403);
     if (req.method === "GET") return json(await teamView(db));
     if (req.method !== "POST") return json({ ok: false, error: "Not allowed" }, 405);
@@ -187,7 +187,7 @@ export default async (req: Request) => {
 
   // ----- Signed in: my villages -----
   if (parts[0] === "me" && req.method === "GET") {
-    const who = await me();
+    const who = await me(req);
     if (!who) return json({ ok: false, error: "Please sign in." }, 401);
     const following = (await db.sql<Row>`SELECT v.slug, v.name, v.district FROM village_follows f JOIN villages v ON v.id = f.village_id WHERE f.email = ${who.email} AND v.status = 'listed' ORDER BY f.created_at DESC`) as Row[];
     const rep = ((await db.sql<Row>`SELECT village_ids FROM village_reporters WHERE email = ${who.email} AND active`) as Row[])[0];
@@ -198,7 +198,7 @@ export default async (req: Request) => {
   // ----- Public list -----
   if (!parts[0] && req.method === "GET") {
     // The team also sees villages that are not public yet, so they can walk through the pages before pressing List it.
-    const team = req.headers.get("cookie") ? await teamAccess().catch(() => null) : null;
+    const team = req.headers.get("cookie") ? await teamAccess(req).catch(() => null) : null;
     const rows = (team ? await db.sql<Row>`SELECT * FROM villages WHERE status <> 'hidden' ORDER BY district, division, name`
       : await db.sql<Row>`SELECT * FROM villages WHERE status = 'listed' ORDER BY district, division, name`) as Row[];
     const c = await counts(db);
@@ -209,8 +209,8 @@ export default async (req: Request) => {
   const slug = clip(parts[0], 80);
   const v = ((await db.sql<Row>`SELECT * FROM villages WHERE slug = ${slug}`) as Row[])[0];
   if (!v || v.status === "hidden") return json({ ok: false, error: "Village not found." }, 404);
-  const who = await me();
-  const team = v.status !== "listed" || req.method === "POST" ? await teamAccess() : null;
+  const who = await me(req);
+  const team = v.status !== "listed" || req.method === "POST" ? await teamAccess(req) : null;
   if (v.status !== "listed" && !team) return json({ ok: false, error: "Village not found." }, 404);
 
   if (!parts[1] && req.method === "GET") {

@@ -221,7 +221,7 @@ export default async (req: Request, context: Context) => {
     if (!readerOk(req)) return json({ error: "Wrong key" }, 401);
     return readerApi(req, context, new URL(req.url).pathname.replace(/^\/api\/portal\/?/, "").split("/").filter(Boolean));
   }
-  const me = await member();
+  const me = await member(req);
   if (!me) return json({ error: "Please sign in with a team account." }, 401);
   const db = getDatabase();
   const parts = new URL(req.url).pathname.replace(/^\/api\/portal\/?/, "").split("/").filter(Boolean);

@@ -4,7 +4,7 @@
 // so nobody can write activity for another person. Visitors without an account are never recorded here.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 
 const KINDS = ["view", "share", "give", "memory", "request", "vouch", "install"];
 const done = () => new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
@@ -19,7 +19,7 @@ export default async (req: Request) => {
   if (/^\/(portal|admin)/.test(path)) return done();
   const page = path.replace(/^(\/ta)?\/e\/[^/]+/, "$1/e/(vouching link)");
   const detail = String(b.d || "").replace(/[^\w .-]/g, "").slice(0, 20);
-  const user = await getUser().catch(() => null);
+  const user = await currentUser(req).catch(() => null);
   const email = String(user?.email || "").toLowerCase();
   if (!email) return done();
   try { await getDatabase().sql`INSERT INTO member_activity (email, kind, path, detail) VALUES (${email}, ${kind}, ${page}, ${detail})`; }

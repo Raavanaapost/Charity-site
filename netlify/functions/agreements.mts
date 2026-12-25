@@ -224,7 +224,7 @@ export default async (req: Request, context: Context) => {
   }
 
   // ---------- Team only ----------
-  const me = await teamAccess();
+  const me = await teamAccess(req);
   if (!me) return json({ error: "Please sign in to the portal." }, 401);
   const who = me.name || me.email;
 

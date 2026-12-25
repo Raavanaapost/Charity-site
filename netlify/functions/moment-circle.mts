@@ -10,7 +10,7 @@
 // approved lapses after 7 days.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { getUser } from "@netlify/identity";
+import { currentUser } from "../lib/auth.mts";
 import data from "../../projects.json" with { type: "json" };
 import { teamAccess } from "../lib/team-access.mts";
 
@@ -19,7 +19,7 @@ const clip = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").t
 type Row = Record<string, any>;
 const REF = /^[a-z0-9]{6,16}$/;
 const CHANNELS = ["whatsapp", "sms", "facebook", "instagram", "link"];
-const member = async () => { const u = await getUser().catch(() => null); return u && u.email ? { email: u.email.toLowerCase(), name: String((u as any).name || (u as any).user_metadata?.full_name || "") } : null; };
+const member = async (req: Request) => { const u = await currentUser(req).catch(() => null); return u && u.email ? { email: u.email.toLowerCase(), name: String((u as any).name || (u as any).user_metadata?.full_name || "") } : null; };
 const sameKey = (a: string, b: string) => {
   if (!a || !b || a.length !== b.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -38,7 +38,7 @@ async function circleAction(code: string, action: string, req: Request) {
   const m = await findMoment(code);
   if (!m) return json({ ok: false }, 404);
   const db = getDatabase();
-  const me = await member();
+  const me = await member(req);
 
   if (action === "me" && req.method === "GET") {
     const [j] = me ? await db.sql<Row>`SELECT display_name, country FROM moment_members WHERE moment_code = ${code} AND email = ${me.email}` : [];
@@ -125,13 +125,13 @@ async function openProject(slug: string) {
 }
 
 // Team members only: the same rule as the team portal (role admin or team, or listed in PORTAL_ADMINS).
-async function teamMember() {
-  const m = await teamAccess();
+async function teamMember(req: Request) {
+  const m = await teamAccess(req);
   return m ? m.email : null;
 }
 
 async function team(req: Request) {
-  const who = await teamMember();
+  const who = await teamMember(req);
   if (!who) return json({ ok: false, error: "Team only." }, 403);
   const db = getDatabase();
   if (req.method === "POST") {
