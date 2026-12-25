@@ -216,6 +216,9 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   var m = location.pathname.match(/^\/projects\/([a-z0-9-]+)\/people/);
   var q = new URLSearchParams(location.search);
   var slug = (m ? m[1] : (q.get("p") || "")).replace(/[^a-z0-9-]/g, "").slice(0, 80);
+  // The sponsor's own link opens their private page, Project Smile (SURESH 25 Dec 2026).
+  var tok0 = (q.get("s") || "").replace(/[^a-f0-9]/g, "").slice(0, 40);
+  if (tok0 && q.get("classic") === null) { location.replace("/people-b?p=" + encodeURIComponent(slug || "") + "&s=" + tok0); return; }
   var tok = (q.get("s") || "").replace(/[^a-f0-9]/g, "").slice(0, 40);
   var RO = !!tok; // the sponsor's view: read only, statuses ("Signed"), no Sign buttons (SURESH 24 Dec 2026)
   var $ = function (id) { return document.getElementById(id); };
