@@ -76,7 +76,7 @@ a{color:inherit}
 .ppl li.grp{align-items:flex-start;margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .cats{grid-template-columns:1fr}
-.cat2{display:flex;align-items:center;gap:6px;background:#f3ecdc;border-radius:12px;padding:6px 6px 6px 12px}.cat2 b{flex:1;font-size:.92rem;min-width:5.5em;word-break:keep-all}.cat2 b small{color:var(--green);font-weight:700}.cat2.on{background:#e3f0e6}.cat2 .go.mini{padding:7px 12px;font-size:.82rem;min-width:0}.cat2 small.me{display:block;text-transform:none;letter-spacing:0;width:100%;order:9;color:var(--green);font-weight:700;font-size:.78rem}.cat2{flex-wrap:wrap}.cat2 .cnt{color:var(--green);font-weight:700;font-size:.85rem;padding-right:6px}
+.cat2{display:grid;grid-template-columns:minmax(0,1fr) 5.6em 5.2em;align-items:center;gap:6px;background:#f3ecdc;border-radius:12px;padding:6px 6px 6px 12px}.cat2 b{font-size:.92rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cat2 b small{color:var(--green);font-weight:700}.cat2.on{background:#e3f0e6}.cat2 .go.mini{padding:7px 12px;font-size:.82rem;min-width:0}.cat2 small.me{grid-column:1/-1;display:block;text-transform:none;letter-spacing:0;width:100%;order:9;color:var(--green);font-weight:700;font-size:.78rem}.cat2 .go.mini{text-align:center;padding:7px 4px}.cat2 .cnt{color:var(--green);font-weight:700;font-size:.85rem;padding-right:6px}
 .cat{background:#f3ecdc;border-radius:12px;font-size:.85rem}.cat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
 .cat summary::after{content:"▾";color:var(--soft);transition:transform .2s}.cat[open] summary::after{transform:rotate(180deg)}
 .cat summary b{font-size:.92rem}.cat summary span{margin-left:auto;color:var(--soft)}.cat.on{background:#e3f0e6}.cat.on summary span{color:var(--green);font-weight:700}
@@ -244,7 +244,7 @@ a{color:inherit}
     var row = function (o) { rows.push(o); };
     var one = same();
     if (!one) row({ role: "Requested by", name: c.requested_by || P.submitted_by || "The requester", ok: !!req, note: req ? "Signed " + day(req.at) : "Not signed yet", y: !!req, st: req ? "Signed ✓" : "Not yet", btn: req ? ["Signed ✓", "", "done"] : ["Sign", link("requester")] });
-    row({ role: one ? "Requested and organised by" : "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Signed " + day(org.at) : "Not signed yet", y: !!org, st: org ? "Signed ✓" : "Not yet", btn: org ? ["Signed ✓", "", "done"] : ["Sign", link("organiser")] });
+    row({ role: "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Signed " + day(org.at) : "Not signed yet", y: !!org, st: org ? "Signed ✓" : "Not yet", btn: org ? ["Signed ✓", "", "done"] : ["Sign", link("organiser")] });
     // The crew sits right under the organiser (SURESH 25 Dec 2026).
     // Assisted by (SURESH 24 Dec 2026): the people who help the organiser, in groups under him.
     var AS = [["Teacher", "Teachers", "teacher", "a teacher"], ["Parent", "Parents", "parent", "a parent"], ["Volunteer", "Volunteers", "volunteer", "a volunteer"], ["Helper", "Helpers", "helper", "a helper"]];
