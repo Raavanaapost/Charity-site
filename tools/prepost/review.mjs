@@ -32,29 +32,31 @@ const tryGit = c => { try { return git(c); } catch { return ""; } };
 // 1. What changes ------------------------------------------------------------------------------------------------
 tryGit("fetch -q origin main draft");
 const commits = (arg("commits", "") || "").split(",").filter(Boolean);
-let subjects, diff, names;
-if (commits.length) {
-  // Only these commits, applied in order on top of live, in a throwaway work tree.
-  const wt = `/tmp/raav-prepost-${process.pid}`;
-  git(`worktree add -q --detach ${wt} origin/main`);
-  try {
+let subjects, diff, names, migFix = "";
+// The post is built in a throwaway work tree: live (origin/main) plus the chosen commits (or the whole draft), then the
+// database change names are made acceptable to live (fix-migrations.mjs), exactly as open-post-pr.sh does.
+const wt = `/tmp/raav-prepost-${process.pid}`;
+try {
+  if (commits.length) {
+    git(`worktree add -q --detach ${wt} origin/main`);
     for (const c of commits) execSync(`git -C ${wt} cherry-pick -x --allow-empty ${c}`, { stdio: "ignore" });
     subjects = commits.map(c => git(`log -1 --format='%h %s' ${c}`));
-    diff = execSync(`git -C ${wt} diff origin/main HEAD`, { encoding: "utf8", maxBuffer: 64e6 });
-    names = execSync(`git -C ${wt} diff --numstat origin/main HEAD`, { encoding: "utf8" });
-  } catch (e) {
-    console.error("These commits do not apply cleanly on top of live: " + e.message.split("\n")[0]); process.exit(2);
-  } finally { tryGit(`worktree remove --force ${wt}`); }
-} else {
-  subjects = tryGit("log --format='%h %s' --cherry-pick --right-only --no-merges origin/main...origin/draft").split("\n").filter(Boolean);
-  diff = git("diff origin/main origin/draft");
-  names = git("diff --numstat origin/main origin/draft");
-}
+  } else {
+    git(`worktree add -q --detach ${wt} origin/draft`);
+    subjects = tryGit("log --format='%h %s' --cherry-pick --right-only --no-merges origin/main...origin/draft").split("\n").filter(Boolean);
+  }
+  migFix = execSync(`node ${REPO}/tools/prepost/fix-migrations.mjs --dir ${wt} --no-save`, { encoding: "utf8" }).trim();
+  execSync(`git -C ${wt} add -A && git -C ${wt} -c user.name=review -c user.email=review@localhost commit -qm "database names for live" --allow-empty`, { stdio: "ignore" });
+  diff = execSync(`git -C ${wt} diff -M origin/main HEAD`, { encoding: "utf8", maxBuffer: 64e6 });
+  names = execSync(`git -C ${wt} diff -M --numstat origin/main HEAD`, { encoding: "utf8" });
+} catch (e) {
+  console.error("These changes do not apply cleanly on top of live: " + e.message.split("\n")[0]); tryGit(`worktree remove --force ${wt}`); process.exit(2);
+} finally { tryGit(`worktree remove --force ${wt}`); }
 const files = names.split("\n").filter(Boolean).map(l => { const [a, d, f] = l.split("\t"); return { f, add: +a || 0, del: +d || 0 }; });
 fs.writeFileSync(path.join(OUT, "changes.diff"), diff);
 
 // 2. What could break ----------------------------------------------------------------------------------------------
-const after = commits.length ? null : "origin/draft";
+const after = "origin/draft"; // reading files for "who uses this": the draft copy is close enough
 const read = f => { try { return after ? git(`show ${after}:${f}`) : fs.readFileSync(path.join(REPO, f), "utf8"); } catch { return ""; } };
 // Changed line numbers (new side) per file, from the diff hunks.
 const changedLines = {};
@@ -151,6 +153,9 @@ ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · live ${LIVE} �
 
 ## What changes (${subjects.length} commits, ${files.length} files, +${files.reduce((a, x) => a + x.add, 0)} / −${files.reduce((a, x) => a + x.del, 0)} lines)
 ${subjects.slice(0, 40).map(s => "- " + s).join("\n")}${subjects.length > 40 ? `\n- … and ${subjects.length - 40} more` : ""}
+
+## Database change names
+${migFix.split("\n").map(l => "- " + l.trim()).join("\n")}
 
 ## Watch out
 ${risks.length ? risks.map(r => "- ⚠️ " + r).join("\n") : "- Nothing special (no database, sign-in, redirect or app-cache change, no secrets or phone numbers added)."}
