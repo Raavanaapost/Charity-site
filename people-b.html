@@ -298,9 +298,10 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     h += row("c6", "bell", "Followers", fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update",
       "Photos and news, straight to your phone", fol > 0, RO ? stat(fol > 0, fol + " following", "") : '<button class="btn line" data-open="follow">Follow</button>');
     $("rows").innerHTML = h;
+    if (SP) $("sub").textContent = "Everyone who makes this day happen, in one place.";
 
     // The little stack of initials under the picture
-    var names = [req, org].filter(Boolean).concat(sp ? [sp] : [], vn, cn), cols = ["#1f7a47", "#b97a06", "#c8381e", "#7a4fa3", "#1c7c8c", "#5b6b2a"];
+    var names = (one ? [org] : [req, org]).filter(Boolean).concat(sp ? [sp] : [], vn, cn), cols = ["#1f7a47", "#b97a06", "#c8381e", "#7a4fa3", "#1c7c8c", "#5b6b2a"];
     var total = names.length + Math.max(0, crew - cn.length) + fol;
     $("stack").innerHTML = names.slice(0, 5).map(function (n, i) { return '<i style="background:' + cols[i % 6] + '">' + esc(first(n).charAt(0).toUpperCase()) + '</i>'; }).join("");
     $("facesText").textContent = total + (total === 1 ? " person" : " people") + " behind this day so far";
