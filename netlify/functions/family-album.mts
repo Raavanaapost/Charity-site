@@ -90,7 +90,7 @@ h1{font-family:Cinzel,Georgia,serif;font-size:1.5rem;line-height:1.25;margin:.4r
 ${state === "none" ? `<p class="soft">There is no family album for this event.</p>`
   : state === "closed" ? `<p class="soft">This album is closed now. If you still need a photo, please ask the Raavanaa volunteer.</p>`
   : `<p class="soft">The photos from the day, kept privately for the families. Please type the code Raavanaa sent you on WhatsApp.</p>
-<form id="f"><input class="code" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="······" aria-label="Your family code" required>
+<form id="f"><input class="code" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" placeholder="········" aria-label="Your family code" required>
 <p class="err" id="e"></p><button class="btn" type="submit">Open the album</button></form>
 <p class="soft">Your code is just for your family. Please do not share it.</p>`}</section>
 <section id="album" hidden></section>
@@ -171,10 +171,14 @@ export default async (req: Request, context: Context) => {
     if (what === "code" && req.method === "POST") {
       const [t] = (await db.sql`SELECT COUNT(*)::int AS n FROM family_album_log WHERE ip_hash = ${ip} AND action = 'wrong' AND at > NOW() - INTERVAL '1 hour'`) as Row[];
       if (t.n >= 8) return json({ error: "Too many tries. Please wait an hour, or ask the Raavanaa volunteer for your code." }, 429);
+      // Login review (25 Dec 2026): also a cap for the whole album, so guessing from many phones or networks stops too.
+      const [all] = (await db.sql`SELECT COUNT(*)::int AS n FROM family_album_log WHERE slug = ${slug} AND action = 'wrong' AND at > NOW() - INTERVAL '1 hour'`) as Row[];
+      if (all.n >= 40) return json({ error: "This album is resting for a little while after many wrong codes. Please try again in an hour." }, 429);
       let b: Row = {};
       try { b = await req.json(); } catch { /* empty */ }
-      const code = String(b.code || "").replace(/\D/g, "").slice(0, 6);
-      const [c] = code.length === 6 ? ((await db.sql`SELECT id, family FROM family_album_codes WHERE slug = ${slug} AND code = ${code} AND stopped_at IS NULL`) as Row[]) : [];
+      // New codes have 8 digits (login review, 25 Dec 2026); 6-digit codes already sent keep working.
+      const code = String(b.code || "").replace(/\D/g, "").slice(0, 8);
+      const [c] = code.length === 6 || code.length === 8 ? ((await db.sql`SELECT id, family FROM family_album_codes WHERE slug = ${slug} AND code = ${code} AND stopped_at IS NULL`) as Row[]) : [];
       if (!c) { await log(null, "wrong", code ? `${code.slice(0, 2)}····` : ""); return json({ error: "That code did not work. Please check the WhatsApp message from Raavanaa." }, 403); }
       await db.sql`UPDATE family_album_codes SET last_seen = NOW() WHERE id = ${c.id}`;
       await log(c, "open");
@@ -312,10 +316,10 @@ export default async (req: Request, context: Context) => {
   return json({ error: "Not allowed" }, 405);
 };
 
-// A 6-digit code no other family on this album has.
+// An 8-digit code no other family on this album has (was 6 digits until 25 Dec 2026).
 async function newCode(db: ReturnType<typeof getDatabase>, slug: string, family: string, phone: string, by: string) {
   for (let i = 0; i < 20; i++) {
-    const code = String(randomInt(100000, 1000000));
+    const code = String(randomInt(10000000, 100000000));
     try {
       const [c] = (await db.sql`INSERT INTO family_album_codes (slug, family, phone, code, created_by) VALUES (${slug}, ${family}, ${phone}, ${code}, ${by}) RETURNING id, code`) as Row[];
       return c;
