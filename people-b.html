@@ -556,7 +556,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
         if (x.st === 200 && x.d && x.d.slug === slug && x.d.to_name) { SP = x.d; return; }
         // The sponsor signs in first (SURESH 25 Dec 2026), then comes straight back here.
         var m = $("mine"); m.hidden = false;
-        smileHero((x.d && x.d.to_name) || "");
+        smileHero(""); // the name shows once signed in, as the sponsor gave it
         m.innerHTML = '<div><div class="lock"><span>' + (fTok ? "Shared with you" : "Your private page") + '</span></div><h3 style="margin:8px 0 4px">' + (fTok ? "Someone shared this day with you" : "Hello " + esc((x.d && x.d.to_name) || "") ) + '</h3><p class="note">' +
           esc(x.st === 401 ? "Please sign in to see this page. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
           (x.st === 401 || x.st === 403 ? '<a class="btn sun big" style="margin-top:12px" href="/members?signin&next=' + encodeURIComponent("/people-b?p=" + slug + (fTok ? "&f=" + fTok : "&s=" + sTok)) + '">Sign in (Google or email)</a>' : "") + '</div>';
