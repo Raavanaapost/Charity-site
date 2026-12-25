@@ -83,7 +83,7 @@ a{color:inherit}
 .cat-in{padding:0 12px 12px}.cat-in p{margin:0 0 8px;color:var(--soft)}.cat-btns{display:flex;gap:8px}.cat-btns .go{flex:1;text-align:center}
 .go{flex:none;text-decoration:none;font-weight:700;font-size:.85rem;padding:9px 14px;border-radius:12px;background:var(--green);color:#fff;border:0;font-family:inherit}
 .go.ghost{background:#efe7d8;color:var(--ink)}
-.go.done{background:#e3f0e6;color:var(--green)}
+.go.done{background:#ebe6dc;color:#8a8172;font-weight:600;pointer-events:none}
 /* ready */
 .bar{height:10px;border-radius:99px;background:#efe6d6;overflow:hidden;margin:0 0 6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2f7a57,#1f4d3a);border-radius:99px;transition:width .6s}
 .tasks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
@@ -102,6 +102,7 @@ a{color:inherit}
 .empty{color:var(--soft);font-size:.92rem;margin:0}
 .share{display:block;width:100%;margin:18px 0 0;border:0;border-radius:16px;background:#1f8f4e;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;padding:15px;text-align:center;text-decoration:none}
 .foot{text-align:center;color:var(--soft);font-size:.8rem;margin-top:16px}
+.langs{display:flex;gap:8px;margin:12px 0 0}.langs button{flex:1;border:1px solid #e6dcc8;background:#fffdf8;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}.langs button.on{background:var(--green);color:#fff;border-color:var(--green)}
 [hidden]{display:none!important}
 @media (min-width:700px){.hero{margin:12px 0 0;border-radius:28px}.wrap{padding-top:0}}
 </style>
@@ -116,6 +117,8 @@ a{color:inherit}
       <p id="when"></p>
     </div>
   </header>
+
+  <div class="langs" id="langs"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ta">தமிழ்</button></div>
 
   <div class="stats">
     <div class="stat"><b id="n-ok">0/2</b><span>Approvals</span></div>
@@ -196,7 +199,29 @@ a{color:inherit}
 
   // What this browser signed on /consent (kept by the consent page), so the signer sees "Signed ✓" with their own name.
   function mine(r) { try { return (JSON.parse(localStorage.getItem("raavSigned") || "{}"))[slug + ":" + r] || null; } catch (e) { return null; } }
-  function draw() {
+  // English / Tamil (SURESH 25 Dec 2026): ?lang=ta or the switch at the top; the Sign links carry it to /consent.
+  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "From the day": "அன்றைய நாளிலிருந்து", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "கையொப்பமிடு", "Signed ✓": "கையொப்பமிட்டார் ✓", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "பின்தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched ✓": "உறுதிப்படுத்தினார் ✓", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
+  var RX = [[/^Helping (.+)$/, "$1 அவர்களுக்கு உதவுபவர்கள்"], [/^Signed (\d.*)$/, "கையொப்பமிட்டது $1"], [/^(\d+) vouch(es)?$/, "$1 உறுதிப்படுத்தல்"], [/^Gave (.+)$/, "$1 வழங்கினார்"],
+    [/^(\d+) (person follows|people follow)$/, "$1 பேர் பின்தொடர்கிறார்கள்"], [/^✓ You signed · (.+)$/, "✓ நீங்கள் கையொப்பமிட்டீர்கள் · $1"], [/^(\d+) roles$/, "$1"], [/^(\d+) signed$/, "$1 கையொப்பம்"], [/^(\d+) of (\d+)$/, "$2 இல் $1"]];
+  var LANG = (q.get("lang") || (function () { try { return localStorage.getItem("raavLang"); } catch (e) { return ""; } })() || "en") === "ta" ? "ta" : "en";
+  function tr() {
+    document.documentElement.lang = LANG;
+    document.querySelectorAll("#langs button").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === LANG); });
+    var w = document.createTreeWalker(document.querySelector(".wrap"), NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (n.parentNode.closest && n.parentNode.closest("#sp")) continue;
+      var en = n.__en != null ? n.__en : n.nodeValue, k = en.trim();
+      if (!k) continue;
+      if (n.__en == null) n.__en = en;
+      var out = TA[k];
+      if (!out) for (var i = 0; i < RX.length && !out; i++) if (RX[i][0].test(k)) out = k.replace(RX[i][0], RX[i][1]);
+      n.nodeValue = LANG === "ta" && out ? en.replace(k, out) : en;
+    }
+    document.querySelectorAll('a[href^="/consent"]').forEach(function (a) { var h = a.getAttribute("href").replace(/&lang=ta/g, ""); a.setAttribute("href", LANG === "ta" ? h + "&lang=ta" : h); });
+  }
+  document.querySelectorAll("#langs button").forEach(function (b) { b.addEventListener("click", function () { LANG = b.dataset.lang; try { localStorage.setItem("raavLang", LANG); } catch (e) {} tr(); }); });
+  function draw() { draw0(); tr(); }
+  function draw0() {
     if (!P) return;
     var c = P.consent || {}, link = function (role) { return "/consent?p=" + slug + "&role=" + role; };
     // Hero
