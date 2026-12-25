@@ -75,6 +75,11 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 .rm{border:0;background:none;color:var(--red);font:inherit;font-size:.8rem;font-weight:600;padding:0;margin-left:8px}
 .done{text-align:center}.check{font-size:2.6rem;color:var(--green);line-height:1}
 [hidden]{display:none!important}
+  .facts { display: grid; grid-template-columns: auto 1fr; margin: 12px 0 0; border: 1px solid #e6dcc8; border-radius: 12px; overflow: hidden; font-size: 15px; }
+  .facts dt, .facts dd { margin: 0; padding: 9px 12px; border-top: 1px solid #efe6d4; }
+  .facts dt { color: #7a6f5d; background: #f6f0e3; font-weight: 600; white-space: nowrap; }
+  .facts dd { font-weight: 600; color: #1f3a2d; }
+  .facts dt:first-of-type, .facts dt:first-of-type + dd { border-top: 0; }
 </style>
 <script src="/keep-signed-in.js"></script>
 </head>
@@ -94,8 +99,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     </div>
     <h1 data-t="title">Consent for the day</h1>
     <p style="margin:0"><b data-project>Your project</b></p>
-    <p class="sub" data-date></p>
-    <p class="sub" id="wholine" hidden></p>
+    <p class="sub" data-date hidden></p>
+    <dl class="facts" id="wholine" hidden></dl>
   </section>
 
   <form class="card" id="f" novalidate>
@@ -215,7 +220,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       sign: "Type your name again as your signature", send: "I agree, send",
       private: "Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.",
       thanks: "Thank you", thanks2: "You are on the list for this day. Please send this page to the others.", sendwa: "Send this page on WhatsApp",
-      t_req: "Requested by", t_org: "Organised by", t_both: "Requested and organised by", t_vou: "Vouched by", vouched: "Vouched", t_vol: "Volunteers", t_par: "Parents",
+      f_date: "Date", f_place: "Place", t_req: "Requested by", t_org: "Organised by", t_both: "Requested and organised by", t_vou: "Vouched by", vouched: "Vouched", t_vol: "Volunteers", t_par: "Parents",
       agreed: "Signed", waiting: "Not signed yet", optTag: "Optional", needTag: "Must agree",
       nobody: "Nobody yet. Teachers, parents, volunteers and helpers tap their own button above to join.",
       r_tea: "A teacher", r_hel: "A helper", t_ass: "The crew", c_tea: "Teachers", c_par: "Parents", c_vol: "Volunteers", c_hel: "Helpers (driver, cook)", nobodyP: "Nobody yet. Tap “A parent” below to join.",
@@ -247,7 +252,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       sign: "உங்கள் கையொப்பமாக பெயரை மீண்டும் தட்டச்சு செய்யவும்", send: "ஒப்புக்கொள்கிறேன், அனுப்பு",
       private: "உங்கள் தொலைபேசியும் மின்னஞ்சலும் இராவணா குழுவுக்கு மட்டுமே செல்லும்; இணையத்தளத்தில் காட்டப்படாது. எந்தப் பிள்ளையின் பெயரையோ முகத்தையோ நாங்கள் காட்டுவதில்லை.",
       thanks: "நன்றி", thanks2: "இந்த நாளுக்கான பட்டியலில் நீங்கள் சேர்ந்துவிட்டீர்கள். இந்தப் பக்கத்தை மற்றவர்களுக்கும் அனுப்புங்கள்.", sendwa: "இந்தப் பக்கத்தை WhatsApp இல் அனுப்பு",
-      t_req: "கோரியவர்", t_org: "ஏற்பாடு செய்தவர்", t_both: "கோரி ஏற்பாடு செய்தவர்", t_vou: "உறுதிப்படுத்தியவர்", vouched: "உறுதிப்படுத்தினார்", t_vol: "தன்னார்வலர்கள்", t_par: "பெற்றோர்",
+      f_date: "நாள்", f_place: "இடம்", t_req: "கோரியவர்", t_org: "ஏற்பாடு செய்தவர்", t_both: "கோரி ஏற்பாடு செய்தவர்", t_vou: "உறுதிப்படுத்தியவர்", vouched: "உறுதிப்படுத்தினார்", t_vol: "தன்னார்வலர்கள்", t_par: "பெற்றோர்",
       agreed: "கையொப்பமிட்டார்", waiting: "இன்னும் கையொப்பமிடவில்லை", optTag: "விரும்பினால்", needTag: "ஒப்புதல் தேவை",
       nobody: "இன்னும் யாரும் இல்லை. ஆசிரியர்கள், பெற்றோர், தன்னார்வலர்கள், உதவியாளர்கள் மேலே தங்கள் பொத்தானைத் தட்டிச் சேரலாம்.",
       r_tea: "ஆசிரியர்", r_hel: "உதவியாளர்", t_ass: "குழு", c_tea: "ஆசிரியர்கள்", c_par: "பெற்றோர்", c_vol: "தன்னார்வலர்கள்", c_hel: "உதவியாளர்கள் (சாரதி, சமையல்)", nobodyP: "இன்னும் யாரும் இல்லை. கீழே “பெற்றோர்” என்பதைத் தட்டிச் சேருங்கள்.",
@@ -305,11 +310,15 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   }
 
   function drawTree() {
-    var c0 = cfg(), wl = document.getElementById("wholine"), parts = [];
-    if (same()) parts.push(t("t_both") + " " + c0.organised_by);
-    else { if (c0.requested_by) parts.push(t("t_req") + " " + c0.requested_by); if (c0.organised_by) parts.push(t("t_org") + " " + c0.organised_by); }
-    if (P && P.endorsed_by) parts.push(t("t_vou") + " " + P.endorsed_by);
-    wl.textContent = parts.join(" · "); wl.hidden = !parts.length;
+    var c0 = cfg(), wl = document.getElementById("wholine"), rows = [];
+    var where = ((P && P.glance) || []).filter(function (g) { return g.k === "Where"; }).map(function (g) { return g.v; })[0];
+    var cta = lang === "ta" ? (c0.ta || {}) : {};
+    if (P && P.date_text) rows.push([t("f_date"), cta.date || P.date_text]);
+    if (where) rows.push([t("f_place"), cta.place || where]);
+    if (same()) rows.push([t("t_both"), c0.organised_by]);
+    else { if (c0.requested_by) rows.push([t("t_req"), c0.requested_by]); if (c0.organised_by) rows.push([t("t_org"), c0.organised_by]); }
+    if (P && P.endorsed_by) rows.push([t("t_vou"), P.endorsed_by]);
+    wl.innerHTML = rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join(""); wl.hidden = !rows.length;
     var c = cfg(), el = document.getElementById("tree");
     var need = same() ? [["organiser", t("t_both"), c.organised_by]] : [["requester", t("t_req"), c.requested_by], ["organiser", t("t_org"), c.organised_by]];
     var got = 0, html = "";
