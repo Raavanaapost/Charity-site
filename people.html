@@ -468,7 +468,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     (C.tasks || []).forEach(function (x) { have[x.key] = x; });
     $("tasks").innerHTML = list.map(function (x) {
       var d = have[x.key] && have[x.key].done; if (d) done++;
-      return '<li class="' + (d ? "on" : "") + (EDIT ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + ", " + new Date(have[x.key].at).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
+      return '<li class="' + (d ? "on" : "") + (EDIT ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + ", " + new Date(have[x.key].at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }).toLowerCase() + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
     }).join("");
     // A tap only ticks (SURESH 25 Dec 2026: ticks were lost to a second tap). Taking a tick off is its own small button.
     if (EDIT) document.querySelectorAll("#tasks li.can").forEach(function (li) {
