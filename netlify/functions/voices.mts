@@ -46,7 +46,7 @@ function stageOf(p: Row): number {
   if (isImpact(p)) return 3;
   const goal = numOf(p.goal) || (Array.isArray(p.budget) ? p.budget : []).filter((x: Row) => x && x.item).reduce((a: number, x: Row) => a + numOf(x.amount), 0);
   const raised = (Array.isArray(p.funders) ? p.funders : []).filter((x: Row) => x && x.name).reduce((a: number, x: Row) => a + numOf(x.amount), 0);
-  return p.verified && goal > 0 && raised >= goal ? 2 : 1;
+  return p.verified && goal > 0 && raised >= goal * 0.995 ? 2 : 1; // 99.5% = fully funded (currency rounding)
 }
 const stageOfRating = (r: Row) => (/^s[12]$/.test(String(r.relation || "")) ? Number(String(r.relation).slice(1)) : 3);
 const INVOLVED: Record<string, string> = { day: "Was there on the day", parent: "Parent or teacher", gave: "Gave to it", organised: "Helped organise it", community: "From the community there",
