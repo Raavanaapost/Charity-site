@@ -197,12 +197,14 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
   <h2>Who is behind it <small id="count"></small></h2>
   <section class="card" id="rows"></section>
 
-  <h2>Getting the day ready <small id="readyCount"></small></h2>
+  <div id="readyWrap"><h2>Getting the day ready <small id="readyCount"></small></h2>
   <section class="card">
     <div class="ready"><div class="meter"><b id="bar"></b></div><div id="tasks" style="margin-top:6px"></div></div>
     <div class="foot">The requester and the organiser tick these off. <a id="tickLink" href="#">Tick a task</a></div>
   </section>
 
+  </div>
+  <p id="planLink" hidden style="text-align:center;margin:14px 0"><a id="planHref" href="#" style="color:var(--green);font-weight:700">See the day's plan and how ready it is →</a></p>
   <div id="planWrap" hidden><h2>The day's plan</h2>
   <section class="card"><ol class="plan" id="plan"></ol></section></div>
 
@@ -316,7 +318,9 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     $("readyCount").textContent = done + " of " + T.length; setTimeout(function () { $("bar").style.width = Math.round(done / T.length * 100) + "%"; }, 60);
     $("tickLink").href = "/projects/" + slug + "/people"; if (SP) $("tickLink").parentNode.textContent = "The organiser ticks these off as the day comes together.";
     var pl = P.programme || [], stops = (SP && SP.stops) || {};
-    $("planWrap").hidden = !pl.length;
+    $("planWrap").hidden = !pl.length || !!SP;
+    // The plan and the to-do belong to the trip, not to the sponsor's page (SURESH 25 Dec 2026): a link to the main page instead.
+    $("readyWrap").hidden = !!SP; $("planLink").hidden = !SP; $("planHref").href = "/projects/" + slug + "/people";
     $("plan").innerHTML = pl.map(function (x, i) { return '<li class="' + (stops[i] ? "on" : "") + '">' + esc(x.en) + '</li>'; }).join("");
 
     // From the day
