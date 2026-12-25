@@ -65,9 +65,9 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
 <section class="card"><p class="soft" style="margin:0">Posting to</p><h1>${esc(p?.title || slug)}</h1>
 <p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}What you post shows on the project page at once, with the time. The sponsors see it as it happens.</p></section>
 <section class="card" id="signin" hidden><h2>Sign in to post</h2>
-<p class="soft">So only you can post with this link. One tap with Google, or we email you a link. No password needed.</p>
+<p class="soft">So only you can post with this link. One tap with Google, or your email and password.</p>
 <a class="btn" href="/members?google=1&next=/day/${esc(token)}">Continue with Google</a>
-<p style="text-align:center;margin:.8rem 0 0"><a href="/members?link=1&next=/day/${esc(token)}">Email me a sign-in link</a></p></section>
+<p style="text-align:center;margin:.8rem 0 0"><a href="/members?signin&next=/day/${esc(token)}">Sign in with email</a></p></section>
 <form class="card" id="f">
   <div class="seg"><button type="button" class="on" data-k="live">Photo and news</button><button type="button" data-k="receipt">A receipt</button></div>
   <div data-live>

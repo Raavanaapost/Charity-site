@@ -183,7 +183,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <ul class="tasks" id="tasks"></ul>
     <div class="tools" id="tools" hidden>
       <h3 data-t="tools">Organiser's tools</h3>
-      <p class="soft" id="tsignin" hidden>Please sign in first, so only you can use these tools. <a id="tsigninlink" href="#">Sign in (Google or an emailed link)</a></p>
+      <p class="soft" id="tsignin" hidden>Please sign in first, so only you can use these tools. <a id="tsigninlink" href="#">Sign in (Google or email)</a></p>
       <form id="tadd" class="tadd"><input name="label" maxlength="160" data-ph="tadd" placeholder="Add a task" required><input name="to" maxlength="80" data-ph="twho" placeholder="Who does it (optional)" list="crew-names"><button type="submit" data-t="taddbtn">Add</button></form>
       <datalist id="crew-names"></datalist>
       <div class="tbtns"><a id="tphoto" class="btn" data-t="tphoto" target="_blank" rel="noopener">Post a photo from the day</a><a id="tsharep" class="btn wa" data-t="tsharep" target="_blank" rel="noopener">Send the consent to parents</a></div>
@@ -370,7 +370,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     if (!d || d.slug !== slug) return;
     document.getElementById("tools").hidden = false;
     document.getElementById("tphoto").href = "/day/" + DTOK;
-    document.getElementById("tsigninlink").href = "/members?link=1&next=" + encodeURIComponent(location.pathname + location.search);
+    document.getElementById("tsigninlink").href = "/members?signin&next=" + encodeURIComponent(location.pathname + location.search);
     if (window.raavAuth) window.raavAuth.token().then(function (t) { if (!t) document.getElementById("tsignin").hidden = false; }).catch(function () {});
     document.getElementById("tsharep").href = "https://wa.me/?text=" + encodeURIComponent(t("waMsg") + location.origin + "/consent?p=" + slug + (lang === "ta" ? "&lang=ta" : ""));
     var fa = document.getElementById("tadd");

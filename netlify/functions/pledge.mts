@@ -36,7 +36,7 @@ export default async (req: Request) => {
   // Now the sign-in is checked here with Netlify Identity. Netlify env GIVE_SIGNIN=off turns it off again.
   const who = await whoIs(req);
   if (kind === "project" && slug && Netlify.env.get("GIVE_SIGNIN") !== "off" && !who)
-    return json({ ok: false, signin: true, error: "Please sign in first (Google or an emailed link), then send your gift." }, 401);
+    return json({ ok: false, signin: true, error: "Please sign in first (Google or email), then send your gift." }, 401);
   const moment = /^[a-z0-9]{6,16}$/.test(String(f.moment || "")) ? String(f.moment) : "";
   let tribute: Record<string, string> | null = null;
   if (f.tribute_on === "yes" && clip(f.tribute_name, 60)) {
