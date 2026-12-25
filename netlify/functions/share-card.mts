@@ -635,9 +635,9 @@ async function groupCard(origin: string, key: string) {
 // The newspaper front of the sponsor's page: a cream masthead panel with "Project Smile" ("Smile" in the dark orange of
 // 100% funded), the trip's title and day, over the project's drawing. No sponsor name and no amount: anyone who sees
 // the message sees the preview. Big letters, so it still reads in WhatsApp's small preview. /api/share-card/smile--<slug>.jpg
-function smileSVG(pr: Progress, art: string) {
+function smileSVG(pr: Progress, art: string, dateText = "") {
   const W = 1200, H = 630, PW = 640;
-  const d = pr.day ? new Date(pr.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).toUpperCase() : "";
+  const d = dateText ? dateText.toUpperCase() : pr.day ? new Date(pr.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).toUpperCase() : "";
   const place = String(pr.place || "").split(",")[0].toUpperCase();
   const title = wrap(pr.title, 30, 2);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
@@ -662,7 +662,7 @@ function smileSVG(pr: Progress, art: string) {
   <text x="${PW / 2}" y="${title.length > 1 ? 562 : 520}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="20" letter-spacing="3" fill="#9a6b12">${esc([place, "A PRIVATE PAGE"].filter(Boolean).join("  ·  "))}</text>
 </svg>`;
 }
-export const renderSmile = (pr: Progress, art: string) => toJpeg(smileSVG(pr, art));
+export const renderSmile = (pr: Progress, art: string, dateText = "") => toJpeg(smileSVG(pr, art, dateText));
 
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
@@ -692,7 +692,8 @@ export default async (req: Request, context: Context) => {
   if (slug.startsWith("smile--")) {
     const sp = all[slug.slice(7)];
     if (!sp) return Response.redirect(new URL("/img/share/default.jpg", url.origin), 302);
-    return new Response(renderSmile(sp, await artData(url.origin, sp)), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
+    let dt = ""; try { const pj = await (await fetch(new URL("/projects.json", url.origin))).json(); dt = String(((pj.projects || []).find((x: any) => x && x.slug === sp.slug) || {}).date_text || ""); } catch (_) { /* no date line */ }
+    return new Response(renderSmile(sp, await artData(url.origin, sp), dt), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
       "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" } });
   }
   const imgHeaders = { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",

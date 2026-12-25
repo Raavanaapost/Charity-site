@@ -62,7 +62,7 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
         const title = "Project Smile";
         const d = p.date_text ? String(p.date_text).replace(/\s+\d{4}$/, "") : "";
         const text = [p.title, [d, String(p.location || "").split(",")[0]].filter(Boolean).join(", ")].filter(Boolean).join(" · ") + ". A private page: sign in to see it.";
-        const img = `${url.origin}/api/share-card/smile--${slug}.jpg?v=s1`;
+        const img = `${url.origin}/api/share-card/smile--${slug}.jpg?v=s2`;
         for (const [a, k, val] of [["property", "og:title", title], ["property", "og:description", text], ["name", "description", text], ["property", "og:image", img],
           ["property", "og:image:type", "image/jpeg"], ["property", "og:url", url.origin + url.pathname], ["property", "og:type", "website"],
           ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", title], ["name", "twitter:description", text], ["name", "twitter:image", img]] as const) html = setMeta(html, a, k, val);
