@@ -627,3 +627,14 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .pt-btn.ag-wa{background:#25d366;border-color:#25d366;color:#fff}
 .ag-warn{background:#fff3dc;color:#7a5203;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:12px 0 0}
 .pt-field select[data-agproj]{max-width:100%;min-width:0;width:100%;text-overflow:ellipsis}
+
+/* Phone fit (SURESH 25 Dec 2026): no field is ever wider than its card, so no screen scrolls sideways
+   (a long project name in a dropdown made Followers & updates wider than the phone). */
+.pt-field{min-width:0;max-width:100%}
+.pt-field select,.pt-field input,.pt-field textarea,.pt-card select,.pt-card input:not([type=checkbox]):not([type=radio]),.pt-card textarea{max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.pt-field select,.pt-field input:not([type=checkbox]):not([type=radio]):not([type=file]),.pt-field textarea{width:100%}
+.pt-card,.pt-grid>*,.pt-head>*{min-width:0}
+.pt-card{overflow-wrap:anywhere}
+.pt-sponsor-links{padding-bottom:4px}.pt-sep{border:0;border-top:1px solid var(--line);margin:18px 0 6px}.pt-crew-h{margin:10px 0 6px;font-size:1rem}
+.pt-crew-row>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:start}.pt-crew-row>div>b{grid-column:1}.pt-crew-row>div>small{grid-column:1;display:block}
+.pt-crew-row>div>button{grid-column:2;grid-row:1/span 4;align-self:center}.pt-crew-c{color:var(--soft,#6b6b6b)}
