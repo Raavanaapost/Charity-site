@@ -49,12 +49,12 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   const path = ta ? url.pathname.slice(3) : url.pathname;
   // A sponsor's private Project Smile link, or a family link to it (SURESH 25 Dec 2026): the preview says "Project Smile"
   // with the trip's title and its picture. Previews are fetched without sign-in, so no sponsor name and no amount here.
-  const pm = path.match(/^\/projects\/([a-z0-9-]+)\/people\/?$/);
-  const smile = (pm && url.searchParams.get("s")) || ((path === "/people-b" || path === "/people-b.html") && (url.searchParams.get("s") || url.searchParams.get("f")));
+  const spm = path.match(/^\/projects\/([a-z0-9-]+)\/people\/?$/);
+  const smile = (spm && url.searchParams.get("s")) || ((path === "/people-b" || path === "/people-b.html") && (url.searchParams.get("s") || url.searchParams.get("f")));
   if (smile) {
     let html = await res.text();
     try {
-      const slug = pm ? pm[1] : String(url.searchParams.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+      const slug = spm ? spm[1] : String(url.searchParams.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
       const all = await (await fetch(new URL("/projects.json", url.origin))).json();
       const p = (all.projects || []).find((x: any) => x && x.slug === slug);
       if (p) {

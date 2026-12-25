@@ -392,6 +392,20 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
   }
 
   // The sponsor's own card: only with their personal link
+  // The Project Smile masthead: on the sponsor's page and on its sign-in step (SURESH 25 Dec 2026).
+  function smileHero(by) {
+    var LOOK = q.get("look") === "b" ? "b" : "a", nD = daysTo(), whenTxt = nD == null ? "" : nD > 1 ? "In " + nD + " days" : nD === 1 ? "Tomorrow" : nD === 0 ? "Today" : "The day has happened";
+    var dt = (P.date_text || "").toUpperCase(), place = String(P.location || "").split(",")[0];
+    $("hero").innerHTML = LOOK === "a"
+      ? '<div class="ps ps-a' + (q.get("by") === "2" ? " by2" : "") + '"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
+        (by ? '<div class="by"><span class="pre">A gift by</span><b>' + esc(by) + '</b><span class="orn">❦&#xFE0E;</span></div>' : '<div style="height:6px"></div>') + '<div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
+        '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
+      : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
+        '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
+        '<div class="ft">' + esc(whenTxt) + (funded() ? " · Fully funded" : "") + '</div></div>';
+    document.body.classList.add("sp");
+    var lg = document.querySelector(".bar img"); if (lg && !/logo-450/.test(lg.src)) lg.src = "/img/logo-450.webp?v=6";
+  }
   function budgetHref() { return "/projects/" + slug + (P && P.money ? "/money" : "#budget"); }
   function drawMine() {
     if (!SP) return;
@@ -401,15 +415,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
     var by = SP.in_name || SP.to_name;
     document.title = "Project Smile by " + by + " · " + P.title + " · Raavanaa";
-    var LOOK = q.get("look") === "b" ? "b" : "a", nD = daysTo(), whenTxt = nD == null ? "" : nD > 1 ? "In " + nD + " days" : nD === 1 ? "Tomorrow" : nD === 0 ? "Today" : "The day has happened";
-    var dt = (P.date_text || "").toUpperCase(), place = String(P.location || "").split(",")[0];
-    $("hero").innerHTML = LOOK === "a"
-      ? '<div class="ps ps-a' + (q.get("by") === "2" ? " by2" : "") + '"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
-        '<div class="by"><span class="pre">A gift by</span><b>' + esc(by) + '</b><span class="orn">❦&#xFE0E;</span></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
-        '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
-      : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
-        '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
-        '<div class="ft">' + esc(whenTxt) + (funded() ? " · Fully funded" : "") + '</div></div>';
+    smileHero(by);
     $("lockText").textContent = SP.sample || SP.preview ? "Preview of the sponsor's private view" : SP.shared ? "Shared with you · view only" : "Only you see this";
     var BT = T.filter(function (x) { return /^(budget|custom)/.test(x.key); }), bd = BT.filter(function (x) { return x.done; }).length, allSet = fundsIn && bd === BT.length;
     $("ok2").innerHTML = '<div class="' + (fundsIn ? "y" : "") + '"><b>' + (fundsIn ? "Money received ✓" : "Money on its way") + '</b><small>' + (fundsIn ? "The organiser has it" : "Ticked when it arrives") + '</small></div>' +
@@ -550,7 +556,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
         if (x.st === 200 && x.d && x.d.slug === slug && x.d.to_name) { SP = x.d; return; }
         // The sponsor signs in first (SURESH 25 Dec 2026), then comes straight back here.
         var m = $("mine"); m.hidden = false;
-        $("kicker").textContent = "Project Smile"; $("title").textContent = "Project Smile";
+        smileHero(""); // the name shows once signed in, as the sponsor gave it
         m.innerHTML = '<div><div class="lock"><span>' + (fTok ? "Shared with you" : "Your private page") + '</span></div><h3 style="margin:8px 0 4px">' + (fTok ? "Someone shared this day with you" : "Hello " + esc((x.d && x.d.to_name) || "") ) + '</h3><p class="note">' +
           esc(x.st === 401 ? "Please sign in to see this page. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
           (x.st === 401 || x.st === 403 ? '<a class="btn sun big" style="margin-top:12px" href="/members?signin&next=' + encodeURIComponent("/people-b?p=" + slug + (fTok ? "&f=" + fTok : "&s=" + sTok)) + '">Sign in (Google or email)</a>' : "") + '</div>';
