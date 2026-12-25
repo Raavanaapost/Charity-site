@@ -1,0 +1,61 @@
+# Site checks (SURESH 25 Dec 2026): the server tests and the phone click-through rounds run on every push to the draft
+# and on every pull request into main (a post). A red cross here means: do not post. Costs no Netlify credits.
+name: Site checks
+on:
+  push:
+    branches: [draft]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Site to test (default: the draft preview)"
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RAAV_BASE: ${{ inputs.base || 'https://draft--charity-projects-draft.netlify.app' }}
+      RAAV_TEST_EMAIL: ${{ secrets.RAAV_TEST_EMAIL }}
+      RAAV_TEST_PASSWORD: ${{ secrets.RAAV_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Server tests
+        run: bash tests/unit/run.sh
+      - name: Wait for the draft preview to have this push (up to 10 minutes)
+        if: github.event_name == 'push'
+        run: |
+          want=$(sha1sum site.js | cut -c1-40)
+          for i in $(seq 1 40); do
+            got=$(curl -s "$RAAV_BASE/site.js?ci=$i" | sha1sum | cut -c1-40)
+            [ "$got" = "$want" ] && echo "Draft has this push." && exit 0
+            sleep 15
+          done
+          echo "::warning::Draft preview did not show this push within 10 minutes; testing what it has."
+      - name: Browser for the rounds
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save --no-audit --no-fund playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Click-through rounds
+        run: node tests/site/rounds.mjs --base "$RAAV_BASE" --report rounds.md
+      - name: Report
+        if: always()
+        run: '[ -f rounds.md ] && cat rounds.md >> "$GITHUB_STEP_SUMMARY" || true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rounds-report
+          path: rounds.md
+          if-no-files-found: ignore
