@@ -151,7 +151,11 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 .small{font-size:.8rem;color:var(--soft);text-align:center;margin-top:14px}
 [hidden]{display:none!important}
 @media(min-width:700px){h1{font-size:2rem}.top{padding-bottom:96px}.pic{margin-top:-74px}}
+.plan{margin:0;padding:4px 0;list-style:none;counter-reset:s}.plan li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #eee3cf;font-size:.95rem}.plan li:first-child{border-top:0}.plan li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;font-size:.78rem;display:grid;place-items:center}.plan li.on::before{content:"✓"}
+.stat{font-weight:700;font-size:.82rem;color:#8a8172;background:#efe9dd;border-radius:999px;padding:7px 12px;white-space:nowrap}.stat.ok{color:var(--green);background:#e3f0e6}
+.names{margin:6px 0 0;padding:0;list-style:none;font-size:.85rem}.names li{color:var(--green);font-weight:600}
 </style>
+<script src="/keep-signed-in.js?v=1"></script>
 </head>
 <body>
 <header class="top">
@@ -198,6 +202,9 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     <div class="ready"><div class="meter"><b id="bar"></b></div><div id="tasks" style="margin-top:6px"></div></div>
     <div class="foot">The requester and the organiser tick these off. <a id="tickLink" href="#">Tick a task</a></div>
   </section>
+
+  <div id="planWrap" hidden><h2>The day's plan</h2>
+  <section class="card"><ol class="plan" id="plan"></ol></section></div>
 
   <h2>From the day <small id="dayCount"></small></h2>
   <section id="day"></section>
@@ -263,25 +270,33 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
   function draw() {
     var c = P.consent || {}, pp = P.people || {};
     var req = c.requested_by || P.endorsed_by || pp.requested_by || P.submitted_by || "", org = c.organised_by || pp.organised_by || "";
-    var sr = signedFor("req", req), so = signedFor("org", org);
+    var sr = signedFor("req", req), so = signedFor("org", org), RO = !!SP;
+    var one = req && org && (first(req).replace(/\W/g, "").length < 3 ? req.split(/\s+/).pop() : first(req)).toLowerCase() === (first(org).replace(/\W/g, "").length < 3 ? org.split(/\s+/).pop() : first(org)).toLowerCase();
+    if (!so && one) so = sr || signedFor("org", org);
+    var stat = function (ok, yes, no) { return '<span class="stat' + (ok ? " ok" : "") + '">' + (ok ? yes + " ✓" : no) + '</span>'; };
     var vouches = (V.vouches || []).concat((P.vouched || []).map(function (x) { return typeof x === "string" ? { name: x } : x; }));
+    if (P.endorsed_by && !vouches.some(function (v) { return first(v.name).toLowerCase() === first(P.endorsed_by).toLowerCase(); })) vouches.unshift({ name: P.endorsed_by });
     var vn = vouches.map(function (x) { return first(x.name); }).filter(Boolean);
     var crew = C.crew_total || 0, cn = (C.crew || []).map(function (x) { return x.name; });
     var fol = (F.followers && F.followers[slug]) || 0, sp = sponsorName(), isF = funded();
     var cons = "/consent?p=" + slug, h = "";
-    h += row("c1", "ask", "Requested by", req || "To be named", sr ? "Signed on " + niceDay(sr.at) : "Consent waiting", !!sr,
-      sr ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=requester">Sign</a>');
+    if (!one) h += row("c1", "ask", "Requested by", req || "To be named", sr ? "Signed on " + niceDay(sr.at) : "Consent waiting", !!sr,
+      RO ? stat(sr, "Signed", "Not yet") : sr ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=requester">Sign</a>');
     h += row("c2", "plan", "Organised by", org || "To be named", so ? "Signed on " + niceDay(so.at) : "Consent waiting", !!so,
-      so ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=organiser">Sign</a>');
+      RO ? stat(so, "Signed", "Not yet") : so ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=organiser">Sign</a>');
     h += row("c3", "vouch", "Vouched by", vn.length ? vn.slice(0, 3).join(", ") + (vn.length > 3 ? " +" + (vn.length - 3) : "") : "Be the first to vouch",
       vn.length ? vn.length + (vn.length === 1 ? " person says this need is real" : " people say this need is real") : "Know the school or the place? Say so.", vn.length > 0,
-      '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
+      RO ? stat(vn.length > 0, "Vouched", "Not yet") : '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
     h += row("c4", "gift", "Sponsor", sp || (isF ? "A kind sponsor" : "Waiting for a sponsor"), isF ? "Fully funded" : "", isF,
-      isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
-    h += row("c5", "hands", "Volunteers and parents", crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
-      crew ? crew + " joined for the day" : "Add your name, it takes a minute", crew > 0, '<button class="btn" data-open="join">Join</button>');
+      RO ? stat(isF, "Gave", "") : isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
+    h += row("c5", "hands", "Teachers, parents and volunteers", crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
+      crew ? crew + " signed for the day" : "Add your name, it takes a minute", crew > 0, RO ? stat(crew > 0, crew + " signed", "Not yet") : '<button class="btn" data-open="join">Join</button>');
+    // Who signed in the crew, by name as they signed (SURESH 25 Dec 2026), grouped like the main page.
+    var GR = [["Teacher", "Teachers"], ["Parent", "Parents"], ["Volunteer", "Volunteers"], ["Helper", "Helpers"]];
+    var lst = GR.map(function (g) { var ns = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; }); return ns.length ? '<li>' + esc(g[1]) + ': ' + ns.map(function (n) { return "✓ " + esc(n); }).join(", ") + '</li>' : ""; }).join("");
+    if (lst) h += '<ul class="names" style="padding:0 6px 10px 62px">' + lst + '</ul>';
     h += row("c6", "bell", "Followers", fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update",
-      "Photos and news, straight to your phone", fol > 0, '<button class="btn line" data-open="follow">Follow</button>');
+      "Photos and news, straight to your phone", fol > 0, RO ? stat(fol > 0, fol + " following", "") : '<button class="btn line" data-open="follow">Follow</button>');
     $("rows").innerHTML = h;
 
     // The little stack of initials under the picture
@@ -298,7 +313,10 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
       return '<div class="task' + (x.done ? " on" : "") + '"><span class="box">' + CHECK + '</span><div><div class="t">' + esc(x.label) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div></div>';
     }).join("");
     $("readyCount").textContent = done + " of " + T.length; setTimeout(function () { $("bar").style.width = Math.round(done / T.length * 100) + "%"; }, 60);
-    $("tickLink").href = cons + "#tasks";
+    $("tickLink").href = "/projects/" + slug + "/people"; if (SP) $("tickLink").parentNode.textContent = "The organiser ticks these off as the day comes together.";
+    var pl = P.programme || [], stops = (SP && SP.stops) || {};
+    $("planWrap").hidden = !pl.length;
+    $("plan").innerHTML = pl.map(function (x, i) { return '<li class="' + (stops[i] ? "on" : "") + '">' + esc(x.en) + '</li>'; }).join("");
 
     // From the day
     var U = updates(), ph = U.filter(function (u) { return u.image; }), tx = U.filter(function (u) { return !u.image; });
@@ -321,7 +339,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
     var n = daysTo(), T = tasks(), fundsIn = SP.received || T.some(function (x) { return x.key === "funds" && x.done; });
     $("mine").hidden = false;
-    if (SP.sample) $("lockText").textContent = "Sample of a sponsor's private view";
+    if (SP.sample || SP.preview) $("lockText").textContent = "Preview of the sponsor's private view";
     $("dear").textContent = "Dear " + SP.to_name + ",";
     $("dearLine").textContent = SP.note || (SP.in_name ? "Your gift in the name of " + SP.in_name + " makes this day happen." : "This day happens because of you. Here is everything, as it happens.");
     $("amt").textContent = gift ? money(gift) : "Thank you";
@@ -412,7 +430,16 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     if (sTok) {
       jobs.push(getJ("/api/books").then(function (d) { B = d; }));
       if (sTok === "preview") SP = { sample: true, to_name: (q.get("to") || "our sponsor").replace(/[<>]/g, "").slice(0, 80) };
-      else jobs.push(getJ("/api/agree/sponsor/" + encodeURIComponent(sTok)).then(function (d) { if (d && d.slug === slug && d.to_name) SP = d; }));
+      else jobs.push((window.raavAuth ? window.raavAuth.token().catch(function () { return ""; }) : Promise.resolve("")).then(function (tk) {
+        return fetch("/api/agree/sponsor/" + encodeURIComponent(sTok), { headers: tk ? { Authorization: "Bearer " + tk } : {} }).then(function (r) { return r.json().then(function (d) { return { st: r.status, d: d }; }); });
+      }).then(function (x) {
+        if (x.st === 200 && x.d && x.d.slug === slug && x.d.to_name) { SP = x.d; return; }
+        // The sponsor signs in first (SURESH 25 Dec 2026), then comes straight back here.
+        var m = $("mine"); m.hidden = false;
+        m.innerHTML = '<div><div class="lock"><span>Your private page</span></div><h3 style="margin:8px 0 4px">Dear ' + esc((x.d && x.d.to_name) || "sponsor") + ',</h3><p class="note">' +
+          esc(x.st === 401 ? "Please sign in to see your own page for this day. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
+          (x.st === 401 || x.st === 403 ? '<a class="btn sun big" style="margin-top:12px" href="/members?signin&next=' + encodeURIComponent("/people-b?p=" + slug + "&s=" + sTok) + '">Sign in (Google or email)</a>' : "") + '</div>';
+      }).catch(function () {}));
     }
     Promise.all(jobs).then(draw);
   });
