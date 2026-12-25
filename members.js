@@ -152,7 +152,7 @@ async function signedOut(app, site, mode = "login", msg = "") {
         ${ask ? "" : `<label>Password<input name="password" type="password" minlength="8" autocomplete="${join ? "new-password" : "current-password"}" required>
           ${join ? `<span class="opt">At least 8 characters.</span>` : ""}</label>`}
         <button class="btn" type="submit">${ask ? "Ask for an invite" : join ? "Create my account" : "Sign in"}</button>
-        ${join ? "" : `<button type="button" class="member-link" data-forgot>Forgot your password?</button>`}
+        ${ask ? "" : `<button type="button" class="member-link" data-forgot>${join ? "Already have an account? " : ""}Forgot your password?</button>`}
         ${ask ? "" : `<button type="button" class="member-link" data-mode="link">No password? Email me a sign-in link</button>`}
         <p class="note member-msg" role="status">${esc(msg)}</p>
       </form>
