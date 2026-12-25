@@ -410,7 +410,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
   function drawMine() {
     if (!SP) return;
     var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
-    var n = daysTo(), T = tasks(), fundsIn = SP.received || T.some(function (x) { return x.key === "funds" && x.done; });
+    var n = daysTo(), T = tasks(), fundsIn = SP.handed || T.some(function (x) { return x.key === "funds" && x.done; }); // one money tick with the portal and the people page
     $("mine").hidden = false;
     // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
     var by = SP.in_name || SP.to_name;
@@ -453,7 +453,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     // The money: what came in, each budget line, each checked receipt
     var bk = (B && B.projects && B.projects[slug]) || { spent: [], handovers: [] }, spentBy = {}, spentAll = 0;
     (bk.spent || []).forEach(function (x) { spentAll += x.amount; });
-    var rows = '<tr><td>Received from you' + (fundsIn ? '<span class="tag ok">arrived</span>' : '<span class="tag">on its way</span>') + '</td><td>' + (gift ? money(gift) : "") + '</td></tr>';
+    var rows = '<tr><td>Received from you' + (SP.received || fundsIn ? '<span class="tag ok">arrived</span>' : '<span class="tag">on its way</span>') + '</td><td>' + (gift ? money(gift) : "") + '</td></tr>';
     if (false) bk.spent.forEach(function (x) { rows += '<tr><td>' + esc(x.item) + (x.receipt ? ' <a href="' + esc(x.receipt) + '" target="_blank" rel="noopener" class="tag ok">receipt</a>' : '') + '</td><td>' + money(x.amount) + '</td></tr>'; });
     if (spentAll) rows += '<tr><td>Spent so far</td><td>' + money(spentAll) + '</td></tr>';
     $("money").innerHTML = rows;

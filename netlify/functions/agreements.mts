@@ -122,6 +122,8 @@ async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, previe
   return { private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
     // The gift in rupees: what arrived, or what was given in rupees (SURESH 25 Dec 2026: the sponsor sees their own gift).
     amount: g ? (Number(g.arrived_lkr) || (/^(lkr|rs|)$/i.test(String(g.currency || "").trim()) ? Number(g.amount_value) || 0 : 0)) : 0,
+    // Money handed over to the organiser (portal Money books); the page also reads the "funds" tick, so both agree.
+    handed: !!(await safe(async () => ((await db.sql`SELECT 1 FROM money_handovers WHERE slug = ${l.slug} LIMIT 1`) as Row[]).length, 0)),
     together: fam.map((x) => x.label || "Family"), slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
     preview, stops: await stopsReached(db, l.slug), claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" };
 }
