@@ -165,6 +165,11 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 .dearLine{color:var(--soft);font-size:.9rem;margin:14px 0 0;text-align:center}
 .shr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eee3cf;font-size:.9rem}.shr small{display:block;color:var(--soft)}
 .shr button{border:0;border-radius:10px;background:#f6e3dc;color:var(--flame);font:inherit;font-weight:700;font-size:.8rem;padding:8px 10px}
+body.sp .pub{display:none!important}
+.lk{display:flex;align-items:center;gap:12px;padding:13px 4px;border-top:1px solid #eee3cf;color:var(--ink);text-decoration:none}.lk:first-child{border-top:0}
+.lk i{font-style:normal;width:38px;height:38px;border-radius:11px;background:#f3ecdc;display:grid;place-items:center;flex:none}.lk b{display:block}.lk small{display:block;color:var(--soft);font-size:.82rem}.lk em{margin-left:auto;font-style:normal;color:var(--green);font-weight:700}
+.own{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.own a{display:block;border-radius:12px;overflow:hidden;background:#f6f0e4;color:var(--ink);text-decoration:none;font-size:.82rem}.own img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.own span{display:block;padding:7px 9px}
+.tog{margin-top:14px;padding:12px;border-radius:14px;background:#f6f0e4;font-size:.9rem}.tog b{display:block;margin-bottom:4px}
 </style>
 <script src="/keep-signed-in.js?v=1"></script>
 </head>
@@ -184,7 +189,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 
 <main class="wrap">
   <div class="pic" id="pic" hidden><img id="cover" alt=""><div class="cap" id="cap"></div></div>
-  <div class="faces" id="faces" hidden><span class="stack" id="stack"></span><span id="facesText"></span></div>
+  <div class="faces pub" id="faces" hidden><span class="stack" id="stack"></span><span id="facesText"></span></div>
 
   <section id="mine" class="mine" hidden><div>
     <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="lockText">Only you see this</span></span>
@@ -201,12 +206,15 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     <div class="pane on" id="p-day"><ol class="steps" id="steps"></ol></div>
     <div class="pane" id="p-money"><table class="money" id="money"></table><p class="note" id="moneyNote" style="margin:8px 0 0"></p></div>
     <div class="pane" id="p-thanks"><div class="thanks" id="thanks"></div></div>
+    <div id="own"></div>
+    <div id="tog"></div>
     <p class="dearLine" id="dearLine"></p>
     <button class="btn sun big" id="fwd" style="margin-top:14px">Share with family</button>
   </div></section>
+  <div id="links" hidden><h2>Everyone can see these</h2><section class="card" id="linkList"></section></div>
 
-  <h2>Who is behind it <small id="count"></small></h2>
-  <section class="card" id="rows"></section>
+  <h2 class="pub">Who is behind it <small id="count"></small></h2>
+  <section class="card pub" id="rows"></section>
 
   <div id="readyWrap"><h2>Getting the day ready <small id="readyCount"></small></h2>
   <section class="card">
@@ -216,13 +224,13 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 
   </div>
   <p id="planLink" hidden style="text-align:center;margin:14px 0"><a id="planHref" href="#" style="color:var(--green);font-weight:700">See the day's plan and how ready it is →</a></p>
-  <div id="planWrap" hidden><h2>The day's plan</h2>
+  <div id="planWrap" class="pub" hidden><h2>The day's plan</h2>
   <section class="card"><ol class="plan" id="plan"></ol></section></div>
 
-  <h2>From the day <small id="dayCount"></small></h2>
-  <section id="day"></section>
+  <h2 class="pub">From the day <small id="dayCount"></small></h2>
+  <section id="day" class="pub"></section>
 
-  <div class="share"><button class="btn big" id="share">Share this page on WhatsApp</button></div>
+  <div class="share pub"><button class="btn big" id="share">Share this page on WhatsApp</button></div>
   <p class="small">Raavanaa never shows a child's name. Phone numbers and emails stay with the team.</p>
 </main>
 
@@ -353,6 +361,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
   }
 
   // The sponsor's own card: only with their personal link
+  function budgetHref() { return "/projects/" + slug + (P && P.money ? "/money" : "#budget"); }
   function drawMine() {
     if (!SP) return;
     var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
@@ -370,6 +379,18 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     $("dearLine").textContent = SP.shared ? "Shared with you by " + SP.to_name + "." :
       SP.note || (SP.in_name ? "For " + SP.to_name + ". Your gift in the name of " + SP.in_name + " makes this day happen." : "For " + SP.to_name + ". This day happens because of you.");
     $("fwd").hidden = !!SP.shared;
+    // Only what is his on this page; everything public is one tap away, never copied (SURESH 25 Dec 2026).
+    document.body.classList.add("sp");
+    var base = "/projects/" + slug;
+    $("linkList").innerHTML = [["📖", "The full story", "What the day is and why", base], ["👥", "The people and the day's plan", "Who signed, and each stop of the day", base + "/people#plan-card"],
+      ["Rs", "The full budget", "Every line, with the bills", budgetHref()], ["📷", "Photos from the day", "As they come in, on the project page", base]]
+      .map(function (x) { return '<a class="lk" href="' + x[3] + '"><i>' + x[0] + '</i><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><em>→</em></a>'; }).join("");
+    $("links").hidden = false;
+    var OW = SP.private || [];
+    $("own").innerHTML = OW.length ? '<h4 style="margin:16px 0 0">Just for you</h4><div class="own">' + OW.map(function (x) { return '<a href="' + esc(x.url) + '">' + (x.image ? '<img src="' + esc(x.image) + '" alt="">' : '') + '<span>' + esc(x.message || (x.video ? "A video for you" : x.letter ? "A letter for you" : "A note for you")) + '</span></a>'; }).join("") + '</div>' : "";
+    var TG = SP.together || [];
+    $("tog").innerHTML = '<div class="tog"><b>Viewing together</b>' + esc(SP.to_name) + (SP.shared ? "" : " (you)") + TG.map(function (n) { return " · " + esc(n) + " ✓"; }).join("") +
+      (TG.length ? "" : '<small style="display:block;color:var(--soft)">Share with family and they show here once they sign in.</small>') + '</div>';
     $("amt").textContent = gift ? money(gift) : "Thank you";
     $("giftNote").textContent = isF ? "The whole day is paid for" : "Towards " + money(P.goal);
     var pc = isF ? 100 : Math.min(100, Math.round((gift || 0) / (P.goal || 1) * 100));
@@ -380,7 +401,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
       ["Money reached the organiser", fundsIn ? "Confirmed by the requester" : "The requester ticks this when it arrives", fundsIn],
       ["Everything arranged", T.filter(function (x) { return /^(budget|custom)/.test(x.key) && x.done; }).length + " of " + T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).length + " ready", T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).every(function (x) { return x.done; })],
       ["The day" + (P.date_text ? ", " + P.date_text.replace(/\s+\d{4}$/, "") : ""), today ? "Happening today" : dayDone ? "It happened" : n != null ? (n === 1 ? "Tomorrow" : "In " + n + " days") : "", dayDone],
-      ["Photos and updates", ph ? ph + " so far, below on this page" : "They appear on this page as they come in", ph > 0],
+      ["Photos and updates", ph ? ph + " so far, on the project page" : "On the project page as they come in", ph > 0],
       ["The children's thank-you", SP.thanks ? "Ready for you" : "Comes after the day, addressed to you", !!SP.thanks]
     ], seenNow = false;
     $("steps").innerHTML = st.map(function (s) { var cls = s[2] ? "on" : (!seenNow ? (seenNow = true, "now") : ""); return '<li class="' + cls + '"><span class="dot"></span><div><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div></li>'; }).join("");
@@ -388,11 +409,11 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     var bk = (B && B.projects && B.projects[slug]) || { spent: [], handovers: [] }, spentBy = {}, spentAll = 0;
     (bk.spent || []).forEach(function (x) { spentAll += x.amount; });
     var rows = '<tr><td>Received from you' + (fundsIn ? '<span class="tag ok">arrived</span>' : '<span class="tag">on its way</span>') + '</td><td>' + (gift ? money(gift) : "") + '</td></tr>';
-    if ((bk.spent || []).length) bk.spent.forEach(function (x) { rows += '<tr><td>' + esc(x.item) + (x.receipt ? ' <a href="' + esc(x.receipt) + '" target="_blank" rel="noopener" class="tag ok">receipt</a>' : '') + '</td><td>' + money(x.amount) + '</td></tr>'; });
+    if (false) bk.spent.forEach(function (x) { rows += '<tr><td>' + esc(x.item) + (x.receipt ? ' <a href="' + esc(x.receipt) + '" target="_blank" rel="noopener" class="tag ok">receipt</a>' : '') + '</td><td>' + money(x.amount) + '</td></tr>'; });
     else (P.budget || []).forEach(function (b) { rows += '<tr><td>' + esc(b.item) + '<span class="tag">planned</span></td><td>' + money(b.amount) + '</td></tr>'; });
-    rows += '<tr><td>' + (spentAll ? "Spent so far" : "Planned for the day") + '</td><td>' + money(spentAll || (P.budget || []).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0)) + '</td></tr>';
+    if (spentAll) rows += '<tr><td>Spent so far</td><td>' + money(spentAll) + '</td></tr>';
     $("money").innerHTML = rows;
-    $("moneyNote").innerHTML = 'Every receipt shows here once a second volunteer has checked it. <a href="/money" style="color:var(--green);font-weight:700">Open books</a>';
+    $("moneyNote").innerHTML = 'The full budget, line by line with the bills, is public: <a href="' + budgetHref() + '" style="color:var(--green);font-weight:700">See the full budget →</a>';
     $("thanks").innerHTML = SP.thanks ? '<b>A thank-you is waiting for you</b><p class="note" style="margin:4px 0 10px">From the children and the pre-school, to ' + esc(SP.to_name) + '.</p><a class="btn sun" href="' + esc(SP.thanks) + '">Open your thank-you</a>'
       : '<b>To ' + esc(SP.to_name) + '</b><p class="note" style="margin:6px 0 0">The children\'s thank-you will be right here after the day, written to you by name.</p>';
   }
