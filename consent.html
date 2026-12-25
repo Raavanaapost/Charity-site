@@ -139,9 +139,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
         </ol>
       </details>
 
-      <!-- The organiser signs in first (standard sign-in, window.raavAuth), so the signature is tied to an account (SURESH 25 Dec 2026). Others do not. -->
+      <!-- Everyone signs in first (standard sign-in, window.raavAuth), so each consent is tied to an account (SURESH 25 Dec 2026: organiser, and "they have to sign in too"). -->
       <div class="tools" id="orgsign" hidden>
-        <p style="margin:0 0 8px" data-t="orgsign">The organiser signs in first, so the signature is tied to your account.</p>
+        <p style="margin:0 0 8px" data-t="orgsign">Please sign in first, so your consent is tied to your account. You come straight back here.</p>
         <a class="btn" id="orgsignlink" href="#" data-t="orgsignbtn">Sign in (Google or email)</a>
       </div>
       <p class="soft" id="orgwho" hidden></p>
@@ -237,7 +237,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       shortVol: "I will help on the day, follow the organisers' lead and help keep the children safe. I will not post or send photos of the children without the parents' agreement.",
       shortPar: "I give permission for my child to go on this day. I am going with my child, or, if I cannot go, a guardian I trust goes and has signed this too. The parent or guardian takes full responsibility for the child's care and safety all day. The organisers are only helping. I will tell them about my child's health needs. Photos of the day may be shared, but never my child's face or name.",
       agOrg: "I have read the agreement and I agree to all of it.", agVol: "I agree to help on the day as above.", agPar: "I agree, as the parent or guardian, and I take responsibility for my child.",
-      errName: "Please add your name.", errPhone: "Please add your phone or WhatsApp number.", errSignin: "Please sign in first (button above), then send.", orgsign: "The organiser signs in first, so the signature is tied to your account.", orgsignbtn: "Sign in (Google or email)", signedas: "Signed in as", phonehint: "No phone? Give a relative's or neighbour's number. Only the team sees it.", errTick: "Please tick to agree.", errSign: "Please type the same name as your signature.", errSend: "It did not send. Please try again.",
+      errName: "Please add your name.", errPhone: "Please add your phone or WhatsApp number.", errSignin: "Please sign in first (button above), then send.", orgsign: "Please sign in first, so your consent is tied to your account. You come straight back here.", orgsignbtn: "Sign in (Google or email)", signedas: "Signed in as", phonehint: "No phone? Give a relative's or neighbour's number. Only the team sees it.", errTick: "Please tick to agree.", errSign: "Please type the same name as your signature.", errSend: "It did not send. Please try again.",
       waMsg: "Please open this and tick your part for the day: ",
       ourpart: "Raavanaa helps find the funding and shows the money openly. Raavanaa does not run the day.",
       tools: "Organiser's tools", tadd: "Add a task", twho: "Who does it (optional)", taddbtn: "Add", tphoto: "Post a photo from the day", tsharep: "Send the consent to parents", tremove: "Remove", tfor: "For",
@@ -269,7 +269,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       shortVol: "அன்றைய நாளில் உதவுவேன்; ஏற்பாட்டாளர்களின் வழிகாட்டலைப் பின்பற்றி பிள்ளைகளைப் பாதுகாப்பாக வைத்திருக்க உதவுவேன். பெற்றோரின் சம்மதமின்றி பிள்ளைகளின் புகைப்படங்களை வெளியிடவோ அனுப்பவோ மாட்டேன்.",
       shortPar: "இந்த நாளில் என் பிள்ளை செல்ல அனுமதி அளிக்கிறேன். நான் என் பிள்ளையுடன் செல்கிறேன்; என்னால் செல்ல முடியாவிட்டால், நான் நம்பும் ஒரு பாதுகாவலர் செல்கிறார், அவரும் இதில் கையொப்பமிட்டுள்ளார். நாள் முழுவதும் பிள்ளையின் பராமரிப்புக்கும் பாதுகாப்புக்கும் பெற்றோர் அல்லது பாதுகாவலரே முழுப் பொறுப்பு. ஏற்பாட்டாளர்கள் உதவுகிறார்கள் மட்டுமே. என் பிள்ளையின் உடல்நலத் தேவைகளை அவர்களுக்குத் தெரிவிப்பேன். அன்றைய புகைப்படங்கள் பகிரப்படலாம்; ஆனால் என் பிள்ளையின் முகமோ பெயரோ ஒருபோதும் காட்டப்படாது.",
       agOrg: "ஒப்பந்தத்தை வாசித்தேன்; முழுவதற்கும் ஒப்புக்கொள்கிறேன்.", agVol: "மேலே கூறியபடி அன்றைய நாளில் உதவ ஒப்புக்கொள்கிறேன்.", agPar: "பெற்றோர் அல்லது பாதுகாவலராக ஒப்புக்கொண்டு, என் பிள்ளைக்கான பொறுப்பை ஏற்கிறேன்.",
-      errName: "தயவுசெய்து உங்கள் பெயரைச் சேர்க்கவும்.", phonehint: "தொலைபேசி இல்லையா? உறவினர் அல்லது அயலவரின் இலக்கத்தைக் கொடுக்கலாம். குழுவினர் மட்டுமே பார்ப்பார்கள்.", errSignin: "முதலில் உள்நுழையுங்கள் (மேலே உள்ள பொத்தான்), பின்னர் அனுப்புங்கள்.", orgsign: "ஏற்பாட்டாளர் முதலில் உள்நுழைய வேண்டும்; அப்போது கையொப்பம் உங்கள் கணக்குடன் இணையும்.", orgsignbtn: "உள்நுழைக (Google அல்லது மின்னஞ்சல்)", signedas: "உள்நுழைந்தவர்:", errPhone: "தயவுசெய்து உங்கள் தொலைபேசி அல்லது WhatsApp இலக்கத்தைச் சேர்க்கவும்.", errTick: "ஒப்புக்கொள்ள டிக் செய்யவும்.", errSign: "கையொப்பம் உங்கள் பெயருடன் பொருந்த வேண்டும்.", errSend: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      errName: "தயவுசெய்து உங்கள் பெயரைச் சேர்க்கவும்.", phonehint: "தொலைபேசி இல்லையா? உறவினர் அல்லது அயலவரின் இலக்கத்தைக் கொடுக்கலாம். குழுவினர் மட்டுமே பார்ப்பார்கள்.", errSignin: "முதலில் உள்நுழையுங்கள் (மேலே உள்ள பொத்தான்), பின்னர் அனுப்புங்கள்.", orgsign: "முதலில் உள்நுழையுங்கள்; உங்கள் சம்மதம் உங்கள் கணக்குடன் இணையும். உடனே இங்கேயே திரும்பி வருவீர்கள்.", orgsignbtn: "உள்நுழைக (Google அல்லது மின்னஞ்சல்)", signedas: "உள்நுழைந்தவர்:", errPhone: "தயவுசெய்து உங்கள் தொலைபேசி அல்லது WhatsApp இலக்கத்தைச் சேர்க்கவும்.", errTick: "ஒப்புக்கொள்ள டிக் செய்யவும்.", errSign: "கையொப்பம் உங்கள் பெயருடன் பொருந்த வேண்டும்.", errSend: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
       waMsg: "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதியை டிக் செய்யுங்கள்: ",
       ourpart: "இராவணா நிதியைக் கண்டறிய உதவி, பணக் கணக்கை வெளிப்படையாகக் காட்டுகிறது. இராவணா இந்த நாளை நடத்துவதில்லை.",
       tools: "ஏற்பாட்டாளரின் கருவிகள்", tadd: "ஒரு பணியைச் சேர்க்க", twho: "யார் செய்வார் (விரும்பினால்)", taddbtn: "சேர்", tphoto: "அன்றைய புகைப்படத்தைப் பதிவிடு", tsharep: "பெற்றோருக்கு சம்மதப் படிவத்தை அனுப்பு", tremove: "நீக்கு", tfor: "பொறுப்பு",
@@ -426,7 +426,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     var os = document.getElementById("orgsign"), ow = document.getElementById("orgwho");
     os.hidden = true; ow.hidden = true;
     document.getElementById("orgsignlink").href = "/members?signin&next=" + encodeURIComponent(location.pathname + location.search);
-    if (org) signedIn().then(function (tk) {
+    if (r) signedIn().then(function (tk) {
       if (role !== r) return;
       os.hidden = !!tk;
       var a = window.raavAuth && window.raavAuth.account && window.raavAuth.account();
@@ -491,8 +491,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       formName = "day-crew";
       body.kind = "crew"; body.agreed = "Yes"; body.show_name = f.show_name.checked; body.keep_in_touch = f.keep_in_touch.checked;
     }
-    (org ? signedIn() : Promise.resolve("")).then(function (tk) {
-    if (org && !tk) { btn.disabled = false; msg.hidden = false; msg.textContent = t("errSignin"); document.getElementById("orgsign").hidden = false; document.getElementById("orgsign").scrollIntoView({ block: "center" }); return; }
+    signedIn().then(function (tk) {
+    if (!tk) { btn.disabled = false; msg.hidden = false; msg.textContent = t("errSignin"); document.getElementById("orgsign").hidden = false; document.getElementById("orgsign").scrollIntoView({ block: "center" }); return; }
     var hd = { "Content-Type": "application/json" }; if (tk) hd.Authorization = "Bearer " + tk;
     var toDb = fetch("/api/agree", { method: "POST", headers: hd, body: JSON.stringify(body) }).then(function (r) { return r.ok; }).catch(function () { return false; });
     var fd = new URLSearchParams(); fd.append("form-name", formName);
