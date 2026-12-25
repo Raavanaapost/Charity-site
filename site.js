@@ -3106,6 +3106,7 @@ window.RAAV_FEATURES = (function () {
     } catch (e) { return null; }
   }
   function fillVoices(root, d) {
+    if (d) root.dispatchEvent(new CustomEvent("raav:voices", { detail: d })); // the Follow / Like / Star / Chat row under the title
     const box = root.querySelector("[data-voices]"); if (!box || !d) return;
     const seen = new Set(), list = [];
     d.vouches.forEach(v => { const k = String(v.name).trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); list.push(v); } });
@@ -3189,23 +3190,37 @@ window.RAAV_FEATURES = (function () {
       const fol = followsHere().includes(slug);
       set("follow", E.follow || "", fol ? "Following" : E.follow === 1 ? "follower" : E.follow ? "followers" : "Follow");
       set("like", E.like || "", E.like ? "" : "Like");
-      set("star", E.rated ? E.star.toFixed(1) : "", E.rated ? `(${E.rated})` : "Rate");
+      set("star", E.rated >= RATE_MIN ? E.star.toFixed(1) : E.rated || "", E.rated >= RATE_MIN ? `(${E.rated})` : E.rated ? "" : "Rate");
       set("chat", E.chat || "", E.chat ? "" : "Comment");
       row.querySelector(".eng-like").classList.toggle("on", E.mine);
       row.querySelector(".eng-follow").classList.toggle("on", fol);
-      row.querySelector(".eng-star").classList.toggle("on", !!E.rated);
+      row.querySelector(".eng-star").classList.toggle("on", E.mineStar || E.rated >= RATE_MIN);
     };
     paint();
     const getJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
     getJ("/api/likes/" + slug + "?d=" + dev).then(d => { if (d && d.ok) { E.like = d.count; E.mine = d.mine; paint(); } });
     getJ("/api/follow").then(d => { if (d && d.followers) { E.follow = d.followers[slug] || 0; paint(); } });
-    getJ("/api/voices/" + slug).then(d => { if (!d || !d.ok) return; const r = (d.ratings && d.ratings[st]) || {}; E.star = r.average || 0; E.rated = r.count || 0; E.chat = (d.comments || []).filter(c => c.comment).length; paint(); });
+    const fromVoices = d => { if (!d || !d.ok) return; const r = (d.ratings && d.ratings[st]) || {}, me = account();
+      E.star = r.average || 0; E.rated = r.count || 0; E.chat = (d.comments || []).filter(c => c.comment).length;
+      E.mineStar = !!(me && (d.comments || []).some(c => c.stars && (c.stage || 3) === st && String(c.name || "").trim().toLowerCase() === String(me.name || "").trim().toLowerCase()));
+      try { if (localStorage.getItem(st < 3 ? `raav-rating-s${st}-${slug}` : `raav-rating-${slug}`)) E.mineStar = true; } catch (e) { }
+      paint(); };
+    if (VOICES[slug]) fromVoices(VOICES[slug]); else getJ("/api/voices/" + slug).then(fromVoices);
+    if (root._engV) root.removeEventListener("raav:voices", root._engV);
+    root._engV = e => fromVoices(e.detail); root.addEventListener("raav:voices", root._engV);
     const go = el => { if (!el) return; el.style.scrollMarginTop = "90px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
-    row.querySelector(".eng-like").onclick = () => {
-      E.mine = !E.mine; E.like = Math.max(0, E.like + (E.mine ? 1 : -1)); paint();
+    let lastTap = 0;
+    const likeNow = on => {
+      if (on === E.mine) return;
+      E.mine = on; E.like = Math.max(0, E.like + (E.mine ? 1 : -1)); paint();
       fetch("/api/likes/" + slug, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: dev, on: E.mine }) })
         .then(r => r.json()).then(d => { if (d && d.ok) { E.like = d.count; E.mine = d.mine; paint(); } }).catch(() => {});
     };
+    // A second tap within 0.8 s is ignored (SURESH 25 Dec: a quick double tap liked and then unliked straight away).
+    row.querySelector(".eng-like").onclick = () => { const t = Date.now(); if (t - lastTap < 800) return; lastTap = t; likeNow(!E.mine); };
+    // Double-tap the picture to like, as on Instagram (only ever likes, never takes it back).
+    const pic = root.querySelector(".hero-wrap .hero, .hero-wrap .top-pic"); let picTap = 0;
+    if (pic) pic.addEventListener("click", () => { const t = Date.now(); if (t - picTap < 350) { likeNow(true); lastTap = t; } picTap = t; });
     row.querySelector(".eng-follow").onclick = () => {
       const card = root.querySelector("[data-bpart]"), b = card && card.querySelector('.bp-b[data-bp="follow"]'), dr = card && card.querySelector('[data-bp-drawer="follow"]');
       if (b && !b.hidden && dr) { if (dr.hidden) b.click(); else go(dr); const f = dr.querySelector("[data-pf-form]:not([hidden]) input[name=name]"); if (f && !matchMedia("(pointer:coarse)").matches) setTimeout(() => f.focus({ preventScroll: true }), 500); return; }
@@ -3217,7 +3232,9 @@ window.RAAV_FEATURES = (function () {
     };
     row.querySelector(".eng-chat").onclick = () => { const b = root.querySelector('.bp-b[data-bp="talk"]'); if (b) b.click(); else go(root.querySelector(".v-talk")); };
     // Keep the Follow count right after someone follows or stops on this page.
-    root.addEventListener("submit", e => { if (e.target.closest("[data-pf-form]")) setTimeout(() => getJ("/api/follow?t=" + Date.now()).then(d => { if (d && d.followers) E.follow = d.followers[slug] || 0; paint(); }), 1800); });
+    if (root._engS) root.removeEventListener("submit", root._engS);
+    root._engS = e => { if (e.target.closest("[data-pf-form]")) setTimeout(() => getJ("/api/follow?t=" + Date.now()).then(d => { if (d && d.followers) E.follow = d.followers[slug] || 0; paint(); }), 1800); };
+    root.addEventListener("submit", root._engS);
   }
   function wireBpart(root) {
     const card = root.querySelector("[data-bpart]"); if (!card) return;
@@ -3278,7 +3295,7 @@ window.RAAV_FEATURES = (function () {
       f.onsubmit = async e => {
         e.preventDefault();
         if (!account()) { location.href = "/members?next=" + encodeURIComponent(location.pathname + "#voices-h"); return; }
-        const fd = new FormData(f), data = Object.fromEntries(fd.entries()); data.kind = kind;
+        const fd = new FormData(f), data = Object.fromEntries(fd.entries()); data.kind = kind; data.stage = st; // the stage this page shows (25 Dec 2026: server and page could disagree)
         if (kind === "comment") data.name = account().name;
         const fail = m => { err.textContent = m; err.hidden = false; };
         err.hidden = true;
