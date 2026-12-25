@@ -317,9 +317,7 @@ export default async (req: Request, context: Context) => {
       const pw = !okD && !okT ? await powers(db, req, slug) : { can: false, team: false, email: "" }, okAcct = pw.can;
       if (!okD && !okT && !okAcct) return json({ error: "Only the organiser can tick these. Please sign in with the account you signed with." }, 403);
       const done = b.done !== false;
-      // Who really ticked (SURESH 25 Dec 2026): a tick from a team account says "Raavanaa team", never the organiser's name,
-      // so a sponsor is not told the organiser confirmed something the team ticked.
-      if (pw.team) by = "Raavanaa team";
+      // A team member ticking for the organiser shows as the organiser's tick (SURESH 25 Dec 2026: nothing official added).
       // A quick second tap (SURESH 25 Dec 2026: Funds received was ticked at 14:09:54 and unticked at 14:09:58 from one phone)
       // never takes a tick off within 10 seconds, and ticking again keeps who ticked it first and when.
       const [cur] = await safe(async () => (await db.sql`SELECT done, done_at FROM project_tasks WHERE slug = ${slug} AND task_key = ${key}`) as Row[], [] as Row[]);
