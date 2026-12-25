@@ -116,6 +116,9 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 .tabs button.on{background:#fff;color:var(--green);box-shadow:0 2px 8px #0001}
 .pane{display:none;font-size:.93rem}.pane.on{display:block}
 .steps{list-style:none;margin:0;padding:0}
+.olog{margin:6px 0 0;padding:12px 14px;border-radius:14px;background:#f4f8f2;border:1px solid #dfe9dc}.olog h4{margin:0 0 6px;font-size:.95rem;color:var(--green)}
+.olog ul{list-style:none;margin:0;padding:0}.olog li{display:flex;gap:9px;padding:5px 0;border-top:1px dashed #dfe9dc;font-size:.9rem}.olog li:first-child{border-top:0}
+.olog li i{font-style:normal;color:var(--green);font-weight:800}.olog li small{display:block;color:var(--soft);font-size:.8rem}
 .steps li{display:flex;gap:11px;padding:0 0 13px;position:relative}
 .steps li:before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:2px;background:var(--line)}
 .steps li:last-child{padding-bottom:0}.steps li:last-child:before{display:none}
@@ -234,7 +237,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
       <button data-pane="p-money">The money</button>
       <button data-pane="p-thanks">Thank-you</button>
     </div>
-    <div class="pane on" id="p-day"><ol class="steps" id="steps"></ol></div>
+    <div class="pane on" id="p-day"><ol class="steps" id="steps"></ol><div id="orgLog"></div></div>
     <div class="pane" id="p-money"><table class="money" id="money"></table><p class="note" id="moneyNote" style="margin:8px 0 0"></p></div>
     <div class="pane" id="p-thanks"><div class="thanks" id="thanks"></div></div>
     <div id="own"></div>
@@ -370,7 +373,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     }).join("");
     $("readyCount").textContent = done + " of " + T.length; setTimeout(function () { $("bar").style.width = Math.round(done / T.length * 100) + "%"; }, 60);
     $("tickLink").href = "/projects/" + slug + "/people"; if (SP) $("tickLink").parentNode.textContent = "The organiser ticks these off as the day comes together.";
-    var pl = P.programme || [], stops = (SP && SP.stops) || {};
+    var pl = P.programme || [], stops = {}; ((SP && SP.stops) || []).forEach(function (x) { stops[x.i] = x.at; });
     $("planWrap").hidden = !pl.length;
     // The plan and the to-do belong to the trip, not to the sponsor's page (SURESH 25 Dec 2026): a link to the main page instead.
     $("readyWrap").hidden = !!SP; $("planLink").hidden = true; $("planHref").href = "/projects/" + slug + "/people#plan-card";
@@ -406,11 +409,14 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     document.body.classList.add("sp");
     var lg = document.querySelector(".bar img"); if (lg && !/logo-450/.test(lg.src)) lg.src = "/img/logo-450.webp?v=6";
   }
+  // Sri Lanka time, as the organiser ticked it: "Fri 25 Dec, 2:09 pm"
+  function when(d) { if (!d) return ""; var o = { timeZone: "Asia/Colombo" }, x = new Date(d);
+    return x.toLocaleDateString("en-GB", Object.assign({ weekday: "short", day: "numeric", month: "short" }, o)) + ", " + x.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit" }, o)).toLowerCase(); }
   function budgetHref() { return "/projects/" + slug + (P && P.money ? "/money" : "#budget"); }
   function drawMine() {
     if (!SP) return;
     var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
-    var n = daysTo(), T = tasks(), fundsIn = SP.handed || T.some(function (x) { return x.key === "funds" && x.done; }); // one money tick with the portal and the people page
+    var n = daysTo(), T = tasks(), fT = T.filter(function (x) { return x.key === "funds"; })[0], fundsIn = SP.handed || T.some(function (x) { return x.key === "funds" && x.done; }); // one money tick with the portal and the people page
     $("mine").hidden = false;
     // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
     var by = SP.in_name || SP.to_name;
@@ -443,12 +449,22 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     var dayDone = n != null && n < 0, today = n === 0;
     var st = [
       ["Your gift", gift ? money(gift) + (isF ? ", fully funded" : "") : "", true],
-      ["Money reached the organiser", fundsIn ? "Confirmed by the requester" : "The requester ticks this when it arrives", fundsIn],
-      ["Everything arranged", T.filter(function (x) { return /^(budget|custom)/.test(x.key) && x.done; }).length + " of " + T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).length + " ready", T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).every(function (x) { return x.done; })],
+      ["Money reached the organiser", fundsIn ? (fT && fT.done ? "Ticked by " + fT.by + " · " + when(fT.at) : "Confirmed by the organiser") : "The organiser ticks this when it arrives", fundsIn],
+      ["Everything arranged", T.filter(function (x) { return /^(budget|custom)/.test(x.key) && x.done; }).length + " of " + T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).length + " ready: " +
+        T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).map(function (x) { return x.label.replace(/: arranged$/, "") + (x.done ? " ✓" : ""); }).join(" · "), T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).every(function (x) { return x.done; })],
       ["The day" + (P.date_text ? ", " + P.date_text.replace(/\s+\d{4}$/, "") : ""), today ? "Happening today" : dayDone ? "It happened" : n != null ? (n === 1 ? "Tomorrow" : "In " + n + " days") : "", dayDone],
       ["Photos and updates", ph ? ph + " so far, on the project page" : "On the project page as they come in", ph > 0],
       ["The children's thank-you", SP.thanks ? "Ready for you" : "Comes after the day, addressed to you", !!SP.thanks]
     ], seenNow = false;
+    // Everything the organiser does shows here with its time (SURESH 25 Dec 2026): each tick and each "We are here" stop.
+    var own = {}; (C.own || []).forEach(function (x) { own["own-" + x.id] = x.label; });
+    var lab = {}; T.forEach(function (x) { lab[x.key] = x.label.replace(/: arranged$/, " arranged"); });
+    var log = (C.tasks || []).filter(function (x) { return x.done && (lab[x.key] || own[x.key]); }).map(function (x) { return { t: lab[x.key] || own[x.key], by: x.by, at: x.at }; })
+      .concat(((SP && SP.stops) || []).map(function (x) { var s = (P.programme || [])[x.i]; return s ? { t: "We are here: " + (s.en || s), at: x.at, stop: true } : null; }).filter(Boolean))
+      .sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+    $("orgLog").innerHTML = '<div class="olog"><h4>From the organiser</h4>' + (log.length ? '<ul>' + log.map(function (x) {
+      return '<li><i>' + (x.stop ? "📍" : "✓") + '</i><div>' + esc(x.t) + '<small>' + (x.by ? "Ticked by " + esc(x.by) + " · " : "") + esc(when(x.at)) + '</small></div></li>'; }).join("") + '</ul>'
+      : '<p class="note" style="margin:0">Nothing ticked yet. Each thing the organiser ticks, and each stop on the day, shows here with its time.</p>') + '</div>';
     $("steps").innerHTML = st.map(function (s) { var cls = s[2] ? "on" : (!seenNow ? (seenNow = true, "now") : ""); return '<li class="' + cls + '"><span class="dot"></span><div><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div></li>'; }).join("");
     // The money: what came in, each budget line, each checked receipt
     var bk = (B && B.projects && B.projects[slug]) || { spent: [], handovers: [] }, spentBy = {}, spentAll = 0;
@@ -562,6 +578,12 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
       }).catch(function () {}));
     }
     Promise.all(jobs).then(draw);
+    if (sTok && sTok !== "preview" || fTok) setInterval(function () {
+      if (document.visibilityState !== "visible" || !SP) return;
+      getJ("/api/agree/crew/" + slug).then(function (d) { if (d) C = d; return window.raavAuth ? window.raavAuth.token().catch(function () { return ""; }) : ""; })
+        .then(function (tk) { return fetch(fTok ? "/api/agree/sponsor-share/" + fTok : "/api/agree/sponsor/" + encodeURIComponent(sTok), { headers: tk ? { Authorization: "Bearer " + tk } : {} }); })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.slug === slug && d.to_name) SP = d; draw(); }).catch(function () {});
+    }, 60000);
   });
 })();
 </script>
