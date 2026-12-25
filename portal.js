@@ -26,7 +26,7 @@
   };
   const stageNum = p => {
     if (/complete/i.test(p.status || "")) return 3;
-    const b = budget(p); return p.verified && b.goal > 0 && b.raised >= b.goal ? 2 : 1;
+    const b = budget(p); return p.verified && b.goal > 0 && b.raised >= b.goal * 0.995 ? 2 : 1; // 99.5% = fully funded (currency rounding, SURESH 25 Dec 2026)
   };
 
   const STATUS = {
@@ -161,7 +161,7 @@
     P.forEach(p => {
       const n = stageNum(p), b = budget(p);
       if (n === 1 && !p.verified) attention.push({ c: "a-init", t: "Initiated · not visited and verified yet", s: p.title });
-      if (n === 1 && b.goal && b.raised < b.goal) attention.push({ c: "a-fund", t: `Initiated · ${money(b.goal - b.raised)} still needed`, s: p.title });
+      if (n === 1 && b.goal && b.raised < b.goal * 0.995) attention.push({ c: "a-fund", t: `Initiated · ${money(b.goal - b.raised)} still needed`, s: p.title });
       if (n === 2 && !p.volunteers) attention.push({ c: "a-day", t: "Activated · volunteers not ready", s: p.title });
       if (n === 2 && !p.date_set) attention.push({ c: "a-day", t: "Activated · date not confirmed", s: p.title });
       if (n === 2 && LIVE && AGALL && !(AGALL[p.slug] && AGALL[p.slug].signed)) attention.push({ c: "a-report", t: "Activated · organiser agreement not signed", s: p.title, href: `#/agreements/${p.slug}` });
@@ -1899,7 +1899,7 @@
           <h2><a href="#/projects/${esc(p.slug)}">${esc(p.title)}</a> <span class="pt-pill ${STAGE[stageNum(p)][1]}">${STAGE[stageNum(p)][0]}</span></h2>
           <p class="pt-big"><b>${money(b.raised)}</b> <span>of ${money(b.goal)}</span></p>
           <div class="pt-bar pt-bar2"><i style="width:${q}%"></i>${pend ? `<i class="pend" style="width:${Math.min(100 - q, Math.round(pend / b.goal * 100))}%"></i>` : ""}</div>
-          <p class="pt-sub">${q}% received${pend ? ` · ${money(pend)} waiting` : ""}${b.raised >= b.goal ? " · fully funded" : ""}</p></section>`; }).join("")}</div>`}`;
+          <p class="pt-sub">${q}% received${pend ? ` · ${money(pend)} waiting` : ""}${b.raised >= b.goal * 0.995 ? " · fully funded" : ""}</p></section>`; }).join("")}</div>`}`;
   }
   function wireSponsors() {
     app.querySelectorAll("[data-foff],[data-fback]").forEach(b => b.onclick = async () => {
@@ -1937,7 +1937,7 @@
       const x = D.pledges.find(y => y.id === b.dataset.recv), p = projOf(x.project), before = stageNum(p);
       x.status = "received"; x.received = NOW.toISOString().slice(0, 10); x.method = "e-Transfer"; syncFunders(x.project);
       const bb = budget(p); render();
-      toast(stageNum(p) !== before ? `${p.title} is now Activated` : bb.raised >= bb.goal && !p.verified ? "Fully funded. It becomes Activated once the visit is verified." : "Marked received (demo)");
+      toast(stageNum(p) !== before ? `${p.title} is now Activated` : bb.raised >= bb.goal * 0.995 && !p.verified ? "Fully funded. It becomes Activated once the visit is verified." : "Marked received (demo)");
     });
     app.querySelectorAll("[data-thank]").forEach(b => b.onclick = () => { D.pledges.find(y => y.id === b.dataset.thank).thanked = true; render(); toast("Thank-you sent (demo)"); });
   }
@@ -3059,7 +3059,7 @@
       ...extraSigs.map(s => step("ok", `Agreement: ${esc(s.role || "signed")}`, `${esc(s.name)}${s.organisation ? " · " + esc(s.organisation) : ""} · signed ${agDay(s.signed_at)}${s.source === "email" ? " (by email)" : ""}`,
         ` <button type="button" class="pt-btn ghost sm" data-aghide="${s.id}">Hide</button>`)),
       ...(!a.people.length && !extraSigs.length ? [step("miss", "Agreement · nobody asked yet", "Add the person in charge below, then send them their link.")] : []),
-      step(b.goal && b.raised >= b.goal ? "ok" : "later", "Funding found", b.goal ? `Rs ${Math.round(b.raised).toLocaleString("en-US")} of Rs ${Math.round(b.goal).toLocaleString("en-US")}` : "No goal set"),
+      step(b.goal && b.raised >= b.goal * 0.995 ? "ok" : "later", "Funding found", b.goal ? `Rs ${Math.round(b.raised).toLocaleString("en-US")} of Rs ${Math.round(b.goal).toLocaleString("en-US")}` : "No goal set"),
       step(a.handed && a.handed.n ? "ok" : "later", "Money handed over", a.handed && a.handed.n ? `Rs ${Math.round(a.handed.total).toLocaleString("en-US")} · ${a.handed.n} hand-over${a.handed.n > 1 ? "s" : ""}` : signed ? "Not yet" : "After the agreement is signed"),
       step(a.receipts.n ? "ok" : "later", "Receipts in", a.receipts.n ? `${a.receipts.n} receipt${a.receipts.n > 1 ? "s" : ""} · Rs ${Math.round(a.receipts.total).toLocaleString("en-US")}` : "Due 14 days after the day"),
       step(a.thanks.n ? "ok" : "later", "Thank-you sent to sponsors", a.thanks.n ? `${a.thanks.n} page${a.thanks.n > 1 ? "s" : ""} · ${a.thanks.opened} opened` : "From the children and the school")
@@ -3075,7 +3075,7 @@
       <section class="pt-card"><label class="pt-field">Project<select data-agproj>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${["Initiated", "Activated", "Impact"][stageNum(x) - 1]}${cnt(x.slug)}</option>`).join("")}</select></label>
         <p class="pt-sub"><a href="/projects/${esc(slug)}" target="_blank" rel="noopener">Open the project page</a> · <a href="${esc(agLink(slug))}" target="_blank" rel="noopener">Open the agreement page</a></p></section>
       <section class="pt-card ag-track"><h2>Who is behind this project <span class="pt-count">${done} of ${steps.length} done</span></h2>
-        <div class="ag-stages"><span class="g">Initiated</span><span class="${n >= 2 && signed ? "g" : n >= 2 || (b.goal && b.raised >= b.goal) ? "lock" : ""}">${n >= 2 && !signed ? "🔒 " : ""}Activated</span><span class="${n === 3 ? "g" : ""}">Impact</span></div>
+        <div class="ag-stages"><span class="g">Initiated</span><span class="${n >= 2 && signed ? "g" : n >= 2 || (b.goal && b.raised >= b.goal * 0.995) ? "lock" : ""}">${n >= 2 && !signed ? "🔒 " : ""}Activated</span><span class="${n === 3 ? "g" : ""}">Impact</span></div>
         <ol class="ag-steps">${steps.join("")}</ol>
         ${!signed ? `<p class="ag-warn">🔒 Until the person in charge signs, this project should not move to <b>Activated</b> and no money is handed over.${n >= 2 ? " It is fully funded and shows as Activated on the website: ask them to sign today." : ""}</p>` : ""}</section>
       ${crewCard(a, slug)}

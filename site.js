@@ -2247,6 +2247,10 @@ window.RAAV_FEATURES = (function () {
   }
 
   // How far a project has come: 1 Initiated, 2 Activated, 3 Impact (from its Status in the admin page).
+  // A project counts as fully funded once gifts reach 99.5% of its budget (SURESH 25 Dec 2026): gifts made in
+  // dollars or pounds are turned into rupees at the rate of the day, so the total can land a few rupees short
+  // (prefect uniforms: Rs 149,880 of Rs 150,000). Used everywhere "fully funded" is worked out.
+  const FUNDED_AT = 0.995;
   // Stage comes from the facts, not only the status word: Impact once the day is marked complete,
   // Activated only when the project is verified and its whole budget is covered, otherwise Initiated.
   const stageNum = p => {
@@ -2254,7 +2258,7 @@ window.RAAV_FEATURES = (function () {
     if (/complete/i.test(p.status || "")) return 3;
     const goal = numOf(p.goal) || (p.budget || []).filter(x => x && x.item).reduce((s, x) => s + numOf(x.amount), 0);
     const raised = (p.funders || []).filter(x => x && x.name).reduce((s, x) => s + numOf(x.amount), 0);
-    return p.verified && goal > 0 && raised >= goal ? 2 : 1;
+    return p.verified && goal > 0 && raised >= goal * FUNDED_AT ? 2 : 1;
   };
   // The steps of the "Activating" ring. Used on the project page and in the project lists, so both show the same %.
   const numOf = v => { const n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
@@ -2537,7 +2541,7 @@ window.RAAV_FEATURES = (function () {
   const leftCad = p => { const b = budgetOf(p), left = Math.max(0, b.goal - b.raised); if (GIVE_CUR === "LKR") return isRupees(p) ? left : 0; return isRupees(p) ? (GIVE_RATE ? left / GIVE_RATE : 0) : left; };
   // Money in the card currency: "Rs 2,500" or "$25".
   const cash = (n, cur = GIVE_CUR) => (cur === "LKR" ? "Rs " : "$") + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const canGive = p => { if (!GIVE_ON || !p || !p.verified || stageNum(p) !== 1 || !takesCards(p)) return false; const b = budgetOf(p); return b.goal > 0 && b.raised < b.goal; };
+  const canGive = p => { if (!GIVE_ON || !p || !p.verified || stageNum(p) !== 1 || !takesCards(p)) return false; const b = budgetOf(p); return b.goal > 0 && b.raised < b.goal * FUNDED_AT; };
 
   // Budget figures for a project: what it costs, what supporters have given, and the share funded.
   // Pledges this browser sent in the last hour (sessionStorage "raav-pledged"): shown on the project at once.
@@ -2551,7 +2555,7 @@ window.RAAV_FEATURES = (function () {
     const lines = (p.budget || []).filter(x => x && x.item), funders = (p.funders || []).filter(x => x && x.name);
     const goal = numOf(p.goal) || lines.reduce((s, x) => s + numOf(x.amount), 0);
     const raised = funders.reduce((s, x) => s + numOf(x.amount), 0);
-    return { lines, funders, goal, raised, pct: goal ? Math.min(100, Math.round(raised / goal * 100)) : 0, full: goal > 0 && raised >= goal };
+    return { lines, funders, goal, raised, pct: goal ? Math.min(100, Math.round(raised / goal * 100)) : 0, full: goal > 0 && raised >= goal * FUNDED_AT };
   }
   const moneyOf = (site, n, p) => `${esc((p && p.currency) || site.currency || "$")}${Math.round(n).toLocaleString("en-US")}`;
   // The same budget box as on a project page, for the project featured at the top of a stage page.
@@ -3904,7 +3908,7 @@ window.RAAV_FEATURES = (function () {
     const goal = num(p.goal) || lines.reduce((s, x) => s + num(x.amount), 0);
     const raised = funders.reduce((s, x) => s + num(x.amount), 0);
     const pct = goal ? Math.min(100, Math.round(raised / goal * 100)) : 0;
-    const full = goal > 0 && raised >= goal;
+    const full = goal > 0 && raised >= goal * FUNDED_AT;
     const budgetPanel = cls => `
       <div class="panel budget ${cls}${full ? " full" : ""}">
         <h2>Budget</h2>
@@ -4438,7 +4442,7 @@ ${st === 3 ? lowHTML : ""}
     // The card forms below stay built; they come back by themselves when PayHere is switched on in Netlify.
     const ASK = !on;
     const SAFE = `<p class="note give-safe"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.3-2.9 7.6-7 9.3-4.1-1.7-7-5-7-9.3V5.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.2 10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Raavanaa will only ever share bank details in a personal reply from our official email. Never pay into an account sent to you any other way.</span></p>`;
-    const needsMoney = x => { if (!x || !x.verified || stageNum(x) !== 1) return false; const b = budgetOf(x); return b.goal > 0 && b.raised < b.goal; };
+    const needsMoney = x => { if (!x || !x.verified || stageNum(x) !== 1) return false; const b = budgetOf(x); return b.goal > 0 && b.raised < b.goal * FUNDED_AT; };
     const LKR = GIVE_CUR === "LKR";
     // An estimate of the card fee, so a giver can choose to cover it (PayHere about 3.3%, Stripe about 2.9% + 30¢).
     const fee = c => LKR ? Math.max(0, Math.ceil((c / (1 - 0.033) - c) / 100) * 100) : Math.max(0, Math.ceil((c + 30) / (1 - 0.029)) - c);
@@ -5162,7 +5166,7 @@ ${st === 3 ? lowHTML : ""}
       });
       projects.filter(canGive).forEach(p => GIVE_OPEN.add(slugOf(p)));
       // With card payments off, Donate still opens the project's form ("I'd like to give") while the project needs money.
-      if (!GIVE_ON) projects.forEach(p => { if (p.verified && stageNum(p) === 1) { const b = budgetOf(p); if (b.goal > 0 && b.raised < b.goal) GIVE_OPEN.add(slugOf(p)); } });
+      if (!GIVE_ON) projects.forEach(p => { if (p.verified && stageNum(p) === 1) { const b = budgetOf(p); if (b.goal > 0 && b.raised < b.goal * FUNDED_AT) GIVE_OPEN.add(slugOf(p)); } });
       G_CTX = { site, projects, give: GIVE };
       if (page === "give" || page === "fund") renderGive(app, site, projects, GIVE);
       else if (page === "room") renderRoom(app, site, projects);
