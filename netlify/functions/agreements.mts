@@ -312,6 +312,10 @@ export default async (req: Request, context: Context) => {
       const okAcct = !okD && !okT ? (await powers(db, req, slug)).can : false;
       if (!okD && !okT && !okAcct) return json({ error: "Only the organiser can tick these. Please sign in with the account you signed with." }, 403);
       const done = b.done !== false;
+      // A quick second tap (SURESH 25 Dec 2026: Funds received was ticked at 14:09:54 and unticked at 14:09:58 from one phone)
+      // never takes a tick off within 10 seconds, and ticking again keeps who ticked it first and when.
+      const [cur] = await safe(async () => (await db.sql`SELECT done, done_at FROM project_tasks WHERE slug = ${slug} AND task_key = ${key}`) as Row[], [] as Row[]);
+      if (cur && cur.done && (done || Date.now() - new Date(cur.done_at).getTime() < 10000)) return json({ ok: true, done: true, kept: true });
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
       return json({ ok: true });
@@ -375,9 +379,9 @@ export default async (req: Request, context: Context) => {
       // Names as signed show on the public page (SURESH 25 Dec 2026: "just say name"); never contacts, never children.
       const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug} AND task_key NOT LIKE 'stop-%'`) as Row[], [] as Row[]);
       const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);
-      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
+      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by || ""), at: x.done_at })) /* name in full, as signed (SURESH 25 Dec 2026: never "K.") */, crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
         signed: sigs.map((x) => ({ name: String(x.name).split(/\s+/)[0], role: x.role, at: x.signed_at })) },
-        { headers: { "Cache-Control": "public, max-age=60" } });
+        { headers: { "Cache-Control": "no-store" } }); // a tick shows straight away, also after a refresh
     }
     return json({ error: "Not found" }, 404);
   }
