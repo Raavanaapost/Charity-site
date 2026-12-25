@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="raav-build" content="people-23">
+<meta name="raav-build" content="people-24">
 <title>The people behind this day · Raavanaa</title>
 <meta name="theme-color" content="#173d2e">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
@@ -105,6 +105,7 @@ a{color:inherit}
 .addbox div{display:flex;gap:8px;margin-top:8px}.addbox .go{flex:1;text-align:center;cursor:pointer}
 .pplmsg{margin:0 0 12px;color:var(--red);font-size:.88rem;font-weight:600}
 .grp-link{text-align:left;margin:10px 0 0 21px;font-size:.86rem}
+html[lang=ta] .plan .here{font-size:.7rem;padding:8px 7px}html[lang=ta] .plan li{font-size:.88rem}
 html[lang=ta] .tree .n .acts{gap:5px}html[lang=ta] .tree .n em.w{font-size:.72rem}html[lang=ta] .tree .n .send{font-size:.72rem;padding:6px 7px}
 html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .tree .g b{font-size:.8rem}html[lang=ta] .tree .g .go{font-size:.72rem}
 .cat{background:#f3ecdc;border-radius:12px;font-size:.85rem}.cat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
@@ -135,6 +136,27 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
 .langs{display:flex;gap:8px;margin:12px 0 0}.langs button{flex:1;border:1px solid #e6dcc8;background:#fffdf8;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}.langs button.on{background:var(--green);color:#fff;border-color:var(--green)}
 #tasks li.can{cursor:pointer}#tasks li.can .b{border-color:var(--green);box-shadow:0 0 0 2px #e3f0e6}
 .plan{margin:0;padding:0;list-style:none;counter-reset:s}.plan li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.plan li:first-child{border-top:0}.plan li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;font-size:.78rem;display:grid;place-items:center}
+/* group titles with a small picture; the plan folds; the sponsor's route for the day */
+.tree .g b{display:flex;align-items:center;gap:8px}
+.gi{flex:none;width:30px;height:30px;border-radius:9px;background:#f3ecdc;display:grid;place-items:center;font-style:normal;font-size:1rem;line-height:1}
+.crew-h .av{font-size:1.3rem}
+.fold summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}.fold summary::-webkit-details-marker{display:none}
+.fold summary h2{margin:0;flex:1}.fold summary::after{content:"▾";color:var(--soft);font-size:1.1rem;transition:transform .2s}.fold[open] summary::after{transform:rotate(180deg)}
+.fold .plan{margin-top:10px}
+.plan li{align-items:center}.plan li span{flex:1;min-width:0}
+.plan .here{flex:none;border:0;border-radius:10px;background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green);font:inherit;font-weight:700;font-size:.78rem;padding:8px 10px;min-height:38px;cursor:pointer}
+.plan li.on .here{background:#e3f0e6;box-shadow:none}
+.spv{margin:-6px 0 14px;font-size:.84rem;color:var(--soft)}.spv a{color:var(--green);font-weight:700;margin-left:6px}
+.sp .pv{margin:0 0 12px;background:#ffffff1f;border-radius:10px;padding:8px 10px;font-size:.84rem}.sp .pv a{color:#f4dfa8;font-weight:700}
+.rt-h{margin:18px 0 2px;font-size:1rem;color:#f4dfa8}.rt-s{margin:0 0 10px;font-size:.84rem;opacity:.85}
+.route{list-style:none;margin:0;padding:0}
+.route li{position:relative;display:flex;gap:12px;padding:0 0 14px}
+.route li::before{content:"";position:absolute;left:10px;top:22px;bottom:0;border-left:2px dashed #ffffff40}
+.route li.ok::before{border-left:2px solid #f4dfa8}.route li:last-child::before{display:none}.route li:last-child{padding-bottom:0}
+.route .d{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #ffffff55;display:grid;place-items:center;font-size:.7rem;font-weight:800;position:relative;background:#1d4836}
+.route .ok .d{background:#f4dfa8;border-color:#f4dfa8;color:#173d2e}.route .now .d{border-color:#f4dfa8;box-shadow:0 0 0 4px #f4dfa833}
+.route div{min-width:0;font-size:.92rem;line-height:1.35}.route em{display:block;font-style:normal;font-size:.78rem;font-weight:700;color:#f4dfa8}
+.route li:not(.ok):not(.now) div{opacity:.75}
 [hidden]{display:none!important}
 @media (min-width:700px){.hero{margin:12px 0 0;border-radius:28px}.wrap{padding-top:0}}
 </style>
@@ -163,13 +185,14 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   <section class="card">
     <h2>The people behind this day <small id="n-ppl"></small></h2>
     <div class="orgbar" id="orgbar" hidden></div>
+    <p class="spv" id="spv" hidden></p>
     <p class="pplmsg" id="pplmsg" hidden></p>
     <ul class="ppl" id="ppl"></ul>
   </section>
 
   <section class="card" id="plan-card" hidden>
-    <h2>The day's plan</h2>
-    <ol class="plan" id="plan"></ol>
+    <details class="fold"><summary><h2>The day's plan <small id="plan-n"></small></h2></summary>
+    <ol class="plan" id="plan"></ol></details>
   </section>
 
   <section class="card">
@@ -239,9 +262,9 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   // What this browser signed on /consent (kept by the consent page), so the signer sees "Signed" with their own name.
   function mine(r) { try { return (JSON.parse(localStorage.getItem("raavSigned") || "{}"))[slug + ":" + r] || null; } catch (e) { return null; } }
   // English / Tamil (SURESH 25 Dec 2026): ?lang=ta or the switch at the top; the Sign links carry it to /consent.
-  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "Waiting": "காத்திருப்பு", "Send": "அனுப்பு", "Done": "முடிந்தது", "Cancel": "வேண்டாம்", "Organiser view": "ஏற்பாட்டாளர் பார்வை", "See what visitors see": "பார்வையாளர் பார்வை", "This is what visitors see": "பார்வையாளர்கள் பார்ப்பது இதுவே", "Back to organiser view": "ஏற்பாட்டாளர் பார்வைக்கு", "Send the parents one link to sign": "பெற்றோருக்கு ஒப்பமிடும் ஒரே இணைப்பை அனுப்பு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
+  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "We are here": "வந்துவிட்டோம்", "Next": "அடுத்து", "The day, stop by stop": "அன்றைய நாள், இடம் இடமாக", "Waiting": "காத்திருப்பு", "Send": "அனுப்பு", "Done": "முடிந்தது", "Cancel": "வேண்டாம்", "Organiser view": "ஏற்பாட்டாளர் பார்வை", "See what visitors see": "பார்வையாளர் பார்வை", "This is what visitors see": "பார்வையாளர்கள் பார்ப்பது இதுவே", "Back to organiser view": "ஏற்பாட்டாளர் பார்வைக்கு", "Send the parents one link to sign": "பெற்றோருக்கு ஒப்பமிடும் ஒரே இணைப்பை அனுப்பு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
   var RX = [[/^(\d+) signed with (.+)$/, "$2 உடன் $1 பேர்"], [/^Helping (.+)$/, "$1 அவர்களுக்கு உதவுபவர்கள்"], [/^Signed (\d.*)$/, "கையொப்பமிட்டது $1"], [/^(\d+) vouch(es)?$/, "$1 உறுதிப்படுத்தல்"], [/^Gave (.+)$/, "$1 வழங்கினார்"],
-    [/^(\d+) (person follows|people follow)$/, "$1 பேர் பின்தொடர்கிறார்கள்"], [/^(\d+) roles$/, "$1"], [/^(\d+) signed$/, "$1 கையொப்பம்"], [/^(\d+) of (\d+)$/, "$2 இல் $1"]];
+    [/^(\d+) (person follows|people follow)$/, "$1 பேர் பின்தொடர்கிறார்கள்"], [/^(\d+) roles$/, "$1"], [/^(\d+) signed$/, "$1 கையொப்பம்"], [/^(\d+) of (\d+)$/, "$2 இல் $1"], [/^(\d+) stops$/, "$1 இடங்கள்"], [/^Reached (.+)$/, "வந்தோம் $1"]];
   var LANG = (q.get("lang") || (function () { try { return localStorage.getItem("raavLang"); } catch (e) { return ""; } })() || "en") === "ta" ? "ta" : "en";
   function tr() {
     document.documentElement.lang = LANG;
@@ -264,7 +287,16 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   document.querySelectorAll("#langs button").forEach(function (b) { b.addEventListener("click", function () { LANG = b.dataset.lang; try { localStorage.setItem("raavLang", LANG); } catch (e) {} draw(); }); });
   function draw() { draw0(); tr(); }
   // The organiser ticks the list right here once signed in with the account they signed with (or the team); others see it read-only.
-  var CAN = false, EDIT = false, ASV = false, LIST = null, OPEN = "", DRAFT = "";
+  var CAN = false, EDIT = false, ASV = false, LIST = null, OPEN = "", DRAFT = "", STOPS = {}, SPL = [];
+  function setStops(a) { STOPS = {}; (a || []).forEach(function (x) { STOPS[x.i] = x.at; }); }
+  function reach(i, done) {
+    authToken().then(function (tk) {
+      return fetch("/api/agree/task", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk }, body: JSON.stringify({ project: slug, key: "stop-" + i, done: done, by: c0name() || "Organiser" }) });
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok) { if (done) STOPS[i] = new Date().toISOString(); else delete STOPS[i]; }
+      draw();
+    }).catch(function () { draw(); });
+  }
   // The organiser's own list: everyone in the crew, with the names that still wait (never public).
   function listCall(body) {
     return authToken().then(function (tk) {
@@ -274,7 +306,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   }
   function saveList(body) {
     var bad = function (d) { var e = $("pplmsg"); e.hidden = false; e.textContent = (d && d.error) || "Could not save. Please try again."; draw(); };
-    listCall(body).then(function (d) { if (d && d.ok) { LIST = d.list; OPEN = ""; DRAFT = ""; $("pplmsg").hidden = true; draw(); } else bad(d); }).catch(function () { bad(null); });
+    listCall(body).then(function (d) { if (d && d.ok) { LIST = d.list; setStops(d.stops); OPEN = ""; DRAFT = ""; $("pplmsg").hidden = true; draw(); } else bad(d); }).catch(function () { bad(null); });
   }
   function tick(key, done) {
     authToken().then(function (tk) {
@@ -309,7 +341,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     row({ role: "Organised by", name: c.organised_by || "The organiser", ok: !!org, note: org ? "Signed " + day(org.at) : "Not signed yet", y: !!org, st: org ? "Signed" : "Not yet", btn: org ? ["Signed", "", "done"] : ["Sign", link("organiser")] });
     // The crew sits right under the organiser (SURESH 25 Dec 2026).
     // Assisted by (SURESH 24 Dec 2026): the people who help the organiser, in groups under him.
-    var AS = [["Teacher", "Teachers", "teacher", "a teacher"], ["Parent", "Parents", "parent", "a parent"], ["Volunteer", "Volunteers", "volunteer", "a volunteer"], ["Helper", "Helpers", "helper", "a helper"]];
+    var AS = [["Teacher", "Teachers", "teacher", "🎓"], ["Parent", "Parents", "parent", "👪"], ["Volunteer", "Volunteers", "volunteer", "🙋"], ["Helper", "Helpers", "helper", "🤝"]];
     var asN = 0;
     // The crew (SURESH 24 Dec 2026): the people who help the organiser, in groups under him. Each group opens on a tap to
     // show who is in it (first names of those who chose to show them), with Sign and Follow for anyone new.
@@ -334,7 +366,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     var wa = function (text) { return "https://wa.me/?text=" + encodeURIComponent(text); };
     row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Helping " + first(c.organised_by || "the organiser"), ok: asN > 0, note: "", sub:
       '<ul class="tree">' + AS.map(function (g) { var l = inGroup[g[0]];
-        return '<li><div class="g' + (EDIT ? " ed" : "") + '"><b>' + esc(g[1]) + '</b>' + (RO ? "" : EDIT ? '<button type="button" class="plus" data-add="' + g[0] + '" aria-label="Add names: ' + esc(g[1]) + '">+</button>' : '<a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>' +
+        return '<li><div class="g' + (EDIT ? " ed" : "") + '"><b><i class="gi" aria-hidden="true">' + g[3] + '</i><span>' + esc(g[1]) + '</span></b>' + (RO ? "" : EDIT ? '<button type="button" class="plus" data-add="' + g[0] + '" aria-label="Add names: ' + esc(g[1]) + '">+</button>' : '<a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>' +
           (EDIT && OPEN === g[0] ? '<div class="addbox"><textarea id="addnames" rows="3" maxlength="2000"></textarea><div><button type="button" class="go" data-done="' + g[0] + '">Done</button><button type="button" class="go ghost" data-cancel>Cancel</button></div></div>' : "") +
           (l.length ? '<ul>' + l.map(function (x) { return '<li><div class="n"><span data-name>' + esc(nice(x.name)) + '</span>' + (x.signed ? '<em>Signed</em>' :
             '<div class="acts"><em class="w">Waiting</em><a class="send" target="_blank" rel="noopener" href="' + esc(wa((LANG === "ta" ? "வணக்கம் " + x.name + ". தயவுசெய்து இதைத் திறந்து உங்கள் பகுதிக்கு ஒப்பமிடுங்கள்: " : "Vanakkam " + x.name + ". Please open this and sign your part for the day: ") + signUrl(g, x.token))) + '">Send</a><button type="button" class="rm" data-rm="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></div>') + '</div></li>'; }).join("") + '</ul>' : "") + '</li>'; }).join("") + '</ul>' +
@@ -346,7 +378,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     $("ppl").innerHTML = rows.map(function (r, i) {
       if (RO) { var b0 = r.st ? '<span class="go ' + (r.ok ? "done" : "ghost") + '">' + esc(r.st) + '</span>' : ""; }
       var b = RO ? b0 : !r.btn ? "" : r.btn[1] ? '<a class="go ' + (r.btn[2] || "") + '" href="' + esc(r.btn[1]) + '">' + esc(r.btn[0]) + '</a>' : '<span class="go ' + (r.btn[2] || "") + '">' + esc(r.btn[0]) + '</span>';
-      if (r.sub) return '<li class="grp"><div class="crew-h"><span class="av" style="background:' + COL[i % COL.length] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.100.8 3.500 2.900 3.500 5.600"/></svg></span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b></div></div>' + r.sub + '</li>';
+      if (r.sub) return '<li class="grp"><div class="crew-h"><span class="av" style="background:' + COL[i % COL.length] + '">👥</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b></div></div>' + r.sub + '</li>';
       return '<li><span class="av" style="background:' + COL[i % COL.length] + '">' + esc(r.icon || ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + '</div>' + b + '</li>';
     }).join("");
     var ob = $("orgbar"); ob.hidden = !(CAN && !RO);
@@ -370,7 +402,16 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     // The organiser's plan for the day (SURESH 25 Dec 2026), stops only: no times or head counts on the public page.
     var pl = P.programme || [];
     $("plan-card").hidden = !pl.length;
-    $("plan").innerHTML = pl.map(function (x) { return '<li><span data-plan>' + esc(LANG === "ta" ? (x.ta || x.en) : x.en) + '</span></li>'; }).join("");
+    var clock = function (d) { return new Date(d).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }); };
+    var stopTxt = function (x) { return esc(LANG === "ta" ? (x.ta || x.en) : x.en); };
+    var nStop = pl.filter(function (x, i) { return STOPS[i]; }).length;
+    // The organiser taps "We are here" at each stop (a few taps in the whole day); the sponsor's route moves with it. Never public.
+    $("plan").innerHTML = pl.map(function (x, i) { return '<li class="' + (EDIT && STOPS[i] ? "on" : "") + '"><span data-plan>' + stopTxt(x) + '</span>' +
+      (EDIT ? '<button type="button" class="here" data-stop="' + i + '">' + (STOPS[i] ? "Reached " + clock(STOPS[i]) : "We are here") + '</button>' : "") + '</li>'; }).join("");
+    $("plan-n").textContent = EDIT ? nStop + " of " + pl.length : pl.length + " stops";
+    document.querySelectorAll("#plan [data-stop]").forEach(function (b) { b.onclick = function () { b.disabled = true; reach(+b.dataset.stop, !STOPS[+b.dataset.stop]); }; });
+    var sv = $("spv"); sv.hidden = !(CAN && !RO && SPL.length);
+    if (!sv.hidden) sv.innerHTML = "See the sponsor's page:" + SPL.map(function (x) { return '<a href="' + esc(location.pathname + "?s=" + x.token) + '" data-name>' + esc(x.to_name) + '</a>'; }).join("");
     var list = taskList(), have = {}, done = 0;
     (C.tasks || []).forEach(function (x) { have[x.key] = x; });
     $("tasks").innerHTML = list.map(function (x) {
@@ -401,12 +442,17 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
         ["The day: " + (P.date_text || "coming soon"), st === 3 || ups.length > 0, ups.length ? ups.length + " posts" : ""],
         ["Thank-you from the children", !!S.thanks, S.thanks ? "Ready" : "After the day"]
       ];
-      $("sp").innerHTML = '<p class="hi">Dear ' + esc(S.to_name) + ',</p>' +
+      var lastOk = -1; pl.forEach(function (x, i) { if (STOPS[i]) lastOk = i; });
+      var route = pl.length ? '<h3 class="rt-h">The day, stop by stop</h3><p class="rt-s">' + (nStop ? nStop + " of " + pl.length + " stops reached" : "This moves on the day, as the organiser marks each stop.") + '</p><ol class="route">' +
+        pl.map(function (x, i) { var ok = !!STOPS[i], now = !ok && nStop > 0 && i === lastOk + 1;
+          return '<li class="' + (ok ? "ok" : now ? "now" : "") + '"><span class="d">' + (ok ? "✓" : "") + '</span><div><span data-plan>' + stopTxt(x) + '</span>' + (ok ? '<em>Reached ' + clock(STOPS[i]) + '</em>' : now ? '<em>Next</em>' : "") + '</div></li>'; }).join("") + '</ol>' : "";
+      $("sp").innerHTML = (S.preview ? '<p class="pv">Team preview: this is what the sponsor sees. They can only look, not change anything. <a href="' + esc(location.pathname) + '">Back to organiser view</a></p>' : "") + '<p class="hi">Dear ' + esc(S.to_name) + ',</p>' +
         (S.in_name ? '<p class="in">' + esc(S.tribute_words || "Given in the name of") + ' ' + esc(S.in_name) + '</p>' : '<p class="in">Thank you for making this day happen.</p>') +
         '<div class="sp-row"><span class="ring" style="--p:' + share + '%"><i>' + share + '%</i></span><div><b>' + (amt ? rs(amt, P.currency) : "Your gift") + '</b><small>' + (share >= 100 ? "You funded the whole day." : "of the " + rs(P.goal, P.currency) + " for this day") + '</small></div></div>' +
         (S.note ? '<p style="margin:12px 0 0;opacity:.92">' + esc(S.note) + '</p>' : "") +
         '<ol class="steps">' + steps.map(function (s, i) { return '<li class="' + (s[1] ? "ok" : "") + '"><span class="d">' + (s[1] ? "✓" : i + 1) + '</span>' + esc(s[0]) + (s[2] ? '<em>' + esc(s[2]) + '</em>' : "") + '</li>'; }).join("") + '</ol>' +
-        '<div class="sp-keep" id="sp-keep">' + (S.claimed ? '<p class="kept">✓ Kept in your Raavanaa account</p>' : '<button type="button" class="keep" id="keep">Keep this in my Raavanaa account</button><small>Sign in once with Google or your email. No password.</small>') + '</div>' +
+        route +
+        (S.preview ? "" : '<div class="sp-keep" id="sp-keep">' + (S.claimed ? '<p class="kept">✓ Kept in your Raavanaa account</p>' : '<button type="button" class="keep" id="keep">Keep this in my Raavanaa account</button><small>Sign in once with Google or your email. No password.</small>') + '</div>') +
         '<div class="sp-btns">' + (S.thanks ? '<a class="main" href="' + esc(S.thanks) + '">Your thank-you</a>' : "") + '<a href="#day-card">Photos from the day</a><a href="/projects/' + esc(slug) + '/money">Where the money went</a></div>';
       $("sp").hidden = false;
       var kb = $("keep"); if (kb) kb.onclick = keep;
@@ -445,22 +491,28 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   });
   get("/api/agree/crew/" + slug).then(function (d) { if (d) { C = d; draw(); } });
   authToken().then(function (tk) { if (!tk) return null; return fetch("/api/agree/cantick/" + slug, { headers: { Authorization: "Bearer " + tk } }).then(function (r) { return r.json(); }); })
-    .then(function (d) { if (d && d.can) { CAN = true; draw(); listCall().then(function (l) { if (l && l.ok) { LIST = l.list; draw(); } }).catch(function () {}); } }).catch(function () {});
+    .then(function (d) { if (d && d.can) { CAN = true; draw(); listCall().then(function (l) { if (l && l.ok) { LIST = l.list; if (!tok) setStops(l.stops); draw(); } }).catch(function () {});
+      // The team can open each sponsor's own page to see what the sponsor sees.
+      if (d.team && !tok) authToken().then(function (tk) { return fetch("/api/agreements/" + slug, { headers: { Authorization: "Bearer " + tk } }); }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (a) { SPL = ((a && a.sponsors) || []).filter(function (x) { return !x.hidden; }); draw(); }).catch(function () {}); } }).catch(function () {});
   get("/api/voices/" + slug).then(function (d) { V = d; draw(); });
   get("/api/follow").then(function (d) { F = d; draw(); });
   get(/(^|\.)raavanaa\.org$/.test(location.hostname) ? "/api/give/totals" : "/api/give/totals?from=live").then(function (d) { G = d; draw(); });
   // The sponsor signs in to see their own card (SURESH 25 Dec 2026); they come straight back here after signing in.
-  if (tok) authToken().then(function (tk) {
+  function loadSp(again) { authToken().then(function (tk) {
     var h = tk ? { Authorization: "Bearer " + tk } : {};
     return fetch("/api/agree/sponsor/" + tok, { headers: h }).then(function (r) { return r.json().then(function (d) { return { st: r.status, d: d }; }); });
   }).then(function (x) {
-    if (x.st === 200 && x.d && x.d.slug === slug) { S = x.d; draw(); return; }
+    if (x.st === 200 && x.d && x.d.slug === slug) { S = x.d; setStops(S.stops); draw(); return; }
+    if (again) return;
     var sp = $("sp"); if (!sp) return;
     sp.innerHTML = '<p class="hi">Dear ' + esc((x.d && x.d.to_name) || "sponsor") + ',</p>' +
       '<p class="in">' + esc(x.st === 401 ? "Please sign in to see your own page for this day. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
       (x.st === 401 || x.st === 403 ? '<div class="sp-keep"><a class="keep" href="/members?signin&next=' + encodeURIComponent(location.pathname + "?s=" + tok) + '">Sign in (Google or email)</a></div>' : "");
     sp.hidden = false;
-  }).catch(function () {});
+  }).catch(function () {}); }
+  // The sponsor only watches: the page looks again every minute and a half while it is open, so the route moves by itself.
+  if (tok) { loadSp(false); setInterval(function () { if (document.visibilityState === "visible") { loadSp(true); get("/api/agree/crew/" + slug).then(function (d) { if (d) { C = d; draw(); } }); get("/api/follow").then(function (d) { if (d) { F = d; draw(); } }); } }, 90000); }
 })();
 </script>
 </body>

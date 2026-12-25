@@ -106,6 +106,12 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
 // Who runs a day on the site (one rule for everything, SURESH 25 Dec 2026): the Raavanaa team; the account that holds the
 // organiser's link for the day (the team makes it in the portal); or the FIRST account that signed as organiser or as
 // requester. A later signature from another account gets nothing, and the team can hide a wrong one in the portal.
+// The stops of the day's plan the organiser marked as reached (task keys stop-0, stop-1 ...). Never in the public answers:
+// it says where the children are right now. Only the organiser, the team and the signed-in sponsor get it.
+async function stopsReached(db: ReturnType<typeof getDatabase>, slug: string) {
+  const r = await safe(async () => (await db.sql`SELECT task_key, done_at FROM project_tasks WHERE slug = ${slug} AND done AND task_key LIKE 'stop-%'`) as Row[], [] as Row[]);
+  return r.map((x) => ({ i: parseInt(String(x.task_key).slice(5), 10) || 0, at: x.done_at }));
+}
 async function powers(db: ReturnType<typeof getDatabase>, req: Request, slug: string): Promise<{ can: boolean; team: boolean; email: string }> {
   const who = await whoIs(req);
   if (!who || !who.email) return { can: false, team: false, email: "" };
@@ -201,14 +207,17 @@ export default async (req: Request, context: Context) => {
       // The sponsor signs in to see their page (SURESH 25 Dec 2026); once kept in an account, only that account opens it.
       const viewer = await whoIs(req);
       if (!viewer) return json({ error: "Please sign in first.", signin: true, to_name: l.to_name }, 401);
-      if (l.claimed_email && String(l.claimed_email).toLowerCase() !== String(viewer.email).toLowerCase())
+      // The team may open any sponsor's page to see what the sponsor sees (SURESH 25 Dec 2026); it is marked as a preview and cannot be kept.
+      const mineToo = !!l.claimed_email && String(l.claimed_email).toLowerCase() === String(viewer.email).toLowerCase();
+      const preview = !mineToo && !!(await safe(async () => await (teamAccess as any)(req), null));
+      if (!preview && l.claimed_email && !mineToo)
         return json({ error: "This page is kept in another Raavanaa account. Please sign in with that one.", other: true }, 403);
       const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
       const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
         ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
       const tr = g && g.tribute ? (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute) : null;
       return json({ slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
-        claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" });
+        preview, stops: await stopsReached(db, l.slug), claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" });
     }
     if (m === "GET" && parts[2] === "organiser" && parts[3]) {
       const [l] = await safe(async () => (await db.sql`SELECT slug, label FROM day_links WHERE token = ${clip(parts[3], 64)} AND stopped_at IS NULL`) as Row[], [] as Row[]);
@@ -271,7 +280,7 @@ export default async (req: Request, context: Context) => {
         }
       }
       const rows = (await db.sql`SELECT id, name, role, token, signed_at FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[];
-      return json({ ok: true, list: rows.map((x) => ({ id: x.id, name: String(x.name).trim(), role: x.role, signed: !!x.signed_at, token: x.signed_at ? "" : x.token })) });
+      return json({ ok: true, stops: await stopsReached(db, slug), list: rows.map((x) => ({ id: x.id, name: String(x.name).trim(), role: x.role, signed: !!x.signed_at, token: x.signed_at ? "" : x.token })) });
     }
     // Who a personal crew link is for (fills in the name on /consent). Only while it is still waiting.
     if (m === "GET" && parts[2] === "invited" && parts[3]) {
@@ -304,7 +313,7 @@ export default async (req: Request, context: Context) => {
       const roleCount: Record<string, number> = {};
       for (const c of crew) roleCount[c.role || "Other"] = (roleCount[c.role || "Other"] || 0) + 1;
       // Names as signed show on the public page (SURESH 25 Dec 2026: "just say name"); never contacts, never children.
-      const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
+      const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug} AND task_key NOT LIKE 'stop-%'`) as Row[], [] as Row[]);
       const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);
       return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
         signed: sigs.map((x) => ({ name: String(x.name).split(/\s+/)[0], role: x.role, at: x.signed_at })) },
