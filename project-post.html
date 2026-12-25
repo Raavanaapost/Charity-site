@@ -81,8 +81,18 @@ a{color:inherit}
 .peek a{color:var(--soft);text-decoration:none}
 .peek p{margin:3px 0 0}
 .peek p b{margin-right:5px}
-.add{display:flex;align-items:center;gap:9px;margin:9px 15px 0;padding-bottom:14px;color:var(--soft);font-size:14px;width:calc(100% - 30px);text-align:left}
-.add .av{width:28px;height:28px;font-size:11px;box-shadow:none;background:#c9bfa9}
+/* One comment box, right in the post (SURESH 25 Dec: the box looked tappable but jumped to a second box). */
+.add{display:flex;align-items:flex-end;gap:9px;margin:9px 15px 0;padding-bottom:14px}
+.add .av{width:30px;height:30px;font-size:11px;box-shadow:none;background:#c9bfa9;margin-bottom:5px}
+.add .av.in{background:var(--green)}
+.add textarea{flex:1;min-height:40px;height:40px;max-height:140px;padding:9px 14px;border-radius:20px;font-size:15px;line-height:1.4;resize:none;background:#faf6ee;overflow:hidden}
+.add textarea:focus{outline:none;border-color:var(--green);background:#fff}
+.qpost{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--green);color:#fff;font-weight:700;font-size:14px}
+.qpost:disabled{opacity:.5}
+.qsign{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:20px;border:1px solid #d8ceb9;background:#faf6ee;color:var(--soft);font-size:15px;text-decoration:none}
+.qsign b{height:30px;line-height:30px;padding:0 13px;border-radius:15px;background:var(--green);color:#fff;font-size:13px}
+.qerr{margin:-6px 15px 12px 54px;font-size:14px;color:#b3261e}
+.qerr a{color:var(--green);font-weight:700}
 /* expanded part */
 /* The part after the post looks like its own page (SURESH 25 Dec: "it has to be different, that feel like it's the next page"):
    a soft green sheet that rises over the post with rounded corners, a handle and its own heading; each part sits in a white card. */
@@ -94,10 +104,10 @@ a{color:inherit}
 .lower-h span{flex:none}
 .tabs{position:sticky;top:50px;z-index:10;display:flex;gap:6px;padding:10px 10px;background:rgba(230,239,232,.96);backdrop-filter:blur(8px);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 10px;border-radius:999px;background:#fff;font-weight:700;font-size:13.5px;color:#4d483f;transition:background .2s,color .2s}
+.tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;height:38px;padding:0 9px;border-radius:999px;background:#fff;font-weight:700;font-size:13px;color:#4d483f;transition:background .2s,color .2s}
 .tab svg{width:16px;height:16px}
 .tab.on{background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(15,81,50,.25)}
-.tab span{font-weight:700;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.08)}
+.tab span{font-weight:700;font-size:11px;min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:9px;background:rgba(0,0,0,.08)}
 .tab span:empty{display:none}
 .tab.on span{background:rgba(255,255,255,.22)}
 .me{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f3ecdd;color:var(--green);font-weight:700;font-size:13px;text-decoration:none}
@@ -145,7 +155,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
 .stars button svg{width:40px;height:40px;stroke:var(--star);fill:none}
 .stars button.on svg{fill:var(--star)}
 .avg{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--soft);font-size:14px;margin-top:2px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22201b;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{white-space:nowrap;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22201b;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .full{display:block;margin:0;text-align:center;color:var(--soft);font-size:13px;padding:6px 0 40px}
 </style>
@@ -178,7 +188,8 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
     <div class="cap"><h1 id="title"></h1><p><span id="tag"></span> <button class="more" id="more">more</button></p></div>
     <div class="fund"><div class="bar"><i id="barI"></i></div><span id="fundT"></span></div>
     <div class="peek" id="peek"></div>
-    <button class="add" id="addC"><span class="av" id="meAv">+</span>Add a comment…</button>
+    <div class="add" id="addC"></div>
+    <div class="qerr" id="qerr" hidden></div>
   </section>
 
   <section class="lower" id="lower" hidden>
@@ -258,7 +269,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
     $("tC").textContent = c ? c : ""; $("tV").textContent = v ? v : "";
     var last = comments()[0];
     $("peek").innerHTML = last ? (c > 1 ? '<a href="#" data-open="comments">View all ' + c + " comments</a>" : "") + "<p><b>" + esc(last.name) + "</b>" + esc(last.comment.length > 110 ? last.comment.slice(0, 108) + "…" : last.comment) + "</p>" : "";
-    var me = account(); $("meAv").textContent = me ? initials(me.name) : "+";
+    var me = account();
     var mb = $("me"); if (me) { mb.classList.add("in"); mb.textContent = initials(me.name); mb.href = "/members"; mb.setAttribute("aria-label", "Signed in as " + me.name); }
     else mb.href = "/members?next=" + encodeURIComponent(location.pathname);
   }
@@ -285,40 +296,69 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
     $("p-budget").innerHTML = b.length ? '<table class="bud">' + b.map(function (x) { return "<tr><td>" + esc(x.item) + "</td><td>" + money(num(x.amount)) + "</td></tr>"; }).join("") + '<tr class="t"><td>Total</td><td>' + money(goal()) + "</td></tr></table>" +
       '<p class="note">' + (RAISED ? money(RAISED) + " given so far. " : "") + 'Every gift is shown on the <a href="/money">Open Books</a> page.</p><a class="btn" href="/projects/' + slug + '#give">Make the smile</a>' : '<p class="none">The budget is being worked out.</p>';
     $("fullLink").innerHTML = '<a href="/projects/' + slug + '">Open the full project page</a>';
-    drawFund(); drawCounts(); drawComments(); drawVouches();
+    drawFund(); drawCounts(); drawComments(); drawVouches(); if (!$("qtext") || !$("qtext").value) drawAdd();
     $("post").hidden = false; $("lower").hidden = false;
   }
   function drawComments() {
     var me = account(), cm = comments();
-    var form = me ? '<div class="box" id="cbox"><label for="ctext" style="margin-top:0">Comment as ' + esc(me.name) + '</label><textarea id="ctext" maxlength="1000" placeholder="Say something kind or helpful…"></textarea><button class="btn" id="csend">Post comment</button><div class="err" id="cerr" hidden></div></div>'
-      : '<div class="box"><p style="margin:0">Sign in to comment. It takes a minute, and no phone number is needed.</p><a class="btn" href="/members?next=' + encodeURIComponent(location.pathname + "#comments") + '">Sign in to comment</a></div>';
-    $("p-comments").innerHTML = form + (cm.length ? '<ul class="clist">' + cm.map(function (c) {
+    $("p-comments").innerHTML = (cm.length ? '' : '') + (cm.length ? '<ul class="clist">' + cm.map(function (c) {
       return '<li><span class="av">' + esc(initials(c.name)) + '</span><div><b>' + esc(c.name) + '</b> ' + (c.stars ? '<span style="color:var(--star)">' + "★★★★★".slice(0, c.stars) + "</span>" : "") + "<p>" + esc(c.comment) + "</p><small>" + esc(ago(c.at)) + (c.involved ? " · " + esc(c.involved) : "") + "</small></div></li>";
-    }).join("") + "</ul>" : '<p class="none">No comments yet. Be the first.</p>');
-    var s = $("csend"); if (s) s.onclick = function () {
-      var t = $("ctext").value.trim(), e = $("cerr"); e.hidden = true; if (t.length < 2) { e.textContent = "Please write your comment."; e.hidden = false; return; }
-      s.disabled = true; s.textContent = "Posting…";
-      send({ kind: "comment", comment: t }).then(function (out) {
-        s.disabled = false; s.textContent = "Post comment";
-        if (!out.ok) { e.innerHTML = esc(out.error || "Could not post. Please try again."); e.hidden = false; return; }
-        drawCounts(); drawComments(); toast("Comment posted. Thank you!");
+    }).join("") + "</ul>" : '<p class="none" style="margin:0">No comments yet. Be the first: <a href="#" data-write>write one</a>.</p>');
+  }
+  // The one comment box, in the post itself. Signed out it is a clear "Sign in" button instead.
+  function drawAdd() {
+    var me = account(), box = $("addC");
+    if (!me) {
+      box.innerHTML = '<span class="av">+</span><a class="qsign" href="/members?next=' + encodeURIComponent(location.pathname + "#write") + '">Add a comment…<b>Sign in</b></a>';
+      return;
+    }
+    box.innerHTML = '<span class="av in">' + esc(initials(me.name)) + '</span><textarea id="qtext" maxlength="1000" rows="1" placeholder="Add a comment as ' + esc(me.name.split(" ")[0]) + '…" aria-label="Add a comment"></textarea><button class="qpost" id="qsend" disabled>Post</button>';
+    var t = $("qtext"), b = $("qsend"), e = $("qerr");
+    t.oninput = function () { t.style.height = "40px"; t.style.height = Math.min(140, t.scrollHeight + 2) + "px"; t.style.overflow = t.scrollHeight > 138 ? "auto" : "hidden"; b.disabled = t.value.trim().length < 2; e.hidden = true; };
+    b.onclick = function () {
+      var v = t.value.trim(); if (v.length < 2) return;
+      b.disabled = true; b.textContent = "…"; e.hidden = true;
+      send({ kind: "comment", comment: v }).then(function (out) {
+        b.textContent = "Post";
+        if (!out.ok) { b.disabled = false; e.innerHTML = out.html || esc(out.error || "Could not post. Please try again."); e.hidden = false; return; }
+        t.value = ""; t.oninput(); drawCounts(); drawComments(); open("comments", false); toast("Comment posted. Thank you!");
       });
     };
   }
+  function write() { var t = $("qtext"); $("addC").scrollIntoView({ behavior: "smooth", block: "center" }); if (t) setTimeout(function () { t.focus({ preventScroll: true }); }, 350); else { var a = document.querySelector(".qsign"); if (a) a.focus(); } }
   function drawVouches() {
     var vs = vouches();
     $("p-vouches").innerHTML = (vs.length ? '<ul class="vl">' + vs.map(function (v) { return '<li><span class="av">' + esc(initials(v.name)) + "</span><div><b>" + esc(v.name) + "</b>" + (v.role ? "<small>" + esc(v.role) + "</small>" : "") + "</div></li>"; }).join("") + "</ul>"
       : '<p class="none">Nobody has vouched yet. If you know this place or the people, your word helps others trust it.</p>') +
       '<a class="btn ghost" href="/projects/' + slug + '#vouch">I can vouch for this</a>';
   }
+  // A brand-new token straight from the refresh token, even if the saved one still looks fresh (SURESH 25 Dec: signed in,
+  // but the comment came back "sign-in has run out").
+  function forceRefresh() {
+    var u; try { u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); } catch (e) { u = null; }
+    if (!u || !u.token || !u.token.refresh_token) return Promise.resolve("");
+    return fetch("/.netlify/identity/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(u.token.refresh_token) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
+        if (!n || !n.access_token) return "";
+        u.token = Object.assign({}, u.token, n, { expires_at: Date.now() + (n.expires_in || 3600) * 1000 });
+        try { localStorage.setItem("gotrue.user", JSON.stringify(u)); } catch (e) { }
+        if (window.raavAuth && window.raavAuth.persist) window.raavAuth.persist(u);
+        return n.access_token;
+      }).catch(function () { return ""; });
+  }
+  function post(body, h) {
+    return fetch("/api/voices/" + slug, { method: "POST", credentials: "same-origin", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
+  }
   function send(body) {
-    return auth().then(function (h) {
-      return fetch("/api/voices/" + slug, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
+    return auth().then(function (h) { return post(body, h); }).then(function (out) {
+      if (!out || !out.signin) return out;
+      return forceRefresh().then(function (tk) { return tk ? post(body, { Authorization: "Bearer " + tk }) : out; });
     }).then(function (out) {
-      if (out && out.ok) V = out;
-      if (out && out.signin) out.error = 'Your sign-in has run out. <a href="/members?next=' + encodeURIComponent(location.pathname) + '">Sign in again</a>.';
-      return out || { ok: false };
+      out = out || { ok: false };
+      if (out.ok) V = out;
+      if (out.signin) out.html = 'Please sign in once more to post. <a href="/members?next=' + encodeURIComponent(location.pathname + "#write") + '">Sign in again</a>';
+      return out;
     });
   }
 
@@ -344,7 +384,8 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
   $("tabs").onclick = function (e) { var b = e.target.closest(".tab"); if (b) open(b.dataset.t, false); };
   document.addEventListener("click", function (e) { var a = e.target.closest("[data-open]"); if (a) { e.preventDefault(); open(a.dataset.open, true); } });
   $("more").onclick = function () { open("story", true); };
-  $("cmt").onclick = $("addC").onclick = function () { open("comments", true); setTimeout(function () { var t = $("ctext"); if (t) t.focus({ preventScroll: true }); }, 450); };
+  $("cmt").onclick = write;
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-write]")) { e.preventDefault(); write(); } });
 
   // Sheets: stars and follow.
   function sheet(html) { $("sheet").innerHTML = '<div class="grab"></div>' + html; $("veil").classList.add("on"); }
@@ -365,7 +406,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
       var btn = this; btn.disabled = true; btn.textContent = "Saving…";
       send({ kind: "rating", stars: pick, involved: inv, comment: $("sw").value.trim(), name: me.name }).then(function (out) {
         btn.disabled = false; btn.textContent = "Give my stars";
-        if (!out.ok) { e.innerHTML = out.error || "Could not save. Please try again."; e.hidden = false; return; }
+        if (!out.ok) { e.innerHTML = out.html || esc(out.error || "Could not save. Please try again."); e.hidden = false; return; }
         close(); drawCounts(); drawComments(); toast("Thank you for your stars!");
       });
     };
@@ -411,6 +452,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
     ]).then(function () {
       draw();
       if (location.hash === "#comments") open("comments", true);
+      if (location.hash === "#write") write();
       if (location.hash === "#star") $("star").click();
     });
   });
