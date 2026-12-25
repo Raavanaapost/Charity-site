@@ -115,10 +115,9 @@ export default async (req: Request, context: Context) => {
       // A volunteer or parent joining the day's crew: name, optional phone and email, one tick. Not an organiser signature.
       if (b.kind === "crew") {
         if (!name || !/yes/i.test(String(b.agreed || ""))) return json({ error: "Please add your name and tick." }, 400);
-        // Everyone signs in before they sign (SURESH 25 Dec 2026).
+        // Signing in is optional for the crew (SURESH 25 Dec 2026); when they did, keep the account's email.
         const who = await whoIs(req);
-        if (!who) return json({ error: "Please sign in first.", signin: true }, 401);
-        if (!clip(b.email, 160)) b.email = who.email;
+        if (who && !clip(b.email, 160)) b.email = who.email;
         if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
         const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND NOT hidden`) as Row[];
         if (had) return json({ ok: true, again: true });
