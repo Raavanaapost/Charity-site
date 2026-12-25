@@ -544,6 +544,39 @@ async function dataUrl(origin: string, path: string) {
   return "";
 }
 
+// Project Smile link preview (SURESH 25 Dec 2026: "a sleek design, Project Smile on top of the project image, highlighted").
+// The newspaper front of the sponsor's page: a cream masthead panel with "Project Smile" ("Smile" in the dark orange of
+// 100% funded), the trip's title and day, over the project's drawing. No sponsor name and no amount: anyone who sees
+// the message sees the preview. Big letters, so it still reads in WhatsApp's small preview. /api/share-card/smile--<slug>.jpg
+function smileSVG(pr: Progress, art: string, dateText = "") {
+  const W = 1200, H = 630, PW = 640;
+  const d = dateText ? dateText.toUpperCase() : pr.day ? new Date(pr.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).toUpperCase() : "";
+  const place = String(pr.place || "").split(",")[0].toUpperCase();
+  const title = wrap(pr.title, 30, 2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="sm" x1="0" x2="1"><stop offset="0" stop-color="#e07a12"/><stop offset="1" stop-color="#c8381e"/></linearGradient>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fbf6ea" stop-opacity="1"/><stop offset="1" stop-color="#fbf6ea" stop-opacity="0"/></linearGradient>
+    <clipPath id="pc"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath>
+  </defs>
+  <rect width="${W}" height="${H}" fill="#d6ebdc"/>
+  ${art ? `<image x="${PW - 120}" y="0" width="${W - PW + 120}" height="${H}" preserveAspectRatio="xMidYMid slice" href="${art}" xlink:href="${art}" clip-path="url(#pc)"/>` : ""}
+  <rect x="${PW - 120}" y="0" width="160" height="${H}" fill="url(#fade)"/>
+  <rect x="0" y="0" width="${PW}" height="${H}" fill="#fbf6ea"/>
+  <rect x="28" y="28" width="${PW - 56}" height="${H - 56}" fill="none" stroke="#1d1a14" stroke-width="2"/>
+  <text x="56" y="74" font-family="Inter" font-weight="600" font-size="19" letter-spacing="3.5" fill="#6e6354">RAAVANAA</text>
+  <text x="${PW - 56}" y="74" text-anchor="end" font-family="Inter" font-weight="600" font-size="19" letter-spacing="2.5" fill="#6e6354">${esc(d)}</text>
+  <line x1="56" y1="92" x2="${PW - 56}" y2="92" stroke="#1d1a14" stroke-width="2"/>
+  <text x="${PW / 2}" y="212" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="104" fill="#1d1a14">Project</text>
+  <text x="${PW / 2}" y="350" text-anchor="middle" font-family="Great Vibes" font-size="170" fill="url(#sm)">Smile</text>
+  <line x1="56" y1="384" x2="${PW - 56}" y2="384" stroke="#1d1a14" stroke-width="3"/>
+  <line x1="56" y1="392" x2="${PW - 56}" y2="392" stroke="#1d1a14" stroke-width="1.2"/>
+  ${title.map((t, i) => `<text x="${PW / 2}" y="${446 + i * 44}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="36" fill="#1f4d3a">${esc(t)}</text>`).join("")}
+  <text x="${PW / 2}" y="${title.length > 1 ? 562 : 520}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="20" letter-spacing="3" fill="#9a6b12">${esc([place, "A PRIVATE PAGE"].filter(Boolean).join("  ·  "))}</text>
+</svg>`;
+}
+export const renderSmile = (pr: Progress, art: string, dateText = "") => toJpeg(smileSVG(pr, art, dateText));
+
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
   const slug = String(context.params.slug || "").replace(/\.(jpe?g|png)$/i, "").toLowerCase();
@@ -563,6 +596,13 @@ export default async (req: Request, context: Context) => {
       "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" } });
   }
   const pr = all[slug];
+  if (slug.startsWith("smile--")) {
+    const sp = all[slug.slice(7)];
+    if (!sp) return Response.redirect(new URL("/img/share/default.jpg", url.origin), 302);
+    let dt = ""; try { const pj = await (await fetch(new URL("/projects.json", url.origin))).json(); dt = String(((pj.projects || []).find((x: any) => x && x.slug === sp.slug) || {}).date_text || ""); } catch (_) { /* no date line */ }
+    return new Response(renderSmile(sp, await artData(url.origin, sp), dt), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
+      "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" } });
+  }
   const imgHeaders = { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=600",
     "Netlify-CDN-Cache-Control": "public, durable, s-maxage=86400, stale-while-revalidate=3600" };
   // The big tall poster for WhatsApp (SURESH 19 Dec 2026), any stage.
