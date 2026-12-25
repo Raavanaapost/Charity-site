@@ -115,6 +115,10 @@ export default async (req: Request, context: Context) => {
       // A volunteer or parent joining the day's crew: name, optional phone and email, one tick. Not an organiser signature.
       if (b.kind === "crew") {
         if (!name || !/yes/i.test(String(b.agreed || ""))) return json({ error: "Please add your name and tick." }, 400);
+        // Everyone signs in before they sign (SURESH 25 Dec 2026).
+        const who = await whoIs(req);
+        if (!who) return json({ error: "Please sign in first.", signin: true }, 401);
+        if (!clip(b.email, 160)) b.email = who.email;
         if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
         const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND NOT hidden`) as Row[];
         if (had) return json({ ok: true, again: true });
@@ -158,6 +162,11 @@ export default async (req: Request, context: Context) => {
       const [l] = await safe(async () => (await db.sql`UPDATE project_sponsor_links SET opened_at = COALESCE(opened_at, NOW()) WHERE token = ${tok} AND NOT hidden
         RETURNING slug, give_ref, to_name, in_name, note, claimed_email`) as Row[], [] as Row[]);
       if (!l) return json({ error: "Not found" }, 404);
+      // The sponsor signs in to see their page (SURESH 25 Dec 2026); once kept in an account, only that account opens it.
+      const viewer = await whoIs(req);
+      if (!viewer) return json({ error: "Please sign in first.", signin: true, to_name: l.to_name }, 401);
+      if (l.claimed_email && String(l.claimed_email).toLowerCase() !== String(viewer.email).toLowerCase())
+        return json({ error: "This page is kept in another Raavanaa account. Please sign in with that one.", other: true }, 403);
       const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
       const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
         ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);

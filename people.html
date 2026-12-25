@@ -311,7 +311,18 @@ a{color:inherit}
   get("/api/voices/" + slug).then(function (d) { V = d; draw(); });
   get("/api/follow").then(function (d) { F = d; draw(); });
   get(/(^|\.)raavanaa\.org$/.test(location.hostname) ? "/api/give/totals" : "/api/give/totals?from=live").then(function (d) { G = d; draw(); });
-  if (tok) get("/api/agree/sponsor/" + tok).then(function (d) { if (d && d.slug === slug) { S = d; draw(); } });
+  // The sponsor signs in to see their own card (SURESH 25 Dec 2026); they come straight back here after signing in.
+  if (tok) authToken().then(function (tk) {
+    var h = tk ? { Authorization: "Bearer " + tk } : {};
+    return fetch("/api/agree/sponsor/" + tok, { headers: h }).then(function (r) { return r.json().then(function (d) { return { st: r.status, d: d }; }); });
+  }).then(function (x) {
+    if (x.st === 200 && x.d && x.d.slug === slug) { S = x.d; draw(); return; }
+    var sp = $("sp"); if (!sp) return;
+    sp.innerHTML = '<p class="hi">Dear ' + esc((x.d && x.d.to_name) || "sponsor") + ',</p>' +
+      '<p class="in">' + esc(x.st === 401 ? "Please sign in to see your own page for this day. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
+      (x.st === 401 || x.st === 403 ? '<div class="sp-keep"><a class="keep" href="/members?signin&next=' + encodeURIComponent(location.pathname + "?s=" + tok) + '">Sign in (Google or email)</a></div>' : "");
+    sp.hidden = false;
+  }).catch(function () {});
 })();
 </script>
 </body>
