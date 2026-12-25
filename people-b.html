@@ -405,7 +405,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     var dt = (P.date_text || "").toUpperCase(), place = String(P.location || "").split(",")[0];
     $("hero").innerHTML = LOOK === "a"
       ? '<div class="ps ps-a' + (q.get("by") === "2" ? " by2" : "") + '"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
-        '<div class="by"><span class="pre">A gift by</span><b>' + esc(by) + '</b><span class="orn">❦</span></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
+        '<div class="by"><span class="pre">A gift by</span><b>' + esc(by) + '</b><span class="orn">❦&#xFE0E;</span></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
         '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
       : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
         '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
