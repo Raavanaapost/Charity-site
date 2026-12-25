@@ -290,7 +290,8 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     document.querySelectorAll('a[href^="/consent"]').forEach(function (a) { var h = a.getAttribute("href").replace(/&lang=ta/g, ""); a.setAttribute("href", LANG === "ta" ? h + "&lang=ta" : h); });
   }
   document.querySelectorAll("#langs button").forEach(function (b) { b.addEventListener("click", function () { LANG = b.dataset.lang; try { localStorage.setItem("raavLang", LANG); } catch (e) {} draw(); }); });
-  function draw() { draw0(); tr(); }
+  var HASHED = false;
+  function draw() { draw0(); tr(); if (!HASHED && location.hash === "#plan-card" && P && P.programme) { var pc = $("plan-card"); if (pc && !pc.hidden) { HASHED = true; setTimeout(function () { pc.scrollIntoView({ block: "start" }); }, 50); } } }
   // Follow this day: the follower's own token (from /api/follow) lets them change their number or email, or stop.
   var FKEY = "raav-follow-tok", FOPEN = "", FMSG = "";
   function fAll() { try { return JSON.parse(localStorage.getItem(FKEY) || "{}"); } catch (e) { return {}; } }
