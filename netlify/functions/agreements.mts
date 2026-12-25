@@ -14,6 +14,8 @@
 //   GET    /api/agree/organiser/:token             public: is this phone-for-the-day link live (opens the organiser's tools)
 //   POST   /api/agree/own                          organiser (with that token): add {label, assigned_to} or remove {id} his own task
 //   POST   /api/agree/task                          public: tick or untick a task on /consent {project, key, done, by}
+//   GET    /api/agree/list/:slug                    organiser or team: the crew with waiting names; POST {role, names[]} adds, {remove: id} takes a waiting name off
+//   GET    /api/agree/invited/:token                who a personal crew link is for (name and group, while it waits)
 //   GET    /api/agreements                          team: every project's agreement count (dashboard, tracker list)
 //   GET    /api/agreements/:slug                    team: the tracker for one project (people, signatures, steps)
 //   POST   /api/agreements/:slug/people             team: add someone who must sign {name, role, contact, in_charge}
@@ -81,7 +83,8 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
   const receipts = await safe(async () => ((await db.sql`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount), 0)::float AS total FROM project_updates WHERE slug = ${slug} AND kind = 'receipt' AND NOT hidden`) as Row[])[0], { n: 0, total: 0 });
   const thanks = await safe(async () => ((await db.sql`SELECT COUNT(*)::int AS n, COUNT(opened_at)::int AS opened FROM sponsor_thanks WHERE slug = ${slug} AND NOT hidden`) as Row[])[0], { n: 0, opened: 0 });
   const handed = await safe(async () => ((await db.sql`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount), 0)::float AS total FROM money_handovers WHERE slug = ${slug}`) as Row[])[0], null as Row | null);
-  const crew = await safe(async () => (await db.sql`SELECT id, name, role, phone, email, keep_in_touch, show_name, added_by, created_at, hidden FROM project_crew WHERE slug = ${slug} ORDER BY hidden, created_at`) as Row[], [] as Row[]);
+  const crew = (await safe(async () => (await db.sql`SELECT id, name, role, phone, email, keep_in_touch, show_name, added_by, created_at, hidden, (signed_at IS NULL) AS waiting FROM project_crew WHERE slug = ${slug} ORDER BY hidden, created_at`) as Row[], null as Row[] | null))
+    ?? await safe(async () => (await db.sql`SELECT id, name, role, phone, email, keep_in_touch, show_name, added_by, created_at, hidden FROM project_crew WHERE slug = ${slug} ORDER BY hidden, created_at`) as Row[], [] as Row[]);
   const headcount = await safe(async () => ((await db.sql`SELECT children, parents, adults, given_by, created_at FROM project_headcount WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 1`) as Row[])[0] || null, null as Row | null);
   const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
   const sponsors = await safe(async () => (await db.sql`SELECT token, give_ref, to_name, in_name, note, created_by, created_at, opened_at, hidden, claimed_email, claimed_at FROM project_sponsor_links WHERE slug = ${slug} ORDER BY created_at`) as Row[], [] as Row[]);
@@ -99,16 +102,21 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
   };
 }
 
-// May this signed-in person tick the day's list? The organiser (or requester) who signed with this account, or the team.
-async function canTick(db: ReturnType<typeof getDatabase>, req: Request, slug: string): Promise<boolean> {
+// Who runs a day on the site (one rule for everything, SURESH 25 Dec 2026): the Raavanaa team; the account that holds the
+// organiser's link for the day (the team makes it in the portal); or the FIRST account that signed as organiser or as
+// requester. A later signature from another account gets nothing, and the team can hide a wrong one in the portal.
+async function powers(db: ReturnType<typeof getDatabase>, req: Request, slug: string): Promise<{ can: boolean; team: boolean; email: string }> {
   const who = await whoIs(req);
-  if (!who || !who.email) return false;
+  if (!who || !who.email) return { can: false, team: false, email: "" };
   const em = String(who.email).toLowerCase();
-  const org = await safe(async () => (await db.sql`SELECT 1 FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden AND lower(email) = ${em}
-    AND (role ILIKE 'organis%' OR role ILIKE 'request%') LIMIT 1`) as Row[], [] as Row[]);
-  if (org.length) return true;
-  return !!(await safe(async () => await (teamAccess as any)(req), null));
+  if (await safe(async () => await (teamAccess as any)(req), null)) return { can: true, team: true, email: em };
+  const link = await safe(async () => (await db.sql`SELECT 1 FROM day_links WHERE slug = ${slug} AND stopped_at IS NULL AND lower(claimed_email) = ${em} LIMIT 1`) as Row[], [] as Row[]);
+  if (link.length) return { can: true, team: false, email: em };
+  const firsts = await safe(async () => (await db.sql`SELECT DISTINCT ON (lower(left(role, 7))) lower(email) AS email FROM agreement_signatures
+    WHERE slug = ${slug} AND NOT hidden AND email <> '' AND (role ILIKE 'organis%' OR role ILIKE 'request%') ORDER BY lower(left(role, 7)), signed_at`) as Row[], [] as Row[]);
+  return { can: firsts.some((x) => x.email === em), team: false, email: em };
 }
+const CREW_ROLES = ["Teacher", "Parent", "Volunteer", "Helper"];
 
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
@@ -129,11 +137,28 @@ export default async (req: Request, context: Context) => {
         const who = await whoIs(req);
         if (who && !clip(b.email, 160)) b.email = who.email;
         if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
+        const role = clip(b.role, 60), phone = clip(b.phone, 40), email = clip(b.email, 160), keep = !!b.keep_in_touch;
+        // Someone the organiser added signs with their own link (&c=<code>): their waiting line becomes Signed.
+        const ctok = clip(b.c, 64).replace(/[^a-f0-9]/g, "");
+        if (ctok) {
+          const [inv] = await safe(async () => (await db.sql`SELECT id, signed_at FROM project_crew WHERE token = ${ctok} AND slug = ${slug} AND NOT hidden`) as Row[], [] as Row[]);
+          if (inv && inv.signed_at) return json({ ok: true, again: true });
+          if (inv) { await db.sql`UPDATE project_crew SET name = ${name}, phone = ${phone}, email = ${email}, keep_in_touch = ${keep}, signed_at = NOW() WHERE id = ${inv.id}`; return json({ ok: true }); }
+        }
         // One person may sign in two groups, e.g. Teacher and Parent (25 Dec 2026: the second one used to be dropped silently).
-        const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND role = ${clip(b.role, 60)} AND NOT hidden`) as Row[];
-        if (had) return json({ ok: true, again: true });
+        // A name the organiser added that signs from the group link also turns its waiting line into Signed.
+        const rows = await safe(async () => (await db.sql`SELECT id, signed_at FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND role = ${role} AND NOT hidden`) as Row[], null as Row[] | null);
+        if (rows && rows[0]) {
+          if (rows[0].signed_at) return json({ ok: true, again: true });
+          await db.sql`UPDATE project_crew SET phone = ${phone}, email = ${email}, keep_in_touch = ${keep}, signed_at = NOW() WHERE id = ${rows[0].id}`;
+          return json({ ok: true });
+        }
+        if (!rows) { // the database has not caught up yet: as before
+          const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND role = ${role} AND NOT hidden`) as Row[];
+          if (had) return json({ ok: true, again: true });
+        }
         await db.sql`INSERT INTO project_crew (slug, name, role, phone, email, keep_in_touch, show_name, added_by)
-          VALUES (${slug}, ${name}, ${clip(b.role, 60)}, ${clip(b.phone, 40)}, ${clip(b.email, 160)}, ${!!b.keep_in_touch}, ${!!b.show_name}, 'self')`;
+          VALUES (${slug}, ${name}, ${role}, ${phone}, ${email}, ${keep}, ${!!b.show_name}, 'self')`;
         return json({ ok: true });
       }
       if (!name || !sign || !/yes/i.test(String(b.agreed || ""))) return json({ error: "Please add your name, tick and sign." }, 400);
@@ -211,15 +236,47 @@ export default async (req: Request, context: Context) => {
       const okT = !okD && tTok ? (await safe(async () => (await db.sql`SELECT 1 FROM agreement_people WHERE token = ${tTok} AND slug = ${slug} AND NOT removed LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
       // Only the organiser ticks (SURESH 25 Dec 2026): their own tools link, or signed in with the account that signed as
       // organiser, or a signed-in team member. The crew no longer ticks by typing a name.
-      const okAcct = !okD && !okT ? await canTick(db, req, slug) : false;
+      const okAcct = !okD && !okT ? (await powers(db, req, slug)).can : false;
       if (!okD && !okT && !okAcct) return json({ error: "Only the organiser can tick these. Please sign in with the account you signed with." }, 403);
       const done = b.done !== false;
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
       return json({ ok: true });
     }
+    // The organiser's list (SURESH 25 Dec 2026): only the organiser or the team adds names to the crew, from the people page.
+    // A name waits (seen only by them) until that person signs with their own link. Visitors cannot add anyone.
+    if (parts[2] === "list" && parts[3] && (m === "GET" || m === "POST")) {
+      const slug = clip(parts[3], 100);
+      if (!SLUG.test(slug)) return json({ error: "Not found" }, 404);
+      const me = await powers(db, req, slug);
+      if (!me.can) return json({ error: me.email ? "Only the organiser can do this. Please sign in with the account you signed with." : "Please sign in first.", signin: !me.email }, me.email ? 403 : 401);
+      if (m === "POST") {
+        let b: Row = {}; try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+        if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
+        if (b.remove) {
+          // Only a waiting name can be taken off here; it is kept, hidden. A signed name stays (the team can hide it in the portal).
+          await db.sql`UPDATE project_crew SET hidden = TRUE WHERE id = ${parseInt(b.remove, 10) || 0} AND slug = ${slug} AND signed_at IS NULL`;
+        } else {
+          const role = CREW_ROLES.find((r) => r === clip(b.role, 60));
+          const names = (Array.isArray(b.names) ? b.names : []).map((x: unknown) => clip(x, 120)).filter(Boolean).slice(0, 60);
+          if (!role || !names.length) return json({ error: "Please write at least one name." }, 400);
+          for (const name of names) {
+            const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND role = ${role} AND NOT hidden`) as Row[];
+            if (!had) await db.sql`INSERT INTO project_crew (slug, name, role, show_name, added_by, signed_at) VALUES (${slug}, ${name}, ${role}, TRUE, ${me.email}, NULL)`;
+          }
+        }
+      }
+      const rows = (await db.sql`SELECT id, name, role, token, signed_at FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[];
+      return json({ ok: true, list: rows.map((x) => ({ id: x.id, name: String(x.name).trim(), role: x.role, signed: !!x.signed_at, token: x.signed_at ? "" : x.token })) });
+    }
+    // Who a personal crew link is for (fills in the name on /consent). Only while it is still waiting.
+    if (m === "GET" && parts[2] === "invited" && parts[3]) {
+      const [c] = await safe(async () => (await db.sql`SELECT slug, name, role FROM project_crew WHERE token = ${clip(parts[3], 64).replace(/[^a-f0-9]/g, "")} AND NOT hidden AND signed_at IS NULL`) as Row[], [] as Row[]);
+      return c ? json(c) : json({ error: "Not found" }, 404);
+    }
     if (m === "GET" && parts[2] === "cantick" && parts[3]) {
-      return json({ can: await canTick(db, req, clip(parts[3], 100)) });
+      const pw = await powers(db, req, clip(parts[3], 100));
+      return json({ can: pw.can, team: pw.team });
     }
     if (m === "GET" && parts[2] === "person" && parts[3]) {
       const [p] = (await db.sql`SELECT slug, name, role FROM agreement_people WHERE token = ${clip(parts[3], 40)} AND NOT removed`) as Row[];
@@ -234,12 +291,14 @@ export default async (req: Request, context: Context) => {
     if (m === "GET" && parts[2] === "crew" && parts[3]) {
       const slug = clip(parts[3], 100);
       if (!SLUG.test(slug)) return json({ error: "Not found" }, 404);
-      const crew = await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[], [] as Row[]);
-      const all = await safe(async () => ((await db.sql`SELECT COUNT(DISTINCT lower(name))::int AS n FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[])[0]?.n || 0, 0);
+      // Only people who signed show in public; names the organiser added and that still wait do not.
+      const crew = (await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND NOT hidden AND signed_at IS NOT NULL ORDER BY created_at`) as Row[], null as Row[] | null))
+        ?? await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[], [] as Row[]);
+      const all = new Set(crew.map((c) => String(c.name).trim().toLowerCase())).size;
       const [hc] = await safe(async () => (await db.sql`SELECT children, parents, adults FROM project_headcount WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
       const sigs = await safe(async () => (await db.sql`SELECT name, role, signed_at FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden ORDER BY signed_at`) as Row[], [] as Row[]);
       const roleCount: Record<string, number> = {};
-      for (const c of await safe(async () => (await db.sql`SELECT role FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[], [] as Row[])) roleCount[c.role || "Other"] = (roleCount[c.role || "Other"] || 0) + 1;
+      for (const c of crew) roleCount[c.role || "Other"] = (roleCount[c.role || "Other"] || 0) + 1;
       // Names as signed show on the public page (SURESH 25 Dec 2026: "just say name"); never contacts, never children.
       const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
       const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);

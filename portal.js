@@ -2891,7 +2891,7 @@
   function crewCard(a, slug) {
     const crew = a.crew || [], live = crew.filter(c => !c.hidden), tasks = (a.tasks || []).filter(t => t.done);
     const h = a.headcount;
-    const row = c => `<li class="${c.hidden ? "pt-hid" : ""}"><div><b>${esc(c.name)}</b> <small>${esc(c.role || "")}${c.phone ? ` · <a href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a>` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}${c.keep_in_touch ? " · keep in touch" : ""}${c.show_name ? " · first name shown" : ""} · ${agDay(c.created_at)}</small>
+    const row = c => `<li class="${c.hidden ? "pt-hid" : ""}"><div><b>${esc(c.name)}</b> <small>${esc(c.role || "")}${c.phone ? ` · <a href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a>` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}${c.keep_in_touch ? " · keep in touch" : ""}${c.show_name ? " · first name shown" : ""}${c.waiting ? " · <b>waiting to sign</b> (added by the organiser)" : ""} · ${agDay(c.created_at)}</small>
       <button type="button" class="pt-btn ghost sm" data-agcrew="${c.id}" data-hide="${c.hidden ? 0 : 1}">${c.hidden ? "Show again" : "Hide"}</button></div></li>`;
     const csv = live.map(c => [c.name, c.role, c.phone, c.email].map(x => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
     return `<section class="pt-card"><h2>The crew for the day <span class="pt-count">${live.length}</span></h2>
