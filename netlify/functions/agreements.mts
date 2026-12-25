@@ -383,7 +383,7 @@ export default async (req: Request, context: Context) => {
       // Names as signed show on the public page (SURESH 25 Dec 2026: "just say name"); never contacts, never children.
       const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug} AND task_key NOT LIKE 'stop-%'`) as Row[], [] as Row[]);
       const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);
-      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
+      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by || ""), at: x.done_at })) /* name in full, as signed (SURESH 25 Dec 2026: never "K.") */, crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
         signed: sigs.map((x) => ({ name: String(x.name).split(/\s+/)[0], role: x.role, at: x.signed_at })) },
         { headers: { "Cache-Control": "no-store" } }); // a tick shows straight away, also after a refresh
     }
