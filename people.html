@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="raav-build" content="people-23">
 <title>The people behind this day · Raavanaa</title>
 <meta name="theme-color" content="#173d2e">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=3">
@@ -81,16 +82,31 @@ a{color:inherit}
 .ppl .tree li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid #d9ccb3}
 .ppl .tree li::after{content:"";position:absolute;left:0;top:0;width:15px;height:23px;border:solid #d9ccb3;border-width:0 0 2px 2px;border-bottom-left-radius:9px}
 .ppl .tree li:last-child::before{display:none}
-.tree .g{display:grid;grid-template-columns:minmax(0,1fr) 4.9em 4.9em;align-items:center;gap:6px;min-height:46px}
+.tree .g{display:grid;grid-template-columns:minmax(0,1fr) 4.9em;align-items:center;gap:6px;min-height:46px}
 .tree .g b{font-size:.96rem;min-width:0;overflow-wrap:anywhere}
 .tree .g .go{text-align:center;padding:7px 2px;font-size:.8rem;white-space:nowrap}
-.tree .g .go.add{background:none;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
 .ppl .tree ul{margin:0 0 0 6px;padding-bottom:6px}
 .ppl .tree ul li::after{height:17px}
 .tree .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:34px;padding:5px 0;font-size:.92rem}
 .tree .n span{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:inherit}
 .tree .n em{flex:none;font-style:normal;font-weight:700;font-size:.8rem;color:var(--green)}
-html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang=ta] .tree .g b{font-size:.8rem}html[lang=ta] .tree .g .go{font-size:.72rem}
+/* Organiser view (signed in as the organiser, or the team): a small + per group, waiting names with Send. Visitors never see these. */
+.orgbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#e3f0e6;border-radius:12px;padding:7px 7px 7px 12px;margin:0 0 14px;font-size:.84rem;font-weight:700;color:var(--deep)}
+.orgbar button{flex:none;border:0;border-radius:10px;background:#fffdf8;color:var(--green);font:inherit;font-weight:700;font-size:.8rem;padding:9px 10px;min-height:36px}
+.tree .g.ed{grid-template-columns:minmax(0,1fr) 46px}
+.plus{justify-self:end;width:46px;height:38px;border:0;border-radius:12px;background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green);font:700 1.25rem/1 Inter,system-ui,sans-serif;cursor:pointer}
+.tree .n em.w{color:var(--amber)}
+.tree .n .acts{display:flex;gap:8px;align-items:center;flex:none}
+.tree .n .send{text-decoration:none;font-weight:700;font-size:.78rem;color:#fff;background:var(--green);border-radius:9px;padding:6px 10px}
+.tree .n .rm{border:0;background:none;color:var(--soft);font:400 1.25rem/1 Inter,sans-serif;width:30px;height:32px;padding:0;cursor:pointer}
+.addbox{padding:2px 0 12px}
+.addbox textarea{display:block;width:100%;border:1.5px solid #d9ccb3;border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink);resize:vertical}
+.addbox textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.addbox div{display:flex;gap:8px;margin-top:8px}.addbox .go{flex:1;text-align:center;cursor:pointer}
+.pplmsg{margin:0 0 12px;color:var(--red);font-size:.88rem;font-weight:600}
+.grp-link{text-align:left;margin:10px 0 0 21px;font-size:.86rem}
+html[lang=ta] .tree .n .acts{gap:5px}html[lang=ta] .tree .n em.w{font-size:.72rem}html[lang=ta] .tree .n .send{font-size:.72rem;padding:6px 7px}
+html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .tree .g b{font-size:.8rem}html[lang=ta] .tree .g .go{font-size:.72rem}
 .cat{background:#f3ecdc;border-radius:12px;font-size:.85rem}.cat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
 .cat summary::after{content:"▾";color:var(--soft);transition:transform .2s}.cat[open] summary::after{transform:rotate(180deg)}
 .cat summary b{font-size:.92rem}.cat summary span{margin-left:auto;color:var(--soft)}.cat.on{background:#e3f0e6}.cat.on summary span{color:var(--green);font-weight:700}
@@ -146,6 +162,8 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
 
   <section class="card">
     <h2>The people behind this day <small id="n-ppl"></small></h2>
+    <div class="orgbar" id="orgbar" hidden></div>
+    <p class="pplmsg" id="pplmsg" hidden></p>
     <ul class="ppl" id="ppl"></ul>
   </section>
 
@@ -221,7 +239,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
   // What this browser signed on /consent (kept by the consent page), so the signer sees "Signed" with their own name.
   function mine(r) { try { return (JSON.parse(localStorage.getItem("raavSigned") || "{}"))[slug + ":" + r] || null; } catch (e) { return null; } }
   // English / Tamil (SURESH 25 Dec 2026): ?lang=ta or the switch at the top; the Sign links carry it to /consent.
-  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
+  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "Waiting": "காத்திருப்பு", "Send": "அனுப்பு", "Done": "முடிந்தது", "Cancel": "வேண்டாம்", "Organiser view": "ஏற்பாட்டாளர் பார்வை", "See what visitors see": "பார்வையாளர் பார்வை", "This is what visitors see": "பார்வையாளர்கள் பார்ப்பது இதுவே", "Back to organiser view": "ஏற்பாட்டாளர் பார்வைக்கு", "Send the parents one link to sign": "பெற்றோருக்கு ஒப்பமிடும் ஒரே இணைப்பை அனுப்பு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
   var RX = [[/^(\d+) signed with (.+)$/, "$2 உடன் $1 பேர்"], [/^Helping (.+)$/, "$1 அவர்களுக்கு உதவுபவர்கள்"], [/^Signed (\d.*)$/, "கையொப்பமிட்டது $1"], [/^(\d+) vouch(es)?$/, "$1 உறுதிப்படுத்தல்"], [/^Gave (.+)$/, "$1 வழங்கினார்"],
     [/^(\d+) (person follows|people follow)$/, "$1 பேர் பின்தொடர்கிறார்கள்"], [/^(\d+) roles$/, "$1"], [/^(\d+) signed$/, "$1 கையொப்பம்"], [/^(\d+) of (\d+)$/, "$2 இல் $1"]];
   var LANG = (q.get("lang") || (function () { try { return localStorage.getItem("raavLang"); } catch (e) { return ""; } })() || "en") === "ta" ? "ta" : "en";
@@ -246,7 +264,18 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
   document.querySelectorAll("#langs button").forEach(function (b) { b.addEventListener("click", function () { LANG = b.dataset.lang; try { localStorage.setItem("raavLang", LANG); } catch (e) {} draw(); }); });
   function draw() { draw0(); tr(); }
   // The organiser ticks the list right here once signed in with the account they signed with (or the team); others see it read-only.
-  var CAN = false;
+  var CAN = false, EDIT = false, ASV = false, LIST = null, OPEN = "", DRAFT = "";
+  // The organiser's own list: everyone in the crew, with the names that still wait (never public).
+  function listCall(body) {
+    return authToken().then(function (tk) {
+      var h = { Authorization: "Bearer " + tk }; if (body) h["Content-Type"] = "application/json";
+      return fetch("/api/agree/list/" + slug, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
+    }).then(function (r) { return r.json(); });
+  }
+  function saveList(body) {
+    var bad = function (d) { var e = $("pplmsg"); e.hidden = false; e.textContent = (d && d.error) || "Could not save. Please try again."; draw(); };
+    listCall(body).then(function (d) { if (d && d.ok) { LIST = d.list; OPEN = ""; DRAFT = ""; $("pplmsg").hidden = true; draw(); } else bad(d); }).catch(function () { bad(null); });
+  }
   function tick(key, done) {
     authToken().then(function (tk) {
       var who = (window.raavAuth && window.raavAuth.account && window.raavAuth.account()) || {};
@@ -284,29 +313,57 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
     var asN = 0;
     // The crew (SURESH 24 Dec 2026): the people who help the organiser, in groups under him. Each group opens on a tap to
     // show who is in it (first names of those who chose to show them), with Sign and Follow for anyone new.
-    // Names exactly under their group, each with "Signed" (SURESH 25 Dec 2026: just the name, never "You signed").
-    // A signature made on this phone shows at once; after ten minutes only what the server holds counts as signed.
+    // One structure (SURESH 25 Dec 2026). Visitors: each group with the names that signed, nothing to add or sign here.
+    // The organiser (signed in) and the Raavanaa team: a small + per group to add names. Each name waits until that
+    // person signs with their own link (Send). "See what visitors see" shows the page as everyone else gets it.
+    EDIT = CAN && !ASV && !RO;
     var nice = function (x) { return String(x || "").trim().replace(/\s+/g, " ").replace(/(^|[\s.])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); };
     var inGroup = {}, people = {};
     AS.forEach(function (g) {
-      var l = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; }), me = mine(g[2]);
-      if (me && me.name && Date.now() - new Date(me.at).getTime() < 6e5 && !l.some(function (x) { return norm(x) === norm(me.name); })) l.push(me.name);
-      l.forEach(function (x) { people[norm(x)] = 1; }); inGroup[g[0]] = l;
+      var l, me = mine(g[2]);
+      if (EDIT && LIST) l = LIST.filter(function (x) { return x.role === g[0]; });
+      else {
+        l = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return { name: x.name, signed: true }; });
+        // A signature made on this phone shows at once; after ten minutes only what the server holds counts.
+        if (me && me.name && Date.now() - new Date(me.at).getTime() < 6e5 && !l.some(function (x) { return norm(x.name) === norm(me.name); })) l.push({ name: me.name, signed: true });
+      }
+      l.forEach(function (x) { if (x.signed) people[norm(x.name)] = 1; }); inGroup[g[0]] = l;
     });
     asN = Object.keys(people).length; // one person in two groups counts once
+    var signUrl = function (g, tok) { return location.origin + "/consent?p=" + slug + "&role=" + g[2] + (tok ? "&c=" + tok : "") + (LANG === "ta" ? "&lang=ta" : ""); };
+    var wa = function (text) { return "https://wa.me/?text=" + encodeURIComponent(text); };
     row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Helping " + first(c.organised_by || "the organiser"), ok: asN > 0, note: "", sub:
       '<ul class="tree">' + AS.map(function (g) { var l = inGroup[g[0]];
-        return '<li><div class="g"><b>' + esc(g[1]) + '</b>' + (RO ? "" : '<a class="go' + (l.length ? " add" : "") + '" href="' + esc(link(g[2])) + '">' + (l.length ? "+ Add" : "Sign") + '</a><a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>' +
-          (l.length ? '<ul>' + l.map(function (x) { return '<li><div class="n"><span data-name>' + esc(nice(x)) + '</span><em>Signed</em></div></li>'; }).join("") + '</ul>' : "") + '</li>'; }).join("") + '</ul>' });
+        return '<li><div class="g' + (EDIT ? " ed" : "") + '"><b>' + esc(g[1]) + '</b>' + (RO ? "" : EDIT ? '<button type="button" class="plus" data-add="' + g[0] + '" aria-label="Add names: ' + esc(g[1]) + '">+</button>' : '<a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>' +
+          (EDIT && OPEN === g[0] ? '<div class="addbox"><textarea id="addnames" rows="3" maxlength="2000"></textarea><div><button type="button" class="go" data-done="' + g[0] + '">Done</button><button type="button" class="go ghost" data-cancel>Cancel</button></div></div>' : "") +
+          (l.length ? '<ul>' + l.map(function (x) { return '<li><div class="n"><span data-name>' + esc(nice(x.name)) + '</span>' + (x.signed ? '<em>Signed</em>' :
+            '<div class="acts"><em class="w">Waiting</em><a class="send" target="_blank" rel="noopener" href="' + esc(wa((LANG === "ta" ? "வணக்கம் " + x.name + ". தயவுசெய்து இதைத் திறந்து உங்கள் பகுதிக்கு ஒப்பமிடுங்கள்: " : "Vanakkam " + x.name + ". Please open this and sign your part for the day: ") + signUrl(g, x.token))) + '">Send</a><button type="button" class="rm" data-rm="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></div>') + '</div></li>'; }).join("") + '</ul>' : "") + '</li>'; }).join("") + '</ul>' +
+        (EDIT ? '<a class="link grp-link" target="_blank" rel="noopener" href="' + esc(wa((LANG === "ta" ? "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதிக்கு ஒப்பமிடுங்கள்: " : "Please open this and sign your part for the day: ") + signUrl(AS[1], ""))) + '">Send the parents one link to sign</a>' : "") });
     sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave", btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
     row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", st: vouches.length ? "Vouched" : "Not yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
     row({ role: "Following", icon: "♥", name: fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
+    var hadFocus = document.activeElement && document.activeElement.id === "addnames";
     $("ppl").innerHTML = rows.map(function (r, i) {
       if (RO) { var b0 = r.st ? '<span class="go ' + (r.ok ? "done" : "ghost") + '">' + esc(r.st) + '</span>' : ""; }
       var b = RO ? b0 : !r.btn ? "" : r.btn[1] ? '<a class="go ' + (r.btn[2] || "") + '" href="' + esc(r.btn[1]) + '">' + esc(r.btn[0]) + '</a>' : '<span class="go ' + (r.btn[2] || "") + '">' + esc(r.btn[0]) + '</span>';
       if (r.sub) return '<li class="grp"><div class="crew-h"><span class="av" style="background:' + COL[i % COL.length] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.100.8 3.500 2.900 3.500 5.600"/></svg></span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b></div></div>' + r.sub + '</li>';
       return '<li><span class="av" style="background:' + COL[i % COL.length] + '">' + esc(r.icon || ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + '</div>' + b + '</li>';
     }).join("");
+    var ob = $("orgbar"); ob.hidden = !(CAN && !RO);
+    if (CAN && !RO) {
+      ob.innerHTML = '<span>' + (ASV ? "This is what visitors see" : "Organiser view") + '</span><button type="button" id="asv">' + (ASV ? "Back to organiser view" : "See what visitors see") + '</button>';
+      $("asv").onclick = function () { ASV = !ASV; OPEN = ""; draw(); };
+    }
+    document.querySelectorAll("#ppl [data-add]").forEach(function (b) { b.onclick = function () { OPEN = OPEN === b.dataset.add ? "" : b.dataset.add; DRAFT = ""; $("pplmsg").hidden = true; draw(); var t = $("addnames"); if (t) t.focus(); }; });
+    var box = $("addnames");
+    if (box) { box.value = DRAFT; box.placeholder = LANG === "ta" ? "ஒவ்வொரு வரியிலும் ஒரு பெயர்" : "One name on each line"; box.oninput = function () { DRAFT = box.value; }; if (hadFocus) { box.focus(); box.setSelectionRange(DRAFT.length, DRAFT.length); } }
+    document.querySelectorAll("#ppl [data-done]").forEach(function (b) { b.onclick = function () {
+      var names = DRAFT.split(/[\n,]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!names.length) { OPEN = ""; draw(); return; }
+      b.disabled = true; saveList({ role: b.dataset.done, names: names });
+    }; });
+    document.querySelectorAll("#ppl [data-cancel]").forEach(function (b) { b.onclick = function () { OPEN = ""; DRAFT = ""; draw(); }; });
+    document.querySelectorAll("#ppl [data-rm]").forEach(function (b) { b.onclick = function () { b.disabled = true; saveList({ remove: b.dataset.rm }); }; });
     var need = one ? 1 : 2, nOk = one ? (org ? 1 : 0) : (req ? 1 : 0) + (org ? 1 : 0);
     $("n-ok").textContent = nOk + "/" + need; $("n-fol").textContent = fol; $("n-ppl").textContent = rows.length + " roles";
     // Ready
@@ -318,13 +375,13 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
     (C.tasks || []).forEach(function (x) { have[x.key] = x; });
     $("tasks").innerHTML = list.map(function (x) {
       var d = have[x.key] && have[x.key].done; if (d) done++;
-      return '<li class="' + (d ? "on" : "") + (CAN ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
+      return '<li class="' + (d ? "on" : "") + (EDIT ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
     }).join("");
-    if (CAN) document.querySelectorAll("#tasks li.can").forEach(function (li) { li.addEventListener("click", function () { tick(li.dataset.key, !li.classList.contains("on")); }); });
+    if (EDIT) document.querySelectorAll("#tasks li.can").forEach(function (li) { li.addEventListener("click", function () { tick(li.dataset.key, !li.classList.contains("on")); }); });
     var pct = Math.round(100 * done / Math.max(1, list.length));
     $("t-bar").style.width = pct + "%"; $("t-count").textContent = done + " of " + list.length; $("n-ready").textContent = pct + "%";
     $("t-link").href = "/members?signin&next=" + encodeURIComponent(location.pathname + (LANG === "ta" ? "?lang=ta" : ""));
-    $("t-link").textContent = CAN ? "Tap a line to tick it" : "Organiser: sign in to tick these →"; $("t-link").hidden = RO;
+    $("t-link").textContent = EDIT ? "Tap a line to tick it" : "Organiser: sign in to tick these →"; $("t-link").hidden = RO;
     // Day
     var ups = updates();
     $("d-count").textContent = ups.length ? ups.length + " post" + (ups.length > 1 ? "s" : "") : "";
@@ -388,7 +445,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em 3.9em}html[lang
   });
   get("/api/agree/crew/" + slug).then(function (d) { if (d) { C = d; draw(); } });
   authToken().then(function (tk) { if (!tk) return null; return fetch("/api/agree/cantick/" + slug, { headers: { Authorization: "Bearer " + tk } }).then(function (r) { return r.json(); }); })
-    .then(function (d) { if (d && d.can) { CAN = true; draw(); } }).catch(function () {});
+    .then(function (d) { if (d && d.can) { CAN = true; draw(); listCall().then(function (l) { if (l && l.ok) { LIST = l.list; draw(); } }).catch(function () {}); } }).catch(function () {});
   get("/api/voices/" + slug).then(function (d) { V = d; draw(); });
   get("/api/follow").then(function (d) { F = d; draw(); });
   get(/(^|\.)raavanaa\.org$/.test(location.hostname) ? "/api/give/totals" : "/api/give/totals?from=live").then(function (d) { G = d; draw(); });

@@ -385,6 +385,13 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   }
   // Organiser's tools (SURESH 24 Dec 2026): only with the organiser's phone link for the day, ?d=<token>.
   var DTOK = (q.get("d") || "").replace(/[^a-f0-9]/g, "").slice(0, 64);
+  // A personal link from the organiser (&c=<code>, SURESH 25 Dec 2026): the name is filled in, and signing turns their waiting line into Signed.
+  var CTOK = (q.get("c") || "").replace(/[^a-f0-9]/g, "").slice(0, 64);
+  if (CTOK) fetch("/api/agree/invited/" + CTOK).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || d.slug !== slug) return;
+    var r = { Teacher: "teacher", Parent: "parent", Volunteer: "volunteer", Helper: "helper" }[d.role];
+    f.name.value = d.name; f.name.dataset.typed = "1"; if (r && P) setRole(r);
+  }).catch(function () {});
   function ownSend(body) {
     body.project = slug; body.d = DTOK;
     // Login review (25 Dec 2026): the organiser's tools need a Netlify Identity sign-in; the first account keeps the link.
@@ -448,7 +455,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     document.getElementById("sign-wrap").hidden = !org;
     var os = document.getElementById("orgsign"), ow = document.getElementById("orgwho");
     os.hidden = true; ow.hidden = true;
-    var back = "/members?signin&next=" + encodeURIComponent(location.pathname + "?p=" + slug + "&role=" + r + (lang === "ta" ? "&lang=ta" : "") + (DTOK ? "&d=" + DTOK : ""));
+    var back = "/members?signin&next=" + encodeURIComponent(location.pathname + "?p=" + slug + "&role=" + r + (lang === "ta" ? "&lang=ta" : "") + (DTOK ? "&d=" + DTOK : "") + (CTOK ? "&c=" + CTOK : ""));
     document.getElementById("orgsignlink").href = back; document.getElementById("optsignlink").href = back;
     document.getElementById("optsign").hidden = true;
     if (r) signedIn().then(function (tk) {
@@ -515,7 +522,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       body.headcount = { children: f.children.value, parents: f.parents.value, adults: f.adults.value };
     } else {
       formName = "day-crew";
-      body.kind = "crew"; body.agreed = "Yes"; body.show_name = f.show_name.checked; body.keep_in_touch = f.keep_in_touch.checked;
+      body.kind = "crew"; body.agreed = "Yes"; if (CTOK) body.c = CTOK; body.show_name = f.show_name.checked; body.keep_in_touch = f.keep_in_touch.checked;
     }
     signedIn().then(function (tk) {
     if (org && !tk) { btn.disabled = false; msg.hidden = false; msg.textContent = t("errSignin"); document.getElementById("orgsign").hidden = false; document.getElementById("orgsign").scrollIntoView({ block: "center" }); return; }
