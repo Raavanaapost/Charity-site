@@ -88,6 +88,8 @@
 /fund  /fund.html  200
 /thank-you  /thank-you.html  200
 # People page per project (SURESH 24 Dec 2026): everyone behind the day, one button each; ?s=<token> = sponsor's own card.
+# Sponsor's private page, Project Smile (SURESH 25 Dec 2026): /people-b?p=<slug>&s=<token>, family links &f=<token>.
+/people-b  /people-b.html  200
 /projects/:slug/people  /people.html  200
 /projects/*  /project.html  200
 /post  /post.html  200
