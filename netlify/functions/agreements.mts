@@ -130,7 +130,8 @@ export default async (req: Request, context: Context) => {
         const who = await whoIs(req);
         if (who && !clip(b.email, 160)) b.email = who.email;
         if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
-        const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND NOT hidden`) as Row[];
+        // One person may sign in two groups, e.g. Teacher and Parent (25 Dec 2026: the second one used to be dropped silently).
+        const [had] = (await db.sql`SELECT id FROM project_crew WHERE slug = ${slug} AND lower(name) = ${name.toLowerCase()} AND role = ${clip(b.role, 60)} AND NOT hidden`) as Row[];
         if (had) return json({ ok: true, again: true });
         await db.sql`INSERT INTO project_crew (slug, name, role, phone, email, keep_in_touch, show_name, added_by)
           VALUES (${slug}, ${name}, ${clip(b.role, 60)}, ${clip(b.phone, 40)}, ${clip(b.email, 160)}, ${!!b.keep_in_touch}, ${!!b.show_name}, 'self')`;
@@ -238,7 +239,7 @@ export default async (req: Request, context: Context) => {
       const slug = clip(parts[3], 100);
       if (!SLUG.test(slug)) return json({ error: "Not found" }, 404);
       const crew = await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[], [] as Row[]);
-      const all = await safe(async () => ((await db.sql`SELECT COUNT(*)::int AS n FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[])[0]?.n || 0, 0);
+      const all = await safe(async () => ((await db.sql`SELECT COUNT(DISTINCT lower(name))::int AS n FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[])[0]?.n || 0, 0);
       const [hc] = await safe(async () => (await db.sql`SELECT children, parents, adults FROM project_headcount WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
       const sigs = await safe(async () => (await db.sql`SELECT name, role, signed_at FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden ORDER BY signed_at`) as Row[], [] as Row[]);
       const roleCount: Record<string, number> = {};

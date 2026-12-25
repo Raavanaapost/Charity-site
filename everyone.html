@@ -266,7 +266,7 @@ input:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px #1f4d3a22}
   // ---------- the six rows ----------
   function rows() {
     var c = cfg(), r = signedFor("requester"), o = signedFor("organiser"), roles = S.crew_roles || {};
-    var crewN = S.crew_total || (roles.Volunteer || 0) + (roles.Parent || 0), names = (S.crew || []).map(function (x) { return x.name; });
+    var crewN = S.crew_total || (roles.Volunteer || 0) + (roles.Parent || 0), names = (S.crew || []).map(function (x) { return x.name; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
     var sp = ev().sponsor || "", p = pct();
     return [
       { id: "requester", tag: "Requested by", name: c.requested_by || (P.people && P.people.requested_by) || P.submitted_by || "The requester", c: "#1f7a47", ok: !!r,
