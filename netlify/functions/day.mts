@@ -1,5 +1,6 @@
 // The project day, live (SURESH 26 Nov 2026, Kandy trip: sponsors should feel the day as it happens).
-//   GET    /day/:token                  the organiser's phone page: post a photo and a line, or a receipt. No sign-in.
+//   GET    /day/:token                  the organiser's phone page: post a photo and a line, or a receipt.
+//                                        Posting needs a Netlify Identity sign-in; the first account keeps the link (25 Dec 2026).
 //   GET    /api/day/:token              what this link has posted (for the phone page)
 //   POST   /api/day/:token              { kind: live|receipt, title, body, item, amount, image (data URL) }
 //   DELETE /api/day/:token/:id          take one of this link's own posts down (wrong photo)
@@ -9,6 +10,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { dayStore, savePhoto, photoUrl } from "../lib/day.mts";
+import { dayLinkHolder } from "../lib/day-signin.mts";
 import data from "../../projects.json" with { type: "json" };
 
 type P = { slug?: string; title?: string; goal?: number | string; budget?: { item?: string; amount?: number | string }[]; currency?: string; day_steps?: string[]; places?: { name?: string }[] };
@@ -62,6 +64,10 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   return html(`Post from the day`, `
 <section class="card"><p class="soft" style="margin:0">Posting to</p><h1>${esc(p?.title || slug)}</h1>
 <p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}What you post shows on the project page at once, with the time. The sponsors see it as it happens.</p></section>
+<section class="card" id="signin" hidden><h2>Sign in to post</h2>
+<p class="soft">So only you can post with this link. One tap with Google, or we email you a link. No password needed.</p>
+<a class="btn" href="/members?google=1&next=/day/${esc(token)}">Continue with Google</a>
+<p style="text-align:center;margin:.8rem 0 0"><a href="/members?link=1&next=/day/${esc(token)}">Email me a sign-in link</a></p></section>
 <form class="card" id="f">
   <div class="seg"><button type="button" class="on" data-k="live">Photo and news</button><button type="button" data-k="receipt">A receipt</button></div>
   <div data-live>
@@ -89,6 +95,11 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
 <script>
 (() => {
   const T = ${JSON.stringify(token)}, f = document.getElementById("f"), msg = document.getElementById("msg");
+  // Posting needs a sign-in (Netlify Identity, 25 Dec 2026). keep-signed-in.js gives a fresh token.
+  const tok = () => (window.raavAuth ? window.raavAuth.token() : Promise.resolve("")).catch(() => "");
+  const auth = async () => { const t = await tok(); return t ? { Authorization: "Bearer " + t } : {}; };
+  const back = encodeURIComponent("/day/" + T);
+  tok().then(t => { if (t) return; const box = document.getElementById("signin"); if (box) box.hidden = false; f.hidden = true; });
   let kind = "live", photo = "", line = "";
   const say = (t, ok) => { msg.hidden = false; msg.className = ok ? "ok" : "soft"; msg.textContent = t; };
   f.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b));
@@ -115,7 +126,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     const d = await fetch("/api/day/" + T).then(r => r.json()).catch(() => ({ posts: [] }));
     const l = document.getElementById("list");
     l.innerHTML = (d.posts || []).length ? d.posts.map(p => '<div class="post">' + (p.image ? '<img src="' + p.image + '" alt="">' : "") + '<div><b>' + (p.kind === "receipt" ? "Receipt: " : "") + p.title.replace(/</g, "&lt;") + '</b><small>' + when(p.at) + ' Sri Lanka time' + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + '</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
-    l.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/" + b.dataset.del, { method: "DELETE" }); load(); });
+    l.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/" + b.dataset.del, { method: "DELETE", headers: await auth() }); load(); });
   };
   f.onsubmit = async e => {
     e.preventDefault();
@@ -125,7 +136,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     if (kind === "receipt" && (!body.item || !photo)) return say("Write what was paid for and add a photo of the receipt.");
     btn.disabled = true; btn.textContent = "Posting…";
     try {
-      const r = await fetch("/api/day/" + T, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch("/api/day/" + T, { method: "POST", headers: { "Content-Type": "application/json", ...(await auth()) }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) throw new Error(d.error || "Could not post just now. Please try again.");
       f.reset(); photo = ""; line = ""; f.querySelectorAll("[data-line]").forEach(x => x.classList.remove("on")); document.getElementById("pick").innerHTML = "📷 <span>Take or choose a photo</span>"; f.querySelectorAll("[data-t]").forEach(x => x.classList.remove("on"));
@@ -135,7 +146,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   };
   load();
 })();
-</script>`);
+</script>`, `<script src="/keep-signed-in.js"></script>`);
 }
 
 const ytId = (u: string) => (/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/.exec(u) || [])[1] || "";
@@ -194,6 +205,10 @@ export default async (req: Request, context: Context) => {
   if (req.method === "GET") {
     const rows = (await db.sql`SELECT id, title, body, image, kind, amount, created_at FROM project_updates WHERE posted_by = ${by} AND NOT hidden ORDER BY created_at DESC LIMIT 100`) as Record<string, any>[];
     return json({ posts: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, image: photoUrl(r.image), kind: r.kind, amount: num(r.amount), at: r.created_at })) });
+  }
+  if ((req.method === "DELETE" && id) || (req.method === "POST" && !id)) {
+    const h = await dayLinkHolder(db, req, token);
+    if (!h.ok) return json({ ok: false, signin: !!h.signin, error: h.error }, h.status);
   }
   if (req.method === "DELETE" && id) {
     await db.sql`UPDATE project_updates SET hidden = TRUE WHERE id = ${id} AND posted_by = ${by}`;

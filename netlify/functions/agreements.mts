@@ -23,6 +23,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { teamAccess } from "../lib/team-access.mts";
+import { dayLinkHolder } from "../lib/day-signin.mts";
 import { whoIs } from "../lib/whois.mts";
 import data from "../../projects.json" with { type: "json" };
 
@@ -166,6 +167,9 @@ export default async (req: Request, context: Context) => {
       const slug = clip(b.project, 100);
       const [l] = await safe(async () => (await db.sql`SELECT slug, label FROM day_links WHERE token = ${clip(b.d, 64)} AND stopped_at IS NULL`) as Row[], [] as Row[]);
       if (!l || l.slug !== slug) return json({ error: "This organiser link is not active. Please ask the Raavanaa team." }, 403);
+      // Login review (25 Dec 2026): the organiser's tools need a Netlify Identity sign-in too; the first account keeps the link.
+      const h = await dayLinkHolder(db, req, clip(b.d, 64));
+      if (!h.ok) return json({ error: h.error, signin: !!h.signin }, h.status);
       if (b.id) { await db.sql`UPDATE project_own_tasks SET removed = TRUE WHERE id = ${parseInt(b.id, 10) || 0} AND slug = ${slug}`; return json({ ok: true }); }
       const label = clip(b.label, 160);
       if (!label) return json({ error: "Please write the task." }, 400);
