@@ -300,7 +300,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     var want = kind === "req" ? /request/i : /organis/i, f = first(name).toLowerCase();
     return (C.signed || []).filter(function (x) { return want.test(x.role || "") || (f && first(x.name).toLowerCase() === f); })[0] || null;
   }
-  function funded() { return !!(P && ((P.everyone && P.everyone.funded) || /activated|impact/i.test(P.stage || "") || P.funded === true)); }
+  function funded() { return !!(P && ((SP && SP.amount && P.goal && SP.amount >= P.goal * 0.995) || (P.everyone && P.everyone.funded) || /activated|impact/i.test(P.stage || "") || P.funded === true)); }
   function sponsorName() {
     if (P.everyone && P.everyone.sponsor) return P.everyone.sponsor;
     var f = (P.funders || []).filter(function (x) { return x && x.name && !/anonym/i.test(x.name); }).map(function (x) { return first(x.name); });
@@ -455,7 +455,6 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     (bk.spent || []).forEach(function (x) { spentAll += x.amount; });
     var rows = '<tr><td>Received from you' + (fundsIn ? '<span class="tag ok">arrived</span>' : '<span class="tag">on its way</span>') + '</td><td>' + (gift ? money(gift) : "") + '</td></tr>';
     if (false) bk.spent.forEach(function (x) { rows += '<tr><td>' + esc(x.item) + (x.receipt ? ' <a href="' + esc(x.receipt) + '" target="_blank" rel="noopener" class="tag ok">receipt</a>' : '') + '</td><td>' + money(x.amount) + '</td></tr>'; });
-    else (P.budget || []).forEach(function (b) { rows += '<tr><td>' + esc(b.item) + '<span class="tag">planned</span></td><td>' + money(b.amount) + '</td></tr>'; });
     if (spentAll) rows += '<tr><td>Spent so far</td><td>' + money(spentAll) + '</td></tr>';
     $("money").innerHTML = rows;
     $("moneyNote").innerHTML = 'The full budget, line by line with the bills, is public: <a href="' + budgetHref() + '" style="color:var(--green);font-weight:700">See the full budget →</a>';
