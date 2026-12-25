@@ -370,7 +370,7 @@ body.sp .pub{display:none!important}
     // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
     var by = SP.in_name || SP.to_name;
     document.title = "Project Smile by " + by + " · " + P.title + " · Raavanaa";
-    $("kicker").textContent = "Project Smile"; $("title").textContent = "Project Smile";
+    $("kicker").textContent = "A Raavanaa day"; $("title").textContent = "Project Smile";
     $("sub").innerHTML = 'by <b>' + esc(by) + '</b><br><span style="opacity:.85">' + esc(P.title) + '</span>';
     $("lockText").textContent = SP.sample || SP.preview ? "Preview of the sponsor's private view" : SP.shared ? "Shared with you · view only" : "Only you see this";
     var BT = T.filter(function (x) { return /^(budget|custom)/.test(x.key); }), bd = BT.filter(function (x) { return x.done; }).length, allSet = fundsIn && bd === BT.length;
