@@ -218,16 +218,16 @@ export default async (req: Request, context: Context) => {
     if (m === "GET" && parts[2] === "crew" && parts[3]) {
       const slug = clip(parts[3], 100);
       if (!SLUG.test(slug)) return json({ error: "Not found" }, 404);
-      const crew = await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND show_name AND NOT hidden ORDER BY created_at`) as Row[], [] as Row[]);
+      const crew = await safe(async () => (await db.sql`SELECT name, role FROM project_crew WHERE slug = ${slug} AND NOT hidden ORDER BY created_at`) as Row[], [] as Row[]);
       const all = await safe(async () => ((await db.sql`SELECT COUNT(*)::int AS n FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[])[0]?.n || 0, 0);
       const [hc] = await safe(async () => (await db.sql`SELECT children, parents, adults FROM project_headcount WHERE slug = ${slug} ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
       const sigs = await safe(async () => (await db.sql`SELECT name, role, signed_at FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden ORDER BY signed_at`) as Row[], [] as Row[]);
       const roleCount: Record<string, number> = {};
       for (const c of await safe(async () => (await db.sql`SELECT role FROM project_crew WHERE slug = ${slug} AND NOT hidden`) as Row[], [] as Row[])) roleCount[c.role || "Other"] = (roleCount[c.role || "Other"] || 0) + 1;
-      // First name only on the public page (adults who ticked "show my first name"); never contacts, never children.
+      // Names as signed show on the public page (SURESH 25 Dec 2026: "just say name"); never contacts, never children.
       const tasks = await safe(async () => (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks WHERE slug = ${slug}`) as Row[], [] as Row[]);
       const own = await safe(async () => (await db.sql`SELECT id, label, assigned_to FROM project_own_tasks WHERE slug = ${slug} AND NOT removed ORDER BY created_at`) as Row[], [] as Row[]);
-      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: (String(c.name).split(/\s+/).find((w) => w.replace(/\W/g, "").length >= 3) || String(c.name).split(/\s+/)[0]), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
+      return Response.json({ own: own.map((x) => ({ id: x.id, label: x.label, to: String(x.assigned_to).split(/\s+/)[0] })), tasks: tasks.map((x) => ({ key: x.task_key, done: x.done, by: String(x.done_by).split(/\s+/)[0], at: x.done_at })), crew: crew.map((c) => ({ name: String(c.name).trim(), role: c.role })), crew_total: all, crew_roles: roleCount, headcount: hc || null,
         signed: sigs.map((x) => ({ name: String(x.name).split(/\s+/)[0], role: x.role, at: x.signed_at })) },
         { headers: { "Cache-Control": "public, max-age=60" } });
     }
