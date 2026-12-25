@@ -3076,7 +3076,10 @@
     const cnt = s => { const x = (AGALL || {})[s]; return x ? ` · ${x.signed} signed` : ""; };
     const step = (state, title, sub, extra = "") => `<li class="ag-${state}"><span class="ag-dot">${state === "ok" ? "✓" : state === "miss" ? "!" : "·"}</span><div><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}${extra}</div></li>`;
     const vouchesHere = (VOICES_P || []).filter(v => v.slug === slug && v.kind === "vouch" && !v.hidden);
-    const vNames = [...a.vouches.map(v => v.name), ...vouchesHere.map(v => v.name)].filter(Boolean);
+    // One source with the public pages (SURESH 25 Dec 2026): the project's voucher (endorsed_by) counts as a vouch here too.
+    const vNames = [...new Set([...(p.endorsed_by ? [p.endorsed_by] : []), ...a.vouches.map(v => v.name), ...vouchesHere.map(v => v.name)].filter(Boolean).map(x => String(x).trim()))];
+    // The one money tick (task "funds") that the people page and Project Smile read.
+    const fundsT = (a.tasks || []).find(t => t.task_key === "funds" && t.done);
     const personStep = x => {
       const wa = /\d{7,}/.test(String(x.contact).replace(/\D/g, "")) ? waNum(x.contact) : "", em = /@/.test(x.contact) ? x.contact : "";
       const btns = x.signed ? "" : `<p class="pt-golive-btns">
@@ -3090,17 +3093,21 @@
           : `${x.name ? esc(x.name) + " · " : ""}${x.asked_at ? `asked ${ago(x.asked_at)}` : "not asked yet"}${x.in_charge ? " · in charge" : ""}`, btns);
     };
     const matched = new Set(a.people.filter(x => x.signed).map(x => x.signed.id));
-    const extraSigs = a.signatures.filter(s => !s.hidden && !matched.has(s.id));
+    // The same person signing twice shows once (the first signature), with the later time noted.
+    const seenSig = {}, extraSigs = [];
+    a.signatures.filter(s => !s.hidden && !matched.has(s.id)).forEach(s => { const k = String(s.name || "").toLowerCase().replace(/\s+/g, " ").trim() + "|" + String(s.role || "").toLowerCase();
+      if (seenSig[k]) { seenSig[k].again = s.signed_at; return; } seenSig[k] = s; extraSigs.push(s); });
     const steps = [
-      step(a.request || p.submitted_by ? "ok" : "later", "Requested by", a.request ? `${esc(a.request.by)} · ${a.request.ref}` : esc(p.submitted_by || "Not recorded")),
+      step(a.request || p.submitted_by || (p.consent && p.consent.requested_by) ? "ok" : "later", "Requested by", (p.consent && p.consent.requested_by) ? esc(p.consent.requested_by) + (a.request ? ` · ${a.request.ref}` : "") : a.request ? `${esc(a.request.by)} · ${a.request.ref}` : esc(p.submitted_by || "Not recorded")),
       step(vNames.length ? "ok" : "later", "Vouched by", vNames.length ? esc(vNames.slice(0, 4).join(", ")) + (vNames.length > 4 ? ` and ${vNames.length - 4} more` : "") : "No vouches yet (not needed to go live)"),
       step(p.verified ? "ok" : "miss", "Approved and posted", p.verified ? (a.approved ? `${esc(a.approved.by || "The team")} · ${agDay(a.approved.at)}` : esc(p.verified_label || "Checked by Raavanaa")) : "Waiting for your approval"),
       ...a.people.map(personStep),
-      ...extraSigs.map(s => step("ok", `Agreement: ${esc(s.role || "signed")}`, `${esc(s.name)}${s.organisation ? " · " + esc(s.organisation) : ""} · signed ${agDay(s.signed_at)}${s.source === "email" ? " (by email)" : ""}`,
+      ...extraSigs.map(s => step("ok", `Agreement: ${esc(s.role || "signed")}`, `${esc(s.name)}${s.organisation ? " · " + esc(s.organisation) : ""} · signed ${agDay(s.signed_at)}${s.again ? ` (signed again ${agDay(s.again)})` : ""}${s.source === "email" ? " (by email)" : ""}`,
         ` <button type="button" class="pt-btn ghost sm" data-aghide="${s.id}">Hide</button>`)),
       ...(!a.people.length && !extraSigs.length ? [step("miss", "Agreement · nobody asked yet", "Add the person in charge below, then send them their link.")] : []),
       step(b.goal && b.raised >= b.goal * 0.995 ? "ok" : "later", "Funding found", b.goal ? `Rs ${Math.round(b.raised).toLocaleString("en-US")} of Rs ${Math.round(b.goal).toLocaleString("en-US")}` : "No goal set"),
-      step(a.handed && a.handed.n ? "ok" : "later", "Money handed over", a.handed && a.handed.n ? `Rs ${Math.round(a.handed.total).toLocaleString("en-US")} · ${a.handed.n} hand-over${a.handed.n > 1 ? "s" : ""}` : signed ? "Not yet" : "After the agreement is signed"),
+      step((a.handed && a.handed.n) || fundsT ? "ok" : "later", "Money handed over", a.handed && a.handed.n ? `Rs ${Math.round(a.handed.total).toLocaleString("en-US")} · ${a.handed.n} hand-over${a.handed.n > 1 ? "s" : ""}${fundsT ? " · funds received ticked" : ""}`
+        : fundsT ? `Funds received, ticked by ${esc(fundsT.done_by || "the organiser")} · ${agDay(fundsT.done_at)} (same tick as the people page and Project Smile)` : signed ? "Not yet · ticked as Funds received on the people page" : "After the agreement is signed"),
       step(a.receipts.n ? "ok" : "later", "Receipts in", a.receipts.n ? `${a.receipts.n} receipt${a.receipts.n > 1 ? "s" : ""} · Rs ${Math.round(a.receipts.total).toLocaleString("en-US")}` : "Due 14 days after the day"),
       step(a.thanks.n ? "ok" : "later", "Thank-you sent to sponsors", a.thanks.n ? `${a.thanks.n} page${a.thanks.n > 1 ? "s" : ""} · ${a.thanks.opened} opened` : "From the children and the school")
     ];
