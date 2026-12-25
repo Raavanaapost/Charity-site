@@ -99,6 +99,17 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
   };
 }
 
+// May this signed-in person tick the day's list? The organiser (or requester) who signed with this account, or the team.
+async function canTick(db: ReturnType<typeof getDatabase>, req: Request, slug: string): Promise<boolean> {
+  const who = await whoIs(req);
+  if (!who || !who.email) return false;
+  const em = String(who.email).toLowerCase();
+  const org = await safe(async () => (await db.sql`SELECT 1 FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden AND lower(email) = ${em}
+    AND (role ILIKE 'organis%' OR role ILIKE 'request%') LIMIT 1`) as Row[], [] as Row[]);
+  if (org.length) return true;
+  return !!(await safe(async () => await (teamAccess as any)(req), null));
+}
+
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
   const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean); // ["api","agree",...] or ["api","agreements",...]
@@ -197,13 +208,17 @@ export default async (req: Request, context: Context) => {
       const dTok = clip(b.d, 64), tTok = clip(b.t, 40), who = by.toLowerCase();
       const okD = dTok ? (await safe(async () => (await db.sql`SELECT 1 FROM day_links WHERE token = ${dTok} AND slug = ${slug} AND stopped_at IS NULL LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
       const okT = !okD && tTok ? (await safe(async () => (await db.sql`SELECT 1 FROM agreement_people WHERE token = ${tTok} AND slug = ${slug} AND NOT removed LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
-      const okName = !okD && !okT ? (await safe(async () => (await db.sql`SELECT 1 FROM project_crew WHERE slug = ${slug} AND NOT hidden AND lower(name) = ${who}
-        UNION SELECT 1 FROM agreement_signatures WHERE slug = ${slug} AND NOT hidden AND lower(name) = ${who} LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
-      if (!okD && !okT && !okName) return json({ error: "Please join the day first (Join the crew), or open your own link, then tick." }, 403);
+      // Only the organiser ticks (SURESH 25 Dec 2026): their own tools link, or signed in with the account that signed as
+      // organiser, or a signed-in team member. The crew no longer ticks by typing a name.
+      const okAcct = !okD && !okT ? await canTick(db, req, slug) : false;
+      if (!okD && !okT && !okAcct) return json({ error: "Only the organiser can tick these. Please sign in with the account you signed with." }, 403);
       const done = b.done !== false;
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
       return json({ ok: true });
+    }
+    if (m === "GET" && parts[2] === "cantick" && parts[3]) {
+      return json({ can: await canTick(db, req, clip(parts[3], 100)) });
     }
     if (m === "GET" && parts[2] === "person" && parts[3]) {
       const [p] = (await db.sql`SELECT slug, name, role FROM agreement_people WHERE token = ${clip(parts[3], 40)} AND NOT removed`) as Row[];
