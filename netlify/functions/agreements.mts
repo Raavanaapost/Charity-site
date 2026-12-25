@@ -108,6 +108,16 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
 // requester. A later signature from another account gets nothing, and the team can hide a wrong one in the portal.
 // The stops of the day's plan the organiser marked as reached (task keys stop-0, stop-1 ...). Never in the public answers:
 // it says where the children are right now. Only the organiser, the team and the signed-in sponsor get it.
+// What the sponsor's private page shows (own link or a shared family link).
+async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, preview: boolean) {
+  const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
+  const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
+    ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
+  const tr = g && g.tribute ? (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute) : null;
+  return { slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
+    preview, stops: await stopsReached(db, l.slug), claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" };
+}
+
 async function stopsReached(db: ReturnType<typeof getDatabase>, slug: string) {
   const r = await safe(async () => (await db.sql`SELECT task_key, done_at FROM project_tasks WHERE slug = ${slug} AND done AND task_key LIKE 'stop-%'`) as Row[], [] as Row[]);
   return r.map((x) => ({ i: parseInt(String(x.task_key).slice(5), 10) || 0, at: x.done_at }));
@@ -199,10 +209,52 @@ export default async (req: Request, context: Context) => {
         WHERE token = ${tok} AND NOT hidden AND (claimed_email = '' OR claimed_email = ${who.email}) RETURNING slug`) as Row[];
       return l ? json({ ok: true, email: who.email }) : json({ error: "This page is already kept in another account." }, 409);
     }
+    // Shared family links (SURESH 25 Dec 2026): /people-b?p=<slug>&f=<token>. Sign-in needed; kept to the first account; view only.
+    if (parts[2] === "sponsor-share" && parts[3]) {
+      const ftok = clip(parts[3], 40);
+      const viewer = await whoIs(req);
+      if (!viewer) return json({ error: "Please sign in first.", signin: true }, 401);
+      const team = !!(await safe(async () => await (teamAccess as any)(req), null));
+      const [sh] = await safe(async () => (await db.sql`SELECT s.token, s.sponsor_token, s.label, s.claimed_email, s.stopped_at, l.claimed_email AS owner
+        FROM project_sponsor_shares s JOIN project_sponsor_links l ON l.token = s.sponsor_token WHERE s.token = ${ftok} AND NOT l.hidden`) as Row[], [] as Row[]);
+      if (!sh) return json({ error: "This link could not be found." }, 404);
+      const em = String(viewer.email).toLowerCase(), owner = String(sh.owner || "").toLowerCase() === em;
+      if (m === "POST" && parts[4] === "stop") {
+        if (!owner && !team) return json({ error: "Only the sponsor or the team can stop this link." }, 403);
+        await db.sql`UPDATE project_sponsor_shares SET stopped_at = COALESCE(stopped_at, NOW()) WHERE token = ${ftok}`;
+        return json({ ok: true });
+      }
+      if (m !== "GET") return json({ error: "Not found" }, 404);
+      if (sh.stopped_at && !team) return json({ error: "This shared link has been stopped. Please ask the person who sent it." }, 410);
+      const mine = String(sh.claimed_email || "").toLowerCase() === em;
+      if (!mine && sh.claimed_email && !team && !owner) return json({ error: "This link is kept in another Raavanaa account. Please sign in with that one.", other: true }, 403);
+      if (!sh.claimed_email && !team && !owner) await db.sql`UPDATE project_sponsor_shares SET claimed_email = ${viewer.email}, claimed_at = NOW() WHERE token = ${ftok} AND claimed_email = ''`;
+      const [l] = (await db.sql`SELECT token, slug, give_ref, to_name, in_name, note, claimed_email FROM project_sponsor_links WHERE token = ${sh.sponsor_token}`) as Row[];
+      return json({ ...(await sponsorPayload(db, l, !mine && (team || owner))), shared: true, can_share: false });
+    }
+    if (parts[2] === "sponsor" && parts[3] && parts[4] === "shares") {
+      const tok = clip(parts[3], 40);
+      const viewer = await whoIs(req);
+      if (!viewer) return json({ error: "Please sign in first." }, 401);
+      const [l] = await safe(async () => (await db.sql`SELECT slug, claimed_email FROM project_sponsor_links WHERE token = ${tok} AND NOT hidden`) as Row[], [] as Row[]);
+      if (!l) return json({ error: "Not found" }, 404);
+      const owner = !!l.claimed_email && String(l.claimed_email).toLowerCase() === String(viewer.email).toLowerCase();
+      const team = !owner && !!(await safe(async () => await (teamAccess as any)(req), null));
+      if (!owner && !team) return json({ error: "Only the sponsor or the team can share this page." }, 403);
+      if (m === "POST") {
+        const b = await req.json().catch(() => ({} as any));
+        const [n] = (await db.sql`SELECT COUNT(*)::int AS n FROM project_sponsor_shares WHERE sponsor_token = ${tok} AND stopped_at IS NULL`) as Row[];
+        if ((n?.n || 0) >= 20) return json({ error: "You have 20 links open. Please stop one first." }, 429);
+        const [s2] = (await db.sql`INSERT INTO project_sponsor_shares (sponsor_token, label, created_by) VALUES (${tok}, ${clip(b.label, 60)}, ${viewer.email}) RETURNING token`) as Row[];
+        return json({ ok: true, token: s2.token, url: `/people-b?p=${l.slug}&f=${s2.token}` });
+      }
+      const rows = (await db.sql`SELECT token, label, created_at, claimed_at, stopped_at FROM project_sponsor_shares WHERE sponsor_token = ${tok} ORDER BY created_at DESC LIMIT 50`) as Row[];
+      return json({ shares: rows.map((r) => ({ token: r.token, label: r.label, created_at: r.created_at, opened: !!r.claimed_at, stopped: !!r.stopped_at, url: `/people-b?p=${l.slug}&f=${r.token}` })) });
+    }
     if (m === "GET" && parts[2] === "sponsor" && parts[3]) {
       const tok = clip(parts[3], 40);
       const [l] = await safe(async () => (await db.sql`UPDATE project_sponsor_links SET opened_at = COALESCE(opened_at, NOW()) WHERE token = ${tok} AND NOT hidden
-        RETURNING slug, give_ref, to_name, in_name, note, claimed_email`) as Row[], [] as Row[]);
+        RETURNING token, slug, give_ref, to_name, in_name, note, claimed_email`) as Row[], [] as Row[]);
       if (!l) return json({ error: "Not found" }, 404);
       // The sponsor signs in to see their page (SURESH 25 Dec 2026); once kept in an account, only that account opens it.
       const viewer = await whoIs(req);
@@ -212,12 +264,12 @@ export default async (req: Request, context: Context) => {
       const preview = !mineToo && !!(await safe(async () => await (teamAccess as any)(req), null));
       if (!preview && l.claimed_email && !mineToo)
         return json({ error: "This page is kept in another Raavanaa account. Please sign in with that one.", other: true }, 403);
-      const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
-      const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
-        ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
-      const tr = g && g.tribute ? (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute) : null;
-      return json({ slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
-        preview, stops: await stopsReached(db, l.slug), claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" });
+      // The first account that opens it keeps it (SURESH 25 Dec 2026), so a forwarded copy of this link opens for nobody else.
+      if (!preview && !l.claimed_email) {
+        await db.sql`UPDATE project_sponsor_links SET claimed_email = ${viewer.email}, claimed_at = COALESCE(claimed_at, NOW()) WHERE token = ${tok} AND claimed_email = ''`;
+        l.claimed_email = viewer.email;
+      }
+      return json({ ...(await sponsorPayload(db, l, preview)), can_share: true });
     }
     if (m === "GET" && parts[2] === "organiser" && parts[3]) {
       const [l] = await safe(async () => (await db.sql`SELECT slug, label FROM day_links WHERE token = ${clip(parts[3], 64)} AND stopped_at IS NULL`) as Row[], [] as Row[]);
