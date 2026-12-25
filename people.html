@@ -157,6 +157,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
 .route .ok .d{background:#f4dfa8;border-color:#f4dfa8;color:#173d2e}.route .now .d{border-color:#f4dfa8;box-shadow:0 0 0 4px #f4dfa833}
 .route div{min-width:0;font-size:.92rem;line-height:1.35}.route em{display:block;font-style:normal;font-size:.78rem;font-weight:700;color:#f4dfa8}
 .route li:not(.ok):not(.now) div{opacity:.75}
+.go.fon{background:#e3f0e6;color:var(--green)}.fbox{margin:6px 0 0;padding:12px;border-radius:14px;background:#f3ecdc}.fbox label{display:block;font-size:.85rem;font-weight:700;margin:8px 0 4px}.fbox input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #e0d5bf;border-radius:10px;font:inherit}.fbtn{display:flex;gap:8px;margin-top:10px}.fok{margin:0;color:var(--green);font-weight:700}.fsmall{font-size:.78rem;color:var(--soft);margin:8px 0 0}.fmsg{color:#b4402a;font-size:.85rem;margin:8px 0 0}
 [hidden]{display:none!important}
 @media (min-width:700px){.hero{margin:12px 0 0;border-radius:28px}.wrap{padding-top:0}}
 </style>
@@ -188,6 +189,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     <p class="spv" id="spv" hidden></p>
     <p class="pplmsg" id="pplmsg" hidden></p>
     <ul class="ppl" id="ppl"></ul>
+    <div class="fbox" id="fbox" hidden></div>
   </section>
 
   <section class="card" id="plan-card" hidden>
@@ -265,7 +267,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   // What this browser signed on /consent (kept by the consent page), so the signer sees "Signed" with their own name.
   function mine(r) { try { return (JSON.parse(localStorage.getItem("raavSigned") || "{}"))[slug + ":" + r] || null; } catch (e) { return null; } }
   // English / Tamil (SURESH 25 Dec 2026): ?lang=ta or the switch at the top; the Sign links carry it to /consent.
-  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "We are here": "வந்துவிட்டோம்", "Next": "அடுத்து", "The day, stop by stop": "அன்றைய நாள், இடம் இடமாக", "Waiting": "காத்திருப்பு", "Send": "அனுப்பு", "Done": "முடிந்தது", "Cancel": "வேண்டாம்", "Organiser view": "ஏற்பாட்டாளர் பார்வை", "See what visitors see": "பார்வையாளர் பார்வை", "This is what visitors see": "பார்வையாளர்கள் பார்ப்பது இதுவே", "Back to organiser view": "ஏற்பாட்டாளர் பார்வைக்கு", "Send the parents one link to sign": "பெற்றோருக்கு ஒப்பமிடும் ஒரே இணைப்பை அனுப்பு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
+  var TA = {"See the project": "திட்டத்தைப் பார்க்க", "The people behind this day": "இந்த நாளின் பின்னால் உள்ளவர்கள்", "Approvals": "ஒப்புதல்கள்", "Ready": "தயார்", "Following": "பின்தொடர்பவர்கள்", "Getting the day ready": "நாளுக்கான ஆயத்தங்கள்", "The organisers tick these here →": "ஏற்பாட்டாளர்கள் இங்கே டிக் செய்வார்கள் →", "Organiser: sign in to tick these →": "ஏற்பாட்டாளர்: டிக் செய்ய உள்நுழையுங்கள் →", "Tap a line to tick it": "டிக் செய்ய ஒரு வரியைத் தட்டுங்கள்", "From the day": "அன்றைய நாளிலிருந்து", "The day's plan": "அன்றைய நிகழ்ச்சி நிரல்", "Share this page on WhatsApp": "இந்தப் பக்கத்தை WhatsApp இல் பகிருங்கள்", "Raavanaa never shows a child's name or face. Phone numbers and emails stay with the team.": "இராவணா ஒருபோதும் பிள்ளையின் பெயரையோ முகத்தையோ காட்டாது. தொலைபேசி இலக்கங்களும் மின்னஞ்சல்களும் குழுவிடம் மட்டுமே.", "Requested and organised by": "ஏற்பாட்டாளர்", "Organised by": "ஏற்பாட்டாளர்", "Requested by": "கோரியவர்", "Not signed yet": "இன்னும் கையொப்பமிடவில்லை", "Not yet": "இன்னும் இல்லை", "Sign": "ஒப்பமிடு", "We are here": "வந்துவிட்டோம்", "Next": "அடுத்து", "The day, stop by stop": "அன்றைய நாள், இடம் இடமாக", "Waiting": "காத்திருப்பு", "Send": "அனுப்பு", "Done": "முடிந்தது", "Cancel": "வேண்டாம்", "Organiser view": "ஏற்பாட்டாளர் பார்வை", "See what visitors see": "பார்வையாளர் பார்வை", "This is what visitors see": "பார்வையாளர்கள் பார்ப்பது இதுவே", "Back to organiser view": "ஏற்பாட்டாளர் பார்வைக்கு", "Send the parents one link to sign": "பெற்றோருக்கு ஒப்பமிடும் ஒரே இணைப்பை அனுப்பு", "+ Add": "+ சேர்", "Signed": "ஒப்பம்", "The crew": "குழு", "Teachers": "ஆசிரியர்கள்", "Parents": "பெற்றோர்", "Volunteers": "தன்னார்வலர்கள்", "Helpers": "உதவியாளர்கள்", "Follow": "தொடர்", "Sponsor": "அனுசரணையாளர்", "Vouched by": "உறுதிப்படுத்தியவர்", "Vouch": "உறுதிப்படுத்து", "Vouched": "உறுதிப்படுத்தினார்", "Gave": "வழங்கினார்", "Get each update": "ஒவ்வொரு செய்தியும் பெறுங்கள்", "Follow this day": "இந்த நாளைப் பின்தொடர்", "Following ✓": "பின்தொடர்கிறீர்கள் ✓", "Photos and news on WhatsApp": "புகைப்படங்களும் செய்திகளும் WhatsApp இல்", "Anyone who knows them": "அவர்களை அறிந்த எவரும்", "No vouches yet": "இன்னும் உறுதிப்படுத்தல் இல்லை", "Initiated": "தொடங்கப்பட்டது", "Activated · fully funded": "செயல்படுகிறது · முழு நிதியும் கிடைத்தது", "Impact": "பயன்", "Funds received": "நிதி கிடைத்தது", "The requester ticks this when the money has arrived.": "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.", "Bus hire for the day: booked": "பேருந்து: ஏற்பாடு செய்யப்பட்டது", "Food for the children: arranged": "பிள்ளைகளுக்கான உணவு: ஏற்பாடு செய்யப்பட்டது", "Small gifts for every child: bought": "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு: வாங்கப்பட்டது", "List of children and parents' permission ready": "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", "Photos and story of the day sent to Raavanaa": "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன", "Receipts and any money left over sent to Raavanaa (within 14 days)": "பற்றுச்சீட்டுகளும் மீதமான பணமும் இராவணாவுக்கு அனுப்பப்பட்டன (14 நாட்களுக்குள்)", "Photos and news from the day appear here as the organisers send them.": "ஏற்பாட்டாளர்கள் அனுப்பும்போது அன்றைய புகைப்படங்களும் செய்திகளும் இங்கே தோன்றும்.", "A day of joy for the Maha Arivagam pre-school children": "மகா அறிவகம் பாலர் பாடசாலைப் பிள்ளைகளுக்கு ஒரு மகிழ்ச்சி நாள்"};
   var RX = [[/^(\d+) signed with (.+)$/, "$2 உடன் $1 பேர்"], [/^Helping (.+)$/, "$1 அவர்களுக்கு உதவுபவர்கள்"], [/^Signed (\d.*)$/, "கையொப்பமிட்டது $1"], [/^(\d+) vouch(es)?$/, "$1 உறுதிப்படுத்தல்"], [/^Gave (.+)$/, "$1 வழங்கினார்"],
     [/^(\d+) (person follows|people follow)$/, "$1 பேர் பின்தொடர்கிறார்கள்"], [/^(\d+) roles$/, "$1"], [/^(\d+) signed$/, "$1 கையொப்பம்"], [/^(\d+) of (\d+)$/, "$2 இல் $1"], [/^(\d+) stops$/, "$1 இடங்கள்"], [/^Reached (.+)$/, "வந்தோம் $1"]];
   var LANG = (q.get("lang") || (function () { try { return localStorage.getItem("raavLang"); } catch (e) { return ""; } })() || "en") === "ta" ? "ta" : "en";
@@ -289,6 +291,43 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   }
   document.querySelectorAll("#langs button").forEach(function (b) { b.addEventListener("click", function () { LANG = b.dataset.lang; try { localStorage.setItem("raavLang", LANG); } catch (e) {} draw(); }); });
   function draw() { draw0(); tr(); }
+  // Follow this day: the follower's own token (from /api/follow) lets them change their number or email, or stop.
+  var FKEY = "raav-follow-tok", FOPEN = "", FMSG = "";
+  function fAll() { try { return JSON.parse(localStorage.getItem(FKEY) || "{}"); } catch (e) { return {}; } }
+  function fMine() { var m = fAll()[slug]; if (m) return m; try { return (JSON.parse(localStorage.getItem("raav-follows") || "[]")).indexOf(slug) >= 0 ? { t: "", c: "" } : null; } catch (e) { return null; } }
+  function fSave(v) { var a = fAll(); if (v) a[slug] = v; else delete a[slug]; try { localStorage.setItem(FKEY, JSON.stringify(a));
+    var l = JSON.parse(localStorage.getItem("raav-follows") || "[]").filter(function (x) { return x !== slug; }); if (v) l.push(slug); localStorage.setItem("raav-follows", JSON.stringify(l)); } catch (e) {} }
+  function TT(en, ta) { return LANG === "ta" ? ta : en; }
+  function drawFollow() {
+    var b = $("fbox"); if (!b || RO) { if (b) b.hidden = true; return; }
+    var m = fMine();
+    document.querySelectorAll("#ppl a.fopen").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); FOPEN = FOPEN ? "" : (m ? "me" : "form"); FMSG = ""; drawFollow(); }; });
+    if (!FOPEN) { b.hidden = true; return; }
+    b.hidden = false;
+    if (FOPEN === "me" && m) {
+      b.innerHTML = '<p class="fok">✓ ' + TT("You're following this day", "இந்த நாளைப் பின்தொடர்கிறீர்கள்") + (m.c ? ' · <b>' + esc(m.c) + '</b>' : "") + '</p>' +
+        (m.t ? '<div class="fbtn"><button type="button" class="go ghost" id="fchg">' + TT("Change", "மாற்று") + '</button><button type="button" class="go ghost" id="fstop">' + TT("Stop following", "பின்தொடர்வதை நிறுத்து") + '</button></div>' : "") + (FMSG ? '<p class="fmsg">' + esc(FMSG) + '</p>' : "");
+      if ($("fchg")) $("fchg").onclick = function () { FOPEN = "change"; FMSG = ""; drawFollow(); };
+      if ($("fstop")) $("fstop").onclick = function () { fpost("/api/follow/stop", { token: m.t }).then(function (d) { if (d.ok) { fSave(null); FOPEN = ""; if (F && F.followers && F.followers[slug]) F.followers[slug]--; draw(); } else { FMSG = d.error; drawFollow(); } }); };
+      return;
+    }
+    var chg = FOPEN === "change" && m;
+    b.innerHTML = '<form id="fform"><label for="fname">' + TT("Your name", "உங்கள் பெயர்") + '</label><input id="fname" maxlength="80" autocomplete="name">' +
+      '<label for="fcon">' + TT("WhatsApp number or email", "WhatsApp இலக்கம் அல்லது மின்னஞ்சல்") + '</label><input id="fcon" maxlength="120" required placeholder="+94 77 123 4567 / you@example.com" value="' + esc(chg ? m.c : "") + '">' +
+      '<div class="fbtn"><button class="go" type="submit">' + (chg ? TT("Save", "சேமி") : TT("Follow this day", "இந்த நாளைப் பின்தொடர்")) + '</button><button type="button" class="go ghost" id="fx">' + TT("Cancel", "ரத்து") + '</button></div>' +
+      '<p class="fsmall">' + TT("Only the team sees your number or email.", "உங்கள் இலக்கத்தையோ மின்னஞ்சலையோ குழுவினர் மட்டுமே பார்ப்பார்கள்.") + '</p>' + (FMSG ? '<p class="fmsg">' + esc(FMSG) + '</p>' : "") + '</form>';
+    $("fx").onclick = function () { FOPEN = chg ? "me" : ""; FMSG = ""; drawFollow(); };
+    $("fform").onsubmit = function (e) {
+      e.preventDefault(); var c = $("fcon").value.trim(), n = $("fname").value.trim();
+      var req = chg ? fpost("/api/follow/change", { token: m.t, contact: c, name: n }) : fpost("/api/follow", { slug: slug, name: n, contact: c });
+      req.then(function (d) {
+        if (!d.ok) { FMSG = d.error || TT("Could not save. Please try again.", "சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்."); drawFollow(); return; }
+        fSave({ t: chg ? m.t : (d.token || ""), c: c }); if (!chg && F) { F.followers = F.followers || {}; F.followers[slug] = (F.followers[slug] || 0) + 1; }
+        FOPEN = "me"; FMSG = ""; draw();
+      });
+    };
+  }
+  function fpost(u, body) { return fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }); }).catch(function () { return {}; }); }
   // The organiser ticks the list right here once signed in with the account they signed with (or the team); others see it read-only.
   var CAN = false, EDIT = false, ASV = false, LIST = null, OPEN = "", DRAFT = "", STOPS = {}, SPL = [];
   function setStops(a) { STOPS = {}; (a || []).forEach(function (x) { STOPS[x.i] = x.at; }); }
@@ -369,14 +408,16 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     var wa = function (text) { return "https://wa.me/?text=" + encodeURIComponent(text); };
     row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Helping " + first(c.organised_by || "the organiser"), ok: asN > 0, note: "", sub:
       '<ul class="tree">' + AS.map(function (g) { var l = inGroup[g[0]];
-        return '<li><div class="g' + (EDIT ? " ed" : "") + '"><b><i class="gi" aria-hidden="true">' + g[3] + '</i><span>' + esc(g[1]) + '</span></b>' + (RO ? "" : EDIT ? '<button type="button" class="plus" data-add="' + g[0] + '" aria-label="Add names: ' + esc(g[1]) + '">+</button>' : '<a class="go ghost" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>' +
+        return '<li><div class="g' + (EDIT ? " ed" : "") + '"><b><i class="gi" aria-hidden="true">' + g[3] + '</i><span>' + esc(g[1]) + '</span></b>' + (RO ? "" : EDIT ? '<button type="button" class="plus" data-add="' + g[0] + '" aria-label="Add names: ' + esc(g[1]) + '">+</button>' : "") + '</div>' +
           (EDIT && OPEN === g[0] ? '<div class="addbox"><textarea id="addnames" rows="3" maxlength="2000"></textarea><div><button type="button" class="go" data-done="' + g[0] + '">Done</button><button type="button" class="go ghost" data-cancel>Cancel</button></div></div>' : "") +
           (l.length ? '<ul>' + l.map(function (x) { return '<li><div class="n"><span data-name>' + esc(nice(x.name)) + '</span>' + (x.signed ? '<em>Signed</em>' :
             '<div class="acts"><em class="w">Waiting</em><a class="send" target="_blank" rel="noopener" href="' + esc(wa((LANG === "ta" ? "வணக்கம் " + x.name + ". தயவுசெய்து இதைத் திறந்து உங்கள் பகுதிக்கு ஒப்பமிடுங்கள்: " : "Vanakkam " + x.name + ". Please open this and sign your part for the day: ") + signUrl(g, x.token))) + '">Send</a><button type="button" class="rm" data-rm="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></div>') + '</div></li>'; }).join("") + '</ul>' : "") + '</li>'; }).join("") + '</ul>' +
         (EDIT ? '<a class="link grp-link" target="_blank" rel="noopener" href="' + esc(wa((LANG === "ta" ? "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதிக்கு ஒப்பமிடுங்கள்: " : "Please open this and sign your part for the day: ") + signUrl(AS[1], ""))) + '">Send the parents one link to sign</a>' : "") });
-    sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave", btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
+    sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave" }); });
     row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", st: vouches.length ? "Vouched" : "Not yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
-    row({ role: "Following", icon: "♥", name: fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
+    // One Follow button for the whole day (SURESH 25 Dec 2026); it reads Following ✓ on this phone once followed.
+    var myF = fMine();
+    row({ role: "Following", icon: "♥", name: fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: myF ? ["Following ✓", "#fbox", "fon fopen"] : ["Follow this day", "#fbox", "fopen"] });
     var hadFocus = document.activeElement && document.activeElement.id === "addnames";
     $("ppl").innerHTML = rows.map(function (r, i) {
       if (RO) { var b0 = r.st ? '<span class="go ' + (r.ok ? "done" : "ghost") + '">' + esc(r.st) + '</span>' : ""; }
@@ -384,6 +425,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
       if (r.sub) return '<li class="grp"><div class="crew-h"><span class="av" style="background:' + COL[i % COL.length] + '">👥</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b></div></div>' + r.sub + '</li>';
       return '<li><span class="av" style="background:' + COL[i % COL.length] + '">' + esc(r.icon || ini(r.name)) + '</span><div class="who"><small>' + esc(r.role) + '</small><b>' + esc(r.name) + '</b>' + (r.note ? '<span class="' + (r.y ? "y" : /^Waiting/.test(r.note) ? "w" : "") + '">' + esc(r.note) + '</span>' : "") + '</div>' + b + '</li>';
     }).join("");
+    drawFollow();
     var ob = $("orgbar"); ob.hidden = !(CAN && !RO);
     if (CAN && !RO) {
       ob.innerHTML = '<span>' + (ASV ? "This is what visitors see" : "Organiser view") + '</span><button type="button" id="asv">' + (ASV ? "Back to organiser view" : "See what visitors see") + '</button>';
