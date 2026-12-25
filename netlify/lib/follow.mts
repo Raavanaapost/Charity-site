@@ -12,14 +12,16 @@ export function contactOf(raw: string): { kind: "whatsapp" | "email"; key: strin
   return d.length >= 7 && d.length <= 15 ? { kind: "whatsapp", key: d } : null;
 }
 
-// Adds (or re-starts) a follower. Returns false when the contact is not a number or an email.
+// Adds (or re-starts) a follower. Returns false when the contact is not a number or an email, else their token.
 export async function follow(db: ReturnType<typeof getDatabase>, slug: string, name: string, contact: string, source: string) {
   const c = contactOf(contact);
   if (!c || !/^[a-z0-9-]{1,80}$/.test(slug)) return false;
-  await db.sql`INSERT INTO project_follows (slug, name, contact, kind, contact_key, source)
+  const rows = (await db.sql`INSERT INTO project_follows (slug, name, contact, kind, contact_key, source)
     VALUES (${slug}, ${name.slice(0, 80)}, ${contact.slice(0, 120)}, ${c.kind}, ${c.key}, ${source})
-    ON CONFLICT (slug, contact_key) DO UPDATE SET stopped_at = NULL, name = CASE WHEN EXCLUDED.name <> '' THEN EXCLUDED.name ELSE project_follows.name END`;
-  return true;
+    ON CONFLICT (slug, contact_key) DO UPDATE SET stopped_at = NULL, name = CASE WHEN EXCLUDED.name <> '' THEN EXCLUDED.name ELSE project_follows.name END
+    RETURNING token`) as { token: string }[];
+  // The token is the follower's own key: it changes or stops only this follow (SURESH 25 Dec 2026). Truthy, as before.
+  return (rows[0] && rows[0].token) || true;
 }
 
 // The message a follower gets for one update: their first name, the news, the project link and their own stop link.

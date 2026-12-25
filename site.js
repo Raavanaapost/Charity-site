@@ -3399,7 +3399,8 @@ window.RAAV_FEATURES = (function () {
       <h2 class="follow-title">${headline("Follow this project")}</h2>
       ${n ? `<p class="pfollow-n"><b>${n}</b> ${n === 1 ? "person follows" : "people follow"} this project</p>` : ""}
       ${last ? `<p class="pfollow-last"><small>Latest news · ${fmtDate(last.date)}</small><b>${esc(last.title)}</b></p>` : ""}
-      <div data-pf-done${on ? "" : " hidden"}><p class="pfollow-ok">✓ You're following it. We'll send you each update.</p></div>
+      <div data-pf-done${on ? "" : " hidden"}><p class="pfollow-ok">✓ You're following it. We'll send you each update.<span data-pf-contact></span></p>
+        <p class="pf-acts" data-pf-acts hidden><button type="button" class="btn ghost" data-pf-change>Change</button> <button type="button" class="btn ghost" data-pf-stop>Stop following</button></p><p class="note" data-pf-amsg hidden></p></div>
       <form data-pf-form${on ? " hidden" : ""} novalidate>
         <p class="note" style="margin:0 0 8px">Get each step of this project on WhatsApp or by email: when it is funded, when the day is set, and how the day went. No sign-in.</p>
         <p hidden><label>Leave empty <input name="bot-field"></label></p>
@@ -3414,7 +3415,34 @@ window.RAAV_FEATURES = (function () {
   }
   // Every Follow form on the page: the Follow box in the side column, and the one that opens inside the Activated box
   // when "Follow the day" is tapped (SURESH 27 Nov 2026: "Follow the day should take directly to the follow register").
-  function wireFollowBox(root, p) { root.querySelectorAll("[data-pf-form]").forEach(f => wireFollowForm(root, p, f)); }
+  // The follower's own token (SURESH 25 Dec 2026): shows the number or email they typed, with Change and Stop following.
+  const FTOK_KEY = "raav-follow-tok";
+  const fTok = () => { try { return JSON.parse(localStorage.getItem(FTOK_KEY) || "{}"); } catch (e) { return {}; } };
+  const fTokSave = (slug, v) => { try { const a = fTok(); if (v) a[slug] = v; else delete a[slug]; localStorage.setItem(FTOK_KEY, JSON.stringify(a));
+    const l = followsHere().filter(x => x !== slug); if (v) l.push(slug); localStorage.setItem(FOLLOW_KEY, JSON.stringify(l)); } catch (e) { /* storage blocked */ } };
+  const fPost = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json().catch(() => ({}))).catch(() => ({}));
+  function showFollowDone(root, p) {
+    const m = fTok()[slugOf(p)];
+    root.querySelectorAll("[data-pf-contact]").forEach(x => { x.textContent = m && m.c ? " · " + m.c : ""; });
+    root.querySelectorAll("[data-pf-acts]").forEach(x => { x.hidden = !(m && m.t); });
+  }
+  function wireFollowBox(root, p) {
+    root.querySelectorAll("[data-pf-form]").forEach(f => wireFollowForm(root, p, f));
+    showFollowDone(root, p);
+    root.querySelectorAll("[data-pf-change]").forEach(b => b.addEventListener("click", () => {
+      const m = fTok()[slugOf(p)] || {};
+      root.querySelectorAll("[data-pf-done]").forEach(x => { x.hidden = true; });
+      root.querySelectorAll("[data-pf-form]").forEach(f => { f.hidden = false; f.dataset.change = "1"; if (f.contact) f.contact.value = m.c || ""; const bt = f.querySelector("button[type=submit]"); if (bt) bt.textContent = "Save"; });
+    }));
+    root.querySelectorAll("[data-pf-stop]").forEach(b => b.addEventListener("click", async () => {
+      const m = fTok()[slugOf(p)] || {}, d = await fPost("/api/follow/stop", { token: m.t || "" });
+      const am = root.querySelector("[data-pf-amsg]");
+      if (!d.ok) { if (am) { am.hidden = false; am.textContent = d.error || "Could not stop just now. Please try again."; } return; }
+      fTokSave(slugOf(p), null);
+      root.querySelectorAll("[data-pf-done]").forEach(x => { x.hidden = true; });
+      root.querySelectorAll("[data-pf-form]").forEach(f => { f.hidden = false; delete f.dataset.change; });
+    }));
+  }
   function wireFollowForm(root, p, f) {
     const msg = f.querySelector("[data-msg]");
     f.querySelectorAll("[name=pfway]").forEach(r => r.addEventListener("change", () => {
@@ -3434,10 +3462,11 @@ window.RAAV_FEATURES = (function () {
       }
       btn.disabled = true; msg.hidden = true;
       try {
-        const r = await fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slugOf(p), name: f.name.value.trim(), contact, "bot-field": f["bot-field"].value }) });
+        const chg = f.dataset.change === "1", mine = fTok()[slugOf(p)] || {};
+        const r = await fetch(chg ? "/api/follow/change" : "/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chg ? { token: mine.t || "", name: f.name.value.trim(), contact } : { slug: slugOf(p), name: f.name.value.trim(), contact, "bot-field": f["bot-field"].value }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.ok) throw new Error(d.error || "Could not save that just now. Please try again.");
-        try { const l = followsHere(); if (!l.includes(slugOf(p))) localStorage.setItem(FOLLOW_KEY, JSON.stringify([...l, slugOf(p)])); } catch (er) { /* storage blocked */ }
+        fTokSave(slugOf(p), { t: chg ? (mine.t || "") : (d.token || ""), c: contact }); delete f.dataset.change; showFollowDone(root, p);
         root.querySelectorAll("[data-pf-form]").forEach(x => { x.hidden = true; }); root.querySelectorAll("[data-pf-done]").forEach(x => { x.hidden = false; });
         root.querySelectorAll("[data-pact-follow]").forEach(b => { b.hidden = false; b.disabled = true; b.textContent = "✓ You're following this day. We'll send you the day."; });
       } catch (er) { msg.hidden = false; msg.textContent = er.message; btn.disabled = false; }

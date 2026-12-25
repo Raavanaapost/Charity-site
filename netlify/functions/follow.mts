@@ -2,10 +2,12 @@
 //   POST /api/follow             { slug, name, contact (WhatsApp number or email), bot-field }  no sign-in
 //   GET  /api/follow             every project's updates (newest first) and how many people follow it
 //   GET  /api/follow/stop/:token the person's own "stop updates" link (short form in messages: /stop/:token)
+//   POST /api/follow/change      { token, contact, name }  the follower changes their own number or email
+//   POST /api/follow/stop        { token }                 the follower stops following, from the page
 // Numbers and emails are for the team only and never come back from here.
 import type { Config } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
-import { follow } from "../lib/follow.mts";
+import { follow, contactOf } from "../lib/follow.mts";
 import data from "../../projects.json" with { type: "json" };
 
 const json = (body: unknown, status = 200, cache = "no-store") => Response.json(body, { status, headers: { "Cache-Control": cache } });
@@ -51,8 +53,26 @@ export default async (req: Request) => {
     if (clip(f["bot-field"], 10)) return json({ ok: true });
     const slug = String(f.slug || ""), name = clip(f.name, 80), contact = clip(f.contact, 120);
     if (!/^[a-z0-9-]{1,80}$/.test(slug)) return json({ ok: false, error: "Unknown project." }, 400);
-    if (!(await follow(db, slug, name, contact, "page"))) return json({ ok: false, error: "Please add a WhatsApp number (with country code if you are abroad) or an email address." }, 400);
-    return json({ ok: true });
+    const tok = await follow(db, slug, name, contact, "page");
+    if (!tok) return json({ ok: false, error: "Please add a WhatsApp number (with country code if you are abroad) or an email address." }, 400);
+    return json({ ok: true, token: typeof tok === "string" ? tok : "", contact });
+  }
+  // The follower's own Change and Stop following (SURESH 25 Dec 2026). Only the token they got when they followed works,
+  // so nobody can change or stop someone else's follow, and no contact ever comes back for another person.
+  if (req.method === "POST" && (parts[0] === "change" || parts[0] === "stop") && !parts[1]) {
+    let f: Record<string, unknown>;
+    try { f = await req.json(); } catch { return json({ ok: false, error: "Could not read the form." }, 400); }
+    const token = clip(f.token, 64);
+    const [me] = token ? await db.sql<{ id: number; slug: string }>`SELECT id, slug FROM project_follows WHERE token = ${token}` : [];
+    if (!me) return json({ ok: false, error: "We could not find your follow. Please follow again." }, 404);
+    if (parts[0] === "stop") { await db.sql`UPDATE project_follows SET stopped_at = COALESCE(stopped_at, NOW()) WHERE id = ${me.id}`; return json({ ok: true }); }
+    const contact = clip(f.contact, 120), name = clip(f.name, 80), c = contactOf(contact);
+    if (!c) return json({ ok: false, error: "Please add a WhatsApp number (with country code if you are abroad) or an email address." }, 400);
+    // One person stays one follower: an older row with the new contact for this project is taken away first.
+    await db.sql`DELETE FROM project_follows WHERE slug = ${me.slug} AND contact_key = ${c.key} AND id <> ${me.id}`;
+    await db.sql`UPDATE project_follows SET contact = ${contact}, kind = ${c.kind}, contact_key = ${c.key}, stopped_at = NULL,
+      name = CASE WHEN ${name} <> '' THEN ${name} ELSE name END WHERE id = ${me.id}`;
+    return json({ ok: true, contact });
   }
   return json({ ok: false, error: "Not allowed" }, 405);
 };
