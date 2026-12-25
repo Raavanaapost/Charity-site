@@ -123,6 +123,13 @@ export default async (req: Request, context: Context) => {
         return json({ ok: true });
       }
       if (!name || !sign || !/yes/i.test(String(b.agreed || ""))) return json({ error: "Please add your name, tick and sign." }, 400);
+      // The organiser signs in first (SURESH 25 Dec 2026): the signature is tied to a signed-in account (standard sign-in, whoIs).
+      // Only the /consent page asks for it; the older /agree page keeps working as before.
+      if (/via \/consent/.test(String(b.agreement_version || ""))) {
+        const signer = await whoIs(req);
+        if (!signer) return json({ error: "Please sign in first.", signin: true }, 401);
+        if (!clip(b.email, 160)) b.email = signer.email;
+      }
       if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
       let personId: number | null = null;
       const t = clip(b.t, 40);
