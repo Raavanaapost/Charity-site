@@ -94,7 +94,7 @@
         + ((res[4] && res[4].pledges || {})[p.slug] || []).reduce(function (s, x) { return s + num(x && x.amount); }, 0);
       return { slug: p.slug, title: (TA && sh.title_ta) || sh.title || p.title, art: sh.art || (/\.svg$/.test(p.cover || "") ? p.cover : "/img/project-hills.svg"),
         cur: String(p.currency || "$").trim(), goal: goal, raised: raised, left: Math.max(0, goal - raised), pct: goal ? Math.min(100, Math.round(raised / goal * 100)) : 0,
-        open: !/complete/i.test(p.status || "") && goal > 0 && raised < goal, held: m.held === p.slug };
+        open: !/complete/i.test(p.status || "") && goal > 0 && raised < goal * 0.995, held: m.held === p.slug };
     };
     var find = function (slug) { var p = list.filter(function (x) { return x && x.slug === slug && !x.hidden && x.verified; })[0]; return p ? toProj(p) : null; };
     var projs = [m.project].concat(m.also || []).filter(Boolean).map(find).filter(Boolean);
