@@ -76,7 +76,7 @@ a{color:inherit}
 .ppl li.grp{align-items:flex-start;margin-left:18px;padding-left:12px;border-left:3px solid var(--line)}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .cats{grid-template-columns:1fr}
-.cat2{display:flex;align-items:center;gap:6px;background:#f3ecdc;border-radius:12px;padding:6px 6px 6px 12px}.cat2 b{flex:1;font-size:.92rem}.cat2 b small{color:var(--green);font-weight:700}.cat2.on{background:#e3f0e6}.cat2 .go.mini{padding:7px 12px;font-size:.82rem;min-width:0}.cat2 .cnt{color:var(--green);font-weight:700;font-size:.85rem;padding-right:6px}
+.cat2{display:flex;align-items:center;gap:6px;background:#f3ecdc;border-radius:12px;padding:6px 6px 6px 12px}.cat2 b{flex:1;font-size:.92rem}.cat2 b small{color:var(--green);font-weight:700}.cat2.on{background:#e3f0e6}.cat2 .go.mini{padding:7px 12px;font-size:.82rem;min-width:0}.cat2 small.me{display:block;width:100%;order:9;color:var(--green);font-weight:700;font-size:.78rem}.cat2{flex-wrap:wrap}.cat2 .cnt{color:var(--green);font-weight:700;font-size:.85rem;padding-right:6px}
 .cat{background:#f3ecdc;border-radius:12px;font-size:.85rem}.cat summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
 .cat summary::after{content:"▾";color:var(--soft);transition:transform .2s}.cat[open] summary::after{transform:rotate(180deg)}
 .cat summary b{font-size:.92rem}.cat summary span{margin-left:auto;color:var(--soft)}.cat.on{background:#e3f0e6}.cat.on summary span{color:var(--green);font-weight:700}
@@ -194,6 +194,8 @@ a{color:inherit}
     return P.goal && raised >= P.goal ? 2 : 1;
   }
 
+  // What this browser signed on /consent (kept by the consent page), so the signer sees "Signed ✓" with their own name.
+  function mine(r) { try { return (JSON.parse(localStorage.getItem("raavSigned") || "{}"))[slug + ":" + r] || null; } catch (e) { return null; } }
   function draw() {
     if (!P) return;
     var c = P.consent || {}, link = function (role) { return "/consent?p=" + slug + "&role=" + role; };
@@ -222,10 +224,10 @@ a{color:inherit}
     // The crew (SURESH 24 Dec 2026): the people who help the organiser, in groups under him. Each group opens on a tap to
     // show who is in it (first names of those who chose to show them), with Sign and Follow for anyone new.
     row({ role: "The crew", name: asN ? asN + " signed with " + first(c.organised_by || "the organiser") : "Helping " + first(c.organised_by || "the organiser"), ok: asN > 0, note: "", st: asN ? asN + " signed" : "Not yet", sub:
-      '<div class="cats">' + AS.map(function (g) { var n = roles[g[0]] || 0;
+      '<div class="cats">' + AS.map(function (g) { var n = roles[g[0]] || 0, me = mine(g[2]);
         // One line per group with two buttons beside it, Sign and Follow (SURESH 25 Dec 2026); a small count once people have signed.
         return '<div class="cat2' + (n ? " on" : "") + '"><b>' + esc(g[1]) + (n ? ' <small>' + n + ' ✓</small>' : '') + '</b>' +
-          (RO ? '<span class="cnt">' + (n ? n + " signed" : "") + '</span>' : '<a class="go mini" href="' + esc(link(g[2])) + '">Sign</a><a class="go ghost mini" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>'; }).join("") + '</div>' });
+          (me ? '<small class="me">✓ You signed · ' + esc(me.name) + '</small>' : '') + (RO ? '<span class="cnt">' + (n ? n + " signed" : "") + '</span>' : (me ? '<span class="go done mini">Signed ✓</span>' : '<a class="go mini" href="' + esc(link(g[2])) + '">Sign</a>')<a class="go ghost mini" href="/projects/' + esc(slug) + '#follow">Follow</a>') + '</div>'; }).join("") + '</div>' });
     sponsors.forEach(function (g) { row({ role: "Sponsor", name: /^anonymous$/i.test(g.name) ? "A kind giver" : g.name, ok: true, note: "Gave " + rs(g.amount, P.currency), y: true, st: "Gave ✓", btn: ["Follow", "/track?p=" + slug, "ghost"] }); });
     row({ role: "Vouched by", name: vouches.length ? vouches.slice(0, 3).map(function (v) { return first(v.name); }).join(", ") + (vouches.length > 3 ? " +" + (vouches.length - 3) : "") : "Anyone who knows them", ok: vouches.length > 0, note: vouches.length ? vouches.length + " vouch" + (vouches.length > 1 ? "es" : "") : "No vouches yet", st: vouches.length ? "Vouched ✓" : "Not yet", btn: ["Vouch", "/projects/" + slug + "#vouch", "ghost"] });
     row({ role: "Following", icon: "♥", name: fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update", ok: fol > 0, note: "Photos and news on WhatsApp", st: fol ? fol + " following" : "", btn: ["Follow", "/projects/" + slug + "#follow", "ghost"] });
