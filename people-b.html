@@ -292,11 +292,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
       RO ? stat(sr, "Signed", "Not yet") : sr ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=requester">Sign</a>');
     h += row("c2", "plan", "Organised by", org || "To be named", so ? "Signed on " + niceDay(so.at) : "Consent waiting", !!so,
       RO ? stat(so, "Signed", "Not yet") : so ? '<a class="btn line" href="/track?p=' + slug + '">View</a>' : '<a class="btn" href="' + cons + '&role=organiser">Sign</a>');
-    h += row("c3", "vouch", "Vouched by", vn.length ? vn.slice(0, 3).join(", ") + (vn.length > 3 ? " +" + (vn.length - 3) : "") : "Be the first to vouch",
-      vn.length ? vn.length + (vn.length === 1 ? " person says this need is real" : " people say this need is real") : "Know the school or the place? Say so.", vn.length > 0,
-      RO ? stat(vn.length > 0, "Vouched", "Not yet") : '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
-    h += row("c4", "gift", "Sponsor", sp || (isF ? "A kind sponsor" : "Waiting for a sponsor"), isF ? "Fully funded" : "", isF,
-      RO ? stat(isF, "Gave", "") : isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
+    // The crew sits right under the organiser, as on the main page (SURESH 25 Dec 2026).
     h += row("c5", "hands", "Teachers, parents and volunteers", RO && crew ? "With " + first(org.replace(/^\w\.\s*/, "")) : crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
       crew ? crew + " signed for the day" : "Add your name, it takes a minute", crew > 0, RO ? stat(crew > 0, crew + " signed", "Not yet") : '<button class="btn" data-open="join">Join</button>');
     // Who signed in the crew, by name as they signed (SURESH 25 Dec 2026), grouped like the main page.
@@ -304,6 +300,11 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     var GR = [["Teacher", "Teachers", "🎓"], ["Parent", "Parents", "👪"], ["Volunteer", "Volunteers", "🙋"], ["Helper", "Helpers", "🤝"]];
     h += '<ul class="ptree">' + GR.map(function (g) { var ns = (C.crew || []).filter(function (x) { return x.role === g[0]; }).map(function (x) { return x.name; });
       return '<li><div class="g"><i>' + g[2] + '</i><b>' + esc(g[1]) + '</b></div>' + (ns.length ? '<ul>' + ns.map(function (n) { return '<li><div class="n"><span>' + esc(n) + '</span><em>Signed ✓</em></div></li>'; }).join("") + '</ul>' : "") + '</li>'; }).join("") + '</ul>';
+    h += row("c3", "vouch", "Vouched by", vn.length ? vn.slice(0, 3).join(", ") + (vn.length > 3 ? " +" + (vn.length - 3) : "") : "Be the first to vouch",
+      vn.length ? vn.length + (vn.length === 1 ? " person says this need is real" : " people say this need is real") : "Know the school or the place? Say so.", vn.length > 0,
+      RO ? stat(vn.length > 0, "Vouched", "Not yet") : '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
+    h += row("c4", "gift", "Sponsor", sp || (isF ? "A kind sponsor" : "Waiting for a sponsor"), isF ? "Fully funded" : "", isF,
+      RO ? stat(isF, "Gave", "") : isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
     h += row("c6", "bell", "Followers", fol ? fol + (fol === 1 ? " person follows" : " people follow") : "Get each update",
       "Photos and news, straight to your phone", fol > 0, RO ? stat(fol > 0, fol + " following", "") : '<button class="btn line" data-open="follow">Follow</button>');
     $("rows").innerHTML = h;
