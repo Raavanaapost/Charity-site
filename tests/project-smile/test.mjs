@@ -50,9 +50,11 @@ const t1 = (await pg.query(`SELECT done_at FROM project_tasks WHERE slug = $1 AN
 ok(j.kept && (await pg.query(`SELECT done FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0].done === true, 'a quick second tap does not take the tick off');
 [st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: true, by: 'Someone else' });
 let fr = (await pg.query(`SELECT done_by, done_at FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0];
-ok(fr.done_by === 'K. Piratheep' && +new Date(fr.done_at) === +new Date(t1), 'ticking again keeps who ticked first and when');
+ok(+new Date(fr.done_at) === +new Date(t1), 'ticking again keeps when it was first ticked');
 await pg.query(`UPDATE project_tasks SET done_at = NOW() - interval '1 minute' WHERE slug = $1 AND task_key = 'funds'`, [slug]);
 [st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: false, by: 'K. Piratheep' });
 ok(!j.kept && (await pg.query(`SELECT done FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0].done === false, 'a tick can still be taken off on purpose later');
+fr = (await pg.query(`SELECT done_by FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0];
+ok(fr.done_by === 'Raavanaa team', 'a tick from a team account says Raavanaa team, not the organiser');
 as(null); let cr = await ag(new Request('https://x.org/api/agree/crew/' + slug), {}); ok(/no-store/.test(cr.headers.get('cache-control') || ''), 'the day list is never cached, so a tick shows after a refresh');
 console.log(`project smile: ${pass} checks passed`);
