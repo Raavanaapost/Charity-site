@@ -92,10 +92,11 @@ if (want("agree")) {
     const v = (await api(`/api/voices/${p.slug}`)).j || {};
     const lk = (await api(`/api/likes/${p.slug}`)).j || {};
     const st = stageNum(p), rt = (v.ratings && v.ratings[st]) || {}, cm = v.comments || [];
-    const withWords = cm.filter(c => c.comment).length;
+    const withWords = cm.length; // the top Comment number counts everything "What people say" lists, ratings too (Engage 4)
     check(num(s.likeN) === (lk.count || 0), `${p.slug}: likes ${lk.count || 0}`, `row shows "${s.likeN || "Like"}"`);
-    const topStars = (rt.count || 0) >= RATE_MIN ? `${(rt.average || 0).toFixed(1)} (${rt.count})` : String(rt.count || "");
-    const shownStars = s.starN + (s.starL && s.starL !== "Rate" ? " " + s.starL : "");
+    // Signed out (Engage 4): "4.7 · 3" once 3 people rated, "1 rated" before that, "Rate" when nobody has.
+    const topStars = (rt.count || 0) >= RATE_MIN ? `${(rt.average || 0).toFixed(1)} · ${rt.count}` : rt.count ? `${rt.count} rated` : "Rate";
+    const shownStars = [s.starN, s.starL].filter(Boolean).join(" ");
     check(shownStars.trim() === topStars.trim(), `${p.slug}: star count matches server (stage ${st}, ${rt.count || 0} ratings)`, `row "${shownStars || "Rate"}", server "${topStars || "none"}"`);
     check(num(s.chatN) === withWords, `${p.slug}: comment count matches server`, `row "${s.chatN || "Comment"}", server ${withWords}`);
     // The same thing counted in two places on one page must show the same number.
