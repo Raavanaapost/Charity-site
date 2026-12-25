@@ -134,7 +134,7 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
 .share{display:block;width:100%;margin:18px 0 0;border:0;border-radius:16px;background:#1f8f4e;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;padding:15px;text-align:center;text-decoration:none}
 .foot{text-align:center;color:var(--soft);font-size:.8rem;margin-top:16px}
 .langs{display:flex;gap:8px;margin:12px 0 0}.langs button{flex:1;border:1px solid #e6dcc8;background:#fffdf8;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}.langs button.on{background:var(--green);color:#fff;border-color:var(--green)}
-#tasks li.can{cursor:pointer}#tasks li.can .b{border-color:var(--green);box-shadow:0 0 0 2px #e3f0e6}
+#tasks li.can{cursor:pointer}#tasks li.on.can{cursor:default}#tasks .untick{margin-left:auto;align-self:center;background:none;border:1px solid #d9d4c7;border-radius:999px;padding:3px 10px;font:inherit;font-size:.75rem;color:#8a7f6a;cursor:pointer;white-space:nowrap}#tasks li.can .b{border-color:var(--green);box-shadow:0 0 0 2px #e3f0e6}
 .plan{margin:0;padding:0;list-style:none;counter-reset:s}.plan li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.plan li:first-child{border-top:0}.plan li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;font-size:.78rem;display:grid;place-items:center}
 /* group titles with a small picture; the plan folds; the sponsor's route for the day */
 .tree .g b{display:flex;align-items:center;gap:8px}
@@ -356,13 +356,13 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
   var BUSY = {};
   function tick(key, done) {
     if (BUSY[key]) return;
-    if (!done && !window.confirm(TT("Take this tick off?", "இந்த அடையாளத்தை நீக்கவா?"))) return;
+    if (!done && !window.confirm(TT("Remove this tick? It will show as not done.", "இந்த அடையாளத்தை நீக்கவா? செய்யப்படவில்லை எனக் காட்டும்."))) return;
     BUSY[key] = 1; setTimeout(function () { delete BUSY[key]; }, 2500);
     authToken().then(function (tk) {
       var who = (window.raavAuth && window.raavAuth.account && window.raavAuth.account()) || {};
       return fetch("/api/agree/task", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk }, body: JSON.stringify({ project: slug, key: key, done: done, by: c0name() || who.name || who.email || "Organiser" }) });
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok) { if (d.kept) { draw(); return; } C.tasks = (C.tasks || []).filter(function (x) { return x.key !== key; }).concat([{ key: key, done: done, by: c0name() || "Organiser", at: new Date().toISOString() }]); draw(); }
+      if (d && d.ok) { if (d.kept) { draw(); return; } C.tasks = (C.tasks || []).filter(function (x) { return x.key !== key; }).concat([{ key: key, done: done, by: d.by || c0name() || "Organiser", at: new Date().toISOString() }]); draw(); }
       else { var l = $("t-link"); l.hidden = false; l.textContent = (d && d.error) || "Could not save. Please try again."; }
     });
   }
@@ -468,9 +468,14 @@ html[lang=ta] .tree .g{grid-template-columns:minmax(0,1fr) 4.3em}html[lang=ta] .
     (C.tasks || []).forEach(function (x) { have[x.key] = x; });
     $("tasks").innerHTML = list.map(function (x) {
       var d = have[x.key] && have[x.key].done; if (d) done++;
-      return '<li class="' + (d ? "on" : "") + (EDIT ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + ", " + new Date(have[x.key].at).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }) + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
+      return '<li class="' + (d ? "on" : "") + (EDIT ? " can" : "") + '" data-key="' + esc(x.key) + '"><span class="b">' + (d ? "✓" : "") + '</span><div>' + esc(x.label) + (d ? '<small>Ticked by ' + esc(have[x.key].by) + " · " + day(have[x.key].at) + ", " + new Date(have[x.key].at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }).toLowerCase() + '</small>' : x.sub ? '<small>' + esc(x.sub) + '</small>' : "") + '</div></li>';
     }).join("");
-    if (EDIT) document.querySelectorAll("#tasks li.can").forEach(function (li) { li.addEventListener("click", function () { tick(li.dataset.key, !li.classList.contains("on")); }); });
+    // A tap only ticks (SURESH 25 Dec 2026: ticks were lost to a second tap). Taking a tick off is its own small button.
+    if (EDIT) document.querySelectorAll("#tasks li.can").forEach(function (li) {
+      if (!li.classList.contains("on")) li.addEventListener("click", function () { tick(li.dataset.key, true); });
+      else { var u = document.createElement("button"); u.type = "button"; u.className = "untick"; u.textContent = TT("Remove tick", "நீக்கு");
+        u.addEventListener("click", function (e) { e.stopPropagation(); tick(li.dataset.key, false); }); li.appendChild(u); }
+    });
     var pct = Math.round(100 * done / Math.max(1, list.length));
     $("t-bar").style.width = pct + "%"; $("t-count").textContent = done + " of " + list.length; $("n-ready").textContent = pct + "%";
     $("t-link").href = "/members?signin&next=" + encodeURIComponent(location.pathname + (LANG === "ta" ? "?lang=ta" : ""));
