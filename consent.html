@@ -94,6 +94,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <h1 data-t="title">Consent for the day</h1>
     <p style="margin:0"><b data-project>Your project</b></p>
     <p class="sub" data-date></p>
+    <p class="sub" id="wholine" hidden></p>
   </section>
 
   <form class="card" id="f" novalidate>
@@ -168,7 +169,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     </div>
   </form>
 
-  <section class="card">
+  <!-- Full "who is behind" tree with signed statuses: only on the organiser's own link and /track; everyone else sees one line at the top (SURESH 25 Dec 2026). -->
+  <section class="card" id="behindcard" hidden>
     <h2 data-t="behind">Who is behind this day</h2>
     <ul class="tree" id="tree"></ul>
     <p class="ready n" id="ready"></p>
@@ -273,7 +275,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   var lang = q.get("lang") === "ta" ? "ta" : "en", role = "", P = null, S = null;
   // Read-only view for sponsors and followers: /track?p=<slug> (or ?view=1). Same tracker, no form, no ticking, no sign-in.
   var VIEW = /^\/track/.test(location.pathname) || q.get("view") === "1";
-  if (VIEW) { document.getElementById("readycard").hidden = false; document.getElementById("f").hidden = true; document.getElementById("t-by").hidden = true; document.querySelector('label[for="t-by"]').hidden = true; }
+  if (VIEW) { document.getElementById("readycard").hidden = false; document.getElementById("behindcard").hidden = false; document.getElementById("f").hidden = true; document.getElementById("t-by").hidden = true; document.querySelector('label[for="t-by"]').hidden = true; }
   var f = document.getElementById("f");
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
@@ -301,6 +303,11 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   }
 
   function drawTree() {
+    var c0 = cfg(), wl = document.getElementById("wholine"), parts = [];
+    if (same()) parts.push(t("t_both") + " " + c0.organised_by);
+    else { if (c0.requested_by) parts.push(t("t_req") + " " + c0.requested_by); if (c0.organised_by) parts.push(t("t_org") + " " + c0.organised_by); }
+    if (P && P.endorsed_by) parts.push(t("t_vou") + " " + P.endorsed_by);
+    wl.textContent = parts.join(" · "); wl.hidden = !parts.length;
     var c = cfg(), el = document.getElementById("tree");
     var need = same() ? [["organiser", t("t_both"), c.organised_by]] : [["requester", t("t_req"), c.requested_by], ["organiser", t("t_org"), c.organised_by]];
     var got = 0, html = "";
@@ -361,6 +368,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   if (DTOK) fetch("/api/agree/organiser/" + DTOK).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || d.slug !== slug) return;
     document.getElementById("readycard").hidden = false;
+    document.getElementById("behindcard").hidden = false;
     document.getElementById("tools").hidden = false;
     document.getElementById("tphoto").href = "/day/" + DTOK;
     document.getElementById("tsharep").href = "https://wa.me/?text=" + encodeURIComponent(t("waMsg") + location.origin + "/consent?p=" + slug + (lang === "ta" ? "&lang=ta" : ""));
