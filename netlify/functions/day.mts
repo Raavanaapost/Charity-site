@@ -125,7 +125,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   const load = async () => {
     const d = await fetch("/api/day/" + T).then(r => r.json()).catch(() => ({ posts: [] }));
     const l = document.getElementById("list");
-    l.innerHTML = (d.posts || []).length ? d.posts.map(p => '<div class="post">' + (p.image ? '<img src="' + p.image + '" alt="">' : "") + '<div><b>' + (p.kind === "receipt" ? "Receipt: " : "") + p.title.replace(/</g, "&lt;") + '</b><small>' + when(p.at) + ' Sri Lanka time' + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + '</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
+    l.innerHTML = (d.posts || []).length ? d.posts.map(p => '<div class="post">' + (p.image ? '<img src="' + p.image + '" alt="">' : "") + '<div><b>' + (p.kind === "receipt" ? "Receipt: " : "") + p.title.replace(/</g, "&lt;") + '</b><small>' + when(p.at) + ' Sri Lanka time' + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + (p.waiting ? " · waiting for the team to check" : "") + '</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
     l.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/" + b.dataset.del, { method: "DELETE", headers: await auth() }); load(); });
   };
   f.onsubmit = async e => {
@@ -140,7 +140,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) throw new Error(d.error || "Could not post just now. Please try again.");
       f.reset(); photo = ""; line = ""; f.querySelectorAll("[data-line]").forEach(x => x.classList.remove("on")); document.getElementById("pick").innerHTML = "📷 <span>Take or choose a photo</span>"; f.querySelectorAll("[data-t]").forEach(x => x.classList.remove("on"));
-      say(body.kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : "Posted. It is on the project page now. Thank you!", true); load();
+      say(body.kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : body.image ? "Sent. The Raavanaa team checks each photo, then it shows on the project page. Thank you!" : "Posted. It is on the project page now. Thank you!", true); load();
     } catch (er) { say(er.message); }
     btn.disabled = false; btn.textContent = "Post now";
   };
@@ -203,15 +203,15 @@ export default async (req: Request, context: Context) => {
   if (!api && req.method === "GET") return phonePage(token, proj(link.slug), link.slug, link.label);
 
   if (req.method === "GET") {
-    const rows = (await db.sql`SELECT id, title, body, image, kind, amount, created_at FROM project_updates WHERE posted_by = ${by} AND NOT hidden ORDER BY created_at DESC LIMIT 100`) as Record<string, any>[];
-    return json({ posts: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, image: photoUrl(r.image), kind: r.kind, amount: num(r.amount), at: r.created_at })) });
+    const rows = (await db.sql`SELECT id, title, body, image, kind, amount, created_at, waiting FROM project_updates WHERE posted_by = ${by} AND (NOT hidden OR waiting) ORDER BY created_at DESC LIMIT 100`) as Record<string, any>[];
+    return json({ posts: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, image: photoUrl(r.image), kind: r.kind, amount: num(r.amount), at: r.created_at, waiting: !!r.waiting })) });
   }
   if ((req.method === "DELETE" && id) || (req.method === "POST" && !id)) {
     const h = await dayLinkHolder(db, req, token);
     if (!h.ok) return json({ ok: false, signin: !!h.signin, error: h.error }, h.status);
   }
   if (req.method === "DELETE" && id) {
-    await db.sql`UPDATE project_updates SET hidden = TRUE WHERE id = ${id} AND posted_by = ${by}`;
+    await db.sql`UPDATE project_updates SET hidden = TRUE, waiting = FALSE WHERE id = ${id} AND posted_by = ${by}`;
     return json({ ok: true });
   }
   if (req.method === "POST" && !id) {
@@ -227,13 +227,15 @@ export default async (req: Request, context: Context) => {
     const items = (proj(link.slug)?.budget || []).map((x) => String(x?.item || "")).filter(Boolean);
     const line = kind === "receipt" && items.includes(String(b.line || "")) ? String(b.line) : "";
     const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); // Sri Lanka date
-    await db.sql`INSERT INTO project_updates (slug, title, body, posted_by, image, kind, amount, line, spent_on) VALUES (${link.slug}, ${title}, ${lines(b.body, 1200)}, ${by}, ${image}, ${kind}, ${amount}, ${line}, ${kind === "receipt" ? today : null})`;
+    // A photo of the day waits for the team before it shows anywhere public (children's photos need approval).
+    const wait = !!image && kind !== "receipt";
+    await db.sql`INSERT INTO project_updates (slug, title, body, posted_by, image, kind, amount, line, spent_on, hidden, waiting) VALUES (${link.slug}, ${title}, ${lines(b.body, 1200)}, ${by}, ${image}, ${kind}, ${amount}, ${line}, ${kind === "receipt" ? today : null}, ${wait}, ${wait})`;
     // The same photo also goes into the event's private album (Today's materials, 27 Nov 2026). Best effort only.
     if (image) {
       try {
         await db.sql`INSERT INTO event_materials (slug, source, sender, kind, mime, store, blob, caption, status, reason)
           VALUES (${link.slug}, 'day', ${`day:${link.label || "phone link"}`}, 'photo', ${/\.png$/.test(image) ? "image/png" : /\.webp$/.test(image) ? "image/webp" : "image/jpeg"}, 'day', ${image},
-            ${title}, ${kind === "receipt" ? "bill_added" : "published"}, ${kind === "receipt" ? "sent as a receipt" : "posted from the phone link"})`;
+            ${title}, ${kind === "receipt" ? "bill_added" : "new"}, ${kind === "receipt" ? "sent as a receipt" : "posted from the phone link"})`;
       } catch (e) { console.log("day: could not add to the album", e); }
     }
     return json({ ok: true });
