@@ -3025,7 +3025,14 @@ window.RAAV_FEATURES = (function () {
       const fol = followsHere().includes(slug);
       set("follow", E.follow || "", fol ? "Following" : E.follow === 1 ? "follower" : E.follow ? "followers" : "Follow");
       set("like", E.like || "", E.like ? "" : "Like");
-      set("star", E.rated >= RATE_MIN ? E.star.toFixed(1) : E.rated || "", E.rated >= RATE_MIN ? `(${E.rated})` : E.rated ? "" : "Rate");
+      // SURESH 25 Dec: "Why only 1 star?" A bare "1" read as one star. Now the average comes first with the number of
+      // ratings beside it ("4.7 · 3"); before 3 people have rated, the average stays hidden (RATE_MIN), so the row says
+      // "1 rated", and the person who rated sees their own stars ("5.0 yours").
+      const mine = E.mineStars ? Number(E.mineStars).toFixed(1) : "";
+      if (E.rated >= RATE_MIN) set("star", E.star.toFixed(1), `· ${E.rated}`);
+      else if (mine) set("star", mine, "yours");
+      else set("star", E.rated || "", E.rated ? "rated" : "Rate");
+      row.querySelector(".eng-star").setAttribute("aria-label", E.rated >= RATE_MIN ? `${E.star.toFixed(1)} out of 5 stars from ${E.rated} ratings` : mine ? `You gave ${mine} stars` : `${E.rated} ratings so far`);
       set("chat", E.chat || "", E.chat ? "" : "Comment");
       row.querySelector(".eng-like").classList.toggle("on", E.mine);
       row.querySelector(".eng-follow").classList.toggle("on", fol);
@@ -3036,9 +3043,10 @@ window.RAAV_FEATURES = (function () {
     getJ("/api/likes/" + slug + "?d=" + dev).then(d => { if (d && d.ok) { E.like = d.count; E.mine = d.mine; paint(); } });
     getJ("/api/follow").then(d => { if (d && d.followers) { E.follow = d.followers[slug] || 0; paint(); } });
     const fromVoices = d => { if (!d || !d.ok) return; const r = (d.ratings && d.ratings[st]) || {}, me = account();
-      E.star = r.average || 0; E.rated = r.count || 0; E.chat = (d.comments || []).filter(c => c.comment).length;
-      E.mineStar = !!(me && (d.comments || []).some(c => c.stars && (c.stage || 3) === st && String(c.name || "").trim().toLowerCase() === String(me.name || "").trim().toLowerCase()));
-      try { if (localStorage.getItem(st < 3 ? `raav-rating-s${st}-${slug}` : `raav-rating-${slug}`)) E.mineStar = true; } catch (e) { }
+      E.star = r.average || 0; E.rated = r.count || 0; E.chat = (d.comments || []).length; // same number as "What people say" below (ratings show there too)
+      const myC = me && (d.comments || []).find(c => c.stars && (c.stage || 3) === st && String(c.name || "").trim().toLowerCase() === String(me.name || "").trim().toLowerCase());
+      E.mineStar = !!myC; E.mineStars = myC ? myC.stars : 0;
+      try { const v = localStorage.getItem(st < 3 ? `raav-rating-s${st}-${slug}` : `raav-rating-${slug}`); if (v) { E.mineStar = true; if (!E.mineStars && +v >= 1 && +v <= 5 && v !== "1") E.mineStars = +v; } } catch (e) { }
       paint(); };
     if (VOICES[slug]) fromVoices(VOICES[slug]); else getJ("/api/voices/" + slug).then(fromVoices);
     if (root._engV) root.removeEventListener("raav:voices", root._engV);
@@ -3133,9 +3141,10 @@ window.RAAV_FEATURES = (function () {
           // Signed out on the server: say so and keep what they wrote, instead of leaving the page (their vouch was lost before).
           if (out.signin) { btn.disabled = false; err.innerHTML = `Your sign-in has run out. <a href="/members?next=${encodeURIComponent(location.pathname)}">Sign in again</a>, then press the button once more.`; err.hidden = false; return; }
           if (!res.ok || !out.ok) { btn.disabled = false; return fail(out.error || "That didn't go through. Please try again."); }
+          // Keep how many stars this person gave, so the row at the top can show "5.0 yours" (SURESH 25 Dec).
+          if (kind !== "comment") try { localStorage.setItem(doneKey(kind), kind === "rating" ? String(data.stars) : "1"); } catch (e2) { }
           VOICES[slug] = out; fillVoices(root, out); btn.disabled = false;
           if (kind === "comment") { f.reset(); return; }
-          try { localStorage.setItem(doneKey(kind), "1"); } catch (e2) { }
           f.hidden = true;
           const b = box.querySelector(`[data-v-open="${kind}"]`);
           b.textContent = kind === "vouch" ? "✓ Thank you. Your name is on the list" : "✓ Thank you for rating";
