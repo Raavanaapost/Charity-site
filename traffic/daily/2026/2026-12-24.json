@@ -1,0 +1,177 @@
+{
+  "day": "2026-12-24",
+  "from": "2026-12-24T00:00:00.000Z",
+  "to": "2026-12-25T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 43,
+    "visits": 38,
+    "shares": 0,
+    "give": 0,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 1
+  },
+  "daily": [
+    {
+      "day": "2026-12-24",
+      "views": 43,
+      "visits": 38,
+      "actions": 0,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 37,
+      "acted": 0,
+      "shares": 0,
+      "pages": 1.1
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/projects/maha-arivagam-joy-trip-2026",
+      "views": 31,
+      "visits": 27
+    },
+    {
+      "key": "/overview",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/members",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/privacy",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/about",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/report",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/initiate",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "CA",
+      "visits": 20
+    },
+    {
+      "key": "US",
+      "visits": 14
+    },
+    {
+      "key": "LK",
+      "visits": 3
+    },
+    {
+      "key": "DE",
+      "visits": 1
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 35
+    },
+    {
+      "key": "computer",
+      "visits": 2
+    },
+    {
+      "key": "app",
+      "visits": 1
+    }
+  ],
+  "hours": [
+    {
+      "key": 0,
+      "views": 1
+    },
+    {
+      "key": 2,
+      "views": 16
+    },
+    {
+      "key": 3,
+      "views": 2
+    },
+    {
+      "key": 4,
+      "views": 4
+    },
+    {
+      "key": 5,
+      "views": 2
+    },
+    {
+      "key": 10,
+      "views": 1
+    },
+    {
+      "key": 11,
+      "views": 1
+    },
+    {
+      "key": 12,
+      "views": 9
+    },
+    {
+      "key": 14,
+      "views": 1
+    },
+    {
+      "key": 15,
+      "views": 2
+    },
+    {
+      "key": 16,
+      "views": 1
+    },
+    {
+      "key": 17,
+      "views": 2
+    },
+    {
+      "key": 23,
+      "views": 1
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 4,
+      "views": 43
+    }
+  ],
+  "shares": [],
+  "refs": []
+}
