@@ -658,3 +658,14 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .sk-log time{color:var(--muted);font-size:12.5px;margin-right:6px}
 [data-skform] code{font-size:12px;word-break:break-all}
 @media (max-width:700px){.sk-pick,.sk-pics,.sk-shared{grid-template-columns:1fr}}
+
+/* Phone fit (SURESH 25 Dec 2026): no field is ever wider than its card, so no screen scrolls sideways
+   (a long project name in a dropdown made Followers & updates wider than the phone). */
+.pt-field{min-width:0;max-width:100%}
+.pt-field select,.pt-field input,.pt-field textarea,.pt-card select,.pt-card input:not([type=checkbox]):not([type=radio]),.pt-card textarea{max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.pt-field select,.pt-field input:not([type=checkbox]):not([type=radio]):not([type=file]),.pt-field textarea{width:100%}
+.pt-card,.pt-grid>*,.pt-head>*{min-width:0}
+.pt-card{overflow-wrap:anywhere}
+.pt-sponsor-links{padding-bottom:4px}.pt-sep{border:0;border-top:1px solid var(--line);margin:18px 0 6px}.pt-crew-h{margin:10px 0 6px;font-size:1rem}
+.pt-crew-row>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:start}.pt-crew-row>div>b{grid-column:1}.pt-crew-row>div>small{grid-column:1;display:block}
+.pt-crew-row>div>button{grid-column:2;grid-row:1/span 4;align-self:center}.pt-crew-c{color:var(--soft,#6b6b6b)}
