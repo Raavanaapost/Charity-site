@@ -103,7 +103,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       <button type="button" data-role="requester" data-t="r_req">The requester</button>
       <button type="button" data-role="organiser" data-t="r_org">The organiser</button>
       <button type="button" data-role="teacher" data-t="r_tea">A teacher</button>
-      <button type="button" data-role="parent" data-t="r_par">A parent</button>
+      <button type="button" data-role="parent" data-t="r_par">A parent or guardian</button>
       <button type="button" data-role="volunteer" data-t="r_vol">A volunteer</button>
       <button type="button" data-role="helper" data-t="r_hel">A helper</button>
     </div>
@@ -113,8 +113,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       <details id="full" hidden>
         <summary data-t="readfull">Read the full agreement</summary>
         <ol data-l="en">
-          <li>This event is planned and run by the organisers and teachers. We take full responsibility for it.</li>
-          <li>We are responsible for the children's safety and supervision all day, with enough adults present.</li>
+          <li>We plan the day and arrange the bus, food and gifts.</li>
+          <li>Every child comes with a parent, or with a guardian who has signed. That parent or guardian looks after the child all day. We help and keep everyone together.</li>
           <li>We are responsible for the bus and transport: a licensed driver and a safe vehicle.</li>
           <li>We have permission from a parent or guardian for every child who goes, and we know each child's health needs and emergency contact.</li>
           <li>We will not send Raavanaa any photo of a child unless the parent has agreed. Raavanaa never shows children's faces or names.</li>
@@ -123,8 +123,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
           <li>We agree to share the event materials with Raavanaa: photos, videos, voice notes, receipts and a short story of the day. Raavanaa may use them on raavanaa.org and with the givers, but never a child's face or name, and only photos the parents agreed to.</li>
         </ol>
         <ol data-l="ta" hidden>
-          <li>இந்த நிகழ்வை ஏற்பாட்டாளர்களும் ஆசிரியர்களும் திட்டமிட்டு நடத்துகிறோம். இதற்கான முழுப் பொறுப்பையும் நாங்கள் ஏற்கிறோம்.</li>
-          <li>நாள் முழுவதும் பிள்ளைகளின் பாதுகாப்புக்கும் மேற்பார்வைக்கும் நாங்களே பொறுப்பு. போதுமான பெரியவர்கள் உடன் இருப்பார்கள்.</li>
+          <li>நாங்கள் இந்த நாளைத் திட்டமிட்டு, பேருந்து, உணவு, பரிசுகளை ஏற்பாடு செய்கிறோம்.</li>
+          <li>ஒவ்வொரு பிள்ளையும் பெற்றோருடன், அல்லது கையொப்பமிட்ட ஒரு பாதுகாவலருடன் வருகிறது. நாள் முழுவதும் அந்தப் பெற்றோர் அல்லது பாதுகாவலரே பிள்ளையைக் கவனித்துக்கொள்வார். நாங்கள் உதவி, எல்லோரையும் ஒன்றாக வைத்திருக்கிறோம்.</li>
           <li>பேருந்து மற்றும் போக்குவரத்துக்கு நாங்களே பொறுப்பு: உரிமம் பெற்ற சாரதி, பாதுகாப்பான வாகனம்.</li>
           <li>செல்லும் ஒவ்வொரு பிள்ளைக்கும் பெற்றோர் அல்லது பாதுகாவலரின் அனுமதி எங்களிடம் உள்ளது. ஒவ்வொரு பிள்ளையின் உடல்நலத் தேவைகளும் அவசரத் தொடர்பு இலக்கமும் எங்களுக்குத் தெரியும்.</li>
           <li>பெற்றோர் சம்மதிக்காமல் எந்தப் பிள்ளையின் புகைப்படத்தையும் இராவணாவுக்கு அனுப்ப மாட்டோம். இராவணா பிள்ளைகளின் முகங்களையோ பெயர்களையோ ஒருபோதும் வெளியிடுவதில்லை.</li>
@@ -207,7 +207,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   var T = {
     en: {
       title: "Consent for the day", behind: "Who is behind this day", iam: "I am",
-      r_req: "The requester", r_org: "The organiser", r_vol: "A volunteer", r_par: "A parent",
+      r_req: "The requester", r_org: "The organiser", r_vol: "A volunteer", r_par: "A parent or guardian",
       readfull: "Read the full agreement", name: "Your full name", phone: "Phone or WhatsApp", email: "Email", optional: "(optional)",
       howmany: "How many are going? (optional, you can fill this in later)", children: "Children", parents: "Parents", adults: "Other adults",
       showname: "Show my first name on this page", keep: "Raavanaa may keep in touch with me about this and future days",
@@ -221,9 +221,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       joined: function (n) { return n + (n === 1 ? " has joined" : " have joined"); },
       ready: function (a, b) { return b === 1 ? (a ? "✓ The organiser has signed. The day can go ahead." : "Waiting for the organiser to agree before the day goes ahead.") : a >= b ? "✓ All " + b + " approvals are in. The day can go ahead." : a + " of " + b + " approvals so far. The day goes ahead when both have agreed."; },
       going: function (h) { return "Going: " + [h.children ? h.children + " children" : "", h.parents ? h.parents + " parents" : "", h.adults ? h.adults + " other adults" : ""].filter(Boolean).join(", "); },
-      shortOrg: "We, the organisers, plan and run this day and take full responsibility for it: the children's safety, the transport, every parent's permission, and using the money only as asked, with receipts.",
+      shortOrg: "We, the organisers, plan the day and arrange the bus, food and gifts, and use the money only as asked, with receipts. Every child comes with a parent or a guardian who has signed, and that parent or guardian looks after the child all day. We help and keep everyone together.",
       shortVol: "I will help on the day, follow the organisers' lead and help keep the children safe. I will not post or send photos of the children without the parents' agreement.",
-      shortPar: "I give permission for my child to go on this day. I am going with my child, and I take full responsibility for my child's care and safety all day. The organisers are only helping to make the day happen. I will tell them about my child's health needs. Photos of the day may be shared, but never my child's face or name.",
+      shortPar: "I give permission for my child to go on this day. I am going with my child, or, if I cannot go, a guardian I trust goes and has signed this too. The parent or guardian takes full responsibility for the child's care and safety all day. The organisers are only helping. I will tell them about my child's health needs. Photos of the day may be shared, but never my child's face or name.",
       agOrg: "I have read the agreement and I agree to all of it.", agVol: "I agree to help on the day as above.", agPar: "I agree, as the parent or guardian, and I take responsibility for my child.",
       errName: "Please add your name.", errPhone: "Please add your phone or WhatsApp number.", errTick: "Please tick to agree.", errSign: "Please type the same name as your signature.", errSend: "It did not send. Please try again.",
       waMsg: "Please open this and tick your part for the day: ",
@@ -253,9 +253,9 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       joined: function (n) { return n + " பேர் சேர்ந்துள்ளனர்"; },
       ready: function (a, b) { if (b === 1) return a ? "✓ ஏற்பாட்டாளர் ஒப்புக்கொண்டார். நிகழ்வு நடைபெறலாம்." : "நிகழ்வுக்கு முன் ஏற்பாட்டாளரின் ஒப்புதலுக்காகக் காத்திருக்கிறது."; return a >= b ? "✓ " + b + " ஒப்புதல்களும் கிடைத்துவிட்டன. நிகழ்வு நடைபெறலாம்." : b + " இல் " + a + " ஒப்புதல் கிடைத்துள்ளது. இருவரும் ஒப்புக்கொண்டதும் நிகழ்வு நடைபெறும்."; },
       going: function (h) { return "செல்பவர்கள்: " + [h.children ? "பிள்ளைகள் " + h.children : "", h.parents ? "பெற்றோர் " + h.parents : "", h.adults ? "மற்றப் பெரியவர்கள் " + h.adults : ""].filter(Boolean).join(", "); },
-      shortOrg: "ஏற்பாட்டாளர்களாகிய நாங்களே இந்த நாளைத் திட்டமிட்டு நடத்துகிறோம்; பிள்ளைகளின் பாதுகாப்பு, போக்குவரத்து, ஒவ்வொரு பெற்றோரின் அனுமதி, கேட்ட தேவைக்கு மட்டும் பணத்தைப் பயன்படுத்தி பற்றுச்சீட்டுகளுடன் கணக்குக் காட்டுவது ஆகிய முழுப் பொறுப்பையும் ஏற்கிறோம்.",
+      shortOrg: "ஏற்பாட்டாளர்களாகிய நாங்கள் இந்த நாளைத் திட்டமிட்டு, பேருந்து, உணவு, பரிசுகளை ஏற்பாடு செய்து, கேட்ட தேவைக்கு மட்டும் பணத்தைப் பயன்படுத்தி பற்றுச்சீட்டுகளுடன் கணக்குக் காட்டுவோம். ஒவ்வொரு பிள்ளையும் பெற்றோருடன் அல்லது கையொப்பமிட்ட பாதுகாவலருடன் வருகிறது; நாள் முழுவதும் அவர்களே பிள்ளையைக் கவனித்துக்கொள்வார்கள். நாங்கள் உதவி, எல்லோரையும் ஒன்றாக வைத்திருக்கிறோம்.",
       shortVol: "அன்றைய நாளில் உதவுவேன்; ஏற்பாட்டாளர்களின் வழிகாட்டலைப் பின்பற்றி பிள்ளைகளைப் பாதுகாப்பாக வைத்திருக்க உதவுவேன். பெற்றோரின் சம்மதமின்றி பிள்ளைகளின் புகைப்படங்களை வெளியிடவோ அனுப்பவோ மாட்டேன்.",
-      shortPar: "இந்த நாளில் என் பிள்ளை செல்ல அனுமதி அளிக்கிறேன். நானும் என் பிள்ளையுடன் செல்கிறேன்; நாள் முழுவதும் என் பிள்ளையின் பராமரிப்புக்கும் பாதுகாப்புக்கும் முழுப் பொறுப்பையும் நானே ஏற்கிறேன். ஏற்பாட்டாளர்கள் இந்த நாள் நடக்க உதவுகிறார்கள் மட்டுமே. என் பிள்ளையின் உடல்நலத் தேவைகளை அவர்களுக்குத் தெரிவிப்பேன். அன்றைய புகைப்படங்கள் பகிரப்படலாம்; ஆனால் என் பிள்ளையின் முகமோ பெயரோ ஒருபோதும் காட்டப்படாது.",
+      shortPar: "இந்த நாளில் என் பிள்ளை செல்ல அனுமதி அளிக்கிறேன். நான் என் பிள்ளையுடன் செல்கிறேன்; என்னால் செல்ல முடியாவிட்டால், நான் நம்பும் ஒரு பாதுகாவலர் செல்கிறார், அவரும் இதில் கையொப்பமிட்டுள்ளார். நாள் முழுவதும் பிள்ளையின் பராமரிப்புக்கும் பாதுகாப்புக்கும் பெற்றோர் அல்லது பாதுகாவலரே முழுப் பொறுப்பு. ஏற்பாட்டாளர்கள் உதவுகிறார்கள் மட்டுமே. என் பிள்ளையின் உடல்நலத் தேவைகளை அவர்களுக்குத் தெரிவிப்பேன். அன்றைய புகைப்படங்கள் பகிரப்படலாம்; ஆனால் என் பிள்ளையின் முகமோ பெயரோ ஒருபோதும் காட்டப்படாது.",
       agOrg: "ஒப்பந்தத்தை வாசித்தேன்; முழுவதற்கும் ஒப்புக்கொள்கிறேன்.", agVol: "மேலே கூறியபடி அன்றைய நாளில் உதவ ஒப்புக்கொள்கிறேன்.", agPar: "பெற்றோர் அல்லது பாதுகாவலராக ஒப்புக்கொண்டு, என் பிள்ளைக்கான பொறுப்பை ஏற்கிறேன்.",
       errName: "தயவுசெய்து உங்கள் பெயரைச் சேர்க்கவும்.", errPhone: "தயவுசெய்து உங்கள் தொலைபேசி அல்லது WhatsApp இலக்கத்தைச் சேர்க்கவும்.", errTick: "ஒப்புக்கொள்ள டிக் செய்யவும்.", errSign: "கையொப்பம் உங்கள் பெயருடன் பொருந்த வேண்டும்.", errSend: "அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
       waMsg: "தயவுசெய்து இதைத் திறந்து அன்றைய நாளுக்கான உங்கள் பகுதியை டிக் செய்யுங்கள்: ",
@@ -459,7 +459,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     if (org) {
       formName = "organiser-agreement";
       body.organisation = (P && P.submitted_by) || ""; body.signature = f.signature.value.trim(); body.agreed = "Yes, agreed to all 9 points";
-      body.agreement_version = "v2 24 Dec 2026 (8 points, no Raavanaa part) via /consent";
+      body.agreement_version = "v3 25 Dec 2026 (parents or guardians responsible for their child) via /consent";
       body.headcount = { children: f.children.value, parents: f.parents.value, adults: f.adults.value };
     } else {
       formName = "day-crew";
