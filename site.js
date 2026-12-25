@@ -3001,6 +3001,59 @@ window.RAAV_FEATURES = (function () {
   }
   // Tidy 1 (SURESH 30 Nov 2026): the Be part of it card. Share and Follow boxes move into it; a tap on a button opens
   // its part in the card (a second tap closes it); Rate goes to "What people say".
+  // The row under the title and its line, above the picture (SURESH 25 Dec 2026, skill raavanaa-project-engagement-row):
+  // followers, like, star, chat, each a round icon with its real count, like a social post. Like = one heart per device,
+  // no sign-in (/api/likes, made for /projects/<slug>/post). Follow, Rate and Comment open the parts already lower on the page.
+  const ENG_ICO = {
+    follow: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+    like: '<path d="M12 20.5s-7.2-4.4-8.9-9.2C2 8 4 4.8 7.300 4.8c1.900 0 3.400 1 4.700 2.700 1.300-1.700 2.800-2.700 4.700-2.700C20 4.800 22 8 20.900 11.300 19.200 16.100 12 20.500 12 20.500z"/>',
+    star: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+    chat: '<path d="M20.5 11.6c0 4.4-3.8 7.9-8.5 7.9-1.3 0-2.5-.2-3.6-.7L3.5 20.5l1.3-4.1c-.9-1.4-1.3-3-1.3-4.7C3.5 7.3 7.3 3.7 12 3.7s8.5 3.5 8.5 7.9z"/>'
+  };
+  function engageRowHTML(p) {
+    const b = (k, label) => `<button type="button" class="eng-b eng-${k}" data-eng="${k}" aria-label="${label}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ENG_ICO[k]}</svg><b data-eng-n="${k}"></b><span data-eng-l="${k}"></span></button>`;
+    return `<div class="eng-row" data-eng-row>${b("follow", "Follow")}${b("like", "Like")}${b("star", "Rate with stars")}${b("chat", "Comments")}</div>`;
+  }
+  const ENG_DEV = () => { try { let v = localStorage.getItem("raav.dev") || ""; if (!/^[a-z0-9]{12,40}$/.test(v)) { v = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 20); localStorage.setItem("raav.dev", v); } return v; } catch (e) { return ""; } };
+  function wireEngage(root, p) {
+    const row = root.querySelector("[data-eng-row]"); if (!row) return;
+    const slug = slugOf(p), dev = ENG_DEV(), st = stageNum(p);
+    const E = { follow: 0, like: 0, mine: false, star: 0, rated: 0, chat: 0 };
+    const set = (k, n, l) => { const nb = row.querySelector(`[data-eng-n="${k}"]`), lb = row.querySelector(`[data-eng-l="${k}"]`); if (nb) nb.textContent = n; if (lb) lb.textContent = l; };
+    const paint = () => {
+      const fol = followsHere().includes(slug);
+      set("follow", E.follow || "", fol ? "Following" : E.follow === 1 ? "follower" : E.follow ? "followers" : "Follow");
+      set("like", E.like || "", E.like ? "" : "Like");
+      set("star", E.rated ? E.star.toFixed(1) : "", E.rated ? `(${E.rated})` : "Rate");
+      set("chat", E.chat || "", E.chat ? "" : "Comment");
+      row.querySelector(".eng-like").classList.toggle("on", E.mine);
+      row.querySelector(".eng-follow").classList.toggle("on", fol);
+      row.querySelector(".eng-star").classList.toggle("on", !!E.rated);
+    };
+    paint();
+    const getJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+    getJ("/api/likes/" + slug + "?d=" + dev).then(d => { if (d && d.ok) { E.like = d.count; E.mine = d.mine; paint(); } });
+    getJ("/api/follow").then(d => { if (d && d.followers) { E.follow = d.followers[slug] || 0; paint(); } });
+    getJ("/api/voices/" + slug).then(d => { if (!d || !d.ok) return; const r = (d.ratings && d.ratings[st]) || {}; E.star = r.average || 0; E.rated = r.count || 0; E.chat = (d.comments || []).filter(c => c.comment).length; paint(); });
+    const go = el => { if (!el) return; el.style.scrollMarginTop = "90px"; el.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    row.querySelector(".eng-like").onclick = () => {
+      E.mine = !E.mine; E.like = Math.max(0, E.like + (E.mine ? 1 : -1)); paint();
+      fetch("/api/likes/" + slug, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: dev, on: E.mine }) })
+        .then(r => r.json()).then(d => { if (d && d.ok) { E.like = d.count; E.mine = d.mine; paint(); } }).catch(() => {});
+    };
+    row.querySelector(".eng-follow").onclick = () => {
+      const card = root.querySelector("[data-bpart]"), b = card && card.querySelector('.bp-b[data-bp="follow"]'), dr = card && card.querySelector('[data-bp-drawer="follow"]');
+      if (b && !b.hidden && dr) { if (dr.hidden) b.click(); else go(dr); const f = dr.querySelector("[data-pf-form]:not([hidden]) input[name=name]"); if (f && !matchMedia("(pointer:coarse)").matches) setTimeout(() => f.focus({ preventScroll: true }), 500); return; }
+      go(root.querySelector("[data-pfollow]"));
+    };
+    row.querySelector(".eng-star").onclick = () => {
+      const box = root.querySelector(".v-rate"); go(box);
+      const ob = box && box.querySelector('[data-v-open="rating"]'); if (ob && !ob.hidden) setTimeout(() => ob.click(), 350);
+    };
+    row.querySelector(".eng-chat").onclick = () => { const b = root.querySelector('.bp-b[data-bp="talk"]'); if (b) b.click(); else go(root.querySelector(".v-talk")); };
+    // Keep the Follow count right after someone follows or stops on this page.
+    root.addEventListener("submit", e => { if (e.target.closest("[data-pf-form]")) setTimeout(() => getJ("/api/follow?t=" + Date.now()).then(d => { if (d && d.followers) E.follow = d.followers[slug] || 0; paint(); }), 1800); });
+  }
   function wireBpart(root) {
     const card = root.querySelector("[data-bpart]"); if (!card) return;
     const put = (sel, k) => { const el = root.querySelector(sel), dr = card.querySelector(`[data-bp-drawer="${k}"]`); if (el && dr) dr.appendChild(el); };
@@ -3776,7 +3829,8 @@ window.RAAV_FEATURES = (function () {
     };
     // Under the picture: the story, cut to three lines, with an inviting link to open the rest.
     const st = stageNum(p);
-    const taleSrc = String(p.story || "").replace(/^\s*#{1,4}\s*Summary\s*\n+/i, "").trim() || p.summary || "";
+    // The budget lines live in the Budget tab and the budget box, not inside the story (SURESH 25 Dec 2026: "budget breakdown under story, not under project?").
+    const taleSrc = String(p.story || "").replace(/^\s*#{1,4}\s*Summary\s*\n+/i, "").replace(/(^|\n)#{1,4}\s*The budget\b[\s\S]*?(?=\n#{1,4}\s|$)/i, "$1").trim() || p.summary || "";
     const TALE_MORE = ["", "See how this smile begins", "See how this moment comes together", "Relive the whole day"];
     const taleHTML = taleSrc ? `<section class="ptale s${st}">
         ${p.quote ? `<p class="pull">“${esc(p.quote)}”</p>` : ""}
@@ -3861,6 +3915,7 @@ window.RAAV_FEATURES = (function () {
               </div>
               ${madeByHTML(p)}
             </header>
+            ${FEAT.voices && !p.sample ? engageRowHTML(p) : ""}
             ${st === 3 ? `${impactTopHTML(p, site, i)}
             <h2 class="imp-more" id="imp-story">The full story, from the start</h2>
             ${liveHTML(p)}` : `
@@ -3905,6 +3960,7 @@ window.RAAV_FEATURES = (function () {
       wireSend(app, p);
       if (FEAT.voices) wireVoices(app, p);
       wireBpart(app);
+      wireEngage(app, p);
       foldPanels(app);
       wireFollowBox(app, p);
       // Impact highlights (SURESH 28 Nov 2026): a tap moves to the part of the page the tile sums up.

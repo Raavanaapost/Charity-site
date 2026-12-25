@@ -3859,3 +3859,18 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .spk-said:empty{display:none}
 .spk-answer{margin:0;font-family:var(--display);font-size:15.5px;line-height:1.45;color:#16402c}
 .spk-tools{gap:8px}
+/* Followers / like / star / chat row under the title, above the picture (SURESH 25 Dec 2026, raavanaa-project-engagement-row). */
+.eng-row{display:flex;gap:6px;margin:12px 0 14px;max-width:520px}
+.eng-b{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;height:42px;padding:0 9px;border-radius:999px;background:#fff;border:1px solid rgba(31,77,58,.16);color:#3b372f;font:600 14px/1 "Familjen Grotesk",system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .12s,background .2s}
+.eng-b:active{transform:scale(.96)}
+.eng-b svg{flex:none}
+.eng-b b{font-weight:700;color:#1f1d19}
+.eng-b b:empty{display:none}
+.eng-b span{color:#6d675d;font-weight:600}
+.eng-b span:empty{display:none}
+.eng-like.on svg{fill:#e0631d;stroke:#e0631d;animation:engpop .35s}
+.eng-star.on svg{fill:#f2b21c;stroke:#e09a0c}
+.eng-follow.on{background:#e2efe6;border-color:#0f5132}
+.eng-follow.on svg{stroke:#0f5132}
+@keyframes engpop{40%{transform:scale(1.3)}}
+@media (max-width:380px){.eng-b{font-size:13px;gap:4px;padding:0 4px}.eng-b svg{width:20px;height:20px}}
