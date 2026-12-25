@@ -273,7 +273,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     var sr = signedFor("req", req), so = signedFor("org", org), RO = !!SP;
     var one = req && org && (first(req).replace(/\W/g, "").length < 3 ? req.split(/\s+/).pop() : first(req)).toLowerCase() === (first(org).replace(/\W/g, "").length < 3 ? org.split(/\s+/).pop() : first(org)).toLowerCase();
     if (!so && one) so = sr || signedFor("org", org);
-    var stat = function (ok, yes, no) { return '<span class="stat' + (ok ? " ok" : "") + '">' + (ok ? yes + " ✓" : no) + '</span>'; };
+    var stat = function (ok, yes, no) { if (!ok && !no) return ""; return '<span class="stat' + (ok ? " ok" : "") + '">' + (ok ? yes + " ✓" : no) + '</span>'; };
     var vouches = (V.vouches || []).concat((P.vouched || []).map(function (x) { return typeof x === "string" ? { name: x } : x; }));
     if (P.endorsed_by && !vouches.some(function (v) { return first(v.name).toLowerCase() === first(P.endorsed_by).toLowerCase(); })) vouches.unshift({ name: P.endorsed_by });
     var vn = vouches.map(function (x) { return first(x.name); }).filter(Boolean);
@@ -289,7 +289,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
       RO ? stat(vn.length > 0, "Vouched", "Not yet") : '<a class="btn line" href="/projects/' + slug + '#vouch">Vouch</a>');
     h += row("c4", "gift", "Sponsor", sp || (isF ? "A kind sponsor" : "Waiting for a sponsor"), isF ? "Fully funded" : "", isF,
       RO ? stat(isF, "Gave", "") : isF ? '<a class="btn line" href="/track?p=' + slug + '">Follow the day</a>' : '<a class="btn sun" href="/projects/' + slug + '">Give</a>');
-    h += row("c5", "hands", "Teachers, parents and volunteers", crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
+    h += row("c5", "hands", "Teachers, parents and volunteers", RO && crew ? "With " + first(org.replace(/^\w\.\s*/, "")) : crew ? (cn.length ? cn.slice(0, 3).join(", ") + (crew > 3 ? " +" + (crew - 3) : "") : crew + " joined") : "Coming on the day?",
       crew ? crew + " signed for the day" : "Add your name, it takes a minute", crew > 0, RO ? stat(crew > 0, crew + " signed", "Not yet") : '<button class="btn" data-open="join">Join</button>');
     // Who signed in the crew, by name as they signed (SURESH 25 Dec 2026), grouped like the main page.
     var GR = [["Teacher", "Teachers"], ["Parent", "Parents"], ["Volunteer", "Volunteers"], ["Helper", "Helpers"]];
