@@ -3989,3 +3989,9 @@ a.imp-tile:focus-visible{outline:2px solid #c8381e;outline-offset:2px}
 .eng-follow.on svg{stroke:#0f5132}
 @keyframes engpop{40%{transform:scale(1.3)}}
 @media (max-width:380px){.eng-b{font-size:13px;gap:4px;padding:0 4px}.eng-b svg{width:20px;height:20px}}
+/* Tidy 2 (SURESH 25 Dec 2026): rate / vouch / comment with less text; name first on each entry */
+.voices .v-form select{width:100%;box-sizing:border-box}
+.voices .v-comments .v-who{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}
+.voices .v-comments .v-who small{margin-left:auto;color:var(--muted);font-size:13px}
+.voices .v-comments .v-who + p{margin:6px 0 0}
+.voices .v-as{margin:2px 0;font-size:14px;color:var(--muted)}

@@ -3028,7 +3028,7 @@ window.RAAV_FEATURES = (function () {
       <section class="panel bpart" data-bpart>
       <h2>Be part of it</h2>
       <div class="bp-row">
-        <button type="button" class="bp-b" data-bp="talk">${ico('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>')}<span>Rate</span><b data-c-count2></b></button>
+        <button type="button" class="bp-b" data-bp="talk">${ico('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>')}<span>Rate</span></button>
         <button type="button" class="bp-b" data-bp="vouch">${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>Vouch</span></button>
         <button type="button" class="bp-b" data-bp="follow">${ico('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>')}<span>Follow</span></button>
         <button type="button" class="bp-b" data-bp="share">${ico('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 13v6.5h14V13"/>')}<span>Share</span></button>
@@ -3037,7 +3037,6 @@ window.RAAV_FEATURES = (function () {
       <div class="bp-drawer" data-bp-drawer="vouch" hidden>
       <section class="panel v-sec v-vouch" data-fold="vouch">
       <h2 id="voices-h">Vouched for by <b class="v-count" data-v-count>${seed.length || ""}</b></h2>
-      <p class="v-already">Already vouched</p>
       <ul class="v-list" data-v-list>${seed.map(v => `<li><b>${esc(v.name)}</b>${v.role ? `<span>${esc(v.role)}</span>` : ""}</li>`).join("") || `<li class="v-none">Nobody yet. Do you know this project? Be the first.</li>`}</ul>
       <button type="button" class="btn ghost v-open" data-v-open="vouch">I know this is real: vouch for it</button>
       <form class="v-form" data-v-form="vouch" hidden novalidate>
@@ -3045,13 +3044,13 @@ window.RAAV_FEATURES = (function () {
         <fieldset><legend>How do you know about it?</legend>
           <label class="v-choice"><input type="radio" name="relation" value="know" checked> I know the people behind it</label>
           <label class="v-choice"><input type="radio" name="relation" value="seen"> I have seen the need myself</label>
-          <label class="v-choice"><input type="radio" name="relation" value="role"> I hold a role there (principal, teacher, Grama Niladhari, temple)</label>
+          <label class="v-choice"><input type="radio" name="relation" value="role"> I have a role there (teacher, principal…)</label>
         </fieldset>
-        <label>In a few words <small>Shown, for example "Teacher at the school" or "Friend of the organiser"</small><input name="how" maxlength="120"></label>
-        <p class="v-as">Vouching as <b data-v-as></b> <small>(your account name, shown on the page)</small></p>
+        <label class="sr" for="v-how-${esc(slugOf(p))}">In a few words</label><input id="v-how-${esc(slugOf(p))}" name="how" maxlength="120" placeholder="e.g. Teacher at the school">
+        <p class="v-as">As <b data-v-as></b></p>
         <input type="hidden" name="name">
         <button class="btn" type="submit">Vouch</button>
-        <p class="v-signin-note">Sign in to send your vouch. It then carries your account name.</p>${signin("vouch", "#vouch")}
+${signin("vouch", "#vouch")}
         <p class="v-err" data-v-err hidden></p>
       </form>
       </section>
@@ -3063,18 +3062,18 @@ window.RAAV_FEATURES = (function () {
       <section class="panel v-sec v-talk" data-fold="comments">
       <h2 id="comments-h">What people say <b class="v-count" data-c-count></b></h2>
       ${RATE_ALL || impact ? `<div class="v-rate">
-        <p class="v-q">${esc(q.stage)} asks: <b>“${esc(q.q)}”</b></p>
-        <p class="v-avg" data-v-avg><span class="v-none">No ratings yet.</span></p>
+        <p class="v-q"><b>${esc(q.q)}</b></p>
+        <p class="v-avg" data-v-avg></p>
         <button type="button" class="btn ghost v-open" data-v-open="rating">${esc(q.btn)}</button>
         <form class="v-form" data-v-form="rating" hidden novalidate>
           <p hidden><label>Leave empty <input name="bot-field"></label></p>
-          <fieldset class="v-pick"><legend>Your stars</legend>
+          <fieldset class="v-pick"><legend class="sr">Your stars</legend>
             ${[1, 2, 3, 4, 5].map(n => `<label title="${n} star${n > 1 ? "s" : ""}"><input type="radio" name="stars" value="${n}"><i>${STAR}</i><span class="sr">${n}</span></label>`).join("")}
           </fieldset>
-          <label>${esc(q.how)}<select name="involved" required><option value="">Choose one</option>${q.opts.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
-          <label>${esc(q.q)} <small>A few words, shown with your stars. Please don't name any child.</small><textarea name="comment" maxlength="1000" rows="3"></textarea></label>
-          <label>Your name <small>Shown with your stars</small><input name="name" maxlength="80" autocomplete="name" required></label>
-          <button class="btn" type="submit">Send my rating</button>${signin("rate")}
+          <label class="sr" for="v-inv-${esc(slugOf(p))}">${esc(q.how)}</label><select id="v-inv-${esc(slugOf(p))}" name="involved" required><option value="">${esc(q.how)}</option>${q.opts.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select>
+          <label class="sr" for="v-rw-${esc(slugOf(p))}">A few words</label><textarea id="v-rw-${esc(slugOf(p))}" name="comment" maxlength="1000" rows="2" placeholder="A few words (optional, no children's names)"></textarea>
+          <input type="hidden" name="name"><p class="v-as">As <b data-v-as></b></p>
+          <button class="btn" type="submit">Send</button>${signin("rate")}
           <p class="v-err" data-v-err hidden></p>
         </form>
       </div>` : `<p class="v-note v-later">Once the day has happened, the people involved can rate it with stars.</p>`}
@@ -3084,7 +3083,7 @@ window.RAAV_FEATURES = (function () {
           <p hidden><label>Leave empty <input name="bot-field"></label></p>
           <input type="hidden" name="name">
           <label class="sr" for="v-say-${esc(slugOf(p))}">Write a comment</label>
-          <textarea id="v-say-${esc(slugOf(p))}" name="comment" maxlength="1000" rows="2" placeholder="Write a comment… (please don't name any child)"></textarea>
+          <textarea id="v-say-${esc(slugOf(p))}" name="comment" maxlength="1000" rows="2" placeholder="Write a comment… (no children's names)"></textarea>
           <button class="btn" type="submit">Post</button>${signin("comment")}
           <p class="v-err" data-v-err hidden></p>
         </form>
@@ -3119,12 +3118,12 @@ window.RAAV_FEATURES = (function () {
     const cm = d.comments || [];
     box.querySelector("[data-c-count]").textContent = cm.length || "";
     const c2 = root.querySelector("[data-c-count2]"); if (c2) c2.textContent = cm.length || "";
-    box.querySelector("[data-v-comments]").innerHTML = cm.length ? cm.slice(0, 50).map(c => `<li>${c.stars ? `${starsHTML(c.stars, "sm")}${c.stage && RATE_Q[c.stage] ? `<em class="v-on">${esc(RATE_Q[c.stage].q)}</em>` : ""}` : ""}${c.comment ? `<p>${esc(c.comment)}</p>` : ""}<small>${esc(c.name)}${c.involved ? `, ${esc(c.involved)}` : ""} · ${fmtDate(c.at)}</small></li>`).join("") : `<li class="v-none">No comments yet. Be the first.</li>`;
+    box.querySelector("[data-v-comments]").innerHTML = cm.length ? cm.slice(0, 50).map(c => `<li><p class="v-who"><b>${esc(c.name)}</b>${c.stars ? ` ${starsHTML(c.stars, "sm")}` : ""} <small>${fmtDate(c.at)}</small></p>${c.comment ? `<p>${esc(c.comment)}</p>` : ""}</li>`).join("") : `<li class="v-none">No comments yet. Be the first.</li>`;
     const st = +box.dataset.stage || 3, r = (d.ratings && d.ratings[st]) || (st === 3 ? d.rating : null) || {}, avg = box.querySelector("[data-v-avg]");
     if (avg) avg.innerHTML = r.count >= RATE_MIN
-      ? `${starsHTML(r.average)} <b>${r.average.toFixed(1)}</b> <span>from ${r.count} people</span>`
-      : r.count ? `<span class="v-none">${r.count} ${r.count > 1 ? "people have" : "person has"} rated so far. The stars show once ${RATE_MIN} people have rated.</span>`
-      : `<span class="v-none">No ratings yet. Be the first.</span>`;
+      ? `${starsHTML(r.average)} <b>${r.average.toFixed(1)}</b> <span>· ${r.count} rated</span>`
+      : r.count ? `<span class="v-none">${r.count} rated · stars show from ${RATE_MIN}</span>`
+      : "";
     const chip = root.querySelector("[data-rate-chip]");
     if (chip && r.count >= RATE_MIN) { chip.hidden = false; chip.innerHTML = `${starsHTML(r.average, "sm")} ${r.average.toFixed(1)} <span>(${r.count})</span>`; }
   }
