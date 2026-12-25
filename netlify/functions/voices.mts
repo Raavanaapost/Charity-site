@@ -117,7 +117,11 @@ export default async (req: Request) => {
     if (!(added as Row[]).length) return json({ ok: false, error: "You have already vouched for this project." }, 409);
     await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.vouched', ${slug}, ${JSON.stringify({ name, relation, role })}::jsonb)`;
   } else if (kind === "rating") {
-    const stage = stageOf(project);
+    // The page sends the stage it shows (25 Dec 2026): the page also counts gifts the server does not see here, so a fully
+    // funded project showed Activated on the page while its rating was saved as Initiated and never showed. Impact (3)
+    // still comes only from the project itself.
+    const own = stageOf(project), told = Number(f.stage);
+    const stage = own === 3 ? 3 : told === 2 ? 2 : own;
     if (!RATE_ALL && stage !== 3) return json({ ok: false, error: "Ratings open once the day has happened." }, 409);
     const involved = INVOLVED[clip(f.involved, 20)];
     if (!involved) return json({ ok: false, error: "Please say how you were involved." }, 400);
