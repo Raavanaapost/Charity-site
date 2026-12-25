@@ -97,7 +97,9 @@ export default async (req: Request) => {
   if (!kind) return json({ ok: false, error: "Please choose vouch, rating or comment." }, 400);
   const email = user.email.toLowerCase(), key = "acct:" + email;
   const meta = ((user as Row).user_metadata || (user as Row).metadata || {}) as Row;
-  const name = clip(f.name, 80) || clip(meta.full_name || meta.name || (user as Row).name, 80) || email.split("@")[0];
+  // The account's own name shows with every vouch, rating and comment (SURESH 25 Dec 2026); a typed name is used only
+  // when the account has none.
+  const name = clip(meta.full_name || meta.name || (user as Row).name, 80) || clip(f.name, 80) || email.split("@")[0];
   const s = await request(db, slug);
 
   if (kind === "vouch") {
@@ -137,6 +139,11 @@ export default async (req: Request) => {
   } else {
     const comment = text(f.comment, 1000);
     if (comment.length < 2) return json({ ok: false, error: "Please write your comment." }, 400);
+    // Someone commenting again and again (SURESH 25 Dec 2026): the same words twice are refused, and one person can post
+    // at most 5 comments on a project in a day. The team can still hide any comment in the portal.
+    const mine = (await db.sql<Row>`SELECT comment, created_at FROM project_voices WHERE slug = ${slug} AND kind = 'comment' AND phone_key = ${key} AND created_at > NOW() - INTERVAL '1 day' ORDER BY created_at DESC`) as Row[];
+    if (mine.some((r) => String(r.comment || "").trim().toLowerCase() === comment.toLowerCase())) return json({ ok: false, error: "You have already posted that comment." }, 409);
+    if (mine.length >= 5) return json({ ok: false, error: "You have posted 5 comments here today. Please come back tomorrow." }, 429);
     await db.sql`INSERT INTO project_voices (slug, kind, name, comment, phone_key, member_email) VALUES (${slug}, 'comment', ${name}, ${comment}, ${key}, ${email})`;
     await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${email}, 'project.comment', ${slug}, ${JSON.stringify({ name })}::jsonb)`;
   }
