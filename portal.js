@@ -2163,7 +2163,10 @@
   const starLine = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
   function voices() {
     if (!LIVE) return `<header class="pt-head"><div><h1>Vouches &amp; ratings</h1><p class="pt-sub">This screen works on the real portal once you are signed in.</p></div></header>`;
-    const L = VOICES_P || [];
+    const ALL = VOICES_P || [], slugs = [...new Set(ALL.map(v => v.slug))].sort();
+    // One project at a time, by kind (SURESH 25 Dec 2026: see by name who vouched, rated, commented and follows).
+    const L = ALL.filter(v => (!VF.slug || v.slug === VF.slug) && (!VF.kind || v.kind === VF.kind));
+    const cnt = k => ALL.filter(v => (!VF.slug || v.slug === VF.slug) && v.kind === k).length;
     const what = v => v.kind === "vouch" ? "vouched" : v.kind === "comment" ? "commented" : `rated <span style="color:#c9901a">${starLine(v.stars)}</span>`;
     const row = v => `<li class="${v.hidden ? "pt-hid" : ""}"><span class="pt-av">${esc(initials(v.name))}</span><div>
         <b>${esc(v.name)}</b> <small>${what(v)}</small> <time>${ago(v.at)}</time>
@@ -2173,7 +2176,10 @@
           ${v.hidden ? `<small>Hidden${v.checkedBy ? ` by ${esc(v.checkedBy)}` : ""}</small>` : ""}</p></div></li>`;
     return `<header class="pt-head"><div><h1>Vouches &amp; ratings</h1>
       <p class="pt-sub">From project pages, newest first. People sign in to vouch, comment, or (after the day) give 1 to 5 stars; no phone is asked. Everything shows at once. Press Hide on anything false or unkind, or that names a child.</p></div></header>
-      <section class="pt-card"><h2>Everything <span class="pt-count">${L.length}</span></h2>
+      <section class="pt-card"><p class="pt-golive-btns"><select data-vf-slug><option value="">All projects</option>${slugs.map(x => `<option value="${esc(x)}"${x === VF.slug ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
+        ${[["", "All"], ["vouch", `Vouched ${cnt("vouch")}`], ["rating", `Rated ${cnt("rating")}`], ["comment", `Commented ${cnt("comment")}`]].map(([k, l]) => `<button type="button" class="pt-btn ${VF.kind === k ? "" : "ghost"} sm" data-vf-kind="${k}">${l}</button>`).join("")}
+        ${VF.slug ? `<a class="pt-btn ghost sm" href="#/followers/${esc(VF.slug)}">Who follows ›</a>` : ""}</p>
+        <h2>${VF.slug ? esc(VF.slug) : "Everything"} <span class="pt-count">${L.length}</span></h2>
         <ul class="pt-notes">${L.map(row).join("") || `<li class="pt-empty">No vouches, ratings or comments yet.</li>`}</ul></section>`;
   }
   function wireVoices() {
@@ -2184,7 +2190,10 @@
     };
     app.querySelectorAll("[data-vok]").forEach(b => b.onclick = () => send(b, { commentOk: b.dataset.on === "yes" }));
     app.querySelectorAll("[data-vhide]").forEach(b => b.onclick = () => send(b, { hidden: b.dataset.on === "yes" }));
+    const sel = app.querySelector("[data-vf-slug]"); if (sel) sel.onchange = () => { VF.slug = sel.value; render(); };
+    app.querySelectorAll("[data-vf-kind]").forEach(b => b.onclick = () => { VF.kind = b.dataset.vfKind; render(); });
   }
+  const VF = { slug: "", kind: "" };
 
   // ---------- Followers & updates (SURESH 25 Nov 2026, option A: free, WhatsApp by tap) ----------
   // People follow a project from its page (WhatsApp or email, no sign-in) or with the Follow tick when they give.
