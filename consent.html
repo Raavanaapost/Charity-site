@@ -423,6 +423,10 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   try { tby.value = localStorage.getItem("raavConsentName") || ""; } catch (e) {}
   function tick(cb) {
     var m = document.getElementById("tmsg"), by = tby.value.trim();
+    // One tap, one save (SURESH 25 Dec 2026): a tap while saving is undone, and taking a tick off asks first.
+    if (cb.dataset.busy) { cb.checked = !cb.checked; return; }
+    if (!cb.checked && !window.confirm(lang === "ta" ? "இந்த அடையாளத்தை நீக்கவா?" : "Take this tick off?")) { cb.checked = true; return; }
+    cb.dataset.busy = "1"; setTimeout(function () { delete cb.dataset.busy; }, 2500);
     if (!by) { cb.checked = !cb.checked; m.hidden = false; m.textContent = t("tneed"); tby.focus(); return; }
     m.hidden = true; try { localStorage.setItem("raavConsentName", by); } catch (e) {}
     S.tasks = (S.tasks || []).filter(function (x) { return x.key !== cb.dataset.task; }).concat([{ key: cb.dataset.task, done: cb.checked, by: first(by), at: new Date().toISOString() }]);
