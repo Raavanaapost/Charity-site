@@ -47,6 +47,32 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   const url = new URL(request.url);
   const ta = url.pathname.startsWith("/ta/");
   const path = ta ? url.pathname.slice(3) : url.pathname;
+  // A sponsor's private Project Smile link, or a family link to it (SURESH 25 Dec 2026): the preview says "Project Smile"
+  // with the trip's title and its picture. Previews are fetched without sign-in, so no sponsor name and no amount here.
+  const pm = path.match(/^\/projects\/([a-z0-9-]+)\/people\/?$/);
+  const smile = (pm && url.searchParams.get("s")) || ((path === "/people-b" || path === "/people-b.html") && (url.searchParams.get("s") || url.searchParams.get("f")));
+  if (smile) {
+    let html = await res.text();
+    try {
+      const slug = pm ? pm[1] : String(url.searchParams.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+      const all = await (await fetch(new URL("/projects.json", url.origin))).json();
+      const p = (all.projects || []).find((x: any) => x && x.slug === slug);
+      if (p) {
+        const title = "Project Smile";
+        const d = p.date_text ? String(p.date_text).replace(/\s+\d{4}$/, "") : "";
+        const text = [p.title, [d, String(p.location || "").split(",")[0]].filter(Boolean).join(", ")].filter(Boolean).join(" · ") + ". A private page: sign in to see it.";
+        const img = url.origin + (p.cover && /\.(jpe?g|png)$/i.test(p.cover) ? p.cover : "/img/share/default.jpg");
+        for (const [a, k, val] of [["property", "og:title", title], ["property", "og:description", text], ["name", "description", text], ["property", "og:image", img],
+          ["property", "og:image:type", "image/jpeg"], ["property", "og:url", url.origin + url.pathname], ["property", "og:type", "website"],
+          ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", title], ["name", "twitter:description", text], ["name", "twitter:image", img]] as const) html = setMeta(html, a, k, val);
+        html = html.replace(/<title>[^<]*<\/title>/, `<title>Project Smile · Raavanaa</title>`);
+        html = html.replace(/<meta property="og:image:(width|height)"[^>]*>\n?/g, "");
+      }
+    } catch (_) { /* keep the page's own tags */ }
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    return new Response(html, { status: 200, headers });
+  }
   // The "waiting for a smile" round-up (SURESH 15 Dec 2026): the collage of the newest Initiated projects and the
   // season headline. ?v= changes with the list and the season, so a new send shows the newest picture.
   if (path === "/waiting" || path === "/waiting.html") {
@@ -215,4 +241,4 @@ export default async (request: Request, context: { next: (req?: Request) => Prom
   return new Response(html, { status: 200, headers });
 };
 
-export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/waiting", "/schools/*"] };
+export const config = { path: ["/", "/index.html", "/overview", "/projects", "/initiated", "/activated", "/impact", "/about", "/spark", "/initiate", "/contact", "/how-it-works", "/money", "/projects/*", "/ta/projects/*", "/e/*", "/ta/e/*", "/moment", "/ta/moment", "/m/*", "/ta/m/*", "/fund", "/ta/fund", "/waiting", "/schools/*", "/people-b"] };
