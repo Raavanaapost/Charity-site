@@ -2927,12 +2927,13 @@
   function crewCard(a, slug) {
     const crew = a.crew || [], live = crew.filter(c => !c.hidden), tasks = (a.tasks || []).filter(t => t.done);
     const h = a.headcount;
-    const row = c => `<li class="${c.hidden ? "pt-hid" : ""}"><div><b>${esc(c.name)}</b> <small>${esc(c.role || "")}${c.phone ? ` · <a href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a>` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}${c.keep_in_touch ? " · keep in touch" : ""}${c.show_name ? " · first name shown" : ""}${c.waiting ? " · <b>waiting to sign</b> (added by the organiser)" : ""} · ${agDay(c.created_at)}</small>
-      <button type="button" class="pt-btn ghost sm" data-agcrew="${c.id}" data-hide="${c.hidden ? 0 : 1}">${c.hidden ? "Show again" : "Hide"}</button></div></li>`;
+    const row = c => `<li class="pt-crew-row${c.hidden ? " pt-hid" : ""}"><div><b>${esc(c.name)}</b> <small>${esc(c.role || "")}</small><small class="pt-crew-c">${c.phone ? `<a href="https://wa.me/${waNum(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a>` : ""}${c.phone && c.email ? " · " : ""}${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</small><small class="pt-crew-c">${c.keep_in_touch ? "keep in touch · " : ""}${c.show_name ? " · first name shown" : ""}${c.waiting ? " · <b>waiting to sign</b> (added by the organiser) · " : ""}${agDay(c.created_at)}</small>
+      <button type="button" class="pt-btn ghost sm" data-agcrew="${c.id}" data-hide="${c.hidden ? 0 : 1}">${c.hidden ? "Show again" : "Remove from page"}</button></div></li>`;
     const csv = live.map(c => [c.name, c.role, c.phone, c.email].map(x => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
     return `<section class="pt-card"><h2>The crew for the day <span class="pt-count">${live.length}</span></h2>
       <p class="pt-sub"><a href="/projects/${esc(slug)}/people" target="_blank" rel="noopener"><b>People page</b></a> · <a href="/consent?p=${esc(slug)}" target="_blank" rel="noopener">Consent page</a> (organisers, volunteers, parents) · <a href="/track?p=${esc(slug)}" target="_blank" rel="noopener">Follow link for sponsors</a>${h ? ` · Going: ${h.children} children, ${h.parents} parents, ${h.adults} other adults` : ""}${tasks.length ? ` · ${tasks.length} task${tasks.length > 1 ? "s" : ""} ticked` : ""}</p>
       ${sponsorLinks(a, slug)}
+      <h3 class="pt-crew-h">Who signed (${live.length})</h3>
       ${crew.length ? `<ul class="pt-notes">${crew.map(row).join("")}</ul>${live.length ? `<p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-agcsv="${esc("Name,Role,Phone,Email\n" + csv)}">Copy the list (CSV)</button></p>` : ""}` : `<p class="pt-sub">Nobody has joined yet. Send the consent page to the organisers; volunteers and parents add themselves there.</p>`}</section>`;
   }
   // A sponsor's own link to the People page (24 Dec 2026): "Dear <name>", their gift, where things stand. No sign-in.
@@ -2940,7 +2941,7 @@
     const links = a.sponsors || [], gifts = a.gifts || [], url = t => `${location.origin}/projects/${slug}/people?s=${t}`;
     const msg = (l) => `Dear ${l.to_name}, thank you. Here is your own Project Smile page. Sign in once and follow everything, from the money arriving to the photos of the day and the children's thank-you: ${url(l.token)}`;
     const have = new Set(links.map(l => l.give_ref).filter(Boolean));
-    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Project Smile links (each sponsor's private page)</h3>
+    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 2px;font-size:1rem">Project Smile links (each sponsor's private page)</h3><p class="pt-sub" style="margin:0 0 6px">For someone who gave to this project.</p>
       ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}${l.claimed_email ? " · ✓ signed in as " + esc(l.claimed_email) : ""}</small>
         <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg(l))}">Send on WhatsApp</a>
         <button type="button" class="pt-btn ghost sm" data-agcopy="${esc(url(l.token))}">Copy link</button>
@@ -2950,7 +2951,7 @@
         <label class="pt-field">Dear … (as it shows on their page)<input name="to_name" maxlength="120" placeholder="Elankes and Breyanka"></label>
         <label class="pt-field">In the name of (optional)<input name="in_name" maxlength="120"></label>
         <label class="pt-field">A line from the team (optional)<input name="note" maxlength="400"></label>
-        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div>`;
+        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div><hr class="pt-sep">`;
   }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
@@ -3035,7 +3036,7 @@
       if (!LIVE) C = { list: [{ id: 1, name: "Kumar Selvam", phone: "077 123 4567", email: "", district: "Nuwara Eliya", areas: "Pussellawa, Gampola", note: "Knows the estate schools.", active: true, visits: 2 }, { id: 2, name: "Nadeesha Perera", phone: "071 555 0101", email: "", district: "Kandy", areas: "Gampola, Peradeniya", note: "", active: true, visits: 0 }],
         districts: ["Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha", "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi", "Kurunegala", "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"] };
       const banner = document.querySelector(".pt-demo");
-      if (LIVE) { banner.textContent = `Signed in as ${ME.email} · Suggestions, “I'd like to give” requests, Traffic and Team & logins are live · other screens are still a demo`; banner.classList.add("live"); }
+      if (LIVE) { banner.textContent = `Signed in as ${ME.email}`; banner.classList.add("live"); }
       window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
       render();
     })
