@@ -132,6 +132,24 @@
     });
   }
 
+  // Project Smile links at the top of the dashboard (SURESH 25 Dec 2026): each sponsor's private page, one tap to copy or
+  // send. A link is made by itself when a gift for a project is marked received (or by hand on the project's People page).
+  function smileUrl(l) { return `${location.origin}/projects/${l.slug}/people?s=${l.token}`; }
+  function smileMsg(l) { return `Dear ${l.to_name}, thank you. Here is your own Project Smile page for "${l.title}". Sign in once and follow everything, from the money arriving to the photos of the day and the children's thank-you: ${smileUrl(l)}`; }
+  async function smileCard() {
+    const box = app.querySelector("#pt-smile"); if (!box) return;
+    let d; try { d = await api("/api/agreements/smile-links"); } catch (e) { return; }
+    const L = (d && d.links) || []; if (!L.length || !app.contains(box)) return;
+    box.innerHTML = `<h2>Project Smile links <span class="pt-count">${L.length}</span></h2>
+      <p class="pt-sub">Each sponsor's private page. Send it to them; they sign in once and it stays theirs.</p>
+      <ul class="pt-notes">${L.slice(0, 8).map((l, i) => `<li><div><b>${esc(l.in_name || l.to_name)}</b> <small>${esc(l.title)}${l.give_ref ? " · " + esc(l.give_ref) : ""} · ${l.signed_in ? "signed in ✓" : l.opened ? "opened" : "not opened yet"}</small>
+        <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(smileMsg(l))}">Send on WhatsApp</a>
+        <button type="button" class="pt-btn ghost sm" data-smcopy="${i}">Copy link</button>
+        <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="${esc(smileUrl(l))}">Open</a></p></div></li>`).join("")}</ul>`;
+    box.hidden = false;
+    box.querySelectorAll("[data-smcopy]").forEach(b => b.onclick = () => { const u = smileUrl(L[+b.dataset.smcopy]); navigator.clipboard.writeText(u).then(() => toast("Link copied"), () => toast(u)); });
+  }
+
   // ---------- Dashboard ----------
   function dashboard() {
     const st = [1, 2, 3].map(n => P.filter(p => stageNum(p) === n));
@@ -164,6 +182,7 @@
         <div class="pt-stat st2"><b>${st[1].length}</b><span>Activated</span></div>
         <div class="pt-stat st3"><b>${st[2].length}</b><span>Impact</span></div>
       </section>
+      <section class="pt-card" id="pt-smile" hidden></section>
       <div class="pt-grid">
         <section class="pt-card">
           <h2>Needs attention <span class="pt-count">${attention.length}</span></h2>
@@ -2825,7 +2844,11 @@
     const cnt = s => { const x = (AGALL || {})[s]; return x ? ` · ${x.signed} signed` : ""; };
     const step = (state, title, sub, extra = "") => `<li class="ag-${state}"><span class="ag-dot">${state === "ok" ? "✓" : state === "miss" ? "!" : "·"}</span><div><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}${extra}</div></li>`;
     const vouchesHere = (VOICES_P || []).filter(v => v.slug === slug && v.kind === "vouch" && !v.hidden);
-    const vNames = [...a.vouches.map(v => v.name), ...vouchesHere.map(v => v.name)].filter(Boolean);
+    // One source with the public pages (SURESH 25 Dec 2026): the project's voucher (endorsed_by) counts as a vouch here too.
+    const vNames = [...new Set([...(p.endorsed_by ? [p.endorsed_by] : []), ...a.vouches.map(v => v.name), ...vouchesHere.map(v => v.name)].filter(Boolean).map(x => String(x).trim()))];
+    // The one money tick (task "funds") that the people page and Project Smile read.
+    const fundsT = (a.tasks || []).find(t => t.task_key === "funds" && t.done);
+
     const personStep = x => {
       const wa = /\d{7,}/.test(String(x.contact).replace(/\D/g, "")) ? waNum(x.contact) : "", em = /@/.test(x.contact) ? x.contact : "";
       const btns = x.signed ? "" : `<p class="pt-golive-btns">
@@ -2839,17 +2862,21 @@
           : `${x.name ? esc(x.name) + " · " : ""}${x.asked_at ? `asked ${ago(x.asked_at)}` : "not asked yet"}${x.in_charge ? " · in charge" : ""}`, btns);
     };
     const matched = new Set(a.people.filter(x => x.signed).map(x => x.signed.id));
-    const extraSigs = a.signatures.filter(s => !s.hidden && !matched.has(s.id));
+    // The same person signing twice shows once (the first signature), with the later time noted.
+    const seenSig = {}, extraSigs = [];
+    a.signatures.filter(s => !s.hidden && !matched.has(s.id)).forEach(s => { const k = String(s.name || "").toLowerCase().replace(/\s+/g, " ").trim() + "|" + String(s.role || "").toLowerCase();
+      if (seenSig[k]) { seenSig[k].again = s.signed_at; return; } seenSig[k] = s; extraSigs.push(s); });
     const steps = [
-      step(a.request || p.submitted_by ? "ok" : "later", "Requested by", a.request ? `${esc(a.request.by)} · ${a.request.ref}` : esc(p.submitted_by || "Not recorded")),
+      step(a.request || p.submitted_by || (p.consent && p.consent.requested_by) ? "ok" : "later", "Requested by", (p.consent && p.consent.requested_by) ? esc(p.consent.requested_by) + (a.request ? ` · ${a.request.ref}` : "") : a.request ? `${esc(a.request.by)} · ${a.request.ref}` : esc(p.submitted_by || "Not recorded")),
       step(vNames.length ? "ok" : "later", "Vouched by", vNames.length ? esc(vNames.slice(0, 4).join(", ")) + (vNames.length > 4 ? ` and ${vNames.length - 4} more` : "") : "No vouches yet (not needed to go live)"),
       step(p.verified ? "ok" : "miss", "Approved and posted", p.verified ? (a.approved ? `${esc(a.approved.by || "The team")} · ${agDay(a.approved.at)}` : esc(p.verified_label || "Checked by Raavanaa")) : "Waiting for your approval"),
       ...a.people.map(personStep),
-      ...extraSigs.map(s => step("ok", `Agreement: ${esc(s.role || "signed")}`, `${esc(s.name)}${s.organisation ? " · " + esc(s.organisation) : ""} · signed ${agDay(s.signed_at)}${s.source === "email" ? " (by email)" : ""}`,
+      ...extraSigs.map(s => step("ok", `Agreement: ${esc(s.role || "signed")}`, `${esc(s.name)}${s.organisation ? " · " + esc(s.organisation) : ""} · signed ${agDay(s.signed_at)}${s.again ? ` (signed again ${agDay(s.again)})` : ""}${s.source === "email" ? " (by email)" : ""}`,
         ` <button type="button" class="pt-btn ghost sm" data-aghide="${s.id}">Hide</button>`)),
       ...(!a.people.length && !extraSigs.length ? [step("miss", "Agreement · nobody asked yet", "Add the person in charge below, then send them their link.")] : []),
       step(b.goal && b.raised >= b.goal * 0.995 ? "ok" : "later", "Funding found", b.goal ? `Rs ${Math.round(b.raised).toLocaleString("en-US")} of Rs ${Math.round(b.goal).toLocaleString("en-US")}` : "No goal set"),
-      step(a.handed && a.handed.n ? "ok" : "later", "Money handed over", a.handed && a.handed.n ? `Rs ${Math.round(a.handed.total).toLocaleString("en-US")} · ${a.handed.n} hand-over${a.handed.n > 1 ? "s" : ""}` : signed ? "Not yet" : "After the agreement is signed"),
+      step((a.handed && a.handed.n) || fundsT ? "ok" : "later", "Money handed over", a.handed && a.handed.n ? `Rs ${Math.round(a.handed.total).toLocaleString("en-US")} · ${a.handed.n} hand-over${a.handed.n > 1 ? "s" : ""}${fundsT ? " · funds received ticked" : ""}`
+        : fundsT ? `Funds received, ticked by ${esc(fundsT.done_by || "the organiser")} · ${agDay(fundsT.done_at)} (same tick as the people page and Project Smile)` : signed ? "Not yet · ticked as Funds received on the people page" : "After the agreement is signed"),
       step(a.receipts.n ? "ok" : "later", "Receipts in", a.receipts.n ? `${a.receipts.n} receipt${a.receipts.n > 1 ? "s" : ""} · Rs ${Math.round(a.receipts.total).toLocaleString("en-US")}` : "Due 14 days after the day"),
       step(a.thanks.n ? "ok" : "later", "Thank-you sent to sponsors", a.thanks.n ? `${a.thanks.n} page${a.thanks.n > 1 ? "s" : ""} · ${a.thanks.opened} opened` : "From the children and the school")
     ];
@@ -2902,9 +2929,9 @@
   // A sponsor's own link to the People page (24 Dec 2026): "Dear <name>", their gift, where things stand. No sign-in.
   function sponsorLinks(a, slug) {
     const links = a.sponsors || [], gifts = a.gifts || [], url = t => `${location.origin}/projects/${slug}/people?s=${t}`;
-    const msg = (l) => `Dear ${l.to_name}, thank you for making this day happen. Here is your own page to follow everything, from the organisers agreeing to the photos of the day and the children's thank-you: ${url(l.token)}`;
+    const msg = (l) => `Dear ${l.to_name}, thank you. Here is your own Project Smile page. Sign in once and follow everything, from the money arriving to the photos of the day and the children's thank-you: ${url(l.token)}`;
     const have = new Set(links.map(l => l.give_ref).filter(Boolean));
-    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Sponsor links</h3>
+    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Project Smile links (each sponsor's private page)</h3>
       ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}${l.claimed_email ? " · ✓ signed in as " + esc(l.claimed_email) : ""}</small>
         <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg(l))}">Send on WhatsApp</a>
         <button type="button" class="pt-btn ghost sm" data-agcopy="${esc(url(l.token))}">Copy link</button>
@@ -2914,7 +2941,7 @@
         <label class="pt-field">Dear … (as it shows on their page)<input name="to_name" maxlength="120" placeholder="Elankes and Breyanka"></label>
         <label class="pt-field">In the name of (optional)<input name="in_name" maxlength="120"></label>
         <label class="pt-field">A line from the team (optional)<input name="note" maxlength="400"></label>
-        <button class="pt-btn" type="submit">Make a sponsor link</button></form></div>`;
+        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div>`;
   }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
@@ -2971,7 +2998,7 @@
     else if (page === "projects") { app.innerHTML = projects(); wireProjects(); }
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
-    else app.innerHTML = dashboard();
+    else { app.innerHTML = dashboard(); smileCard(); }
     document.title = `${{ suggestions: "Suggestions", requesters: "Who sent what", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", volunteers: "Volunteers", circles: "Family circles", traffic: "Traffic", studio: "Campaign kit", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", agreements: "People in charge", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
