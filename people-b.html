@@ -160,6 +160,11 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 .ptree li:last-child::before{display:none}.ptree ul{margin:0 0 0 6px;padding-bottom:6px}.ptree ul li::after{height:17px}
 .ptree .g{display:flex;align-items:center;gap:8px;min-height:44px}.ptree .g i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#f3ecdc;display:grid;place-items:center}.ptree .g b{font-size:.96rem}
 .ptree .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:32px;padding:5px 0;font-size:.92rem}.ptree .n em{flex:none;font-style:normal;font-weight:700;font-size:.8rem;color:var(--green)}
+.ok2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.ok2 div{border-radius:14px;padding:12px;background:#f6f0e4}.ok2 div.y{background:#e3f0e6}
+.ok2 b{display:block;font-size:1.02rem;color:var(--ink)}.ok2 small{display:block;font-size:.8rem;color:var(--soft);margin-top:2px}.ok2 .y b{color:var(--green)}
+.dearLine{color:var(--soft);font-size:.9rem;margin:14px 0 0;text-align:center}
+.shr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eee3cf;font-size:.9rem}.shr small{display:block;color:var(--soft)}
+.shr button{border:0;border-radius:10px;background:#f6e3dc;color:var(--flame);font:inherit;font-weight:700;font-size:.8rem;padding:8px 10px}
 </style>
 <script src="/keep-signed-in.js?v=1"></script>
 </head>
@@ -170,7 +175,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     <a id="back" href="/projects">The project ›</a>
   </div>
   <div class="hero">
-    <div class="kicker">Together for one day</div>
+    <div class="kicker" id="kicker">Together for one day</div>
     <h1 id="title">The people behind the day</h1>
     <p id="sub">Everyone who makes this day happen, in one place.</p>
     <div class="chips" id="chips"></div>
@@ -183,8 +188,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 
   <section id="mine" class="mine" hidden><div>
     <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="lockText">Only you see this</span></span>
-    <div class="dear" id="dear"></div>
-    <div id="dearLine" style="color:var(--soft)"></div>
+    <div class="ok2" id="ok2"></div>
     <div class="gift">
       <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#efe5d2" stroke-width="11"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#1f7a47" stroke-width="11" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset 1.1s"/></svg><b id="pct">0%</b></div>
       <div><div class="role">Your gift</div><div class="amt" id="amt"></div><div class="note" id="giftNote"></div></div>
@@ -197,7 +201,8 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     <div class="pane on" id="p-day"><ol class="steps" id="steps"></ol></div>
     <div class="pane" id="p-money"><table class="money" id="money"></table><p class="note" id="moneyNote" style="margin:8px 0 0"></p></div>
     <div class="pane" id="p-thanks"><div class="thanks" id="thanks"></div></div>
-    <button class="btn sun big" id="fwd" style="margin-top:14px">Send this page to family</button>
+    <p class="dearLine" id="dearLine"></p>
+    <button class="btn sun big" id="fwd" style="margin-top:14px">Share with family</button>
   </div></section>
 
   <h2>Who is behind it <small id="count"></small></h2>
@@ -228,6 +233,7 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 (function () {
   var q = new URLSearchParams(location.search), slug = (q.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   var sTok = (q.get("s") || "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60);
+  var fTok = (q.get("f") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var first = function (s) { return String(s || "").trim().split(/\s+/)[0] || ""; };
@@ -326,9 +332,9 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     $("readyCount").textContent = done + " of " + T.length; setTimeout(function () { $("bar").style.width = Math.round(done / T.length * 100) + "%"; }, 60);
     $("tickLink").href = "/projects/" + slug + "/people"; if (SP) $("tickLink").parentNode.textContent = "The organiser ticks these off as the day comes together.";
     var pl = P.programme || [], stops = (SP && SP.stops) || {};
-    $("planWrap").hidden = !pl.length || !!SP;
+    $("planWrap").hidden = !pl.length;
     // The plan and the to-do belong to the trip, not to the sponsor's page (SURESH 25 Dec 2026): a link to the main page instead.
-    $("readyWrap").hidden = !!SP; $("planLink").hidden = !SP; $("planHref").href = "/projects/" + slug + "/people#plan-card";
+    $("readyWrap").hidden = !!SP; $("planLink").hidden = true; $("planHref").href = "/projects/" + slug + "/people#plan-card";
     $("plan").innerHTML = pl.map(function (x, i) { return '<li class="' + (stops[i] ? "on" : "") + '">' + esc(x.en) + '</li>'; }).join("");
 
     // From the day
@@ -352,9 +358,18 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     var isF = funded(), gift = SP.amount || (isF ? P.goal : 0), U = updates(), ph = U.filter(function (u) { return u.image; }).length;
     var n = daysTo(), T = tasks(), fundsIn = SP.received || T.some(function (x) { return x.key === "funds" && x.done; });
     $("mine").hidden = false;
-    if (SP.sample || SP.preview) $("lockText").textContent = "Preview of the sponsor's private view";
-    $("dear").textContent = "Dear " + SP.to_name + ",";
-    $("dearLine").textContent = SP.note || (SP.in_name ? "Your gift in the name of " + SP.in_name + " makes this day happen." : "This day happens because of you. Here is everything, as it happens.");
+    // Project Smile by <name> (SURESH 25 Dec 2026): it reads as their own project. The same pattern for every sponsor.
+    var by = SP.in_name || SP.to_name;
+    document.title = "Project Smile by " + by + " · " + P.title + " · Raavanaa";
+    $("kicker").textContent = "Project Smile"; $("title").textContent = "Project Smile";
+    $("sub").innerHTML = 'by <b>' + esc(by) + '</b><br><span style="opacity:.85">' + esc(P.title) + '</span>';
+    $("lockText").textContent = SP.sample || SP.preview ? "Preview of the sponsor's private view" : SP.shared ? "Shared with you · view only" : "Only you see this";
+    var BT = T.filter(function (x) { return /^(budget|custom)/.test(x.key); }), bd = BT.filter(function (x) { return x.done; }).length, allSet = fundsIn && bd === BT.length;
+    $("ok2").innerHTML = '<div class="' + (fundsIn ? "y" : "") + '"><b>' + (fundsIn ? "Money received ✓" : "Money on its way") + '</b><small>' + (fundsIn ? "The organiser has it" : "Ticked when it arrives") + '</small></div>' +
+      '<div class="' + (allSet ? "y" : "") + '"><b>' + (allSet ? "Ready to go ✓" : "Getting ready") + '</b><small>' + (BT.length ? bd + " of " + BT.length + " things ready" : "") + '</small></div>';
+    $("dearLine").textContent = SP.shared ? "Shared with you by " + SP.to_name + "." :
+      SP.note || (SP.in_name ? "For " + SP.to_name + ". Your gift in the name of " + SP.in_name + " makes this day happen." : "For " + SP.to_name + ". This day happens because of you.");
+    $("fwd").hidden = !!SP.shared;
     $("amt").textContent = gift ? money(gift) : "Thank you";
     $("giftNote").textContent = isF ? "The whole day is paid for" : "Towards " + money(P.goal);
     var pc = isF ? 100 : Math.min(100, Math.round((gift || 0) / (P.goal || 1) * 100));
@@ -421,7 +436,33 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     else location.href = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + url);
   }
   $("share").onclick = function () { share(location.origin + "/people-b?p=" + slug, "Everyone behind “" + P.title + "”. Sign, vouch, join or follow here:"); };
-  $("fwd").onclick = function () { share(location.href, "Our gift at work: “" + P.title + "”. Follow the day with us:"); };
+  // Share with family (SURESH 25 Dec 2026): a link of its own per person. They sign in, then see this page, view only. Stop any link here.
+  $("fwd").onclick = function () {
+    var s = $("sheet"), base = "/api/agree/sponsor/" + encodeURIComponent(sTok) + "/shares";
+    s.innerHTML = '<div class="grab"></div><h3>Share with family</h3><p>Each person gets their own link. They sign in, then see this page. They cannot change anything, and you can stop a link at any time.</p>' +
+      '<label for="shl">Who is it for?</label><input id="shl" maxlength="60" placeholder="e.g. my sister Anu">' +
+      '<button class="btn sun big" id="shgo" style="margin-top:12px">Make a link and share</button><div class="msg" id="shm"></div><div id="shlist"></div><button class="close" data-close>Close</button>';
+    $("veil").classList.add("on");
+    if (SP.sample) { $("shgo").onclick = function () { $("shm").textContent = "This is a preview. On the real page this makes a link for one person."; }; return; }
+    var auth = function () { return window.raavAuth ? window.raavAuth.token().catch(function () { return ""; }) : Promise.resolve(""); };
+    var call = function (u, o) { return auth().then(function (tk) { o = o || {}; o.headers = Object.assign({ "Content-Type": "application/json" }, tk ? { Authorization: "Bearer " + tk } : {}); return fetch(u, o).then(function (r) { return r.json().catch(function () { return {}; }); }); }); };
+    function list() {
+      call(base).then(function (d) {
+        var L = (d.shares || []);
+        $("shlist").innerHTML = L.length ? '<h4 style="margin:16px 0 4px">Links you have shared</h4>' + L.map(function (x) { return '<div class="shr"><div><b>' + esc(x.label || "A family link") + '</b><small>' + (x.stopped ? "Stopped" : x.opened ? "Opened, signed in" : "Not opened yet") + '</small></div>' + (x.stopped ? "" : '<button data-stop="' + esc(x.token) + '">Stop</button>') + '</div>'; }).join("") : "";
+        Array.prototype.forEach.call(document.querySelectorAll("[data-stop]"), function (b) { b.onclick = function () { b.textContent = "..."; call("/api/agree/sponsor-share/" + b.dataset.stop + "/stop", { method: "POST" }).then(list); }; });
+      });
+    }
+    list();
+    $("shgo").onclick = function () {
+      var m = $("shm"); m.textContent = "Making the link...";
+      call(base, { method: "POST", body: JSON.stringify({ label: $("shl").value }) }).then(function (d) {
+        if (!d.ok) { m.textContent = d.error || "Could not make a link just now."; return; }
+        m.textContent = "Done. Send it now."; list();
+        share(location.origin + d.url, "Project Smile by " + (SP.in_name || SP.to_name) + ": “" + P.title + "”. Sign in to see it:");
+      });
+    };
+  };
 
   function fail(t) { $("title").textContent = t; $("sub").textContent = "Please check the link, or open the project from raavanaa.org."; document.querySelector("main").hidden = true; }
   if (!slug) return fail("Which project?");
@@ -440,18 +481,19 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
     if (P.cover) { $("cover").src = P.cover; $("cap").textContent = funded() ? "100% funded. Now the people make it happen." : (P.reach || ""); $("pic").hidden = false; }
     draw();
     var jobs = [getJ("/api/agree/crew/" + slug).then(function (d) { if (d) C = d; }), getJ("/api/voices/" + slug).then(function (d) { if (d) V = d; }), getJ("/api/follow").then(function (d) { if (d) F = d; })];
-    if (sTok) {
+    if (sTok || fTok) {
       jobs.push(getJ("/api/books").then(function (d) { B = d; }));
-      if (sTok === "preview") SP = { sample: true, to_name: (q.get("to") || "our sponsor").replace(/[<>]/g, "").slice(0, 80) };
+      if (sTok === "preview") SP = { sample: true, shared: q.get("shared") === "1", to_name: (q.get("to") || "our sponsor").replace(/[<>]/g, "").slice(0, 80), in_name: (q.get("in") || "").replace(/[<>]/g, "").slice(0, 80) };
       else jobs.push((window.raavAuth ? window.raavAuth.token().catch(function () { return ""; }) : Promise.resolve("")).then(function (tk) {
-        return fetch("/api/agree/sponsor/" + encodeURIComponent(sTok), { headers: tk ? { Authorization: "Bearer " + tk } : {} }).then(function (r) { return r.json().then(function (d) { return { st: r.status, d: d }; }); });
+        return fetch(fTok ? "/api/agree/sponsor-share/" + fTok : "/api/agree/sponsor/" + encodeURIComponent(sTok), { headers: tk ? { Authorization: "Bearer " + tk } : {} }).then(function (r) { return r.json().then(function (d) { return { st: r.status, d: d }; }); });
       }).then(function (x) {
         if (x.st === 200 && x.d && x.d.slug === slug && x.d.to_name) { SP = x.d; return; }
         // The sponsor signs in first (SURESH 25 Dec 2026), then comes straight back here.
         var m = $("mine"); m.hidden = false;
-        m.innerHTML = '<div><div class="lock"><span>Your private page</span></div><h3 style="margin:8px 0 4px">Dear ' + esc((x.d && x.d.to_name) || "sponsor") + ',</h3><p class="note">' +
-          esc(x.st === 401 ? "Please sign in to see your own page for this day. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
-          (x.st === 401 || x.st === 403 ? '<a class="btn sun big" style="margin-top:12px" href="/members?signin&next=' + encodeURIComponent("/people-b?p=" + slug + "&s=" + sTok) + '">Sign in (Google or email)</a>' : "") + '</div>';
+        $("kicker").textContent = "Project Smile"; $("title").textContent = "Project Smile";
+        m.innerHTML = '<div><div class="lock"><span>' + (fTok ? "Shared with you" : "Your private page") + '</span></div><h3 style="margin:8px 0 4px">' + (fTok ? "Someone shared this day with you" : "Hello " + esc((x.d && x.d.to_name) || "") ) + '</h3><p class="note">' +
+          esc(x.st === 401 ? "Please sign in to see this page. You come straight back here." : (x.d && x.d.error) || "This link could not be opened.") + '</p>' +
+          (x.st === 401 || x.st === 403 ? '<a class="btn sun big" style="margin-top:12px" href="/members?signin&next=' + encodeURIComponent("/people-b?p=" + slug + (fTok ? "&f=" + fTok : "&s=" + sTok)) + '">Sign in (Google or email)</a>' : "") + '</div>';
       }).catch(function () {}));
     }
     Promise.all(jobs).then(draw);
