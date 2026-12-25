@@ -43,4 +43,16 @@ as('team@raav.test'); [st, j] = await call(portal, '/api/portal/pledges/G-3', 'P
 let rows = (await pg.query(`SELECT * FROM project_sponsor_links WHERE give_ref = 'G-3'`)).rows; ok(rows.length === 1 && rows[0].to_name === 'New Giver' && rows[0].in_name === 'Amma' && rows[0].slug === slug, 'link made by itself');
 [st, j] = await call(portal, '/api/portal/pledges/G-3', 'PATCH', { status: 'received' });
 rows = (await pg.query(`SELECT * FROM project_sponsor_links WHERE give_ref = 'G-3'`)).rows; ok(rows.length === 1, 'not made twice');
+// One tap, one save (SURESH 25 Dec 2026: Funds received ticked then unticked 4 seconds later from one phone)
+as('team@raav.test'); [st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: true, by: 'K. Piratheep' }); ok(st === 200 && j.ok, 'organiser side ticks Funds received');
+const t1 = (await pg.query(`SELECT done_at FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0].done_at;
+[st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: false, by: 'K. Piratheep' });
+ok(j.kept && (await pg.query(`SELECT done FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0].done === true, 'a quick second tap does not take the tick off');
+[st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: true, by: 'Someone else' });
+let fr = (await pg.query(`SELECT done_by, done_at FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0];
+ok(fr.done_by === 'K. Piratheep' && +new Date(fr.done_at) === +new Date(t1), 'ticking again keeps who ticked first and when');
+await pg.query(`UPDATE project_tasks SET done_at = NOW() - interval '1 minute' WHERE slug = $1 AND task_key = 'funds'`, [slug]);
+[st, j] = await call(ag, '/api/agree/task', 'POST', { project: slug, key: 'funds', done: false, by: 'K. Piratheep' });
+ok(!j.kept && (await pg.query(`SELECT done FROM project_tasks WHERE slug = $1 AND task_key = 'funds'`, [slug])).rows[0].done === false, 'a tick can still be taken off on purpose later');
+as(null); let cr = await ag(new Request('https://x.org/api/agree/crew/' + slug), {}); ok(/no-store/.test(cr.headers.get('cache-control') || ''), 'the day list is never cached, so a tick shows after a refresh');
 console.log(`project smile: ${pass} checks passed`);
