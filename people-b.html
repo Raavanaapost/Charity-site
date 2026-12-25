@@ -182,8 +182,13 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
 .ps-a .mh i,.ps-b .mh i{font-style:italic;font-weight:700;background:linear-gradient(90deg,#e07a12,#c8381e);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
 .ps-b .mh i{font-style:normal;font-weight:400;background:linear-gradient(90deg,#f08a1c,#e0501f);-webkit-background-clip:text;background-clip:text;text-shadow:none}
 .ps-a .rule{border-top:3px double #1d1a14;border-bottom:1px solid #1d1a14;height:4px;margin:0 0 12px}
-.ps-a .by{font-family:Cinzel,Georgia,serif;font-size:.86rem;letter-spacing:.12em;color:#9a6b12}
-.ps-a .by b{color:#1d1a14}
+.ps-a .by{margin:6px 0 2px;line-height:1}
+.ps-a .by .pre{display:flex;align-items:center;justify-content:center;gap:10px;font-family:Cinzel,Georgia,serif;font-size:.7rem;letter-spacing:.32em;text-transform:uppercase;color:#9a6b12}
+.ps-a .by .pre::before,.ps-a .by .pre::after{content:"";width:46px;height:1px;background:linear-gradient(90deg,transparent,#c99a2e)}.ps-a .by .pre::after{transform:scaleX(-1)}
+.ps-a .by b{display:block;font-family:"Great Vibes",cursive;font-weight:400;font-size:3.1rem;line-height:1.15;color:#1f4d3a;margin:2px 0 0}
+.ps-a .by .orn{display:block;color:#c8381e;font-size:1rem;letter-spacing:.4em;margin-top:-2px}
+.ps-a.by2 .by b{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:2.4rem;background:linear-gradient(90deg,#b8862a,#e07a12 55%,#c8381e);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .1em}
+.ps-a.by2 .by .orn{color:#c99a2e}
 .ps-a .hl{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:1.42rem;line-height:1.2;margin:8px 0 6px}
 .ps-a .sf{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.12rem;color:#4b4335;margin:0}
 .ps-a .ft{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #d9ccb3;padding-top:10px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#6e6354}
@@ -399,8 +404,8 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     var LOOK = q.get("look") === "b" ? "b" : "a", nD = daysTo(), whenTxt = nD == null ? "" : nD > 1 ? "In " + nD + " days" : nD === 1 ? "Tomorrow" : nD === 0 ? "Today" : "The day has happened";
     var dt = (P.date_text || "").toUpperCase(), place = String(P.location || "").split(",")[0];
     $("hero").innerHTML = LOOK === "a"
-      ? '<div class="ps ps-a"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
-        '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
+      ? '<div class="ps ps-a' + (q.get("by") === "2" ? " by2" : "") + '"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
+        '<div class="by"><span class="pre">A gift by</span><b>' + esc(by) + '</b><span class="orn">❦&#xFE0E;</span></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
         '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
       : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
         '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
