@@ -154,7 +154,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 
       <div id="crew-only" hidden>
         <label class="tick light"><input type="checkbox" name="show_name"><span data-t="showname">Show my first name on this page</span></label>
-        <label class="tick light"><input type="checkbox" name="keep_in_touch" checked><span data-t="keep">Raavanaa may keep in touch with me about this and future days</span></label>
+        <label class="tick light" hidden><input type="checkbox" name="keep_in_touch" checked><span data-t="keep">Raavanaa may keep in touch with me about this and future days</span></label>
       </div>
 
       <label class="tick"><input type="checkbox" name="agreed"><span id="agree-line"></span></label>
@@ -166,8 +166,6 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
 
       <button class="btn" type="submit" data-t="send">I agree, send</button>
       <p class="msg" data-msg hidden></p>
-      <p class="soft" data-t="ourpart">Raavanaa helps find the funding and shows the money openly. Raavanaa does not run the day.</p>
-      <p class="soft" data-t="private">Your phone and email go only to the Raavanaa team and are never shown on the website. We never show a child's name or face.</p>
     </div>
   </form>
 
@@ -177,7 +175,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     <p class="ready n" id="ready"></p>
   </section>
 
-  <section class="card">
+  <!-- Only the organiser (own link with &d=<token>) and the read-only /track view see the day's tick list (SURESH 25 Dec 2026). -->
+  <section class="card" id="readycard" hidden>
     <h2><span data-t="todo">Getting the day ready</span> <small class="soft" id="tcount"></small></h2>
     <div class="bar"><i id="tbar"></i></div>
     <ul class="tasks" id="tasks"></ul>
@@ -264,6 +263,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
       toolsnote: "உங்கள் சொந்த இணைப்பில் மட்டுமே இந்தப் பெட்டி தெரியும்.",
       vtitle: "நாளைப் பின்தொடருங்கள்", todo: "நாளுக்கான ஆயத்தங்கள்", tby: "டிக் செய்ய உங்கள் பெயர்", tneed: "முதலில் பெட்டிகளுக்கு மேலே உங்கள் பெயரைச் சேர்க்கவும்.",
       tdone: function (a, b) { return b + " இல் " + a + " முடிந்தது"; }, tickedBy: "டிக் செய்தவர்",
+      b_bus: "பேருந்து", b_food: "பிள்ளைகளுக்கான உணவு", b_gift: "ஒவ்வொரு பிள்ளைக்கும் சிறு பரிசு",
       k_funds: "நிதி கிடைத்தது", k_funds_s: "பணம் கிடைத்ததும் கோரிக்கையாளர் இதை டிக் செய்வார்.",
       v_bus: "ஏற்பாடு செய்யப்பட்டது", v_food: "ஏற்பாடு செய்யப்பட்டது", v_gift: "வாங்கப்பட்டது", v_other: "தயார்",
       k_list: "பிள்ளைகளின் பட்டியலும் பெற்றோர் அனுமதியும் தயார்", k_photos: "அன்றைய புகைப்படங்களும் கதையும் இராவணாவுக்கு அனுப்பப்பட்டன",
@@ -275,7 +275,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   var lang = q.get("lang") === "ta" ? "ta" : "en", role = "", P = null, S = null;
   // Read-only view for sponsors and followers: /track?p=<slug> (or ?view=1). Same tracker, no form, no ticking, no sign-in.
   var VIEW = /^\/track/.test(location.pathname) || q.get("view") === "1";
-  if (VIEW) { document.getElementById("f").hidden = true; document.getElementById("t-by").hidden = true; document.querySelector('label[for="t-by"]').hidden = true; }
+  if (VIEW) { document.getElementById("readycard").hidden = false; document.getElementById("f").hidden = true; document.getElementById("t-by").hidden = true; document.querySelector('label[for="t-by"]').hidden = true; }
   var f = document.getElementById("f");
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
@@ -332,6 +332,8 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
     if (Array.isArray(c.tasks) && c.tasks.length) return out.concat(c.tasks.map(function (x, i) { return { key: "custom-" + i, label: x }; }));
     ((P && P.budget) || []).forEach(function (b, i) {
       var it = String(b.item || ""), v = /bus|van|transport|travel/i.test(it) ? "v_bus" : /food|lunch|meal|snack/i.test(it) ? "v_food" : /gift|prize|book|uniform|kit/i.test(it) ? "v_gift" : "v_other";
+      var bk = { v_bus: "b_bus", v_food: "b_food", v_gift: "b_gift" }[v];
+      if (lang === "ta") it = b.item_ta || (bk ? t(bk) : it);
       out.push({ key: "budget-" + i, label: it + ": " + t(v), sub: (P.currency || "Rs ") + Number(b.amount || 0).toLocaleString("en-US") });
     });
     ((S && S.own) || []).forEach(function (o) { out.push({ key: "own-" + o.id, label: o.label, sub: o.to ? t("tfor") + ": " + o.to : "", own: o.id }); });
@@ -368,6 +370,7 @@ input[type=text],input[type=tel],input[type=email],input[type=number]{width:100%
   }
   if (DTOK) fetch("/api/agree/organiser/" + DTOK).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || d.slug !== slug) return;
+    document.getElementById("readycard").hidden = false;
     document.getElementById("tools").hidden = false;
     document.getElementById("tphoto").href = "/day/" + DTOK;
     document.getElementById("tsigninlink").href = "/members?signin&next=" + encodeURIComponent(location.pathname + location.search);
