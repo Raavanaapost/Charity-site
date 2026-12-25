@@ -6,3 +6,8 @@
 # The links page /lab (15 Dec 2026): /api/lab reads the site's own route list and pages.
 [functions."lab"]
   included_files = ["_redirects", "*.html"]
+# No Netlify previews for pull requests (25 Dec 2026, to save credits): every post now goes as a pull request into main,
+# and the draft preview already shows the same changes. Netlify skips the build when this command exits 0.
+# Draft (branch deploy) and production are not affected. To have pull-request previews again, delete these lines.
+[build]
+  ignore = 'if [ "$CONTEXT" = "deploy-preview" ]; then echo "No previews for pull requests"; exit 0; else exit 1; fi'
