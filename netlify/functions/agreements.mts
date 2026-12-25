@@ -299,7 +299,8 @@ export default async (req: Request, context: Context) => {
     }
     if (m === "POST" && parts[2] === "task") {
       let b: Row = {}; try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
-      const slug = clip(b.project, 100), key = clip(b.key, 60).replace(/[^a-z0-9-]/g, ""), by = clip(b.by, 120);
+      const slug = clip(b.project, 100), key = clip(b.key, 60).replace(/[^a-z0-9-]/g, "");
+      let by = clip(b.by, 120);
       if (!key || !by) return json({ error: "Please add your name." }, 400);
       if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
       // Only people of this day may tick (baseline review, 24 Dec 2026): the organiser's day link (?d=), a personal agreement
@@ -309,16 +310,17 @@ export default async (req: Request, context: Context) => {
       const okT = !okD && tTok ? (await safe(async () => (await db.sql`SELECT 1 FROM agreement_people WHERE token = ${tTok} AND slug = ${slug} AND NOT removed LIMIT 1`) as Row[], [] as Row[])).length > 0 : false;
       // Only the organiser ticks (SURESH 25 Dec 2026): their own tools link, or signed in with the account that signed as
       // organiser, or a signed-in team member. The crew no longer ticks by typing a name.
-      const okAcct = !okD && !okT ? (await powers(db, req, slug)).can : false;
+      const pw = !okD && !okT ? await powers(db, req, slug) : { can: false, team: false, email: "" }, okAcct = pw.can;
       if (!okD && !okT && !okAcct) return json({ error: "Only the organiser can tick these. Please sign in with the account you signed with." }, 403);
       const done = b.done !== false;
+      // A team member ticking for the organiser shows as the organiser's tick (SURESH 25 Dec 2026: nothing official added).
       // A quick second tap (SURESH 25 Dec 2026: Funds received was ticked at 14:09:54 and unticked at 14:09:58 from one phone)
       // never takes a tick off within 10 seconds, and ticking again keeps who ticked it first and when.
       const [cur] = await safe(async () => (await db.sql`SELECT done, done_at FROM project_tasks WHERE slug = ${slug} AND task_key = ${key}`) as Row[], [] as Row[]);
       if (cur && cur.done && (done || Date.now() - new Date(cur.done_at).getTime() < 10000)) return json({ ok: true, done: true, kept: true });
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
-      return json({ ok: true });
+      return json({ ok: true, done, by });
     }
     // The organiser's list (SURESH 25 Dec 2026): only the organiser or the team adds names to the crew, from the people page.
     // A name waits (seen only by them) until that person signs with their own link. Visitors cannot add anyone.
