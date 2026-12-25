@@ -226,7 +226,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
 
   // This phone's own random id for likes (nothing personal).
   var DEV = (function () { var k = "raav.dev", v = ""; try { v = localStorage.getItem(k) || ""; if (!/^[a-z0-9]{12,40}$/.test(v)) { v = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 20); localStorage.setItem(k, v); } } catch (e) { v = "tmp" + Math.random().toString(36).slice(2, 14); } return v; })();
-  function account() { try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); if (!u || !u.email) return null; var m = u.user_metadata || {}; return { email: u.email, name: m.full_name || m.name || u.email.split("@")[0] }; } catch (e) { return null; } }
+  function account() { if (window.raavAuth && window.raavAuth.account) { var a = window.raavAuth.account(); return a && a.email ? a : null; } try { var b = JSON.parse(localStorage.getItem("raav-account") || "null"); if (b && b.email) return b; } catch (e) { } try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); if (!u || !u.email) return null; var m = u.user_metadata || {}; return { email: u.email, name: m.full_name || m.name || u.email.split("@")[0] }; } catch (e) { return null; } }
   function auth() { return (window.raavAuth ? window.raavAuth.token() : Promise.resolve("")).then(function (t) { return t ? { Authorization: "Bearer " + t } : {}; }); }
   var initials = function (s) { var w = String(s || "?").replace(/[^A-Za-z\u0B80-\u0BFF ]/g, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); };
   var ago = function (iso) { var d = new Date(iso), s = (Date.now() - d) / 1000; if (isNaN(d)) return ""; if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min"; if (s < 86400) return Math.round(s / 3600) + " h"; if (s < 86400 * 7) return Math.round(s / 86400) + " d"; return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
@@ -335,6 +335,7 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
   // A brand-new token straight from the refresh token, even if the saved one still looks fresh (SURESH 25 Dec: signed in,
   // but the comment came back "sign-in has run out").
   function forceRefresh() {
+    if (window.raavAuth && window.raavAuth.supabase) return window.raavAuth.token(); // Supabase refreshes its own sign-in
     var u; try { u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); } catch (e) { u = null; }
     if (!u || !u.token || !u.token.refresh_token) return Promise.resolve("");
     return fetch("/.netlify/identity/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(u.token.refresh_token) })

@@ -245,7 +245,7 @@ window.RAAV_FEATURES = (function () {
     // The bar along the bottom of the phone, as in any app. Shown only inside the app.
     if (inApp && page !== "welcome") {
       document.documentElement.classList.add("in-app");
-      let signedIn = false; try { signedIn = !!localStorage.getItem("gotrue.user"); } catch (e) { /* storage blocked */ }
+      let signedIn = false; try { signedIn = !!(window.raavAuth && window.raavAuth.account ? window.raavAuth.account() : (localStorage.getItem("raav-account") || localStorage.getItem("gotrue.user"))); } catch (e) { /* storage blocked */ }
       const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       // SURESH 17 Nov 2026: in the app, Projects comes first (the app also opens on it, see manifest.json start_url).
       const TABS = [
@@ -357,7 +357,7 @@ window.RAAV_FEATURES = (function () {
     const navEl = document.getElementById("site-nav");
     if (navEl && !FEAT.map) navEl.querySelectorAll('a[href="/smile-map"], a[href="/ta/smile-map"]').forEach(a => a.remove());
     if (navEl && !navEl.querySelector(".nav-member")) {
-      let signedIn = false; try { signedIn = !!localStorage.getItem("gotrue.user"); } catch (e) { /* storage blocked */ }
+      let signedIn = false; try { signedIn = !!(window.raavAuth && window.raavAuth.account ? window.raavAuth.account() : (localStorage.getItem("raav-account") || localStorage.getItem("gotrue.user"))); } catch (e) { /* storage blocked */ }
       const m = document.createElement("a");
       // SURESH 20 Nov 2026: once signed in, the menu says "Sign out" (was "My account").
       m.className = "nav-member"; m.href = (/^\/ta(\/|$)/.test(location.pathname) ? "/ta" : "") + "/members" + (signedIn ? "?signout" : "");
@@ -3095,6 +3095,9 @@ window.RAAV_FEATURES = (function () {
   const VOICES = {};
   // Who is signed in on this browser (Netlify Identity keeps it in localStorage).
   function account() {
+    // Who is signed in (Supabase Auth, or the old Netlify sign-in during the changeover): keep-signed-in.js knows.
+    if (window.raavAuth && window.raavAuth.account) { const a = window.raavAuth.account(); return a && a.email ? a : null; }
+    try { const a = JSON.parse(localStorage.getItem("raav-account") || "null"); if (a && a.email) return a; } catch (e) { /* none */ }
     try {
       const u = JSON.parse(localStorage.getItem("gotrue.user") || "null");
       if (!u || !u.email) return null;
@@ -5039,7 +5042,7 @@ ${st === 3 ? lowHTML : ""}
           <a class="btn ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}">Facebook</a>
           <button class="btn ghost" type="button" data-copy>Copy link</button></p></section>
         ${(() => { // Following needs no sign-in (SURESH 18 Nov: it asked him to log in again). The tick on the form already saved it.
-          let signedIn = false; try { signedIn = !!localStorage.getItem("gotrue.user"); } catch (e) { /* storage blocked */ }
+          let signedIn = false; try { signedIn = !!(window.raavAuth && window.raavAuth.account ? window.raavAuth.account() : (localStorage.getItem("raav-account") || localStorage.getItem("gotrue.user"))); } catch (e) { /* storage blocked */ }
           const how = q.get("c") === "wa" ? "on WhatsApp" : "by email", same = q.get("c") === "wa" ? "the same details" : "the same email";
           return q.get("f")
             ? `<section class="room-act follow"><h3><span class="room-tick" aria-hidden="true">✓</span> You're following it</h3><p>Nothing more to do. We will keep you updated ${how} as the project moves.${signedIn ? " It is also in My account." : ""}</p>

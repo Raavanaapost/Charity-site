@@ -301,6 +301,8 @@
   }
 
   function account() {
+    if (window.raavAuth && window.raavAuth.account) { const a = window.raavAuth.account(); return a && a.email ? { email: a.email, name: a.name || "" } : null; }
+    try { const a = JSON.parse(localStorage.getItem("raav-account") || "null"); if (a && a.email) return { email: a.email, name: a.name || "" }; } catch (e) { /* none */ }
     try {
       const u = JSON.parse(localStorage.getItem("gotrue.user") || "null");
       if (!u || !u.email) return null;

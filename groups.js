@@ -109,7 +109,10 @@
   var levelBadge = function (g, big) { return g.level >= 2 ? '<span class="g-badge assoc' + (g.level === 3 ? " trusted" : "") + (big ? " big" : "") + '">★ ' + esc(LADDER[g.level - 1][0]) + "</span>" : ""; };
   var when = function (d) { return d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; };
   var since = function (d) { return d ? new Date(d).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : ""; };
-  var account = function () { try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); return u && u.email ? u : null; } catch (e) { return null; } };
+  var account = function () {
+    if (window.raavAuth && window.raavAuth.account) { var a = window.raavAuth.account(); return a && a.email ? { email: a.email, name: a.name, user_metadata: { full_name: a.name } } : null; }
+    try { var b = JSON.parse(localStorage.getItem("raav-account") || "null"); if (b && b.email) return { email: b.email, name: b.name, user_metadata: { full_name: b.name } }; } catch (e) { /* none */ }
+    try { var u = JSON.parse(localStorage.getItem("gotrue.user") || "null"); return u && u.email ? u : null; } catch (e) { return null; } };
   var signinURL = function (next) { return "/members?next=" + encodeURIComponent(next || location.pathname + location.hash); };
   var api = function (path, method, body) {
     return fetch(path, { method: method || "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined })

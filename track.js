@@ -36,7 +36,7 @@
   // Signed-in members only (SURESH, 23 Nov 2026: "who is online, their activity log"): the same note also goes to
   // /api/members/seen, which checks the sign-in itself. Visitors without an account send nothing extra.
   var member = false;
-  try { member = !!localStorage.getItem("gotrue.user"); } catch (e) { member = false; }
+  try { member = !!(window.raavAuth && window.raavAuth.account ? window.raavAuth.account() : (localStorage.getItem("raav-account") || localStorage.getItem("gotrue.user"))); } catch (e) { member = false; }
   var memberReady = member ? import("/members.js").then(function (m) { return m.getMember(); }).then(function (u) { return !!u; }, function () { return false; }) : null;
   function seen(kind, detail) {
     if (!memberReady) return;
