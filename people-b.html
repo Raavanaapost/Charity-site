@@ -166,6 +166,10 @@ h2 small{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft)}
 .shr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eee3cf;font-size:.9rem}.shr small{display:block;color:var(--soft)}
 .shr button{border:0;border-radius:10px;background:#f6e3dc;color:var(--flame);font:inherit;font-weight:700;font-size:.8rem;padding:8px 10px}
 body.sp .pub{display:none!important}
+/* Light green top on the sponsor's page (SURESH 25 Dec 2026) */
+body.sp .top{background:radial-gradient(120% 90% at 50% 0%,#eef7f0 0%,#d6ebdc 70%);color:var(--ink)}
+body.sp .bar #back{color:var(--green);border-color:rgba(31,77,58,.3)}
+body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
 .lk{display:flex;align-items:center;gap:12px;padding:13px 4px;border-top:1px solid #eee3cf;color:var(--ink);text-decoration:none}.lk:first-child{border-top:0}
 .lk i{font-style:normal;width:38px;height:38px;border-radius:11px;background:#f3ecdc;display:grid;place-items:center;flex:none}.lk b{display:block}.lk small{display:block;color:var(--soft);font-size:.82rem}.lk em{margin-left:auto;font-style:normal;color:var(--green);font-weight:700}
 .own{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.own a{display:block;border-radius:12px;overflow:hidden;background:#f6f0e4;color:var(--ink);text-decoration:none;font-size:.82rem}.own img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.own span{display:block;padding:7px 9px}
@@ -410,6 +414,7 @@ body.sp .pub{display:none!important}
     $("fwd").hidden = !!SP.shared;
     // Only what is his on this page; everything public is one tap away, never copied (SURESH 25 Dec 2026).
     document.body.classList.add("sp");
+    var lg = document.querySelector(".bar img"); if (lg && !/logo-450/.test(lg.src)) lg.src = "/img/logo-450.webp?v=6";
     var base = "/projects/" + slug;
     $("linkList").innerHTML = [["📖", "The full story", "What the day is and why", base], ["👥", "The people and the day's plan", "Who signed, and each stop of the day", base + "/people#plan-card"],
       ["Rs", "The full budget", "Every line, with the bills", budgetHref()], ["📷", "Photos from the day", "As they come in, on the project page", base]]
