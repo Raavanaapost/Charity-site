@@ -404,6 +404,18 @@ export default async (req: Request, context: Context) => {
       if (b.status !== undefined) {
         if (!PSTATUS.includes(b.status)) return json({ error: "Unknown status" }, 400);
         await db.sql`UPDATE give_requests SET status = ${b.status}, handled_by = ${me.name}, handled_at = NOW() WHERE id = ${row.id}`;
+        // Project Smile (SURESH 25 Dec 2026): once a gift for a project is received, the giver's private page exists at once.
+        // One link per gift; the team finds it at the top of the dashboard with Copy and Send on WhatsApp.
+        if (b.status === "received") {
+          try {
+            const [gr] = await db.sql<Record<string, any>>`SELECT ref, name, project_slug, tribute FROM give_requests WHERE id = ${row.id}`;
+            const tr = gr && gr.tribute ? (typeof gr.tribute === "string" ? JSON.parse(gr.tribute) : gr.tribute) : null;
+            if (gr && gr.project_slug) await db.sql`INSERT INTO project_sponsor_links (slug, give_ref, to_name, in_name, created_by)
+              SELECT ${gr.project_slug}, ${gr.ref}, ${clip(gr.name || "Our sponsor", 120)}, ${clip((tr && tr.name) || "", 120)}, ${me.email}
+              WHERE NOT EXISTS (SELECT 1 FROM project_sponsor_links WHERE give_ref = ${gr.ref})`;
+          } catch { /* the gift is saved either way; the link can still be made by hand */ }
+        }
+        if (b.status === "new" || b.status === "replied") await db.sql`UPDATE give_requests SET received_on = NULL WHERE id = ${row.id}`;
       }
       if (b.note !== undefined) await db.sql`UPDATE give_requests SET team_note = ${clip(b.note, 1000)} WHERE id = ${row.id}`;
       await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'give_request.update', ${ref}, ${JSON.stringify({ status: b.status, note: b.note !== undefined })}::jsonb)`;

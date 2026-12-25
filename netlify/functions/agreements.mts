@@ -109,7 +109,9 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
 // it says where the children are right now. Only the organiser, the team and the signed-in sponsor get it.
 // What the sponsor's private page shows (own link or a shared family link).
 async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, preview: boolean) {
-  const [g] = l.give_ref ? await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute, amount_value, currency, arrived_lkr FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[]) : [];
+  // Live may not have the Open Books columns (currency, arrived_lkr) yet: then read the basic ones, so the page never loses the gift.
+  const [g] = l.give_ref ? (await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute, amount, amount_value, currency, arrived_lkr FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[])).concat(
+    await safe(async () => (await db.sql`SELECT status, received_at, handled_at, tribute, amount, amount_value FROM give_requests WHERE ref = ${l.give_ref}`) as Row[], [] as Row[])) : [];
   const [t] = await safe(async () => (await db.sql`SELECT token FROM sponsor_thanks WHERE slug = ${l.slug} AND NOT hidden AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()})
     ORDER BY created_at DESC LIMIT 1`) as Row[], [] as Row[]);
   const tr = g && g.tribute ? (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute) : null;
@@ -120,7 +122,9 @@ async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, previe
   const fam = await safe(async () => (await db.sql`SELECT label FROM project_sponsor_shares WHERE sponsor_token = ${l.token} AND claimed_at IS NOT NULL AND stopped_at IS NULL ORDER BY claimed_at`) as Row[], [] as Row[]);
   return { private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
     // The gift in rupees: what arrived, or what was given in rupees (SURESH 25 Dec 2026: the sponsor sees their own gift).
-    amount: g ? (Number(g.arrived_lkr) || (/^(lkr|rs|)$/i.test(String(g.currency || "").trim()) ? Number(g.amount_value) || 0 : 0)) : 0,
+    amount: g ? (Number(g.arrived_lkr) || (/^(lkr|rs|)$/i.test(String(g.currency || "").trim()) ? Number(g.amount_value) || (/^\s*(rs|lkr)/i.test(String(g.amount || "")) ? Number(String(g.amount).replace(/[^0-9.]/g, "")) || 0 : 0) : 0)) : 0,
+    // Money handed over to the organiser (portal Money books); the page also reads the "funds" tick, so both agree.
+    handed: !!(await safe(async () => ((await db.sql`SELECT 1 FROM money_handovers WHERE slug = ${l.slug} LIMIT 1`) as Row[]).length, 0)),
     together: fam.map((x) => x.label || "Family"), slug: l.slug, to_name: l.to_name, in_name: l.in_name || (tr && tr.name) || "", tribute_words: (tr && tr.words) || "", note: l.note, give_ref: l.give_ref,
     preview, stops: await stopsReached(db, l.slug), claimed: !!l.claimed_email, received: g ? g.status === "received" : false, given_at: g ? g.received_at : null, thanks: t ? `/thanks/${t.token}` : "" };
 }
@@ -383,6 +387,15 @@ export default async (req: Request, context: Context) => {
   if (!me) return json({ error: "Please sign in to the portal." }, 401);
   const who = me.name || me.email;
 
+  // Every Project Smile link, newest first, for the top of the portal (SURESH 25 Dec 2026: "give me the link", no digging).
+  if (m === "GET" && parts[2] === "smile-links") {
+    const rows = (await db.sql`SELECT token, slug, give_ref, to_name, in_name, created_at, opened_at, claimed_at, hidden FROM project_sponsor_links
+      WHERE NOT hidden ORDER BY created_at DESC LIMIT 100`) as Row[];
+    const titles: Record<string, string> = {};
+    for (const pr of ((data as any).projects || [])) titles[pr.slug] = pr.title;
+    return json({ links: rows.map((r) => ({ token: r.token, slug: r.slug, title: titles[r.slug] || r.slug, give_ref: r.give_ref, to_name: r.to_name, in_name: r.in_name,
+      created_at: r.created_at, opened: !!r.opened_at, signed_in: !!r.claimed_at })) });
+  }
   if (m === "GET" && parts.length === 2) {
     const sig = (await db.sql`SELECT slug, COUNT(*)::int AS n FROM agreement_signatures WHERE NOT hidden GROUP BY slug`) as Row[];
     const ppl = (await db.sql`SELECT slug, COUNT(*)::int AS n FROM agreement_people WHERE NOT removed GROUP BY slug`) as Row[];
