@@ -145,6 +145,24 @@
     });
   }
 
+  // Project Smile links at the top of the dashboard (SURESH 25 Dec 2026): each sponsor's private page, one tap to copy or
+  // send. A link is made by itself when a gift for a project is marked received (or by hand on the project's People page).
+  function smileUrl(l) { return `${location.origin}/projects/${l.slug}/people?s=${l.token}`; }
+  function smileMsg(l) { return `Dear ${l.to_name}, thank you. Here is your own Project Smile page for "${l.title}". Sign in once and follow everything, from the money arriving to the photos of the day and the children's thank-you: ${smileUrl(l)}`; }
+  async function smileCard() {
+    const box = app.querySelector("#pt-smile"); if (!box) return;
+    let d; try { d = await api("/api/agreements/smile-links"); } catch (e) { return; }
+    const L = (d && d.links) || []; if (!L.length || !app.contains(box)) return;
+    box.innerHTML = `<h2>Project Smile links <span class="pt-count">${L.length}</span></h2>
+      <p class="pt-sub">Each sponsor's private page. Send it to them; they sign in once and it stays theirs.</p>
+      <ul class="pt-notes">${L.slice(0, 8).map((l, i) => `<li><div><b>${esc(l.in_name || l.to_name)}</b> <small>${esc(l.title)}${l.give_ref ? " · " + esc(l.give_ref) : ""} · ${l.signed_in ? "signed in ✓" : l.opened ? "opened" : "not opened yet"}</small>
+        <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(smileMsg(l))}">Send on WhatsApp</a>
+        <button type="button" class="pt-btn ghost sm" data-smcopy="${i}">Copy link</button>
+        <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="${esc(smileUrl(l))}">Open</a></p></div></li>`).join("")}</ul>`;
+    box.hidden = false;
+    box.querySelectorAll("[data-smcopy]").forEach(b => b.onclick = () => { const u = smileUrl(L[+b.dataset.smcopy]); navigator.clipboard.writeText(u).then(() => toast("Link copied"), () => toast(u)); });
+  }
+
   // ---------- Dashboard ----------
   function dashboard() {
     const st = [1, 2, 3].map(n => P.filter(p => stageNum(p) === n));
@@ -177,6 +195,7 @@
         <div class="pt-stat st2"><b>${st[1].length}</b><span>Activated</span></div>
         <div class="pt-stat st3"><b>${st[2].length}</b><span>Impact</span></div>
       </section>
+      <section class="pt-card" id="pt-smile" hidden></section>
       <div class="pt-grid">
         <section class="pt-card">
           <h2>Needs attention <span class="pt-count">${attention.length}</span></h2>
@@ -3134,9 +3153,9 @@
   // A sponsor's own link to the People page (24 Dec 2026): "Dear <name>", their gift, where things stand. No sign-in.
   function sponsorLinks(a, slug) {
     const links = a.sponsors || [], gifts = a.gifts || [], url = t => `${location.origin}/projects/${slug}/people?s=${t}`;
-    const msg = (l) => `Dear ${l.to_name}, thank you for making this day happen. Here is your own page to follow everything, from the organisers agreeing to the photos of the day and the children's thank-you: ${url(l.token)}`;
+    const msg = (l) => `Dear ${l.to_name}, thank you. Here is your own Project Smile page. Sign in once and follow everything, from the money arriving to the photos of the day and the children's thank-you: ${url(l.token)}`;
     const have = new Set(links.map(l => l.give_ref).filter(Boolean));
-    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Sponsor links</h3>
+    return `<div class="pt-sponsor-links"><h3 style="margin:14px 0 6px;font-size:1rem">Project Smile links (each sponsor's private page)</h3>
       ${links.length ? `<ul class="pt-notes">${links.map(l => `<li class="${l.hidden ? "pt-hid" : ""}"><div><b>${esc(l.to_name)}</b> <small>${l.give_ref ? esc(l.give_ref) + " · " : ""}${l.in_name ? "in the name of " + esc(l.in_name) + " · " : ""}${l.opened_at ? "opened " + ago(l.opened_at) : "not opened yet"}${l.claimed_email ? " · ✓ signed in as " + esc(l.claimed_email) : ""}</small>
         <p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg(l))}">Send on WhatsApp</a>
         <button type="button" class="pt-btn ghost sm" data-agcopy="${esc(url(l.token))}">Copy link</button>
@@ -3146,7 +3165,7 @@
         <label class="pt-field">Dear … (as it shows on their page)<input name="to_name" maxlength="120" placeholder="Elankes and Breyanka"></label>
         <label class="pt-field">In the name of (optional)<input name="in_name" maxlength="120"></label>
         <label class="pt-field">A line from the team (optional)<input name="note" maxlength="400"></label>
-        <button class="pt-btn" type="submit">Make a sponsor link</button></form></div>`;
+        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div>`;
   }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
@@ -3492,7 +3511,7 @@
     else if (page === "projects") { app.innerHTML = projects(); wireProjects(); }
     else if (page === "reports" && id) { app.innerHTML = reportDetail(id); wireReport(id); }
     else if (page === "reports") { app.innerHTML = reports(); wireReports(); }
-    else app.innerHTML = dashboard();
+    else { app.innerHTML = dashboard(); smileCard(); }
     document.title = `${{ suggestions: "Suggestions", requesters: "Who sent what", reports: "Reports & feedback", projects: "Projects", sponsors: "Sponsors & pledges", day: "Day preparation", close: "Close the day", people: "People", champions: "Champions", members: "Members", volunteers: "Volunteers", groups: "Groups", villages: "Villages & news", orgs: "Organisations", circles: "Family circles", traffic: "Traffic", studio: "Campaign kit", drafts: "Draft pages", voices: "Vouches & ratings", followers: "Followers & updates", materials: "Today's materials", albums: "Family albums", agreements: "People in charge", books: "Money books", team: "Team & logins" }[page] || "Dashboard"} · Team Portal · Raavanaa`;
   }
 
