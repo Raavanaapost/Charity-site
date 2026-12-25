@@ -490,8 +490,8 @@ export default async (req: Request, context: Context) => {
       const links = ((await db.sql`SELECT token, slug, label, created_by, created_at, stopped_at FROM day_links ORDER BY created_at DESC`) as Record<string, any>[])
         .map((l) => ({ token: l.token, slug: l.slug, label: l.label, by: l.created_by, at: l.created_at, stopped: !!l.stopped_at }));
       const linkName = (by: string) => { const l = links.find((x) => `day:${x.token}` === by); return l ? `${l.label || "the organiser"} (phone link)` : by; };
-      const updates = ((await db.sql`SELECT id, slug, title, body, posted_by, hidden, image, kind, amount, created_at FROM project_updates ORDER BY created_at DESC LIMIT 500`) as Record<string, any>[])
-        .map((u) => ({ id: u.id, slug: u.slug, title: u.title, body: u.body, by: linkName(u.posted_by), hidden: u.hidden, at: u.created_at, image: photoUrl(u.image), kind: u.kind, amount: Number(u.amount) || 0,
+      const updates = ((await db.sql`SELECT id, slug, title, body, posted_by, hidden, image, kind, amount, created_at, waiting FROM project_updates ORDER BY created_at DESC LIMIT 500`) as Record<string, any>[])
+        .map((u) => ({ id: u.id, slug: u.slug, title: u.title, body: u.body, by: linkName(u.posted_by), hidden: u.hidden, waiting: !!u.waiting, at: u.created_at, image: photoUrl(u.image), kind: u.kind, amount: Number(u.amount) || 0,
           sent: sends.filter((x) => x.update_id === u.id).map((x) => x.follow_id) }));
       const thanks = ((await db.sql`SELECT token, slug, give_ref, to_name, message, from_line, image, letter, video, created_at, opened_at, hidden FROM sponsor_thanks ORDER BY created_at DESC`) as Record<string, any>[])
         .map((t) => ({ token: t.token, slug: t.slug, ref: t.give_ref, to: t.to_name, message: t.message, from: t.from_line, image: photoUrl(t.image), letter: photoUrl(t.letter), video: t.video, at: t.created_at, opened: t.opened_at, hidden: t.hidden }));
@@ -536,7 +536,7 @@ export default async (req: Request, context: Context) => {
       }
       const id = Number(parts[1]) || 0;
       if (req.method === "PATCH" && id && !parts[2]) {
-        if (b.hidden !== undefined) await db.sql`UPDATE project_updates SET hidden = ${b.hidden === true} WHERE id = ${id}`;
+        if (b.hidden !== undefined) await db.sql`UPDATE project_updates SET hidden = ${b.hidden === true}, waiting = FALSE WHERE id = ${id}`;
         if (typeof b.title === "string" && clip(b.title, 140)) await db.sql`UPDATE project_updates SET title = ${clip(b.title, 140)}, body = ${lines(b.body, 3000)} WHERE id = ${id}`;
         return all();
       }

@@ -2264,7 +2264,7 @@
         ${thankForm(g, t)}</div></li>`; };
     const extra = thanks.filter(t => !giverOf(t.ref) && !t.hidden);
     return `<section class="pt-card"><h2>Phone link for the day</h2>
-        <p class="pt-sub">Give the organiser on the bus their own link. At each stop they tap what is happening, add a photo and post it: it shows on the project page at once with the Sri Lanka time. Receipts go to the money page. No sign-in. Stop the link after the day.</p>
+        <p class="pt-sub">Give the organiser on the bus their own link. At each stop they tap what is happening, add a photo and post it. A line with no photo shows on the project page at once; each photo waits below until you check it and show it (children's photos need your OK). Receipts go to the money page. No sign-in. Stop the link after the day.</p>
         <form class="pt-addline" data-dlform><input name="label" maxlength="80" placeholder="Who has it, e.g. the principal"><button class="pt-btn" type="submit">Make a link</button></form>
         <ul class="pt-notes">${links.map(l => `<li class="${l.stopped ? "pt-hid" : ""}"><div><b>${esc(l.label || "Phone link")}</b> <time>${ago(l.at)}</time>${l.stopped ? " <small>stopped</small>" : ""}
           ${l.stopped ? "" : `<p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="/day/${esc(l.token)}">Open</a>
@@ -2346,7 +2346,7 @@
           ${x.kind === "receipt" ? ` <span class="pt-pill st-2">Receipt · Rs ${Math.round(x.amount).toLocaleString("en-US")}</span>` : x.kind === "live" ? ` <span class="pt-pill st-1">Live</span>` : ""}
           ${x.body ? `<p class="pt-desc" style="margin:6px 0;white-space:pre-line">${esc(x.body)}</p>` : ""}
           ${x.image ? `<a href="${esc(x.image)}" target="_blank" rel="noopener"><img src="${esc(x.image)}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;margin:4px 0"></a>` : ""}
-          <p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-folhide="${x.id}" data-on="${x.hidden ? "no" : "yes"}">${x.hidden ? "Show on the page again" : "Hide from the page"}</button></p></div></li>`).join("")}</ul></section>` : ""}`;
+          <p class="pt-golive-btns"><button type="button" class="pt-btn ghost sm" data-folhide="${x.id}" data-on="${x.hidden ? "no" : "yes"}">${x.waiting ? "Photo waiting: check it, then show it on the page" : x.hidden ? "Show on the page again" : "Hide from the page"}</button></p></div></li>`).join("")}</ul></section>` : ""}`;
   }
   function wireFollowers(slugIn) {
     if (!LIVE || !FOL) return;
