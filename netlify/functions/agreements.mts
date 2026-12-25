@@ -387,6 +387,15 @@ export default async (req: Request, context: Context) => {
   if (!me) return json({ error: "Please sign in to the portal." }, 401);
   const who = me.name || me.email;
 
+  // Every Project Smile link, newest first, for the top of the portal (SURESH 25 Dec 2026: "give me the link", no digging).
+  if (m === "GET" && parts[2] === "smile-links") {
+    const rows = (await db.sql`SELECT token, slug, give_ref, to_name, in_name, created_at, opened_at, claimed_at, hidden FROM project_sponsor_links
+      WHERE NOT hidden ORDER BY created_at DESC LIMIT 100`) as Row[];
+    const titles: Record<string, string> = {};
+    for (const pr of ((data as any).projects || [])) titles[pr.slug] = pr.title;
+    return json({ links: rows.map((r) => ({ token: r.token, slug: r.slug, title: titles[r.slug] || r.slug, give_ref: r.give_ref, to_name: r.to_name, in_name: r.in_name,
+      created_at: r.created_at, opened: !!r.opened_at, signed_in: !!r.claimed_at })) });
+  }
   if (m === "GET" && parts.length === 2) {
     const sig = (await db.sql`SELECT slug, COUNT(*)::int AS n FROM agreement_signatures WHERE NOT hidden GROUP BY slug`) as Row[];
     const ppl = (await db.sql`SELECT slug, COUNT(*)::int AS n FROM agreement_people WHERE NOT removed GROUP BY slug`) as Row[];
