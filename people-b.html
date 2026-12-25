@@ -175,7 +175,8 @@ body.sp .pub{display:none!important}
 .ps-a{background:#fbf6ea;color:#1d1a14;background-image:linear-gradient(rgba(120,90,30,.05) 1px,transparent 1px);background-size:100% 26px}
 .ps-a .dl{display:flex;justify-content:space-between;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#6e6354;border-bottom:1px solid #1d1a14;padding-bottom:6px}
 .ps-a .mh{font-family:"Playfair Display",Georgia,serif;font-weight:900;font-size:2.9rem;line-height:1;margin:10px 0 6px;letter-spacing:-.01em}
-.ps-a .mh i{font-style:italic;font-weight:700;color:#1f6b45}
+.ps-a .mh i,.ps-b .mh i{font-style:italic;font-weight:700;background:linear-gradient(90deg,#e07a12,#c8381e);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
+.ps-b .mh i{font-style:normal;font-weight:400;background:linear-gradient(90deg,#f08a1c,#e0501f);-webkit-background-clip:text;background-clip:text;text-shadow:none}
 .ps-a .rule{border-top:3px double #1d1a14;border-bottom:1px solid #1d1a14;height:4px;margin:0 0 12px}
 .ps-a .by{font-family:Cinzel,Georgia,serif;font-size:.86rem;letter-spacing:.12em;color:#9a6b12}
 .ps-a .by b{color:#1d1a14}
@@ -397,7 +398,7 @@ body.sp .pub{display:none!important}
       ? '<div class="ps ps-a"><div class="dl"><span>Raavanaa</span><span>' + esc(dt) + '</span></div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
         '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc(P.reach || "One day of joy, given in her name.") + '</p>' +
         '<div class="ft"><span>' + esc(place) + '</span><span>·</span><span>' + esc(whenTxt) + '</span><span>·</span><span>' + (funded() ? "Fully funded" : money(P.goal)) + '</span></div></div>'
-      : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project Smile</div><div class="rule"></div>' +
+      : '<div class="ps ps-b"><div class="dl">Raavanaa presents</div><div class="mh">Project <i>Smile</i></div><div class="rule"></div>' +
         '<div class="by">by <b>' + esc(by) + '</b></div><div class="hl">' + esc(P.title) + '</div><p class="sf">' + esc([P.date_text, place].filter(Boolean).join(" · ")) + '</p>' +
         '<div class="ft">' + esc(whenTxt) + (funded() ? " · Fully funded" : "") + '</div></div>';
     $("lockText").textContent = SP.sample || SP.preview ? "Preview of the sponsor's private view" : SP.shared ? "Shared with you · view only" : "Only you see this";
