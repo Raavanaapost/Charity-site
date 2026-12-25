@@ -44,7 +44,7 @@ async function loadProjects(origin: string): Promise<P[]> {
     for (const g of (((give && give.projects) || {})[p.slug] || {}).gifts || []) raised += num(g && g.amount);
     for (const g of ((give && give.pledges) || {})[p.slug] || []) raised += num(g && g.amount);
     const goal = num(p.goal) || (p.budget || []).filter((x: P) => x && x.item).reduce((s: number, x: P) => s + num(x.amount), 0);
-    const stage = /complete/i.test(p.status || "") ? 3 : goal > 0 && raised >= goal ? 2 : 1;
+    const stage = /complete/i.test(p.status || "") ? 3 : goal > 0 && raised >= goal * 0.995 ? 2 : 1; // 99.5% = fully funded (currency rounding)
     return { ...p, _goal: goal, _raised: raised, _stage: stage };
   });
 }

@@ -55,7 +55,7 @@ export async function allProgress(origin: string, liveGifts = false): Promise<Re
     funders = [...funders, ...((give && give.pledges && give.pledges[slug]) || [])];
     const goal = numOf(p.goal) || (p.budget || []).filter((x: P) => x && x.item).reduce((s: number, x: P) => s + numOf(x.amount), 0);
     const raised = funders.filter((x) => x && x.name).reduce((s, x) => s + numOf(x.amount), 0);
-    const stage = /complete/i.test(p.status || "") ? 3 : goal > 0 && raised >= goal ? 2 : 1;
+    const stage = /complete/i.test(p.status || "") ? 3 : goal > 0 && raised >= goal * 0.995 ? 2 : 1; // 99.5% = fully funded (currency rounding)
     const kids = String(p.reach || "").match(/\d+/);
     out[slug] = {
       slug, title: String(p.title), stage, goal, raised, pct: goal ? Math.min(100, Math.round(raised / goal * 100)) : 0,

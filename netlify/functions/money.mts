@@ -83,7 +83,7 @@ export default async () => {
   const projects = PROJECTS.map((p) => {
     const goal = toRs(p, num(p.goal) || (p.budget || []).filter((x) => x && x.item).reduce((s, x) => s + num(x.amount), 0));
     const raised = gifts.filter((g) => g.project === p.slug).reduce((s, g) => s + g.counted, 0);
-    const stage = /complete/i.test(p.status || "") ? "Impact" : p.verified && goal > 0 && raised >= goal ? "Activated" : "Initiated";
+    const stage = /complete/i.test(p.status || "") ? "Impact" : p.verified && goal > 0 && raised >= goal * 0.995 ? "Activated" : "Initiated";
     return { slug: p.slug, title: p.title, stage, goal, place: String(p.location || "").split(",")[0].trim() };
   });
 
