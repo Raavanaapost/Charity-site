@@ -1512,6 +1512,23 @@
   const idCall = (id, names, ...args) => { const n = names.find(k => typeof id[k] === "function"); if (!n) throw new Error("This sign-in step is not available. Ask the admin for help."); return id[n](...args); };
   function signIn(msg = "", mode = "login", token = "") {
     document.body.classList.add("pt-signedout");
+    // Supabase Auth (25 Dec 2026): the team signs in on the same standard sign-in page as everyone (emailed code or
+    // Google, the service's own features), then comes straight back here. Team access is still decided on the server.
+    if (window.raavAuth && window.raavAuth.supabase && mode === "login") {
+      app.innerHTML = `<section class="pt-login">
+        <img src="/img/logo.webp?v=6" alt="Raavanaa" width="900" height="298">
+        <span class="pt-ribbon">Team</span>
+        <h1>Team <em>sign in</em></h1>
+        <p class="pt-sub">For the Raavanaa team only.</p>
+        <div class="pt-card">
+          <a class="pt-btn" href="/members?google=1&next=/portal">Continue with Google</a>
+          <a class="pt-btn ghost" href="/members?signin&next=/portal">Sign in with an email code</a>
+          <p class="pt-login-msg" role="status">${esc(msg)}</p>
+        </div>
+        <p class="pt-sub"><a href="/">Go to raavanaa.org</a></p>
+      </section>`;
+      return;
+    }
     app.innerHTML = `<section class="pt-login">
       <img src="/img/logo.webp?v=6" alt="Raavanaa" width="900" height="298">
       <span class="pt-ribbon">Team</span>
@@ -1580,7 +1597,11 @@
       catch (err) { out.textContent = "Could not send the reset email. Ask the admin to send you a reset link from Netlify."; }
     };
   }
-  async function signOut() { try { const id = await identity(); await idCall(id, ["logout"]); } catch (e) { /* ignore */ } location.replace("/portal"); }
+  async function signOut() {
+    try { if (window.raavAuth && window.raavAuth.signOut) await window.raavAuth.signOut(); } catch (e) { /* ignore */ }
+    try { const id = await identity(); await idCall(id, ["logout"]); } catch (e) { /* ignore */ }
+    location.replace("/portal");
+  }
   // Links from Identity emails (invite, password reset, email confirmation) arrive with a token in the address.
   async function handleTokens() {
     const h = location.hash;

@@ -25,8 +25,22 @@ const niceError = (err, fallback) => {
   return m && m.length < 140 ? m : fallback;
 };
 
+// Supabase Auth (25 Dec 2026, SURESH: only a standard, proven sign-in). When it is set up (keep-signed-in.js has its
+// address), sign-in uses ONLY its own features: an emailed code (or the same email's link) and Google. No passwords.
+// People still signed in with the old Netlify Identity keep working during the changeover.
+const SB = async () => { await keepSignedIn(); return window.raavAuth && window.raavAuth.supabase ? window.raavAuth.client() : null; };
+const back = () => location.origin + HOME;
+
 /** The signed-in member, or null. Other pages (for example Donate) can use this to fill in the name and email. */
 export async function getMember() {
+  try {
+    const sb = await SB();
+    if (sb) {
+      const { data } = await sb.auth.getUser();
+      const u = data && data.user;
+      if (u && u.email) { const m = u.user_metadata || {}; return { email: u.email, name: m.full_name || m.name || "", createdAt: u.created_at, roles: (u.app_metadata && u.app_metadata.roles) || [], supabase: true }; }
+    }
+  } catch (e) { /* fall back to the old sign-in */ }
   try { const id = await identity(); return await id.getUser(); } catch (e) { return null; }
 }
 
@@ -56,6 +70,18 @@ function goNext() {
 }
 
 export async function render(app, site) {
+  const sb = await SB();
+  if (sb) {
+    // Back from Google or the emailed link: the official library finishes the sign-in from the address by itself.
+    const q = new URLSearchParams(location.search);
+    if (q.get("error_description")) { history.replaceState(null, "", HOME); return signedOut(app, site, "login", "That sign-in did not finish. Please try again."); }
+    if (q.get("code")) {
+      try { await sb.auth.exchangeCodeForSession(q.get("code")); } catch (e) { /* already done by the library */ }
+      history.replaceState(null, "", HOME);
+      const me = await getMember();
+      if (me) { markNav(true); if (await toDashboard()) return; return account(app, site); }
+    }
+  }
   // Links from Identity emails arrive with a token in the address.
   const h = location.hash;
   const tok = k => { const m = h.match(new RegExp(k + "=([^&]+)")); return m ? decodeURIComponent(m[1]) : ""; };
@@ -76,6 +102,7 @@ export async function render(app, site) {
   }
   // "Sign out" in the menu or the app bar (SURESH, 20 Nov 2026): /members?signout signs out, then shows Sign in.
   if (new URLSearchParams(location.search).get("signout") !== null) {
+    try { if (window.raavAuth) await window.raavAuth.signOut(); } catch (e) { /* ignore */ }
     try { const id = await identity(); await id.logout(); } catch (e) { /* ignore */ }
     try { localStorage.removeItem("gotrue.user"); } catch (e) { /* none */ }
     history.replaceState(null, "", location.pathname);
@@ -87,6 +114,8 @@ export async function render(app, site) {
   // ?link=1 (old "Email me a sign-in link", removed 25 Dec 2026: SURESH wants only the sign-in service's own features)
   // now opens the normal Sign in.
   const qs = new URLSearchParams(location.search);
+  if (sb && qs.get("google") === "1") { googleSignIn(sb); return; }
+  if (sb) return sbSignedOut(app, site, qs.get("signin") !== null || qs.get("link") === "1" ? "login" : "join");
   if (qs.get("google") === "1" && !/access_token=|error=/.test(h)) {
     try { const id = await identity(); const st = await id.getSettings(); if (st.providers && st.providers.google) { id.oauthLogin("google"); return; } } catch (e) { /* fall back to the form */ }
   }
@@ -124,6 +153,7 @@ const steps = () => `<ol class="m-steps">
   </ol>`;
 
 async function signedOut(app, site, mode = "login", msg = "") {
+  if (window.raavAuth && window.raavAuth.supabase) return sbSignedOut(app, site, mode, msg);
   let settings = { disableSignup: true, providers: {} };
   try { const id = await identity(); settings = await id.getSettings(); } catch (e) { /* keep defaults */ }
   const canJoin = !settings.disableSignup;
@@ -200,6 +230,78 @@ async function signedOut(app, site, mode = "login", msg = "") {
     if (!email) { out.textContent = "Type your email first, then tap Forgot."; return; }
     try { const id = await identity(); await id.requestPasswordRecovery(email); out.textContent = "If that email has an account, a reset link is on its way."; }
     catch (err) { out.textContent = "We could not send the reset email. Please try again later."; }
+  };
+}
+
+// ---------- Supabase Auth sign-in (its own features only: emailed code, and Google) ----------
+function googleSignIn(sb) {
+  return sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back() } });
+}
+function sbSignedOut(app, site, mode = "login", msg = "") {
+  const join = mode === "join";
+  app.innerHTML = `<section class="intro about-page member-page">
+    ${header("Members", join ? "Join <span class=\"org\">Raavanaa</span> Community" : "Welcome <span class=\"org\">back</span>",
+      join ? "Make an account now, and soon you will see your gifts and receipts in one place."
+           : "Sign in to see your account. You do not need an account to read about our projects.")}
+    ${hero()}
+    <div class="member-grid">
+      <form class="panel form member-card" id="m-form" novalidate>
+        <div class="member-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="${join}" data-mode="join">Sign up</button>
+          <button type="button" role="tab" aria-selected="${!join}" data-mode="login">Sign in</button></div>
+        <button type="button" class="btn ghost member-google" data-google><svg class="g-logo" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
+        <p class="member-or"><span>or with email</span></p>
+        ${join ? `<label>Your name<input name="name" autocomplete="name" required></label>` : ""}
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <button class="btn" type="submit">Email me a code</button>
+        <p class="note">No password. We email you a short code to type here.</p>
+        <p class="note member-msg" role="status">${esc(msg)}</p>
+      </form>
+      <aside class="panel member-why">
+        <h2>How it works for members</h2>
+        ${steps()}
+        <p class="note">Part of the Raavanaa team? Use the <a href="/portal">team portal</a>.</p>
+      </aside>
+    </div>
+  </section>`;
+  if (window.raavRotate) window.raavRotate(app, join ? JOIN_SETS : SIGNIN_SETS);
+  const f = app.querySelector("#m-form"), out = f.querySelector(".member-msg");
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => sbSignedOut(app, site, b.dataset.mode));
+  app.querySelector("[data-google]").onclick = async () => { const sb = await SB(); const r = await googleSignIn(sb); if (r && r.error) out.textContent = "Google sign-in is not available right now."; };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (!f.reportValidity()) return;
+    const fd = new FormData(f), email = String(fd.get("email")).trim().toLowerCase(), name = String(fd.get("name") || "").trim();
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; out.textContent = "One moment...";
+    const sb = await SB();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back(), data: name ? { full_name: name } : undefined } });
+    if (error) { out.textContent = /rate|seconds|too many/i.test(error.message) ? "We sent a code a moment ago. Please check your email, or try again in a minute." : "We could not send the code. Please try again."; btn.disabled = false; return; }
+    codeForm(app, site, email);
+  };
+}
+function codeForm(app, site, email) {
+  const f = app.querySelector("#m-form");
+  f.innerHTML = `<h2>Check your email</h2>
+    <p>We sent a code to <b>${esc(email)}</b>. Type it here, or tap the link in the email.</p>
+    <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="note">Nothing there after a minute? Look in Spam or Promotions.</p>
+    <button type="button" class="member-link" data-again>Use another email</button>
+    <p class="note member-msg" role="status"></p>`;
+  const out = f.querySelector(".member-msg");
+  f.querySelector("[data-again]").onclick = () => sbSignedOut(app, site, "login");
+  f.querySelector("[name=code]").focus();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const token = String(new FormData(f).get("code") || "").replace(/\D/g, "");
+    if (!token) return;
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; out.textContent = "One moment...";
+    const sb = await SB();
+    const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+    if (error) { out.textContent = "That code did not work. Check the newest email, or ask for a new code."; btn.disabled = false; return; }
+    markNav(true);
+    if (await toDashboard()) return;
+    account(app, site, "You are signed in.");
   };
 }
 
@@ -322,10 +424,16 @@ async function account(app, site, msg = "") {
   const f = app.querySelector("#m-me"), out = f.querySelector(".member-msg");
   f.onsubmit = async e => {
     e.preventDefault(); out.textContent = "Saving...";
-    try { const id = await identity(); await id.updateUser({ data: { full_name: String(new FormData(f).get("name")).trim() } }); out.textContent = "Saved."; markNav(true); }
+    try {
+      const full_name = String(new FormData(f).get("name")).trim();
+      if (me.supabase) { const sb = await SB(); const { error } = await sb.auth.updateUser({ data: { full_name } }); if (error) throw error; }
+      else { const id = await identity(); await id.updateUser({ data: { full_name } }); }
+      out.textContent = "Saved."; markNav(true);
+    }
     catch (err) { out.textContent = niceError(err, "Could not save. Please try again."); }
   };
   app.querySelector("[data-signout]").onclick = async () => {
+    try { if (window.raavAuth) await window.raavAuth.signOut(); } catch (e) { /* ignore */ }
     try { const id = await identity(); await id.logout(); } catch (e) { /* ignore */ }
     markNav(false); signedOut(app, site, "login", "You are signed out.");
   };
