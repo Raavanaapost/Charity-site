@@ -2351,6 +2351,12 @@
       <p class="pt-sub">People who follow a project get each update. They follow from the project page (WhatsApp or email, no sign-in) or with the Follow tick when they give. Post the news here: it shows on the project page at once. Then send it to each follower with one tap and it ticks itself off. Numbers and emails stay private.</p></div></header>
       <section class="pt-card"><label class="pt-field">Project<select data-folproj><option value="all" ${ALLV ? "selected" : ""}>Everyone, all projects · ${live.length} following</option>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>
         <p class="pt-sub"><a href="/projects/${esc(slug)}" target="_blank" rel="noopener">Open the project page</a> · <b>${fl.length}</b> ${fl.length === 1 ? "follower" : "followers"}</p></section>
+      ${(() => { // Photos from the phone link wait for the team: check them all here, untick any to leave out, show the rest in one tap.
+        const w = ups.filter(x => x.waiting && x.hidden && x.image); if (!w.length) return "";
+        return `<section class="pt-card" data-folwait><h2>Photos waiting <span class="pt-count">${w.length}</span></h2>
+        <p class="pt-sub">From the phone link. Untick any photo that should not go on the page (a child's face up close, a name, a blurred one).</p>
+        <div class="pt-wgrid">${w.map(x => `<label><input type="checkbox" value="${x.id}" checked><img src="${esc(x.image)}" alt="" loading="lazy"><small>${esc(x.title)} · ${ago(x.at)}</small></label>`).join("")}</div>
+        <p class="pt-golive-btns"><button type="button" class="pt-btn" data-folwaitgo>Show the ${w.length} ticked on the page</button></p></section>`; })()}
       ${(() => { const sw = (FOL.switches || {})[slug] || { alert_me: true, tell_people: false }; const em = fl.filter(f => f.kind === "email").length, wa = fl.length - em;
         return `<section class="pt-card" data-folsw><h2>Notices</h2>
         <label class="pt-check"><input type="checkbox" name="alert_me" ${sw.alert_me ? "checked" : ""}><span><b>Email me</b> when the organiser sends a photo, note or receipt, ticks a to-do or taps "We are here"</span></label>
@@ -2427,6 +2433,14 @@
       if (show) folUpd[slug] = +b.dataset.folhide;
       await save(`/api/portal/updates/${b.dataset.folhide}`, { method: "PATCH", body: JSON.stringify({ hidden: !show }) }, show ? (sw.tell_people ? "On the page. The sponsor and email followers get it by email; WhatsApp followers: tap Send below." : "On the page. Send it to followers below.") : "Hidden");
       if (show) { const c = app.querySelector("[data-folupd]"); if (c) c.closest(".pt-card").scrollIntoView({ block: "start" }); } });
+    const fw = app.querySelector("[data-folwait]");
+    if (fw) { const go = fw.querySelector("[data-folwaitgo]"), boxes = [...fw.querySelectorAll("input[type=checkbox]")];
+      const say = () => { const n = boxes.filter(c => c.checked).length; go.textContent = n ? `Show the ${n} ticked on the page` : "Tick the photos to show"; go.disabled = !n; };
+      boxes.forEach(c => c.onchange = say);
+      go.onclick = async () => { const ids = boxes.filter(c => c.checked).map(c => +c.value); let done = 0, bad = 0; go.disabled = true;
+        for (const id of ids) { go.textContent = `Showing ${done + bad + 1} of ${ids.length}…`; try { FOL = await api(`/api/portal/updates/${id}`, { method: "PATCH", body: JSON.stringify({ hidden: false }) }); done++; } catch { bad++; } }
+        const sw = (FOL.switches || {})[slug] || {}; if (done) folUpd[slug] = ids[0];
+        render(); toast(bad ? `${done} shown, ${bad} could not be saved. Try those again.` : `${done} on the page.` + (sw.tell_people ? " The sponsor and email followers get one email." : " Send it to followers below.")); }; }
     const fsw = app.querySelector("[data-folsw]"); if (fsw) fsw.querySelectorAll("input").forEach(i => i.onchange = () => save("/api/portal/followers/switches", { method: "POST", body: JSON.stringify({ slug, [i.name]: i.checked }) }, i.checked ? "Turned on" : "Turned off"));
   }
 
