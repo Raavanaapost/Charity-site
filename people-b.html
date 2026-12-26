@@ -431,7 +431,12 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
       if (VID[id]) { el.src = VID[id]; return; }
       (window.raavAuth ? window.raavAuth.token().catch(function () { return ""; }) : Promise.resolve("")).then(function (tk) {
         return fetch(base + "/video/" + encodeURIComponent(id), { headers: tk ? { Authorization: "Bearer " + tk } : {} });
-      }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) { VID[id] = URL.createObjectURL(b); el.src = VID[id]; } }).catch(function () {});
+      }).then(function (r) {
+        if (!r.ok) return null;
+        // A long phone-link video comes as a short-lived address and plays in parts; a short one comes whole.
+        if (/json/.test(r.headers.get("content-type") || "")) return r.json().then(function (j) { if (j && j.url) { VID[id] = j.url; el.src = j.url; } return null; });
+        return r.blob();
+      }).then(function (b) { if (b) { VID[id] = URL.createObjectURL(b); el.src = VID[id]; } }).catch(function () {});
     });
   }
   function drawMine() {
