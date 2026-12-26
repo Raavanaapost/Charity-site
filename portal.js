@@ -2826,6 +2826,23 @@
     return out;
   }
   const dayPh = (p, slug, label) => { const k = String(label || "").toLowerCase().trim(); const ppl = dayPeople(p, slug) || [], w = k.split(/\s+/).pop(); const x = k && (ppl.find(o => o.name.toLowerCase() === k) || ppl.find(o => o.name.toLowerCase().split(/\s+/).includes(w))); return x ? x.ph : ""; };
+  // Full-size photo viewer: swipe or arrows for next / previous, Save to keep it on the phone, and (in the waiting card)
+  // the same tick as the grid, so a photo can be checked big before it is shown to anyone.
+  function photoViewer(srcs, start, tickOf, changed) {
+    let i = start; const d = document.createElement("div"); d.className = "pt-viewer"; d.setAttribute("role", "dialog");
+    const draw = () => { const t = tickOf && tickOf(i);
+      d.innerHTML = `<img src="${esc(srcs[i])}" alt=""><div class="pt-vbar"><button type="button" data-v="prev" aria-label="Previous">‹</button><span>${i + 1} of ${srcs.length}</span>
+        ${t ? `<label class="pt-vtick"><input type="checkbox" ${t.checked ? "checked" : ""}> Ticked</label>` : ""}<a href="${esc(srcs[i])}" download="raavanaa-photo-${i + 1}.jpg">Save</a>
+        <button type="button" data-v="next" aria-label="Next">›</button><button type="button" data-v="close" aria-label="Close">✕</button></div>`;
+      const c = d.querySelector(".pt-vtick input"); if (c) c.onchange = () => { t.checked = c.checked; changed && changed(); }; };
+    const go = n => { i = (i + n + srcs.length) % srcs.length; draw(); };
+    const close = () => { d.remove(); document.removeEventListener("keydown", key); };
+    const key = e => { if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") close(); };
+    d.onclick = e => { const v = e.target.closest("[data-v]"); if (v) { v.dataset.v === "close" ? close() : go(v.dataset.v === "next" ? 1 : -1); } else if (e.target === d) close(); };
+    let x0 = null; d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+    d.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); x0 = null; });
+    document.addEventListener("keydown", key); draw(); document.body.appendChild(d);
+  }
   function dayCards(p, slug) {
     const links = (FOL.links || []).filter(l => l.slug === slug), thanks = (FOL.thanks || []).filter(t => t.slug === slug), givers = (FOL.givers || []).filter(g => g.slug === slug);
     const giverOf = ref => givers.find(g => g.ref === ref);
@@ -2923,12 +2940,22 @@
           <p class="pt-golive-btns">${btn(x, "public", "Public page")} ${btn(x, "sponsor", esc(sp))} ${x.status === "new" ? `<button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="hidden">Leave out</button>` : `<button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="new">Take off</button>`}</p></div>`).join("")}</div>` : ""}
         ${docs.length ? `<h3 style="margin:14px 0 4px">Documents <small class="pt-sub">only the team sees these</small></h3><ul class="pt-notes">${docs.map(x => `<li><div>📄 <a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.name || "Document")}</b></a> <small>${esc(x.by || "phone link")} · ${ago(x.at)}${mb(x.size)}</small>${x.caption ? `<p class="pt-desc" style="margin:4px 0">${esc(x.caption)}</p>` : ""}
           <p class="pt-golive-btns"><a class="pt-btn ghost sm" href="${esc(x.url)}&dl=1">Download</a> <button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="hidden">Remove</button></p></div></li>`).join("")}</ul>` : ""}</section>`; })()}
-      ${(() => { // Photos from the phone link wait for the team: check them all here, untick any to leave out, show the rest in one tap.
-        const w = ups.filter(x => x.waiting && x.hidden && x.image); if (!w.length) return "";
-        return `<section class="pt-card" data-folwait><h2>Photos waiting <span class="pt-count">${w.length}</span></h2>
-        <p class="pt-sub">From the phone link. Untick any photo that should not go on the page (a child's face up close, a name, a blurred one).</p>
-        <div class="pt-wgrid">${w.map(x => `<label><input type="checkbox" value="${x.id}" checked><img src="${esc(x.image)}" alt="" loading="lazy"><small>${esc(x.title)} · ${ago(x.at)}</small></label>`).join("")}</div>
-        <p class="pt-golive-btns"><button type="button" class="pt-btn" data-folwaitgo>Show the ${w.length} ticked on the page</button></p></section>`; })()}
+      ${(() => { // Photos from the phone link wait for the team. SURESH 26 Dec 2026: "show only to Elankes first": the main choice
+        // shows the ticked photos on the sponsor's own page only; making them public is a separate, later choice.
+        const gv = (FOL.givers || []).filter(g => g.slug === slug), who = gv.length === 1 && gv[0].name ? String(gv[0].name).trim().split(/\s+/)[0] : "the sponsor";
+        // Tap a picture to see it full size (next / previous / save); the tick is its own button in the corner (SURESH 26 Dec 2026).
+        const grid = (list, on) => `<div class="pt-wgrid">${list.map((x, i) => `<div class="pt-wph"><button type="button" class="pt-wimg" data-view="${i}" aria-label="See full size"><img src="${esc(x.image)}" alt="" loading="lazy"></button><label class="pt-wtick"><input type="checkbox" value="${x.id}" ${on ? "checked" : ""}><span>✓</span></label><small>${ago(x.at)} · ${esc(x.title)}</small></div>`).join("")}</div>`;
+        const w = ups.filter(x => x.waiting && x.hidden && x.image && x.kind !== "receipt"), sp = ups.filter(x => x.sponsor && x.hidden && !x.waiting && x.image);
+        return (w.length ? `<section class="pt-card" data-phcard><h2>Photos waiting <span class="pt-count">${w.length}</span></h2>
+        <p class="pt-sub">From the phone link. Untick any photo you don't want ${esc(who)} to see (a child's face up close, a name, a blurred one).</p>
+        ${grid(w, true)}
+        <p class="pt-golive-btns"><button type="button" class="pt-btn" data-phgo="sponsor" data-who="${esc(who)}">Show the ${w.length} ticked to ${esc(who)}</button>
+          <button type="button" class="pt-btn ghost sm" data-phgo="public">Make the ticked public</button></p></section>` : "")
+        + (sp.length ? `<section class="pt-card" data-phcard><h2>Shown to ${esc(who)} only <span class="pt-count">${sp.length}</span></h2>
+        <p class="pt-sub">Not on the public page. Tick the ones to make public for everyone, or to take back.</p>
+        ${grid(sp, false)}
+        <p class="pt-golive-btns"><button type="button" class="pt-btn" data-phgo="public">Make the ticked public</button>
+          <button type="button" class="pt-btn ghost sm" data-phgo="hidden">Take the ticked back</button></p></section>` : ""); })()}
       ${(() => { const sw = (FOL.switches || {})[slug] || { alert_me: true, tell_people: false }; const em = fl.filter(f => f.kind === "email").length, wa = fl.length - em;
         return `<section class="pt-card" data-folsw><h2>Notices</h2>
         <label class="pt-check"><input type="checkbox" name="alert_me" ${sw.alert_me ? "checked" : ""}><span><b>Email me</b> when the organiser sends a photo, note or receipt, ticks a to-do or taps "We are here"</span></label>
@@ -3008,14 +3035,18 @@
     app.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const to = b.dataset.to;
       if (to === "hidden" && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again"; return; }
       save("/api/portal/followers/media", { method: "POST", body: JSON.stringify({ id: +b.dataset.mto, to }) }, to === "public" ? "On the public page" : to === "sponsor" ? "On the sponsor's page only" : to === "new" ? "Taken off the pages" : "Left out"); });
-    const fw = app.querySelector("[data-folwait]");
-    if (fw) { const go = fw.querySelector("[data-folwaitgo]"), boxes = [...fw.querySelectorAll("input[type=checkbox]")];
-      const say = () => { const n = boxes.filter(c => c.checked).length; go.textContent = n ? `Show the ${n} ticked on the page` : "Tick the photos to show"; go.disabled = !n; };
-      boxes.forEach(c => c.onchange = say);
-      go.onclick = async () => { const ids = boxes.filter(c => c.checked).map(c => +c.value); let done = 0, bad = 0; go.disabled = true;
-        for (const id of ids) { go.textContent = `Showing ${done + bad + 1} of ${ids.length}…`; try { FOL = await api(`/api/portal/updates/${id}`, { method: "PATCH", body: JSON.stringify({ hidden: false }) }); done++; } catch { bad++; } }
-        const sw = (FOL.switches || {})[slug] || {}; if (done) folUpd[slug] = ids[0];
-        render(); toast(bad ? `${done} shown, ${bad} could not be saved. Try those again.` : `${done} on the page.` + (sw.tell_people ? " The sponsor and email followers get one email." : " Send it to followers below.")); }; }
+    app.querySelectorAll("[data-phcard]").forEach(card => { const boxes = [...card.querySelectorAll("input[type=checkbox]")], btns = [...card.querySelectorAll("[data-phgo]")];
+      const pics = [...card.querySelectorAll("[data-view] img")].map(im => im.getAttribute("src"));
+      card.querySelectorAll("[data-view]").forEach(v => v.onclick = () => photoViewer(pics, +v.dataset.view, i => boxes[i], () => say()));
+      const word = { sponsor: n => `Show the ${n} ticked to ${btns[0].dataset.who || "the sponsor"}`, public: () => "Make the ticked public", hidden: () => "Take the ticked back" };
+      const say = () => { const n = boxes.filter(c => c.checked).length; btns.forEach(b => { b.disabled = !n; b.textContent = word[b.dataset.phgo](n); }); };
+      boxes.forEach(c => c.onchange = say); say();
+      btns.forEach(b => b.onclick = async () => { const ids = boxes.filter(c => c.checked).map(c => +c.value), to = b.dataset.phgo; if (!ids.length) return;
+        if (to === "public" && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `Everyone will see ${ids.length}. Press again`; return; }
+        btns.forEach(x => x.disabled = true); b.textContent = "Saving…";
+        try { FOL = await api("/api/portal/followers/photos", { method: "POST", body: JSON.stringify({ slug, ids, to }) }); if (to !== "hidden") folUpd[slug] = ids[0]; render();
+          toast(to === "sponsor" ? `${ids.length} shown to ${btns[0].dataset.who || "the sponsor"} only` : to === "public" ? `${ids.length} on the public page` : `${ids.length} taken back`); }
+        catch (e) { toast(e.message || "Could not save"); say(); } }); });
     const fsw = app.querySelector("[data-folsw]"); if (fsw) fsw.querySelectorAll("input").forEach(i => i.onchange = () => save("/api/portal/followers/switches", { method: "POST", body: JSON.stringify({ slug, [i.name]: i.checked }) }, i.checked ? "Turned on" : "Turned off"));
   }
 
