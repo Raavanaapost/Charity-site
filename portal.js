@@ -2985,7 +2985,10 @@
         <label class="pt-field">Dear … (as it shows on their page)<input name="to_name" maxlength="120" placeholder="Elankes and Breyanka"></label>
         <label class="pt-field">In the name of (optional)<input name="in_name" maxlength="120"></label>
         <label class="pt-field">A line from the team (optional)<input name="note" maxlength="400"></label>
-        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div><hr class="pt-sep">`;
+        <button class="pt-btn" type="submit">Make a Project Smile link</button></form></div><hr class="pt-sep">
+      <div class="pt-smvid"><h3 class="pt-crew-h">Video for the sponsor's page</h3><p class="pt-sub">Plays only on this project's Project Smile pages, for the signed-in sponsor and the family they share with. Not on any public page. Up to 5.5 MB (about 20 seconds from a phone).</p>
+        ${(a.videos || []).map(v => `<p class="pt-golive-btns"><b>${esc(v.title)}</b> <small>${Math.round(v.size / 1e5) / 10} MB · ${ago(v.at)}</small> <button type="button" class="pt-btn ghost sm" data-agvdel="${esc(v.id)}">Remove</button></p>`).join("")}
+        <form data-agvid class="pt-note-form"><label class="pt-field">Video<input type="file" name="file" accept="video/*" required></label><label class="pt-field">A line under it (optional)<input name="title" maxlength="120" placeholder="On the way to the beach"></label><button class="pt-btn" type="submit">Put it on the sponsor's page</button></form></div>`;
   }
   function wireAgreements(slugIn) {
     const sel = app.querySelector("[data-agproj]"); if (!sel) return;
@@ -3004,6 +3007,12 @@
     app.querySelectorAll("[data-agshow]").forEach(b => b.onclick = () => save(`/api/agreements/signatures/${b.dataset.agshow}`, { method: "PATCH", body: JSON.stringify({ hidden: false }) }, "Shown again"));
     app.querySelectorAll("[data-agcrew]").forEach(b => b.onclick = () => save(`/api/agreements/crew/${b.dataset.agcrew}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.hide === "1" }) }, b.dataset.hide === "1" ? "Hidden" : "Shown again"));
     app.querySelectorAll("[data-agsp]").forEach(b => b.onclick = () => save(`/api/agreements/sponsors/${b.dataset.agsp}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.hide === "1" }) }, b.dataset.hide === "1" ? "Turned off" : "Turned on"));
+    const vf = app.querySelector("[data-agvid]");
+    if (vf) vf.onsubmit = async e => { e.preventDefault(); const f = vf.file.files[0]; if (!f) return; const btn = vf.querySelector("button"); btn.disabled = true; btn.textContent = "Uploading…";
+      try { const tk = await window.raavAuth.token(); const r = await fetch(`/api/agreements/${encodeURIComponent(slug)}/videos?title=${encodeURIComponent(vf.title.value)}`, { method: "POST", headers: { Authorization: "Bearer " + tk, "Content-Type": /^video\//.test(f.type) ? f.type : "video/mp4" }, body: f });
+        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Could not upload"); delete AG[slug]; render(); toast("On the sponsor's page now"); } catch (er) { toast(er.message || "Could not upload"); btn.disabled = false; btn.textContent = "Put it on the sponsor's page"; } };
+    app.querySelectorAll("[data-agvdel]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to remove"; return; }
+      try { await api(`/api/agreements/${encodeURIComponent(slug)}/videos/${b.dataset.agvdel}`, { method: "DELETE" }); delete AG[slug]; render(); toast("Removed"); } catch (er) { toast(er.message || "Could not remove"); } });
     const spf = app.querySelector("[data-agspadd]");
     if (spf) { const fill = () => { const o = spf.give_ref.selectedOptions[0]; if (o && o.dataset.name && !spf.to_name.dataset.typed) spf.to_name.value = o.dataset.name; if (o && o.dataset.in && !spf.in_name.value) spf.in_name.value = o.dataset.in; };
       spf.to_name.addEventListener("input", () => { spf.to_name.dataset.typed = 1; }); spf.give_ref.addEventListener("change", fill); fill();
