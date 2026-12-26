@@ -9,6 +9,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { dayStore, savePhoto, photoUrl } from "../lib/day.mts";
+import { dayAlert } from "../lib/day-alert.mts";
 import data from "../../projects.json" with { type: "json" };
 
 type P = { slug?: string; title?: string; goal?: number | string; budget?: { amount?: number | string }[]; currency?: string; day_steps?: string[]; places?: { name?: string }[] };
@@ -214,6 +215,8 @@ export default async (req: Request, context: Context) => {
             ${title}, ${kind === "receipt" ? "bill_added" : "new"}, ${kind === "receipt" ? "sent as a receipt" : "posted from the phone link"})`;
       } catch (e) { console.log("day: could not add to the album", e); }
     }
+    // Tell the team by email (grouped, never blocks the post).
+    { const job = dayAlert(db, context, link.slug); if (typeof (context as any)?.waitUntil === "function") (context as any).waitUntil(job); else await job; }
     return json({ ok: true });
   }
   return json({ ok: false, error: "Not allowed" }, 405);

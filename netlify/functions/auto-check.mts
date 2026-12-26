@@ -4,10 +4,13 @@
 // words, photos, PDFs and voice notes, writes a draft page, transcripts and the list of what is missing).
 // A check that failed is not retried here; the portal button can run it again.
 // Scheduled functions only run on the published site (raavanaa.org), not on the draft preview.
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { flushDayAlerts } from "../lib/day-alert.mts";
 
-export default async () => {
+export default async (_req: Request, context: Context) => {
+  // The organiser's updates that waited for the 10-minute gap go out by email (SURESH 26 Dec 2026).
+  await flushDayAlerts(getDatabase(), context);
   if (!Netlify.env.get("GEMINI_API_KEY")) return;
   const site = Netlify.env.get("URL") || "https://raavanaa.org";
   const db = getDatabase();

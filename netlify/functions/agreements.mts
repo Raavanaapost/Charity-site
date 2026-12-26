@@ -24,6 +24,7 @@
 //   PATCH  /api/agreements/signatures/:id           team: {hidden: true|false}
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { dayAlert } from "../lib/day-alert.mts";
 import { teamAccess } from "../lib/team-access.mts";
 import { whoIs } from "../lib/whois.mts";
 import data from "../../projects.json" with { type: "json" };
@@ -320,6 +321,7 @@ export default async (req: Request, context: Context) => {
       if (cur && cur.done && (done || Date.now() - new Date(cur.done_at).getTime() < 10000)) return json({ ok: true, done: true, kept: true });
       await db.sql`INSERT INTO project_tasks (slug, task_key, done, done_by) VALUES (${slug}, ${key}, ${done}, ${by})
         ON CONFLICT (slug, task_key) DO UPDATE SET done = ${done}, done_by = ${by}, done_at = NOW()`;
+      { const job = dayAlert(db, context, slug); if (typeof (context as any)?.waitUntil === "function") (context as any).waitUntil(job); else await job; }
       return json({ ok: true, done, by });
     }
     // The organiser's list (SURESH 25 Dec 2026): only the organiser or the team adds names to the crew, from the people page.
