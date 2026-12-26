@@ -1,0 +1,283 @@
+{
+  "day": "2026-12-25",
+  "from": "2026-12-25T00:00:00.000Z",
+  "to": "2026-12-26T00:00:00.000Z",
+  "tz": "UTC",
+  "now": {
+    "views": 163,
+    "visits": 84,
+    "shares": 0,
+    "give": 1,
+    "memory": 0,
+    "request": 0,
+    "vouch": 0,
+    "install": 0,
+    "app_visits": 3
+  },
+  "daily": [
+    {
+      "day": "2026-12-25",
+      "views": 163,
+      "visits": 84,
+      "actions": 1,
+      "shares": 0
+    }
+  ],
+  "sources": [
+    {
+      "key": "direct",
+      "visits": 83,
+      "acted": 1,
+      "shares": 0,
+      "pages": 1.9
+    },
+    {
+      "key": "other",
+      "visits": 1,
+      "acted": 0,
+      "shares": 0,
+      "pages": 3
+    }
+  ],
+  "campaigns": [],
+  "pages": [
+    {
+      "key": "/projects/maha-arivagam-joy-trip-2026",
+      "views": 36,
+      "visits": 23
+    },
+    {
+      "key": "/overview",
+      "views": 18,
+      "visits": 15
+    },
+    {
+      "key": "/projects/alaiyadivembu-thai-pongal",
+      "views": 14,
+      "visits": 9
+    },
+    {
+      "key": "/projects/prefect-uniforms-for-students-in-valaippadu",
+      "views": 11,
+      "visits": 9
+    },
+    {
+      "key": "/members",
+      "views": 10,
+      "visits": 9
+    },
+    {
+      "key": "/projects",
+      "views": 8,
+      "visits": 7
+    },
+    {
+      "key": "/initiated",
+      "views": 7,
+      "visits": 5
+    },
+    {
+      "key": "/projects/kannaki-christmas-new-year-pongal",
+      "views": 6,
+      "visits": 3
+    },
+    {
+      "key": "/projects/mums-and-kids-day-out",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/projects/pussellawa-kids-trip",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/activated",
+      "views": 5,
+      "visits": 5
+    },
+    {
+      "key": "/impact",
+      "views": 5,
+      "visits": 4
+    },
+    {
+      "key": "/projects/pussellawa-kandy-trip",
+      "views": 4,
+      "visits": 4
+    },
+    {
+      "key": "/initiate",
+      "views": 4,
+      "visits": 4
+    },
+    {
+      "key": "/projects/kannaki-exercise-books-2027",
+      "views": 4,
+      "visits": 3
+    },
+    {
+      "key": "/report",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/projects/kannaki-sigiriya-polonnaruwa-trip",
+      "views": 3,
+      "visits": 2
+    },
+    {
+      "key": "/privacy",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/about",
+      "views": 3,
+      "visits": 3
+    },
+    {
+      "key": "/projects/yogapuram-preschool-day",
+      "views": 2,
+      "visits": 2
+    },
+    {
+      "key": "/room",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/endorse",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/give",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/arcade-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/casuarina-beach-day",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/kandy-school-trip",
+      "views": 1,
+      "visits": 1
+    },
+    {
+      "key": "/projects/thunukkai-learning-help",
+      "views": 1,
+      "visits": 1
+    }
+  ],
+  "countries": [
+    {
+      "key": "US",
+      "visits": 59
+    },
+    {
+      "key": "CA",
+      "visits": 20
+    },
+    {
+      "key": "LK",
+      "visits": 5
+    }
+  ],
+  "devices": [
+    {
+      "key": "phone",
+      "visits": 70
+    },
+    {
+      "key": "computer",
+      "visits": 11
+    },
+    {
+      "key": "app",
+      "visits": 3
+    }
+  ],
+  "hours": [
+    {
+      "key": 1,
+      "views": 13
+    },
+    {
+      "key": 2,
+      "views": 21
+    },
+    {
+      "key": 3,
+      "views": 11
+    },
+    {
+      "key": 4,
+      "views": 1
+    },
+    {
+      "key": 8,
+      "views": 4
+    },
+    {
+      "key": 9,
+      "views": 1
+    },
+    {
+      "key": 10,
+      "views": 6
+    },
+    {
+      "key": 12,
+      "views": 24
+    },
+    {
+      "key": 13,
+      "views": 5
+    },
+    {
+      "key": 15,
+      "views": 12
+    },
+    {
+      "key": 16,
+      "views": 2
+    },
+    {
+      "key": 17,
+      "views": 7
+    },
+    {
+      "key": 18,
+      "views": 42
+    },
+    {
+      "key": 19,
+      "views": 10
+    },
+    {
+      "key": 22,
+      "views": 4
+    }
+  ],
+  "weekdays": [
+    {
+      "key": 5,
+      "views": 163
+    }
+  ],
+  "shares": [],
+  "refs": [
+    {
+      "key": "ntp.msn.com",
+      "visits": 1
+    }
+  ]
+}
