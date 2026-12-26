@@ -18,6 +18,7 @@ import { allSwitches, setSwitches } from "../lib/project-switches.mts";
 import { photoShown } from "../lib/photo-notice.mts";
 import { signedUrl } from "../lib/day-media.mts";
 import { linkVideo } from "../lib/smile-media.mts";
+import { allSponsorPhotos, setSponsorPhotos } from "../lib/sponsor-photos.mts";
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
@@ -510,13 +511,38 @@ export default async (req: Request, context: Context) => {
         media = await Promise.all(rows.map(async (r) => ({ id: r.id, slug: r.slug, kind: r.kind, mime: r.mime, size: Number(r.size) || 0, name: r.name, caption: r.caption, status: r.status,
           by: String(r.sender || "").replace(/^day:/, ""), at: r.created_at, decidedBy: r.decided_by, url: await signedUrl(prod, r.blob) })));
       } catch (e) { console.log("portal: phone-link media", e); }
-      return json({ followers, updates, links, thanks, givers, switches, media });
+      // Photos shown to the sponsor only (SURESH 26 Dec 2026: "show only to Elankes first").
+      const sponsorPhotos = await allSponsorPhotos(context.deploy?.context === "production");
+      for (const u of updates as Record<string, any>[]) u.sponsor = (sponsorPhotos[u.slug] || []).includes(u.id);
+      return json({ followers, updates, links, thanks, givers, switches, media, sponsorPhotos });
     };
     let b: Record<string, any> = {};
     if (req.method !== "GET") { try { b = await req.json(); } catch { /* empty */ } }
     const slugOk = (v: unknown) => /^[a-z0-9-]{1,80}$/.test(String(v || ""));
     if (parts[0] === "followers") {
       if (req.method === "GET" && !parts[1]) return all();
+      // Photos from the day, several at once: the sponsor's page only (first), the public page, or back to hidden.
+      if (req.method === "POST" && parts[1] === "photos") {
+        const to = ["sponsor", "public", "hidden"].includes(String(b.to)) ? String(b.to) : "";
+        const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0).slice(0, 200);
+        if (!slugOk(b.slug) || !to || !ids.length) return json({ error: "Pick the photos" }, 400);
+        const prod = context.deploy?.context === "production", slug = String(b.slug);
+        const rows = (await db.sql`SELECT id, hidden, image, kind FROM project_updates WHERE slug = ${slug} AND id = ANY(${ids}) AND image <> '' AND kind <> 'receipt'`) as Record<string, any>[];
+        const got = rows.map((r) => Number(r.id));
+        if (to === "sponsor") {
+          await db.sql`UPDATE project_updates SET waiting = FALSE WHERE id = ANY(${got})`;
+          await setSponsorPhotos(slug, prod, got, []);
+          for (const id of got) await photoShown(db, context, slug, id, true);
+        } else if (to === "public") {
+          await db.sql`UPDATE project_updates SET hidden = FALSE, waiting = FALSE WHERE id = ANY(${got})`;
+          for (const r of rows) if (r.hidden) await photoShown(db, context, slug, Number(r.id));
+        } else {
+          await db.sql`UPDATE project_updates SET hidden = TRUE, waiting = FALSE WHERE id = ANY(${got})`;
+          await setSponsorPhotos(slug, prod, [], got);
+        }
+        await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'photos.set', ${slug}, ${JSON.stringify({ ids: got, to })}::jsonb)`;
+        return all();
+      }
       // A video from the phone link: public page, the sponsor's page only, or left out (SURESH 26 Dec 2026).
       if (req.method === "POST" && parts[1] === "media") {
         const to = ["public", "sponsor", "hidden", "new"].includes(String(b.to)) ? String(b.to) : "";
@@ -570,6 +596,7 @@ export default async (req: Request, context: Context) => {
       if (req.method === "PATCH" && id && !parts[2]) {
         const [before] = b.hidden === false ? (await db.sql`SELECT slug, hidden, image, kind FROM project_updates WHERE id = ${id}`) as Record<string, any>[] : [];
         if (b.hidden !== undefined) await db.sql`UPDATE project_updates SET hidden = ${b.hidden === true}, waiting = FALSE WHERE id = ${id}`;
+        if (b.hidden === true) { const [r] = (await db.sql`SELECT slug FROM project_updates WHERE id = ${id}`) as Record<string, any>[]; if (r) await setSponsorPhotos(r.slug, context.deploy?.context === "production", [], [id]); }
         // A photo of the day just shown: tell the sponsor and followers if the project's switch is on (grouped, best effort).
         if (before && before.hidden && before.image && before.kind !== "receipt") await photoShown(db, context, before.slug, id);
         if (typeof b.title === "string" && clip(b.title, 140)) await db.sql`UPDATE project_updates SET title = ${clip(b.title, 140)}, body = ${lines(b.body, 3000)} WHERE id = ${id}`;

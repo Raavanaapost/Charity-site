@@ -8,6 +8,7 @@
 // Each follower emailed is ticked as sent for that photo in the portal. Only the published site sends. Never throws.
 import type { Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
+import { sponsorPhotoIds } from "./sponsor-photos.mts";
 import data from "../../projects.json" with { type: "json" };
 import { escHtml, mailOn, sendMail, teamEmail } from "./mail.mts";
 import { getSwitches } from "./project-switches.mts";
@@ -21,13 +22,15 @@ const store = () => getStore({ name: "photo-notices", consistency: "strong" });
 const live = (context?: Context) => context?.deploy?.context === "production";
 
 // Called after the team shows a photo. Queues it and sends when the 10-minute gap allows.
-export async function photoShown(db: DB, context: Context | undefined, slug: string, updateId: number): Promise<void> {
+// sponsorOnly: shown only on the sponsor's page (SURESH 26 Dec 2026), so only the sponsor is told, never the followers.
+export async function photoShown(db: DB, context: Context | undefined, slug: string, updateId: number, sponsorOnly = false): Promise<void> {
   try {
     if (!live(context) || !slug || !updateId) return;
     if (!(await getSwitches(slug, true)).tell_people) return;
-    const st = store(), q = ((await st.get(`pn-queue/${slug}`, { type: "json" })) as number[] | null) || [];
+    const key = `${sponsorOnly ? "pn-squeue" : "pn-queue"}/${slug}`;
+    const st = store(), q = ((await st.get(key, { type: "json" })) as number[] | null) || [];
     if (!q.includes(updateId)) q.push(updateId);
-    await st.setJSON(`pn-queue/${slug}`, q);
+    await st.setJSON(key, q);
     await sendRound(db, slug);
   } catch (e) { console.log("photo notice:", (e as Error).message); }
 }
@@ -36,8 +39,9 @@ export async function photoShown(db: DB, context: Context | undefined, slug: str
 export async function flushPhotoNotices(db: DB, context: Context | undefined): Promise<void> {
   try {
     if (!live(context)) return;
-    const { blobs } = await store().list({ prefix: "pn-queue/" });
-    for (const b of blobs) if (b.key.startsWith("pn-queue/")) await sendRound(db, b.key.slice(9));
+    const slugs = new Set<string>();
+    for (const pre of ["pn-queue/", "pn-squeue/"]) { const { blobs } = await store().list({ prefix: pre }); for (const b of blobs) if (b.key.startsWith(pre)) slugs.add(b.key.slice(pre.length)); }
+    for (const s of slugs) await sendRound(db, s);
   } catch (e) { console.log("photo notices flush:", (e as Error).message); }
 }
 
@@ -47,11 +51,15 @@ async function sendRound(db: DB, slug: string): Promise<void> {
   if (last?.at && now - Date.parse(last.at) < GAP) return;
   if (!(await getSwitches(slug, true)).tell_people) return; // turned off meanwhile: keep the queue, send nothing
   const q = ((await st.get(`pn-queue/${slug}`, { type: "json" })) as number[] | null) || [];
-  if (!q.length) return;
-  // Only photos that are still shown on the page.
-  const ups = (await db.sql`SELECT id, title FROM project_updates WHERE slug = ${slug} AND id = ANY(${q}) AND NOT hidden AND image <> '' AND kind <> 'receipt' ORDER BY created_at`) as Row[];
+  const sq = ((await st.get(`pn-squeue/${slug}`, { type: "json" })) as number[] | null) || [];
+  if (!q.length && !sq.length) return;
+  // Only photos still shown: on the public page, or (sponsor's queue) on the sponsor's page.
+  const pub = q.length ? (await db.sql`SELECT id, title FROM project_updates WHERE slug = ${slug} AND id = ANY(${q}) AND NOT hidden AND image <> '' AND kind <> 'receipt' ORDER BY created_at`) as Row[] : [];
+  const mine = new Set(await sponsorPhotoIds(slug, true));
+  const spo = sq.length ? ((await db.sql`SELECT id, title FROM project_updates WHERE slug = ${slug} AND id = ANY(${sq}) AND image <> '' AND kind <> 'receipt' ORDER BY created_at`) as Row[]).filter((u) => mine.has(Number(u.id))) : [];
   await st.setJSON(`pn-sent/${slug}`, { at: new Date(now).toISOString() });
-  await st.delete(`pn-queue/${slug}`);
+  await st.delete(`pn-queue/${slug}`); await st.delete(`pn-squeue/${slug}`);
+  const ups = [...pub, ...spo.filter((u) => !pub.some((x) => x.id === u.id))];
   if (!ups.length || !mailOn()) return;
   const p = proj(slug), title = String(p.title || slug), n = ups.length;
   const what = `${n} new photo${n > 1 ? "s" : ""} from the day`;
@@ -68,13 +76,17 @@ async function sendRound(db: DB, slug: string): Promise<void> {
       `${what} of "${title}".${capLine}\n\nSee them on your Project Smile page:\n${url}\n\nTo stop these emails, reply to this email.`,
       box(`<p>${escHtml(what)} of “${escHtml(title)}”.</p>${capHtml}<p><a href="${escHtml(url)}">See them on your Project Smile page</a></p><p style="font-size:13px;color:#666">To stop these emails, reply to this email.</p>`), team);
   }
-  // Followers with an email: the public page and their own stop link.
+  // Followers with an email: the public page and their own stop link. Only photos that are public.
+  if (!pub.length) return;
+  const fn = pub.length, fwhat = `${fn} new photo${fn > 1 ? "s" : ""} from the day`;
+  const fcaps = pub.map((u) => String(u.title || "").trim()).filter(Boolean).slice(0, 5);
+  const fLine = fcaps.length ? `\n\n${fcaps.map((c) => `· ${c}`).join("\n")}` : "", fHtml = fcaps.length ? `<ul>${fcaps.map((c) => `<li>${escHtml(c)}</li>`).join("")}</ul>` : "";
   const fol = (await db.sql`SELECT id, token, contact FROM project_follows WHERE slug = ${slug} AND kind = 'email' AND stopped_at IS NULL`) as Row[];
   for (const f of fol) {
     const url = `${site}/projects/${slug}#live`, stop = `${site}/stop/${f.token}`;
-    const ok = await sendMail(f.contact, `${what}: ${title}`,
-      `${what} of "${title}".${capLine}\n\nSee them here:\n${url}\n\nStop these updates: ${stop}`,
-      box(`<p>${escHtml(what)} of “${escHtml(title)}”.</p>${capHtml}<p><a href="${escHtml(url)}">See the photos</a></p><p style="font-size:13px;color:#666"><a href="${escHtml(stop)}">Stop these updates</a></p>`), team);
-    if (ok) for (const u of ups) await db.sql`INSERT INTO update_sends (update_id, follow_id, sent_by) VALUES (${u.id}, ${f.id}, 'email') ON CONFLICT DO NOTHING`;
+    const ok = await sendMail(f.contact, `${fwhat}: ${title}`,
+      `${fwhat} of "${title}".${fLine}\n\nSee them here:\n${url}\n\nStop these updates: ${stop}`,
+      box(`<p>${escHtml(fwhat)} of “${escHtml(title)}”.</p>${fHtml}<p><a href="${escHtml(url)}">See the photos</a></p><p style="font-size:13px;color:#666"><a href="${escHtml(stop)}">Stop these updates</a></p>`), team);
+    if (ok) for (const u of pub) await db.sql`INSERT INTO update_sends (update_id, follow_id, sent_by) VALUES (${u.id}, ${f.id}, 'email') ON CONFLICT DO NOTHING`;
   }
 }
