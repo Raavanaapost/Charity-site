@@ -642,8 +642,14 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 /* Phone link for the day: pick who holds it (26 Dec 2026) */
 .pt-addline select{flex:1 1 180px;min-width:0;max-width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
 .pt-wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
-.pt-wgrid label{position:relative;display:block;cursor:pointer}.pt-wgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;border:3px solid transparent}
-.pt-wgrid input{position:absolute;top:6px;left:6px;width:22px;height:22px;accent-color:var(--green,#2e7d4f)}.pt-wgrid input:checked+img{border-color:var(--green,#2e7d4f)}.pt-wgrid input:not(:checked)+img{opacity:.45}
-.pt-wgrid small{display:block;font-size:11px;color:var(--soft,#6b6b6b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:8px 0}.pt-mvid video{width:100%;aspect-ratio:16/10;border-radius:10px;background:#000;display:block}
 .pt-mvid small{display:block;margin:4px 0}.pt-mvid .pt-golive-btns{margin:4px 0 0}
+.pt-wph{position:relative}.pt-wimg{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}.pt-wph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;border:3px solid transparent}
+.pt-wtick{position:absolute;top:4px;left:4px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}.pt-wtick input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pt-wtick span{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:transparent;display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 1px 4px #0006}
+.pt-wtick input:checked+span{background:var(--green,#2e7d4f);color:#fff}.pt-wph:has(input:checked) img{border-color:var(--green,#2e7d4f)}.pt-wph:has(input:not(:checked)) img{opacity:.55}
+.pt-wph small{display:block;font-size:11px;color:var(--soft,#6b6b6b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-wgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.pt-viewer{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}.pt-viewer img{max-width:100vw;max-height:calc(100vh - 70px);object-fit:contain}
+.pt-vbar{display:flex;align-items:center;gap:10px;color:#fff;padding:10px;font-size:15px;flex-wrap:wrap;justify-content:center}.pt-vbar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;min-width:44px;height:44px;font-size:22px}
+.pt-vbar a{color:#fff;font-weight:700;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.15);text-decoration:none}.pt-vtick{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.15)}.pt-vtick input{width:22px;height:22px;accent-color:#3c9a62}
