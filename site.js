@@ -3562,7 +3562,7 @@ window.RAAV_FEATURES = (function () {
     const ded = p.dedication && p.dedication.name ? p.dedication : null;
     if (!live.length && !ded) return "";
     const day = live.length ? new Date(live[0].at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Colombo" }) : "";
-    const item = (u, k) => `<li class="plive-i${k > 2 ? " more" : ""}"><time>${esc(lkTime(u.at))}</time><b>${esc(u.title)}</b>${u.body ? `<p>${esc(u.body)}</p>` : ""}${u.image ? `<a href="${esc(u.image)}" target="_blank" rel="noopener"><img src="${esc(u.image)}" alt="" loading="lazy"></a>` : ""}</li>`;
+    const item = (u, k) => `<li class="plive-i${k > 2 ? " more" : ""}"><time>${esc(lkTime(u.at))}</time><b>${esc(u.title)}</b>${u.body ? `<p>${esc(u.body)}</p>` : ""}${u.image ? `<a href="${esc(u.image)}" target="_blank" rel="noopener"><img src="${esc(u.image)}" alt="" loading="lazy"></a>` : ""}${u.video ? `<video src="${esc(u.video)}#t=0.5" controls playsinline preload="metadata"></video>` : ""}</li>`;
     return `<section class="plive" id="live">
       ${ded ? `<div class="plive-ded"><span>${esc(ded.words || "This day is given in loving memory of")}</span><b>${esc(ded.name)}</b>${ded.note ? `<small>${esc(ded.note)}</small>` : ""}</div>` : ""}
       ${live.length ? `<h2><i aria-hidden="true"></i>Live from the day <small>${esc(day)}</small></h2>
