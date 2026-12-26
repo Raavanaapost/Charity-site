@@ -24,6 +24,7 @@
 //   PATCH  /api/agreements/signatures/:id           team: {hidden: true|false}
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
+import { addVideo, listVideos, MAX_VIDEO, removeVideo, videoResponse } from "../lib/smile-media.mts";
 import { dayAlert } from "../lib/day-alert.mts";
 import { teamAccess } from "../lib/team-access.mts";
 import { whoIs } from "../lib/whois.mts";
@@ -92,7 +93,7 @@ async function tracker(db: ReturnType<typeof getDatabase>, slug: string) {
   const gifts = await safe(async () => (await db.sql`SELECT ref, name, amount, status, tribute FROM give_requests WHERE project_slug = ${slug} AND status <> 'closed' ORDER BY received_at`) as Row[], [] as Row[]);
   return {
     slug,
-    crew, headcount, tasks, sponsors, gifts: gifts.map((g) => ({ ref: g.ref, name: g.name, amount: g.amount, status: g.status, in_name: (g.tribute && (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute).name) || "" })),
+    crew, headcount, tasks, sponsors, videos: await listVideos(slug, PROD), gifts: gifts.map((g) => ({ ref: g.ref, name: g.name, amount: g.amount, status: g.status, in_name: (g.tribute && (typeof g.tribute === "string" ? JSON.parse(g.tribute) : g.tribute).name) || "" })),
     people: matchPeople(people, live),
     signatures: sigs,
     request: sug ? { ref: sug.ref, by: String(sug.contact || "").split(/[,(]/)[0].trim(), at: sug.received_at, type: sug.request_type,
@@ -121,7 +122,7 @@ async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, previe
     AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()}) ORDER BY created_at`) as Row[], [] as Row[]);
   // Viewing together: the family this sponsor shared with, by the name the sponsor gave, once each has signed in. No emails.
   const fam = await safe(async () => (await db.sql`SELECT label FROM project_sponsor_shares WHERE sponsor_token = ${l.token} AND claimed_at IS NOT NULL AND stopped_at IS NULL ORDER BY claimed_at`) as Row[], [] as Row[]);
-  return { private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
+  return { videos: (await listVideos(l.slug, PROD)).map((v) => ({ id: v.id, title: v.title })), private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
     // The gift in rupees: what arrived, or what was given in rupees (SURESH 25 Dec 2026: the sponsor sees their own gift).
     amount: g ? (Number(g.arrived_lkr) || (/^(lkr|rs|)$/i.test(String(g.currency || "").trim()) ? Number(g.amount_value) || (/^\s*(rs|lkr)/i.test(String(g.amount || "")) ? Number(String(g.amount).replace(/[^0-9.]/g, "")) || 0 : 0) : 0)) : 0,
     // Money handed over to the organiser (portal Money books); the page also reads the "funds" tick, so both agree.
@@ -147,7 +148,9 @@ async function powers(db: ReturnType<typeof getDatabase>, req: Request, slug: st
 }
 const CREW_ROLES = ["Teacher", "Parent", "Volunteer", "Helper"];
 
+let PROD = false; // the published site keeps its own videos (smile-media), the draft its own
 export default async (req: Request, context: Context) => {
+  PROD = context?.deploy?.context === "production";
   const url = new URL(req.url);
   const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean); // ["api","agree",...] or ["api","agreements",...]
   const db = getDatabase();
@@ -242,6 +245,7 @@ export default async (req: Request, context: Context) => {
       if (!mine && sh.claimed_email && !team && !owner) return json({ error: "This link is kept in another Raavanaa account. Please sign in with that one.", other: true }, 403);
       if (!sh.claimed_email && !team && !owner) await db.sql`UPDATE project_sponsor_shares SET claimed_email = ${viewer.email}, claimed_at = NOW() WHERE token = ${ftok} AND claimed_email = ''`;
       const [l] = (await db.sql`SELECT token, slug, give_ref, to_name, in_name, note, claimed_email FROM project_sponsor_links WHERE token = ${sh.sponsor_token}`) as Row[];
+      if (parts[4] === "video" && parts[5]) return videoResponse(l.slug, PROD, clip(parts[5], 40));
       return json({ ...(await sponsorPayload(db, l, !mine && (team || owner))), shared: true, can_share: false });
     }
     if (parts[2] === "sponsor" && parts[3] && parts[4] === "shares") {
@@ -281,6 +285,7 @@ export default async (req: Request, context: Context) => {
         await db.sql`UPDATE project_sponsor_links SET claimed_email = ${viewer.email}, claimed_at = COALESCE(claimed_at, NOW()) WHERE token = ${tok} AND claimed_email = ''`;
         l.claimed_email = viewer.email;
       }
+      if (parts[4] === "video" && parts[5]) return videoResponse(l.slug, PROD, clip(parts[5], 40));
       return json({ ...(await sponsorPayload(db, l, preview)), can_share: true });
     }
     if (m === "GET" && parts[2] === "organiser" && parts[3]) {
@@ -395,6 +400,24 @@ export default async (req: Request, context: Context) => {
   if (!me) return json({ error: "Please sign in to the portal." }, 401);
   const who = me.name || me.email;
 
+  // Project Smile videos (SURESH 26 Dec 2026): POST /api/agreements/:slug/videos?title= with the file as the body;
+  // DELETE /api/agreements/:slug/videos/:id. Shown only on that project's sponsor pages.
+  if (parts[3] === "videos" && parts[2]) {
+    const slug = clip(parts[2], 100);
+    if (!(await projectExists(db, slug))) return json({ error: "Unknown project" }, 400);
+    if (m === "POST" && !parts[4]) {
+      const mime = String(req.headers.get("content-type") || "").split(";")[0].trim();
+      if (!/^video\/(mp4|quicktime|webm|3gpp)$/.test(mime)) return json({ error: "Please choose a video (mp4)." }, 400);
+      const data = await req.arrayBuffer();
+      if (!data.byteLength) return json({ error: "The video did not arrive. Please try again." }, 400);
+      if (data.byteLength > MAX_VIDEO) return json({ error: "That video is too big (over 5.5 MB). Please send a shorter one." }, 413);
+      const list = await addVideo(slug, PROD, clip(url.searchParams.get("title"), 120) || "A video from the day", mime, data);
+      await safe(async () => { await db.sql`INSERT INTO audit_log (actor, action, target) VALUES (${me.email}, 'smile.video.add', ${slug})`; }, undefined);
+      return json({ ok: true, videos: list });
+    }
+    if (m === "DELETE" && parts[4]) return json({ ok: true, videos: await removeVideo(slug, PROD, clip(parts[4], 40)) });
+    if (m === "GET") return json({ videos: await listVideos(slug, PROD) });
+  }
   // Every Project Smile link, newest first, for the top of the portal (SURESH 25 Dec 2026: "give me the link", no digging).
   if (m === "GET" && parts[2] === "smile-links") {
     const rows = (await db.sql`SELECT token, slug, give_ref, to_name, in_name, created_at, opened_at, claimed_at, hidden FROM project_sponsor_links
