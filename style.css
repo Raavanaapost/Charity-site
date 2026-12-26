@@ -3452,6 +3452,7 @@ html[data-form-lang="ta"] .rq-done :is(h2,p,span,b,a){font-family:"Noto Sans Tam
 .plive-i b{display:block;font-family:var(--display);font-size:17px;margin:2px 0}
 .plive-i p{margin:2px 0 8px;max-width:60ch}
 .plive-i img{display:block;width:100%;max-width:520px;max-height:420px;object-fit:cover;border-radius:12px;margin-top:6px}
+.plive-i video{display:block;width:100%;max-width:520px;max-height:420px;border-radius:12px;margin-top:6px;background:#000}
 .plive:not(.all) .plive-i.more{display:none}
 .plive-more{margin:0 0 12px}
 .plive-ded{text-align:center;margin:0 0 14px;padding:12px;border-radius:12px;background:var(--sun-soft)}

@@ -44,6 +44,12 @@ export default async (req: Request) => {
       const at = new Date(u.created_at).toISOString(), image = u.image ? `/api/day/photo/${u.image}` : "";
       (updates[u.slug] = updates[u.slug] || []).push({ id: u.id, date: at.slice(0, 10), at, title: u.title, body: u.body, image, live: u.kind === "live" });
     }
+    // A video from the phone link that the team chose for the public page (lib/day-media.mts), in "Live from the day".
+    try {
+      const vids = (await db.sql<Record<string, any>>`SELECT id, slug, blob, caption, created_at FROM event_materials WHERE store = 'daymedia' AND kind = 'video' AND status = 'public' ORDER BY created_at DESC LIMIT 100`) as Record<string, any>[];
+      for (const v of vids) { const at = new Date(v.created_at).toISOString(), [t, ...rest] = String(v.caption || "").split(": ");
+        (updates[v.slug] = updates[v.slug] || []).push({ id: `v${v.id}`, date: at.slice(0, 10), at, title: t || "From the day", body: rest.join(": "), image: "", video: `/api/media/${v.blob}?pub=1`, live: true }); }
+    } catch { /* older database */ }
     return json({ updates, followers: Object.fromEntries(counts.map((c) => [c.slug, c.n])) }, 200, "public, max-age=30");
   }
 
