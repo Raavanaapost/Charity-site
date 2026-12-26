@@ -20,7 +20,11 @@ ok(st === 200 && /og:title" content="Add your trip photos"/.test(html), 'the lin
 const img = (html.match(/og:image" content="([^"]+)"/) || [])[1] || '';
 ok(/^https:\/\/raavanaa\.org\/img\/projects\/maha-arivagam\/day-link-preview\.jpg/.test(img), 'the preview picture is the trip drawing card');
 ok(!/api\/day\/photo/.test(img), 'never a photo from the day in the preview');
-ok(/type="file" accept="image\/\*" multiple/.test(html), 'the page lets them choose many photos');
+ok(/type="file" accept="image\/\*,video\/\*" multiple/.test(html), 'the page lets them choose many photos and videos');
+ok(/src="\/vendor\/tus\.min\.js"/.test(html), 'it loads the resumable sender');
+const si = html.lastIndexOf('<script>'), js = html.slice(si + 8, html.indexOf('</script>', si));
+let parses = true; try { new Function(js); } catch (e) { parses = false; }
+ok(parses, 'the phone page script has no syntax error');
 
 for (let i = 0; i < 5; i++) { [st] = await call('/api/day/' + tok, 'POST', { kind: 'live', title: 'At the beach', body: i ? '' : 'We reached the beach.', image: jpeg }); }
 ok(st === 200, 'five photos one after another all go');
