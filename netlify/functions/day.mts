@@ -5,6 +5,9 @@
 //   POST   /api/day/:token              { kind: live|receipt, title, body, item, amount, image (data URL) }
 //   DELETE /api/day/:token/:id          take one of this link's own posts down (wrong photo)
 //   GET    /api/day/photo/:key          a day photo
+//   POST   /api/day/:token/tus          a video or document, sent in 3 MB parts (tus); HEAD/PATCH /api/day/:token/tus/:id
+//   DELETE /api/day/:token/media/:id    take one of this link's own videos or documents down
+//   GET    /api/media/:id?e=&s=         a video or document by a short-lived signed address (or ?pub=1 once the team made it public)
 //   GET    /thanks/:token               a sponsor's own thank-you page (from the children and the school), never listed
 // The team makes links in the portal (Followers & updates) and can stop them at any time.
 import type { Config, Context } from "@netlify/functions";
@@ -12,6 +15,7 @@ import { getDatabase } from "@netlify/database";
 import { dayStore, savePhoto, photoUrl } from "../lib/day.mts";
 import { dayLinkHolder } from "../lib/day-signin.mts";
 import { dayAlert } from "../lib/day-alert.mts";
+import { tusCreate, tusHead, tusPatch, tusOptions, fileIt, serveMedia, signedUrl, checkSigned, myUploads, getMeta, type Meta } from "../lib/day-media.mts";
 import data from "../../projects.json" with { type: "json" };
 
 type P = { slug?: string; title?: string; goal?: number | string; budget?: { item?: string; amount?: number | string }[]; currency?: string; day_steps?: string[]; places?: { name?: string }[] };
@@ -50,7 +54,10 @@ label{display:block;font-weight:600;font-size:.95rem;margin:12px 0 6px}input,tex
 .post b{display:block}.post small{color:var(--soft)}.post button{margin-left:auto;border:0;background:none;color:var(--red);font:inherit;font-size:.85rem}
 .ok{background:#e8f4ec;color:var(--green);border-radius:12px;padding:12px;font-weight:600}
 .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0}.thumbs div{position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.thumbs button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:26px;padding:0}.thumbs .bad img{outline:3px solid var(--red)}
-.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gal figure{margin:0;min-width:0;font-size:.78rem;color:var(--soft)}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.gal b{display:block;color:inherit;font-size:.8rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gal .w{color:#b36b00}.gal button{border:0;background:none;color:var(--red);font:inherit;font-size:.78rem;padding:2px 0}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gal figure{margin:0;min-width:0;font-size:.78rem;color:var(--soft)}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.gal .doc{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:10px;background:#fff;border:1.5px solid var(--line);font-size:2rem}.gal video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:#000}
+.thumbs .file{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:10px;background:#fff;border:1.5px solid var(--line);font-size:.7rem;padding:4px;text-align:center;overflow:hidden;word-break:break-all}.thumbs .file i{font-style:normal;font-size:1.6rem}.thumbs .file s{text-decoration:none;color:var(--green);font-weight:700}
+.thumbs .bad .file{outline:3px solid var(--red)}.pick.doc{border-style:solid;font-weight:600;padding:12px}
+.gal b{display:block;color:inherit;font-size:.8rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gal .w{color:#b36b00}.gal button{border:0;background:none;color:var(--red);font:inherit;font-size:.78rem;padding:2px 0}
 
 .dear{font-family:Cinzel,Georgia,serif;font-size:2rem;line-height:1.2;margin:0 0 14px;color:var(--red)}
 .msg{white-space:pre-line;font-size:1.08rem}.from{margin-top:16px;font-style:italic;color:var(--soft)}
@@ -71,7 +78,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
 <meta property="og:image" content="https://raavanaa.org${esc(pic.startsWith("/") ? pic : "/" + pic)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
   return html(`Add your trip photos`, `
 <section class="card"><p class="soft" style="margin:0">Posting to</p><h1>${esc(p?.title || slug)}</h1>
-<p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}Add photos any time, as many as you like. The team checks each one before it goes on the project page. You can forward this link to others who took photos.</p></section>
+<p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}Add photos, videos and documents any time, as many as you like. The team checks each one before it goes on the project page. You can forward this link to others who took photos.</p></section>
 <section class="card" id="signin" hidden><h2>Sign in to post</h2>
 <p class="soft">So only you can post with this link. One tap with Google, or your email and password.</p>
 <a class="btn" href="/members?google=1&next=/day/${esc(token)}">Continue with Google</a>
@@ -91,11 +98,13 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     <label for="item">What was paid for</label><input id="item" name="item" maxlength="120" placeholder="For example: Bus to Kandy and back">
     <label for="amount">How much (Rs)</label><input id="amount" name="amount" inputmode="decimal" placeholder="30000">
   </div>
-  <label>Photos</label>
-  <label class="pick" id="pick" for="photo">📷 <span>Take or choose photos</span></label>
-  <input id="photo" type="file" accept="image/*" multiple hidden>
+  <label>Photos and videos</label>
+  <label class="pick" id="pick" for="photo">📷 <span>Take or choose photos or videos</span></label>
+  <input id="photo" type="file" accept="image/*,video/*" multiple hidden>
   <div class="thumbs" id="thumbs"></div>
-
+  <div data-live><label class="pick doc" for="docs">📄 <span>Add a letter, bill or list</span></label>
+  <input id="docs" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.csv,.txt,image/*" multiple hidden>
+  <p class="soft" style="margin-top:6px">Documents go only to the Raavanaa team, never on the page. Videos up to about 2 minutes (300 MB); a long one can go in parts.</p></div>
   <p class="soft">No children's names, ever. Photos only with the school's permission.</p>
   <button class="btn" type="submit">Post now</button>
   <p id="msg" class="soft" hidden></p>
@@ -113,7 +122,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   let kind = "live", photos = [], lineSent = false, line = ""; // several photos in one go (SURESH 26 Dec 2026)
   const say = (t, ok) => { msg.hidden = false; msg.className = ok ? "ok" : "soft"; msg.textContent = t; };
   f.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b));
-    f.querySelector("[data-live]").hidden = kind !== "live"; f.querySelector("[data-receipt]").hidden = kind !== "receipt"; if (kind === "receipt") { photos = photos.slice(-1); drawThumbs(); } pickTxt(); });
+    f.querySelectorAll("[data-live]").forEach(x => x.hidden = kind !== "live"); f.querySelector("[data-receipt]").hidden = kind !== "receipt"; if (kind === "receipt") { photos = photos.slice(-1); drawThumbs(); } pickTxt(); });
   // Each bill belongs to one line of the budget, so the money page shows planned against spent (26 Nov 2026).
   f.querySelectorAll("[data-line]").forEach(b => b.onclick = () => { line = b.dataset.line; f.querySelectorAll("[data-line]").forEach(x => x.classList.toggle("on", x === b));
     if (line && !f.item.value.trim()) f.item.value = b.textContent; f.item.focus(); });
@@ -124,16 +133,34 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.82)); };
     img.onerror = () => { URL.revokeObjectURL(url); no(); }; img.src = url; });
-  const pickTxt = () => { document.getElementById("pick").innerHTML = "📷 <span>" + (photos.length ? "Add more photos" : kind === "receipt" ? "Take a photo of the receipt" : "Take or choose photos") + "</span>"; };
+  const pickTxt = () => { document.getElementById("pick").innerHTML = "📷 <span>" + (photos.length ? "Add more" : kind === "receipt" ? "Take a photo of the receipt" : "Take or choose photos or videos") + "</span>"; };
+  const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + " MB";
   const drawThumbs = () => { const t = document.getElementById("thumbs");
-    t.innerHTML = photos.map((x, i) => '<div class="' + (x.bad ? "bad" : "") + '"><img src="' + x.data + '" alt=""><button type="button" data-x="' + i + '" aria-label="Take off">×</button></div>').join("");
+    t.innerHTML = photos.map((x, i) => '<div class="' + (x.bad ? "bad" : "") + '">' + (x.data ? '<img src="' + x.data + '" alt="">'
+      : '<span class="file"><i>' + (x.kind === "video" ? "🎬" : "📄") + '</i>' + (x.file.name.length > 16 ? x.file.name.slice(0, 13) + "…" : x.file.name).replace(/</g, "&lt;") + '<br>' + (x.pct != null ? "<s>" + x.pct + "%</s>" : mb(x.file.size)) + '</span>')
+      + '<button type="button" data-x="' + i + '" aria-label="Take off">×</button></div>').join("");
     t.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { photos.splice(+b.dataset.x, 1); drawThumbs(); pickTxt(); }); };
-  document.getElementById("photo").onchange = async e => {
-    const files = Array.from(e.target.files || []); e.target.value = "";
-    for (const file of files) { try { photos.push({ data: await small(file) }); } catch { say("One photo could not be opened. Please try another one."); } }
-    if (kind === "receipt") photos = photos.slice(-1);
+  const addFiles = async (files, doc) => {
+    for (const file of files) {
+      if (!doc && String(file.type).startsWith("video/")) { if (kind === "receipt") continue; if (file.size > 300 * 1048576) { say("One video is over 300 MB (about 2 minutes). Please send a shorter part."); continue; } photos.push({ file, kind: "video" }); continue; }
+      if (doc) { if (file.size > 25 * 1048576) { say("One document is over 25 MB."); continue; } photos.push({ file, kind: "document" }); continue; }
+      try { photos.push({ data: await small(file) }); } catch { say("One photo could not be opened. Please try another one."); }
+    }
+    if (kind === "receipt") photos = photos.filter(x => x.data).slice(-1);
     drawThumbs(); pickTxt();
   };
+  document.getElementById("photo").onchange = async e => { const files = Array.from(e.target.files || []); e.target.value = ""; await addFiles(files, false); };
+  document.getElementById("docs").onchange = async e => { const files = Array.from(e.target.files || []); e.target.value = ""; await addFiles(files, true); };
+  // A video or document goes in 3 MB parts with tus (vendor/tus.min.js): after a dropped signal it carries on where it stopped.
+  const sendFile = (x, meta, onPct) => new Promise((ok, no) => {
+    if (!window.tus) return no(new Error("Please reload the page and try again."));
+    const up = new tus.Upload(x.file, { endpoint: "/api/day/" + T + "/tus", chunkSize: 3 * 1024 * 1024, retryDelays: [0, 2000, 5000, 10000, 20000, 30000],
+      metadata: { kind: x.kind, filename: x.file.name, filetype: x.file.type || "application/octet-stream", title: meta.title || "", body: meta.body || "" },
+      onBeforeRequest: async rq => { const a = await auth(); if (a.Authorization) rq.setHeader("Authorization", a.Authorization); },
+      storeFingerprintForResuming: true, removeFingerprintOnSuccess: true,
+      onProgress: (a, b) => onPct(Math.floor(a / b * 100)), onSuccess: () => ok(), onError: er => { const r = er && er.originalResponse; no(new Error(r && r.getBody && r.getBody() || "The signal dropped.")); } });
+    up.findPreviousUploads().then(prev => { if (prev.length) up.resumeFromPreviousUpload(prev[0]); up.start(); }).catch(() => up.start());
+  });
   const when = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Colombo" });
   const load = async () => {
     const d = await fetch("/api/day/" + T).then(r => r.json()).catch(() => ({ posts: [] }));
@@ -141,9 +168,14 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     // A gallery, newest first: photos as small pictures with time and state; lines without a photo below them.
     const ps = (d.posts || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at))), pics = ps.filter(p => p.image), lines = ps.filter(p => !p.image);
     const t = s => String(s || "").replace(/</g, "&lt;");
-    l.innerHTML = ps.length ? (pics.length ? '<div class="gal">' + pics.map(p => '<figure><img src="' + p.image + '" alt="" loading="lazy"><b>' + (p.kind === "receipt" ? "Receipt: " : "") + t(p.title) + '</b>' + when(p.at) + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + (p.waiting ? ' · <span class="w">waiting</span>' : p.kind === "receipt" ? "" : " · on the page") + '<br><button type="button" data-del="' + p.id + '">Take down</button></figure>').join("") + '</div>' : "")
+    const media = (d.media || []).filter(x => x.state !== "uploading"), stateTxt = x => x.kind === "document" ? "only the team" : x.state === "waiting" ? '<span class="w">waiting</span>' : x.state === "sponsor" ? "on the sponsor's page" : "on the page";
+    const mediaFig = x => '<figure>' + (x.kind === "video" ? '<video src="' + x.url + '#t=0.5" preload="metadata" playsinline controls></video>' : '<a class="doc" href="' + x.url + '" target="_blank" rel="noopener">📄</a>') + '<b>' + t(x.kind === "document" ? x.name : x.title || x.name) + '</b>' + when(x.at) + ' · ' + stateTxt(x) + '<br><button type="button" data-mdel="' + x.id + '">Take down</button></figure>';
+
+    const figs = pics.map(p => ({ at: p.at, h: null, p })).concat(media.map(x => ({ at: x.at, h: mediaFig(x) }))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    l.innerHTML = ps.length || media.length ? (figs.length ? '<div class="gal">' + figs.map(f => f.h || [f.p].map(p => '<figure><img src="' + p.image + '" alt="" loading="lazy"><b>' + (p.kind === "receipt" ? "Receipt: " : "") + t(p.title) + '</b>' + when(p.at) + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + (p.waiting ? ' · <span class="w">waiting</span>' : p.kind === "receipt" ? "" : " · on the page") + '<br><button type="button" data-del="' + p.id + '">Take down</button></figure>')[0]).join("") + '</div>' : "")
       + lines.map(p => '<div class="post"><div><b>' + t(p.title) + '</b><small>' + when(p.at) + ' Sri Lanka time</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
     l.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/" + b.dataset.del, { method: "DELETE", headers: await auth() }); load(); });
+    l.querySelectorAll("[data-mdel]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/media/" + b.dataset.mdel, { method: "DELETE", headers: await auth() }); load(); });
   };
   f.onsubmit = async e => {
     e.preventDefault();
@@ -160,20 +192,23 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     // The place and the line go with the first photo only, so the page shows them once.
     for (const x of photos.slice()) {
       btn.textContent = "Sending " + (sent + 1) + " of " + had + "…";
-      try { await send({ ...base, body: lineSent ? "" : base.body, image: x.data }); photos.splice(photos.indexOf(x), 1); sent++; lineSent = true; }
-      catch (er) { x.bad = true; err = er.message; }
+      try {
+        if (x.data) await send({ ...base, body: lineSent ? "" : base.body, image: x.data });
+        else await sendFile(x, { title: base.title, body: lineSent ? "" : base.body }, pct => { x.pct = pct; btn.textContent = "Sending " + (sent + 1) + " of " + had + " · " + pct + "%"; drawThumbs(); });
+        photos.splice(photos.indexOf(x), 1); sent++; lineSent = true; x.bad = false;
+      } catch (er) { x.bad = true; x.pct = null; err = er.message; }
     }
     drawThumbs(); pickTxt();
     if (!photos.length && !err) {
       f.reset(); lineSent = false; line = ""; f.querySelectorAll("[data-line]").forEach(x => x.classList.remove("on")); f.querySelectorAll("[data-t]").forEach(x => x.classList.remove("on"));
-      say(kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : had ? (had > 1 ? had + " photos sent. " : "Sent. ") + "The Raavanaa team checks each photo, then it shows on the project page. Thank you!" : "Posted. It is on the project page now. Thank you!", true);
-    } else say((sent ? sent + " of " + had + " sent. " : "") + (photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") + " did not go (marked red). Tap Post now to try again." : err));
+      say(kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : had ? (had > 1 ? "All " + had + " sent. " : "Sent. ") + "The Raavanaa team checks each one before it goes on the project page. Thank you!" : "Posted. It is on the project page now. Thank you!", true);
+    } else say((sent ? sent + " of " + had + " sent. " : "") + (photos.length ? photos.length + " did not go (marked red). Tap Post now to try again: a video carries on where it stopped." : err));
     load();
     btn.disabled = false; btn.textContent = "Post now";
   };
   load();
 })();
-</script>`, og + `<script src="/keep-signed-in.js"></script>`);
+</script>`, og + `<script src="/keep-signed-in.js"></script><script src="/vendor/tus.min.js"></script>`);
 }
 
 const ytId = (u: string) => (/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/.exec(u) || [])[1] || "";
@@ -220,6 +255,40 @@ export default async (req: Request, context: Context) => {
   if (m && req.method === "GET") return thanksPage(db, m[1]);
   if (/^\/thanks\//.test(path)) return notFound();
 
+  const prod = context?.deploy?.context === "production";
+  // A video or document by its signed address (team, the sponsor's page, the phone that sent it) or, once public, by ?pub=1.
+  m = /^\/api\/media\/([a-z0-9]{20})$/.exec(path);
+  if (m && (req.method === "GET" || req.method === "HEAD")) {
+    const u = new URL(req.url);
+    let ok = await checkSigned(prod, m[1], u.searchParams.get("e"), u.searchParams.get("s"));
+    if (!ok && u.searchParams.get("pub") === "1") {
+      const [r] = (await db.sql`SELECT 1 FROM event_materials WHERE store = 'daymedia' AND blob = ${m[1]} AND kind = 'video' AND status = 'public' LIMIT 1`) as Record<string, any>[];
+      ok = !!r;
+    }
+    if (!ok) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+    return serveMedia(req, prod, m[1], { download: u.searchParams.get("dl") === "1" });
+  }
+
+  // Videos and documents from the phone link, in parts (tus).
+  m = /^\/api\/day\/([0-9a-f]{32})\/(tus|media)(?:\/([a-z0-9]{20}))?\/?$/.exec(path);
+  if (m) {
+    if (req.method === "OPTIONS") return tusOptions();
+    const [link] = (await db.sql`SELECT token, slug, label FROM day_links WHERE token = ${m[1]} AND stopped_at IS NULL`) as Record<string, any>[];
+    if (!link) return new Response("This link has been stopped. Please ask the team for a new one.", { status: 403, headers: { "Tus-Resumable": "1.0.0", "Cache-Control": "no-store" } });
+    if (req.method === "POST" || req.method === "PATCH" || req.method === "DELETE") { const h = await dayLinkHolder(db, req, link.token); if (!h.ok) return new Response(h.error, { status: h.status, headers: { "Tus-Resumable": "1.0.0", "Cache-Control": "no-store" } }); }
+    const finish = async (meta: Meta) => { await fileIt(db, meta); const job = dayAlert(db, context, meta.slug); if (typeof (context as any)?.waitUntil === "function") (context as any).waitUntil(job); else await job; };
+    if (m[2] === "tus" && !m[3] && req.method === "POST") return tusCreate(req, prod, { token: link.token, slug: link.slug, label: link.label });
+    if (m[2] === "tus" && m[3] && req.method === "HEAD") return tusHead(prod, link.token, m[3]);
+    if (m[2] === "tus" && m[3] && req.method === "PATCH") return tusPatch(req, prod, link.token, m[3], finish);
+    if (m[2] === "media" && m[3] && req.method === "DELETE") {
+      const meta = await getMeta(prod, m[3]);
+      if (!meta || meta.token !== link.token) return json({ ok: false, error: "Not found" }, 404);
+      await db.sql`UPDATE event_materials SET status = 'hidden', reason = 'taken down from the phone link' WHERE store = 'daymedia' AND blob = ${m[3]}`;
+      return json({ ok: true });
+    }
+    return json({ ok: false, error: "Not allowed" }, 405);
+  }
+
   m = /^\/(?:api\/)?day\/([0-9a-f]{32})(?:\/(\d+))?\/?$/.exec(path);
   if (!m) return path.startsWith("/day/") ? notFound() : json({ ok: false, error: "Not found" }, 404);
   const token = m[1], id = Number(m[2] || 0), api = path.startsWith("/api/");
@@ -231,7 +300,16 @@ export default async (req: Request, context: Context) => {
 
   if (req.method === "GET") {
     const rows = (await db.sql`SELECT id, title, body, image, kind, amount, created_at, waiting FROM project_updates WHERE posted_by = ${by} AND (NOT hidden OR waiting) ORDER BY created_at DESC LIMIT 100`) as Record<string, any>[];
-    return json({ posts: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, image: photoUrl(r.image), kind: r.kind, amount: num(r.amount), at: r.created_at, waiting: !!r.waiting })) });
+    // Its videos and documents too: still arriving, waiting, shown (public or the sponsor's page only), never the taken-down ones.
+    const ids = (await myUploads(prod, token)).slice(0, 60), media: Record<string, unknown>[] = [];
+    const st = ids.length ? (await db.sql`SELECT blob, status FROM event_materials WHERE store = 'daymedia' AND blob = ANY(${ids})`) as Record<string, any>[] : [];
+    for (const id of ids) {
+      const mm = await getMeta(prod, id); if (!mm) continue;
+      const s = st.find((x) => x.blob === id)?.status || (mm.done ? "new" : "uploading");
+      if (s === "hidden") continue;
+      media.push({ id, kind: mm.kind, name: mm.name, title: mm.title, at: mm.at, size: mm.size, state: s === "public" || s === "sponsor" ? s : s === "uploading" ? "uploading" : "waiting", url: mm.done ? await signedUrl(prod, id) : "" });
+    }
+    return json({ posts: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, image: photoUrl(r.image), kind: r.kind, amount: num(r.amount), at: r.created_at, waiting: !!r.waiting })), media });
   }
   if ((req.method === "DELETE" && id) || (req.method === "POST" && !id)) {
     const h = await dayLinkHolder(db, req, token);
@@ -275,4 +353,4 @@ export default async (req: Request, context: Context) => {
   return json({ ok: false, error: "Not allowed" }, 405);
 };
 
-export const config: Config = { path: ["/day/*", "/api/day/*", "/thanks/*"] };
+export const config: Config = { path: ["/day/*", "/api/day/*", "/api/media/*", "/thanks/*"] };
