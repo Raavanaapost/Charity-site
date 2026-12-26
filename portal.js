@@ -2212,9 +2212,11 @@
     img.src = url;
   });
   const HERE = location.origin; // links made on the draft open the draft
-  const dayMsg = (p, l) => [`Hello${l.label ? " " + l.label.split(/\s+/)[0] : ""}, this is your own link to post from "${p.title}" on the day:`, "", `${HERE}/day/${l.token}`, "",
-    "Open it on your phone. At each stop, tap what is happening, add a photo and press Post now. It shows on the project page at once, with the time, and the sponsors see it as it happens.",
-    "For each bill, tap \"A receipt\", write what it was for and the amount, and take a photo of it.", "", "No children's names, please. Thank you!", "The Raavanaa team"].join("\n");
+  // The name people call them: "K. Piratheep" / "Kanagasuntharam Piratheep" -> "Piratheep" (Tamil names put the father's name first).
+  const callName = n => { const w = String(n || "").trim().split(/\s+/).filter(x => x && !/^[A-Za-z]\.?$/.test(x)); return w.length ? w[w.length - 1] : ""; };
+  // Short and friendly, like a WhatsApp from SURESH (26 Dec 2026). Promise only what the page takes.
+  const dayMsg = (p, l) => [`Hi${callName(l.label) ? " " + callName(l.label) : ""}, this is your private link for the trip. Add your photos here, as many as you like, any time:`, "", `${HERE}/day/${l.token}`, "",
+    "You can forward it to anyone who wants to share their photos."].join("\n");
   const thanksMsg = (p, t) => { const first = String(t.to || "").trim().split(/\s+/)[0];
     return [`Dear ${first || "friend"},`, "", `The children and teachers have a thank-you for you, from "${p.title}". It was made just for you:`, "", `${HERE}/thanks/${t.token}`, "", "With love,", "Raavanaa"].join("\n"); };
   const SRC = { give: "Gave", page: "Project page", team: "Added by team" };
@@ -2294,7 +2296,7 @@
           : `<form class="pt-addline" data-dlform><input name="label" maxlength="80" placeholder="${ppl ? "Who has it, e.g. the principal" : "Loading the organiser…"}"><button class="pt-btn" type="submit">Make a link</button></form>`; })()}
         <ul class="pt-notes">${links.map(l => `<li class="${l.stopped ? "pt-hid" : ""}"><div><b>${esc(l.label || "Phone link")}</b> <time>${ago(l.at)}</time>${l.stopped ? " <small>stopped</small>" : ""}
           ${l.stopped ? "" : `<p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="/day/${esc(l.token)}">Open</a>
-          <a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${dayPh(p, slug, l.label)}?text=${encodeURIComponent(dayMsg(p, l))}">Send on WhatsApp${dayPh(p, slug, l.label) ? ` to ${esc(String(l.label).split(" ")[0])}` : ""}</a>
+          <a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${dayPh(p, slug, l.label)}?text=${encodeURIComponent(dayMsg(p, l))}">Send on WhatsApp${dayPh(p, slug, l.label) && callName(l.label) ? ` to ${esc(callName(l.label))}` : ""}</a>
           <button type="button" class="pt-btn ghost sm" data-dlcopy="${esc(HERE + "/day/" + l.token)}">Copy link</button>
           <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/${dayPh(p, slug, l.label)}?text=${encodeURIComponent(`Hello${l.label ? " " + l.label : ""}, here are your organiser's tools for "${p.title}": sign the consent, add your own tasks, give tasks to your crew and post photos from the day. Keep this link to yourself: ${HERE}/consent?p=${p.slug}&role=organiser&lang=ta&d=${l.token}`)}">Send organiser's tools</a>
           <button type="button" class="pt-btn ghost sm" data-dlstop="${esc(l.token)}">Stop</button></p>`}</div></li>`).join("")}</ul></section>
