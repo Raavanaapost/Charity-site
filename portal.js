@@ -2242,6 +2242,31 @@
       .filter((l, i, a) => !(l === "" && (a[i - 1] === "" || i === a.length - 1))).join("\n").trim();
   }
   // Phone links for the organiser and a private thank-you page for each sponsor (Kandy trip, 26 Nov 2026).
+  // Who can hold the phone link (SURESH 26 Dec 2026: "Why do you make me type the name? Shouldn't there be a drop down?"):
+  // the organiser first (signed as organiser or requester, or named on the project), then the people in charge and the crew,
+  // each once, with the phone the site already has. Loaded from People in charge; team sign-in only.
+  function dayPeople(p, slug) {
+    const d = AG[slug];
+    if (!d) { if (!agLoading[slug]) { agLoading[slug] = true; api(`/api/agreements/${encodeURIComponent(slug)}`).then(x => { AG[slug] = x; agLoading[slug] = false; render(); }).catch(() => { agLoading[slug] = false; }); } return null; }
+    const out = [], seen = new Set();
+    const key = n => String(n || "").toLowerCase().replace(/[^a-z\u0B80-\u0BFF ]/g, "").trim();
+    const last = n => key(n).split(/\s+/).pop();
+    const add = (name, role, phone) => { name = String(name || "").trim(); if (!name) return;
+      const ph = waNum(phone), k = key(name);
+      const dup = out.find(o => o.k === k || (ph && o.ph === ph) || (o.org && /organi|request/i.test(role) && last(o.name) === last(name)));
+      if (dup) { if (!dup.ph && ph) dup.ph = ph; return; }
+      out.push({ name, role, ph, k, org: /organi|request/i.test(role) }); };
+    const c = (p && p.consent) || {};
+    (d.signatures || []).filter(s => !s.hidden && /organi|request/i.test(s.role || "")).forEach(s => add(s.name, "Organiser", s.phone));
+    if (c.organised_by) add(c.organised_by, "Organiser", "");
+    if (c.requested_by) add(c.requested_by, "Organiser", "");
+    const ic = d.request && d.request.in_charge; if (ic) add(ic.name, "Person in charge", ic.phone);
+    (d.people || []).forEach(x => add(x.name, x.role || "Person in charge", /@/.test(x.contact || "") ? "" : x.contact));
+    (d.signatures || []).filter(s => !s.hidden && !/organi|request/i.test(s.role || "")).forEach(s => add(s.name, s.role, s.phone));
+    (d.crew || []).filter(x => !x.hidden).forEach(x => add(x.name, x.role, x.phone));
+    return out;
+  }
+  const dayPh = (p, slug, label) => { const k = String(label || "").toLowerCase().trim(); const ppl = dayPeople(p, slug) || [], w = k.split(/\s+/).pop(); const x = k && (ppl.find(o => o.name.toLowerCase() === k) || ppl.find(o => o.name.toLowerCase().split(/\s+/).includes(w))); return x ? x.ph : ""; };
   function dayCards(p, slug) {
     const links = (FOL.links || []).filter(l => l.slug === slug), thanks = (FOL.thanks || []).filter(t => t.slug === slug), givers = (FOL.givers || []).filter(g => g.slug === slug);
     const giverOf = ref => givers.find(g => g.ref === ref);
@@ -2265,12 +2290,13 @@
     const extra = thanks.filter(t => !giverOf(t.ref) && !t.hidden);
     return `<section class="pt-card"><h2>Phone link for the day</h2>
         <p class="pt-sub">Give the organiser on the bus their own link. At each stop they tap what is happening, add a photo and post it. A line with no photo shows on the project page at once; each photo waits below until you check it and show it (children's photos need your OK). Receipts go to the money page. No sign-in. Stop the link after the day.</p>
-        <form class="pt-addline" data-dlform><input name="label" maxlength="80" placeholder="Who has it, e.g. the principal"><button class="pt-btn" type="submit">Make a link</button></form>
+        ${(() => { const ppl = dayPeople(p, slug); return ppl && ppl.length ? `<form class="pt-addline" data-dlform><select name="who" aria-label="Who has it">${ppl.map((x, i) => `<option value="${i}" data-name="${esc(x.name)}">${esc(x.name)} · ${esc(x.role)}</option>`).join("")}<option value="other">Someone else…</option></select><input name="label" maxlength="80" placeholder="Their name" hidden><button class="pt-btn" type="submit">Make a link</button></form>`
+          : `<form class="pt-addline" data-dlform><input name="label" maxlength="80" placeholder="${ppl ? "Who has it, e.g. the principal" : "Loading the organiser…"}"><button class="pt-btn" type="submit">Make a link</button></form>`; })()}
         <ul class="pt-notes">${links.map(l => `<li class="${l.stopped ? "pt-hid" : ""}"><div><b>${esc(l.label || "Phone link")}</b> <time>${ago(l.at)}</time>${l.stopped ? " <small>stopped</small>" : ""}
           ${l.stopped ? "" : `<p class="pt-golive-btns"><a class="pt-btn sm" target="_blank" rel="noopener" href="/day/${esc(l.token)}">Open</a>
-          <a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(dayMsg(p, l))}">Send on WhatsApp</a>
+          <a class="pt-btn sm" target="_blank" rel="noopener" href="https://wa.me/${dayPh(p, slug, l.label)}?text=${encodeURIComponent(dayMsg(p, l))}">Send on WhatsApp${dayPh(p, slug, l.label) ? ` to ${esc(String(l.label).split(" ")[0])}` : ""}</a>
           <button type="button" class="pt-btn ghost sm" data-dlcopy="${esc(HERE + "/day/" + l.token)}">Copy link</button>
-          <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hello${l.label ? " " + l.label : ""}, here are your organiser's tools for "${p.title}": sign the consent, add your own tasks, give tasks to your crew and post photos from the day. Keep this link to yourself: ${HERE}/consent?p=${p.slug}&role=organiser&lang=ta&d=${l.token}`)}">Send organiser's tools</a>
+          <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/${dayPh(p, slug, l.label)}?text=${encodeURIComponent(`Hello${l.label ? " " + l.label : ""}, here are your organiser's tools for "${p.title}": sign the consent, add your own tasks, give tasks to your crew and post photos from the day. Keep this link to yourself: ${HERE}/consent?p=${p.slug}&role=organiser&lang=ta&d=${l.token}`)}">Send organiser's tools</a>
           <button type="button" class="pt-btn ghost sm" data-dlstop="${esc(l.token)}">Stop</button></p>`}</div></li>`).join("")}</ul></section>
       <section class="pt-card"><h2>Thank-you pages for the sponsors</h2>
         <p class="pt-sub">One private page per sponsor, from the children and the school, addressed to them by name: their words, a photo or drawing, the letter, a video, and their part of the day. Nobody else sees it. Then send them the link with one tap.</p>
@@ -2363,7 +2389,11 @@
       folUpd[slug] = 0; save("/api/portal/updates", { method: "POST", body: JSON.stringify({ slug, title: post.elements.title.value, body: post.elements.body.value, image, live: post.elements.live.checked }) }, "Posted on the project page. Now send it to the followers."); };
     const reload = async msg => { try { FOL = await api("/api/portal/followers"); render(); if (msg) toast(msg); } catch (er) { toast(er.message || "Could not load"); } };
     const dl = app.querySelector("[data-dlform]"); if (dl) dl.onsubmit = async e => { e.preventDefault();
-      try { await api("/api/portal/daylinks", { method: "POST", body: JSON.stringify({ slug, label: dl.elements.label.value }) }); reload("Link made. Send it to the organiser."); } catch (er) { toast(er.message || "Could not make the link"); } };
+      const w = dl.elements.who, o = w && w.value !== "other" ? w.selectedOptions[0] : null;
+      const label = o ? o.dataset.name : dl.elements.label.value.trim();
+      if (!label) { toast("Write their name"); dl.elements.label.focus(); return; }
+      try { await api("/api/portal/daylinks", { method: "POST", body: JSON.stringify({ slug, label }) }); reload("Link made. Now tap Send on WhatsApp."); } catch (er) { toast(er.message || "Could not make the link"); } };
+    if (dl && dl.elements.who) dl.elements.who.onchange = () => { const other = dl.elements.who.value === "other"; dl.elements.label.hidden = !other; if (other) dl.elements.label.focus(); };
     app.querySelectorAll("[data-dlcopy]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.dlcopy).then(() => toast("Link copied"), () => toast(b.dataset.dlcopy)); });
     app.querySelectorAll("[data-dlstop]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to stop"; return; }
       try { await api(`/api/portal/daylinks/${b.dataset.dlstop}`, { method: "DELETE" }); reload("Link stopped"); } catch (er) { toast(er.message || "Could not stop it"); } });
