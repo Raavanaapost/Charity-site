@@ -8,6 +8,7 @@ import type { Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import data from "../../projects.json" with { type: "json" };
 import { escHtml, mailOn, sendMail, teamEmail } from "./mail.mts";
+import { getSwitches } from "./project-switches.mts";
 
 type Row = Record<string, any>;
 type DB = { sql: (s: TemplateStringsArray, ...v: unknown[]) => Promise<unknown> };
@@ -57,6 +58,7 @@ const live = (context?: Context) => context?.deploy?.context === "production";
 export async function dayAlert(db: DB, context: Context | undefined, slug: string): Promise<void> {
   try {
     if (!live(context) || !mailOn() || !slug) return;
+    if (!(await getSwitches(slug, true)).alert_me) return; // "Email me" switched off for this project
     const st = store(), key = `sent/${slug}`, now = Date.now();
     const last = (await st.get(key, { type: "json" })) as { at?: string } | null;
     if (last?.at && now - Date.parse(last.at) < GAP) { await st.setJSON(`pending/${slug}`, { at: new Date(now).toISOString() }); return; }
