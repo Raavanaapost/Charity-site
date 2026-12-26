@@ -204,6 +204,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
 .ps-b .hl{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:1.5rem;line-height:1.2;margin:12px 0 4px;color:#fff7e2}
 .ps-b .sf{font-size:.88rem;color:#cfe0d5;margin:0}
 .ps-b .ft{margin-top:14px;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:#d7b15a}
+.steplink{display:inline-block;margin-top:4px;padding:6px 12px;border-radius:999px;background:#1f5b3a;color:#fff;font-weight:700;font-size:.85rem;text-decoration:none}
 </style>
 <script src="/keep-signed-in.js?v=1"></script>
 </head>
@@ -453,7 +454,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
       ["Everything arranged", T.filter(function (x) { return /^(budget|custom)/.test(x.key) && x.done; }).length + " of " + T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).length + " ready: " +
         T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).map(function (x) { return x.label.replace(/: arranged$/, "") + (x.done ? " ✓" : ""); }).join(" · "), T.filter(function (x) { return /^(budget|custom)/.test(x.key); }).every(function (x) { return x.done; })],
       ["The day" + (P.date_text ? ", " + P.date_text.replace(/\s+\d{4}$/, "") : ""), today ? "Happening today" : dayDone ? "It happened" : n != null ? (n === 1 ? "Tomorrow" : "In " + n + " days") : "", dayDone],
-      ["Photos and updates", ph ? ph + " so far, on the project page" : "On the project page as they come in", ph > 0],
+      ["Photos and updates", ph ? "" : "On the project page as they come in", ph > 0, ph ? { href: "/projects/" + encodeURIComponent(slug) + "#live", text: "See the " + (ph === 1 ? "photo" : ph + " photos") + " from the day" } : null],
       ["The children's thank-you", SP.thanks ? "Ready for you" : "Comes after the day, addressed to you", !!SP.thanks]
     ], seenNow = false;
     // Everything the organiser does shows here with its time (SURESH 25 Dec 2026): each tick and each "We are here" stop.
@@ -465,7 +466,7 @@ body.sp .ps{box-shadow:0 14px 30px rgba(31,77,58,.18)}
     $("orgLog").innerHTML = '<div class="olog"><h4>From the organiser</h4>' + (log.length ? '<ul>' + log.map(function (x) {
       return '<li><i>' + (x.stop ? "📍" : "✓") + '</i><div>' + esc(x.t) + '<small>' + (x.by ? "Ticked by " + esc(x.by) + " · " : "") + esc(when(x.at)) + '</small></div></li>'; }).join("") + '</ul>'
       : '<p class="note" style="margin:0">Nothing ticked yet. Each thing the organiser ticks, and each stop on the day, shows here with its time.</p>') + '</div>';
-    $("steps").innerHTML = st.map(function (s) { var cls = s[2] ? "on" : (!seenNow ? (seenNow = true, "now") : ""); return '<li class="' + cls + '"><span class="dot"></span><div><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div></li>'; }).join("");
+    $("steps").innerHTML = st.map(function (s) { var cls = s[2] ? "on" : (!seenNow ? (seenNow = true, "now") : ""); return '<li class="' + cls + '"><span class="dot"></span><div><b>' + esc(s[0]) + '</b>' + (s[3] ? '<a class="steplink" href="' + esc(s[3].href) + '">' + esc(s[3].text) + ' →</a>' : '<small>' + esc(s[1]) + '</small>') + '</div></li>'; }).join("");
     // The money: what came in, each budget line, each checked receipt
     var bk = (B && B.projects && B.projects[slug]) || { spent: [], handovers: [] }, spentBy = {}, spentAll = 0;
     (bk.spent || []).forEach(function (x) { spentAll += x.amount; });
