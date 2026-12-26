@@ -19,6 +19,7 @@ import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { teamAccess } from "../lib/team-access.mts";
 import { materialsStore, storeFor, dayStoreOf, projectTitles, hamming, saveUpload, photoBytes, wakeWorker, phoneKey } from "../lib/materials.mts";
+import { serveMedia } from "../lib/day-media.mts";
 import data from "../../projects.json" with { type: "json" };
 
 type Row = Record<string, any>;
@@ -50,8 +51,10 @@ const view = (m: Row, fileUrl: (id: number) => string) => ({
   url: m.blob ? fileUrl(m.id) : "", at: m.created_at, by: m.decided_by, decidedAt: m.decided_at,
 });
 
-async function sendFile(context: Context, m: Row | undefined) {
+async function sendFile(context: Context, m: Row | undefined, req?: Request) {
   if (!m || !m.blob) return new Response("Not found", { status: 404 });
+  // A video or document from the phone link is kept in parts (lib/day-media.mts) and served in parts.
+  if (m.store === "daymedia") return serveMedia(req || new Request("https://x/"), context.deploy?.context === "production", m.blob);
   const r = await storeFor(context, m.store).getWithMetadata(m.blob, { type: "stream" });
   if (!r) return new Response("Not found", { status: 404 });
   const type = String((r.metadata as Row)?.type || m.mime || "application/octet-stream");
@@ -158,11 +161,11 @@ export default async (req: Request, context: Context) => {
     if (!link) return api ? json({ error: "This link has been stopped." }, 403) : notActive();
     if (!api && req.method === "GET") return albumPage(token, (await projectTitles(db)).get(link.slug) || link.slug, link.label);
     if (fid && req.method === "GET") {
-      const [f] = (await db.sql`SELECT * FROM event_materials WHERE id = ${fid} AND slug = ${link.slug} AND status <> 'hidden'`) as Row[];
-      return sendFile(context, f);
+      const [f] = (await db.sql`SELECT * FROM event_materials WHERE id = ${fid} AND slug = ${link.slug} AND status <> 'hidden' AND NOT (store = 'daymedia' AND kind = 'document')`) as Row[];
+      return sendFile(context, f, req);
     }
     if (req.method === "GET") {
-      const rows = (await db.sql`SELECT * FROM event_materials WHERE slug = ${link.slug} AND status <> 'hidden' AND blob <> '' AND kind <> 'text' ORDER BY created_at`) as Row[];
+      const rows = (await db.sql`SELECT * FROM event_materials WHERE slug = ${link.slug} AND status <> 'hidden' AND blob <> '' AND kind <> 'text' AND NOT (store = 'daymedia' AND kind = 'document') ORDER BY created_at`) as Row[];
       return json({ items: rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name, url: `/api/album/${token}/file/${r.id}` })) });
     }
     if (req.method === "POST") {
@@ -202,7 +205,7 @@ export default async (req: Request, context: Context) => {
 
   if (parts[0] === "file" && req.method === "GET") {
     const [f] = (await db.sql`SELECT * FROM event_materials WHERE id = ${Number(parts[1]) || 0}`) as Row[];
-    return sendFile(context, f);
+    return sendFile(context, f, req);
   }
 
   if (parts[0] === "item" && parts[1]) {

@@ -36,8 +36,16 @@ export async function dayEvents(db: DB, slug: string, since: string) {
     WHERE u.slug = ${slug} AND u.posted_by LIKE 'day:%' AND u.created_at > ${since} ORDER BY u.created_at`) as Row[];
   const ticks = (await db.sql`SELECT task_key, done, done_by, done_at FROM project_tasks
     WHERE slug = ${slug} AND done_at > ${since} AND task_key <> 'test-probe' ORDER BY done_at`) as Row[];
+  // Videos and documents from the phone link (lib/day-media.mts), kept in the team's private album.
+  let media: Row[] = [];
+  try { media = (await db.sql`SELECT kind, name, caption, sender, created_at FROM event_materials
+    WHERE slug = ${slug} AND source = 'day' AND store = 'daymedia' AND created_at > ${since} ORDER BY created_at`) as Row[]; } catch { /* older database */ }
   const site = SITE();
   const out: { at: string; text: string; link: string }[] = [];
+  for (const x of media) {
+    const who = String(x.sender || "").replace(/^day:/, ""), name = String(x.caption || x.name || "").split(":")[0] || x.name;
+    out.push({ at: x.created_at, text: `${who && who !== "phone link" ? who + ": " : ""}${x.kind === "video" ? `Video "${name}": waiting for you to check it` : `Document "${x.name}" (only the team sees it)`}`, link: `${site}/portal#/followers/${slug}` });
+  }
   for (const u of ups) {
     const who = u.label ? `${u.label}: ` : "";
     const what = u.kind === "receipt" ? `Receipt "${u.title}"${+u.amount ? `, Rs ${Math.round(+u.amount).toLocaleString("en-US")}` : ""} (waits for your check)`
@@ -68,11 +76,12 @@ export async function dayAlert(db: DB, context: Context | undefined, slug: strin
     if (!ev.length) return;
     await st.setJSON(key, { at: new Date(now).toISOString() });
     const title = String(proj(slug)?.title || slug);
-    const photos = ev.filter((e) => /^.*Photo "/.test(e.text)).length;
-    const subject = `${photos ? `${photos} photo${photos > 1 ? "s" : ""} waiting · ` : ""}${ev.length} update${ev.length > 1 ? "s" : ""} from the day: ${title}`;
+    const ph = ev.filter((e) => /Photo "/.test(e.text)).length, vi = ev.filter((e) => /Video "/.test(e.text)).length, photos = ph + vi;
+    const waitWord = !vi ? `${ph} photo${ph > 1 ? "s" : ""}` : !ph ? `${vi} video${vi > 1 ? "s" : ""}` : `${ph} photo${ph > 1 ? "s" : ""} and ${vi} video${vi > 1 ? "s" : ""}`;
+    const subject = `${photos ? `${waitWord} waiting · ` : ""}${ev.length} update${ev.length > 1 ? "s" : ""} from the day: ${title}`;
     const text = ev.map((e) => `${slTime(e.at)}  ${e.text}\n  ${e.link}`).join("\n\n") + `\n\nTimes are Sri Lanka time.\nPhotos: ${SITE()}/portal#/followers/${slug}\nPeople page: ${SITE()}/projects/${slug}/people`;
     const html = `<p style="font:15px/1.5 sans-serif">${escHtml(title)}</p><ul style="font:15px/1.6 sans-serif;padding-left:18px">${ev.map((e) =>
-      `<li><b>${escHtml(slTime(e.at))}</b> ${escHtml(e.text)} · <a href="${escHtml(e.link)}">${/Photo "|Receipt "/.test(e.text) ? "Check it" : "Open"}</a></li>`).join("")}</ul><p style="font:13px sans-serif;color:#666">Times are Sri Lanka time.</p>`;
+      `<li><b>${escHtml(slTime(e.at))}</b> ${escHtml(e.text)} · <a href="${escHtml(e.link)}">${/Photo "|Video "|Receipt "|Document "/.test(e.text) ? "Check it" : "Open"}</a></li>`).join("")}</ul><p style="font:13px sans-serif;color:#666">Times are Sri Lanka time.</p>`;
     await sendMail(teamEmail(), subject, text, html);
   } catch (e) {
     console.log("day alert not sent:", (e as Error).message);
