@@ -2899,7 +2899,7 @@
         <form class="pt-note-form" data-foladd><label class="pt-field">Name<input name="name" maxlength="80"></label>
           <label class="pt-field">WhatsApp number or email<input name="contact" required maxlength="120"></label>
           <button class="pt-btn" type="submit">Add follower</button></form></section>
-      ${ups.length ? `<section class="pt-card"><h2>Updates on this project</h2><ul class="pt-notes">${ups.map(x => `<li class="${x.hidden ? "pt-hid" : ""}"><div><b>${esc(x.title)}</b> <time>${ago(x.at)}</time>${x.by ? ` <small>by ${esc(x.by)}</small>` : ""}
+      ${ups.length ? `<section class="pt-card"><h2>Updates on this project</h2><ul class="pt-notes">${ups.map(x => `<li id="upd-${x.id}" class="${x.hidden ? "pt-hid" : ""}"><div><b>${esc(x.title)}</b> <time>${ago(x.at)}</time>${x.by ? ` <small>by ${esc(x.by)}</small>` : ""}
           ${x.kind === "receipt" ? ` <span class="pt-pill st-2">Receipt · Rs ${Math.round(x.amount).toLocaleString("en-US")}</span>` : x.kind === "live" ? ` <span class="pt-pill st-1">Live</span>` : ""}
           ${x.body ? `<p class="pt-desc" style="margin:6px 0;white-space:pre-line">${esc(x.body)}</p>` : ""}
           ${x.image ? `<a href="${esc(x.image)}" target="_blank" rel="noopener"><img src="${esc(x.image)}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:10px;margin:4px 0"></a>` : ""}
@@ -2911,6 +2911,8 @@
     const slug = sel.value;
     const save = async (url, opts, msg) => { try { FOL = await api(url, opts); render(); if (msg) toast(msg); } catch (e) { toast(e.message || "Could not save"); } };
     sel.onchange = () => { location.hash = `#/followers/${sel.value}`; };
+    // The team email about the organiser's photo links straight to its card (#/followers/<slug>/u<id>).
+    const goU = (route()[2] || "").match(/^u(\d+)$/); if (goU && wireFollowers.went !== goU[1]) { const li = document.getElementById("upd-" + goU[1]); if (li) { wireFollowers.went = goU[1]; li.scrollIntoView({ block: "center" }); li.style.outline = "3px solid #e8a33d"; } }
     const us = app.querySelector("[data-folupd]"); if (us) us.onchange = () => { folUpd[slug] = +us.value; render(); };
     app.querySelectorAll("[data-folquick]").forEach(b => b.onclick = () => { const t = app.querySelector("[data-folpost] [name=title]"); t.value = b.dataset.folquick; app.querySelector("[data-folpost] [name=body]").focus(); });
     const post = app.querySelector("[data-folpost]"); if (post) post.onsubmit = async e => { e.preventDefault(); const btn = post.querySelector("button[type=submit]"); btn.disabled = true;
