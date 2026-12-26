@@ -2351,6 +2351,10 @@
       <p class="pt-sub">People who follow a project get each update. They follow from the project page (WhatsApp or email, no sign-in) or with the Follow tick when they give. Post the news here: it shows on the project page at once. Then send it to each follower with one tap and it ticks itself off. Numbers and emails stay private.</p></div></header>
       <section class="pt-card"><label class="pt-field">Project<select data-folproj><option value="all" ${ALLV ? "selected" : ""}>Everyone, all projects · ${live.length} following</option>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>
         <p class="pt-sub"><a href="/projects/${esc(slug)}" target="_blank" rel="noopener">Open the project page</a> · <b>${fl.length}</b> ${fl.length === 1 ? "follower" : "followers"}</p></section>
+      ${(() => { const sw = (FOL.switches || {})[slug] || { alert_me: true, tell_people: false }; const em = fl.filter(f => f.kind === "email").length, wa = fl.length - em;
+        return `<section class="pt-card" data-folsw><h2>Notices</h2>
+        <label class="pt-check"><input type="checkbox" name="alert_me" ${sw.alert_me ? "checked" : ""}><span><b>Email me</b> when the organiser sends a photo, note or receipt, ticks a to-do or taps "We are here"</span></label>
+        <label class="pt-check"><input type="checkbox" name="tell_people" ${sw.tell_people ? "checked" : ""}><span><b>Tell the sponsor and followers</b> when I show new photos: one email each, grouped, with their own link (sponsor: their Project Smile page; ${em} ${em === 1 ? "follower has" : "followers have"} an email${wa ? `; ${wa} on WhatsApp get a Send button below` : ""})</span></label></section>`; })()}
       <section class="pt-card"><h2>Post an update</h2>
         <p class="pt-golive-btns">${QUICK.map(q => `<button type="button" class="pt-btn ghost sm" data-folquick="${esc(q)}">${esc(q)}</button>`).join("")}</p>
         <form class="pt-note-form" data-folpost>
@@ -2418,7 +2422,12 @@
     app.querySelectorAll("[data-folthank]").forEach(a => a.addEventListener("click", () => { if (!a.classList.contains("ghost")) setTimeout(() => save(`/api/portal/followers/${a.dataset.folthank}/thanked`, { method: "POST", body: JSON.stringify({ on: true }) }, "Ticked as thanked"), 400); }));
     app.querySelectorAll("[data-folunthank]").forEach(b => b.onclick = () => save(`/api/portal/followers/${b.dataset.folunthank}/thanked`, { method: "POST", body: JSON.stringify({ on: false }) }, "Tick taken off"));
     app.querySelectorAll("[data-folrm]").forEach(b => b.onclick = () => { if (b.dataset.sure) save(`/api/portal/followers/${b.dataset.folrm}`, { method: "DELETE" }, "Taken off: no more updates"); else { b.dataset.sure = "1"; b.textContent = "Press again to remove"; } });
-    app.querySelectorAll("[data-folhide]").forEach(b => b.onclick = () => save(`/api/portal/updates/${b.dataset.folhide}`, { method: "PATCH", body: JSON.stringify({ hidden: b.dataset.on === "yes" }) }, "Saved"));
+    app.querySelectorAll("[data-folhide]").forEach(b => b.onclick = async () => { const show = b.dataset.on !== "yes", sw = (FOL.switches || {})[slug] || {};
+      // After showing a photo, the "Send it to followers" card picks it, ready for the WhatsApp followers.
+      if (show) folUpd[slug] = +b.dataset.folhide;
+      await save(`/api/portal/updates/${b.dataset.folhide}`, { method: "PATCH", body: JSON.stringify({ hidden: !show }) }, show ? (sw.tell_people ? "On the page. The sponsor and email followers get it by email; WhatsApp followers: tap Send below." : "On the page. Send it to followers below.") : "Hidden");
+      if (show) { const c = app.querySelector("[data-folupd]"); if (c) c.closest(".pt-card").scrollIntoView({ block: "start" }); } });
+    const fsw = app.querySelector("[data-folsw]"); if (fsw) fsw.querySelectorAll("input").forEach(i => i.onchange = () => save("/api/portal/followers/switches", { method: "POST", body: JSON.stringify({ slug, [i.name]: i.checked }) }, i.checked ? "Turned on" : "Turned off"));
   }
 
   // Today's materials (SURESH 27 Nov 2026): everything organisers send to the Raavanaa WhatsApp number, their phone link
