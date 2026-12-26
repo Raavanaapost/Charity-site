@@ -49,6 +49,9 @@ label{display:block;font-weight:600;font-size:.95rem;margin:12px 0 6px}input,tex
 .post{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.post img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .post b{display:block}.post small{color:var(--soft)}.post button{margin-left:auto;border:0;background:none;color:var(--red);font:inherit;font-size:.85rem}
 .ok{background:#e8f4ec;color:var(--green);border-radius:12px;padding:12px;font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0}.thumbs div{position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.thumbs button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:26px;padding:0}.thumbs .bad img{outline:3px solid var(--red)}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gal figure{margin:0;min-width:0;font-size:.78rem;color:var(--soft)}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.gal b{display:block;color:inherit;font-size:.8rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gal .w{color:#b36b00}.gal button{border:0;background:none;color:var(--red);font:inherit;font-size:.78rem;padding:2px 0}
+
 .dear{font-family:Cinzel,Georgia,serif;font-size:2rem;line-height:1.2;margin:0 0 14px;color:var(--red)}
 .msg{white-space:pre-line;font-size:1.08rem}.from{margin-top:16px;font-style:italic;color:var(--soft)}
 .photo{width:100%;border-radius:14px;margin:6px 0 10px;display:block}.video{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;margin:6px 0 10px}.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -84,14 +87,16 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
     <label for="item">What was paid for</label><input id="item" name="item" maxlength="120" placeholder="For example: Bus to Kandy and back">
     <label for="amount">How much (Rs)</label><input id="amount" name="amount" inputmode="decimal" placeholder="30000">
   </div>
-  <label>Photo</label>
-  <label class="pick" id="pick" for="photo">📷 <span>Take or choose a photo</span></label>
-  <input id="photo" type="file" accept="image/*" hidden>
+  <label>Photos</label>
+  <label class="pick" id="pick" for="photo">📷 <span>Take or choose photos</span></label>
+  <input id="photo" type="file" accept="image/*" multiple hidden>
+  <div class="thumbs" id="thumbs"></div>
+
   <p class="soft">No children's names, ever. Photos only with the school's permission.</p>
   <button class="btn" type="submit">Post now</button>
   <p id="msg" class="soft" hidden></p>
 </form>
-<section class="card"><h2>Posted from this link</h2><div id="list"><p class="soft">Nothing yet.</p></div>
+<section class="card"><h2>Your photos and posts</h2><div id="list"><p class="soft">Nothing yet.</p></div>
 <p><a href="/projects/${esc(slug)}#live" target="_blank" rel="noopener">See the project page</a></p></section>
 <script>
 (() => {
@@ -101,48 +106,65 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   const auth = async () => { const t = await tok(); return t ? { Authorization: "Bearer " + t } : {}; };
   const back = encodeURIComponent("/day/" + T);
   tok().then(t => { if (t) return; const box = document.getElementById("signin"); if (box) box.hidden = false; f.hidden = true; });
-  let kind = "live", photo = "", line = "";
+  let kind = "live", photos = [], lineSent = false, line = ""; // several photos in one go (SURESH 26 Dec 2026)
   const say = (t, ok) => { msg.hidden = false; msg.className = ok ? "ok" : "soft"; msg.textContent = t; };
   f.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b));
-    f.querySelector("[data-live]").hidden = kind !== "live"; f.querySelector("[data-receipt]").hidden = kind !== "receipt"; });
+    f.querySelector("[data-live]").hidden = kind !== "live"; f.querySelector("[data-receipt]").hidden = kind !== "receipt"; if (kind === "receipt") { photos = photos.slice(-1); drawThumbs(); } pickTxt(); });
   // Each bill belongs to one line of the budget, so the money page shows planned against spent (26 Nov 2026).
   f.querySelectorAll("[data-line]").forEach(b => b.onclick = () => { line = b.dataset.line; f.querySelectorAll("[data-line]").forEach(x => x.classList.toggle("on", x === b));
     if (line && !f.item.value.trim()) f.item.value = b.textContent; f.item.focus(); });
   f.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { f.title.value = b.dataset.t; f.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); f.body.focus(); });
-  // Make the photo small on the phone before sending (about 1600 px, JPEG).
-  document.getElementById("photo").onchange = e => {
-    const file = e.target.files[0]; if (!file) return;
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  // Make each photo small on the phone before sending (about 1600 px, JPEG). More can be added; each can be taken off.
+  const small = file => new Promise((ok, no) => { const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      photo = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(url);
-      document.getElementById("pick").innerHTML = '<img src="' + photo + '" alt="">';
-    };
-    img.onerror = () => say("That photo could not be opened. Please try another one.");
-    img.src = url;
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.82)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(); }; img.src = url; });
+  const pickTxt = () => { document.getElementById("pick").innerHTML = "📷 <span>" + (photos.length ? "Add more photos" : kind === "receipt" ? "Take a photo of the receipt" : "Take or choose photos") + "</span>"; };
+  const drawThumbs = () => { const t = document.getElementById("thumbs");
+    t.innerHTML = photos.map((x, i) => '<div class="' + (x.bad ? "bad" : "") + '"><img src="' + x.data + '" alt=""><button type="button" data-x="' + i + '" aria-label="Take off">×</button></div>').join("");
+    t.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { photos.splice(+b.dataset.x, 1); drawThumbs(); pickTxt(); }); };
+  document.getElementById("photo").onchange = async e => {
+    const files = Array.from(e.target.files || []); e.target.value = "";
+    for (const file of files) { try { photos.push({ data: await small(file) }); } catch { say("One photo could not be opened. Please try another one."); } }
+    if (kind === "receipt") photos = photos.slice(-1);
+    drawThumbs(); pickTxt();
   };
   const when = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Colombo" });
   const load = async () => {
     const d = await fetch("/api/day/" + T).then(r => r.json()).catch(() => ({ posts: [] }));
     const l = document.getElementById("list");
-    l.innerHTML = (d.posts || []).length ? d.posts.map(p => '<div class="post">' + (p.image ? '<img src="' + p.image + '" alt="">' : "") + '<div><b>' + (p.kind === "receipt" ? "Receipt: " : "") + p.title.replace(/</g, "&lt;") + '</b><small>' + when(p.at) + ' Sri Lanka time' + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + (p.waiting ? " · waiting for the team to check" : "") + '</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
+    // A gallery, newest first: photos as small pictures with time and state; lines without a photo below them.
+    const ps = (d.posts || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at))), pics = ps.filter(p => p.image), lines = ps.filter(p => !p.image);
+    const t = s => String(s || "").replace(/</g, "&lt;");
+    l.innerHTML = ps.length ? (pics.length ? '<div class="gal">' + pics.map(p => '<figure><img src="' + p.image + '" alt="" loading="lazy"><b>' + (p.kind === "receipt" ? "Receipt: " : "") + t(p.title) + '</b>' + when(p.at) + (p.kind === "receipt" ? " · Rs " + Math.round(p.amount).toLocaleString("en-US") : "") + (p.waiting ? ' · <span class="w">waiting</span>' : p.kind === "receipt" ? "" : " · on the page") + '<br><button type="button" data-del="' + p.id + '">Take down</button></figure>').join("") + '</div>' : "")
+      + lines.map(p => '<div class="post"><div><b>' + t(p.title) + '</b><small>' + when(p.at) + ' Sri Lanka time</small></div><button type="button" data-del="' + p.id + '">Take down</button></div>').join("") : '<p class="soft">Nothing yet.</p>';
     l.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again"; return; } await fetch("/api/day/" + T + "/" + b.dataset.del, { method: "DELETE", headers: await auth() }); load(); });
   };
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = f.querySelector(".btn");
-    const body = { kind, title: f.title.value.trim(), body: f.body.value.trim(), item: f.item.value.trim(), amount: f.amount.value, line: kind === "receipt" ? line : "", image: photo };
-    if (kind === "live" && !body.title && !photo) return say("Pick what is happening, or add a photo.");
-    if (kind === "receipt" && (!body.item || !photo)) return say("Write what was paid for and add a photo of the receipt.");
-    btn.disabled = true; btn.textContent = "Posting…";
-    try {
-      const r = await fetch("/api/day/" + T, { method: "POST", headers: { "Content-Type": "application/json", ...(await auth()) }, body: JSON.stringify(body) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.ok) throw new Error(d.error || "Could not post just now. Please try again.");
-      f.reset(); photo = ""; line = ""; f.querySelectorAll("[data-line]").forEach(x => x.classList.remove("on")); document.getElementById("pick").innerHTML = "📷 <span>Take or choose a photo</span>"; f.querySelectorAll("[data-t]").forEach(x => x.classList.remove("on"));
-      say(body.kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : body.image ? "Sent. The Raavanaa team checks each photo, then it shows on the project page. Thank you!" : "Posted. It is on the project page now. Thank you!", true); load();
-    } catch (er) { say(er.message); }
+    const base = { kind, title: f.title.value.trim(), body: f.body.value.trim(), item: f.item.value.trim(), amount: f.amount.value, line: kind === "receipt" ? line : "" };
+    if (kind === "live" && !base.title && !photos.length) return say("Pick what is happening, or add a photo.");
+    if (kind === "receipt" && (!base.item || !photos.length)) return say("Write what was paid for and add a photo of the receipt.");
+    btn.disabled = true;
+    const send = async body => { const r = await fetch("/api/day/" + T, { method: "POST", headers: { "Content-Type": "application/json", ...(await auth()) }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || "Could not post just now."); };
+    const had = photos.length; let sent = 0, err = "";
+    if (!had) { btn.textContent = "Posting…"; try { await send({ ...base, image: "" }); } catch (er) { err = er.message; } }
+    // One photo at a time ("3 of 8 sent"): a weak signal loses only the one that failed, which stays for another try.
+    // The place and the line go with the first photo only, so the page shows them once.
+    for (const x of photos.slice()) {
+      btn.textContent = "Sending " + (sent + 1) + " of " + had + "…";
+      try { await send({ ...base, body: lineSent ? "" : base.body, image: x.data }); photos.splice(photos.indexOf(x), 1); sent++; lineSent = true; }
+      catch (er) { x.bad = true; err = er.message; }
+    }
+    drawThumbs(); pickTxt();
+    if (!photos.length && !err) {
+      f.reset(); lineSent = false; line = ""; f.querySelectorAll("[data-line]").forEach(x => x.classList.remove("on")); f.querySelectorAll("[data-t]").forEach(x => x.classList.remove("on"));
+      say(kind === "receipt" ? "Receipt sent. A Raavanaa team member checks it, then it shows on the money page. Thank you!" : had ? (had > 1 ? had + " photos sent. " : "Sent. ") + "The Raavanaa team checks each photo, then it shows on the project page. Thank you!" : "Posted. It is on the project page now. Thank you!", true);
+    } else say((sent ? sent + " of " + had + " sent. " : "") + (photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") + " did not go (marked red). Tap Post now to try again." : err));
+    load();
     btn.disabled = false; btn.textContent = "Post now";
   };
   load();
