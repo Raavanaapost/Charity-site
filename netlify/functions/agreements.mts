@@ -26,6 +26,7 @@ import { dayAlert } from "../lib/day-alert.mts";
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { addVideo, listVideos, MAX_VIDEO, removeVideo, videoResponse } from "../lib/smile-media.mts";
+import { sponsorPhotoIds } from "../lib/sponsor-photos.mts";
 import { teamAccess } from "../lib/team-access.mts";
 import { dayLinkHolder } from "../lib/day-signin.mts";
 import { whoIs } from "../lib/whois.mts";
@@ -123,7 +124,11 @@ async function sponsorPayload(db: ReturnType<typeof getDatabase>, l: Row, previe
     AND (give_ref = ${l.give_ref} OR lower(to_name) = ${String(l.to_name).toLowerCase()}) ORDER BY created_at`) as Row[], [] as Row[]);
   // Viewing together: the family this sponsor shared with, by the name the sponsor gave, once each has signed in. No emails.
   const fam = await safe(async () => (await db.sql`SELECT label FROM project_sponsor_shares WHERE sponsor_token = ${l.token} AND claimed_at IS NOT NULL AND stopped_at IS NULL ORDER BY claimed_at`) as Row[], [] as Row[]);
-  return { videos: (await listVideos(l.slug, PROD)).map((v) => ({ id: v.id, title: v.title })), private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
+  // Photos of the day this sponsor may see: the ones the team showed to the sponsor first, and the public ones.
+  const spIds = await sponsorPhotoIds(l.slug, PROD);
+  const photos = await safe(async () => ((await db.sql`SELECT id, title, image, created_at, hidden FROM project_updates WHERE slug = ${l.slug} AND image <> '' AND kind <> 'receipt'
+    AND (NOT hidden OR id = ANY(${spIds})) ORDER BY created_at DESC LIMIT 80`) as Row[]).map((u) => ({ image: `/api/day/photo/${u.image}`, title: u.title, at: u.created_at, mine: !!u.hidden })), [] as Row[]);
+  return { photos, videos: (await listVideos(l.slug, PROD)).map((v) => ({ id: v.id, title: v.title })), private: own.map((x) => ({ url: `/thanks/${x.token}`, image: x.image, message: String(x.message || "").slice(0, 200), video: !!x.video, letter: !!x.letter, at: x.created_at })),
     // The gift in rupees: what arrived, or what was given in rupees (SURESH 25 Dec 2026: the sponsor sees their own gift).
     amount: g ? (Number(g.arrived_lkr) || (/^(lkr|rs|)$/i.test(String(g.currency || "").trim()) ? Number(g.amount_value) || (/^\s*(rs|lkr)/i.test(String(g.amount || "")) ? Number(String(g.amount).replace(/[^0-9.]/g, "")) || 0 : 0) : 0)) : 0,
     // Money handed over to the organiser (portal Money books); the page also reads the "funds" tick, so both agree.
