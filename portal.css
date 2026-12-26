@@ -676,3 +676,5 @@ body.pt-signedout .pt-main,body.pt-signedout .pt-shell{padding-top:0}body.pt-sig
 .pt-wgrid label{position:relative;display:block;cursor:pointer}.pt-wgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;border:3px solid transparent}
 .pt-wgrid input{position:absolute;top:6px;left:6px;width:22px;height:22px;accent-color:var(--green,#2e7d4f)}.pt-wgrid input:checked+img{border-color:var(--green,#2e7d4f)}.pt-wgrid input:not(:checked)+img{opacity:.45}
 .pt-wgrid small{display:block;font-size:11px;color:var(--soft,#6b6b6b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:8px 0}.pt-mvid video{width:100%;aspect-ratio:16/10;border-radius:10px;background:#000;display:block}
+.pt-mvid small{display:block;margin:4px 0}.pt-mvid .pt-golive-btns{margin:4px 0 0}

@@ -17,6 +17,8 @@
 // Access: see ../lib/team-access.mts (Identity role admin/team, PORTAL_ADMINS, or added in the portal).
 import { allSwitches, setSwitches } from "../lib/project-switches.mts";
 import { photoShown } from "../lib/photo-notice.mts";
+import { signedUrl } from "../lib/day-media.mts";
+import { linkVideo } from "../lib/smile-media.mts";
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
@@ -650,13 +652,33 @@ export default async (req: Request, context: Context) => {
       const givers = ((await db.sql`SELECT ref, name, contact, amount_value, project_slug, tribute, listing FROM give_requests WHERE status <> 'closed' AND project_slug <> '' ORDER BY received_at`) as Record<string, any>[])
         .map((g) => ({ ref: g.ref, name: g.name, contact: g.contact, amount: Number(g.amount_value) || 0, slug: g.project_slug, tribute: g.tribute || null, listing: g.listing || "both" }));
       const switches = await allSwitches(context.deploy?.context === "production");
-      return json({ followers, updates, links, thanks, givers, switches });
+      // Videos and documents from the phone link (lib/day-media.mts): waiting, public, sponsor's page only. Documents: team only.
+      let media: Record<string, unknown>[] = [];
+      try {
+        const prod = context.deploy?.context === "production";
+        const rows = (await db.sql`SELECT id, slug, kind, mime, size, name, blob, caption, status, sender, created_at, decided_by FROM event_materials WHERE store = 'daymedia' AND status <> 'hidden' ORDER BY created_at DESC LIMIT 200`) as Record<string, any>[];
+        media = await Promise.all(rows.map(async (r) => ({ id: r.id, slug: r.slug, kind: r.kind, mime: r.mime, size: Number(r.size) || 0, name: r.name, caption: r.caption, status: r.status,
+          by: String(r.sender || "").replace(/^day:/, ""), at: r.created_at, decidedBy: r.decided_by, url: await signedUrl(prod, r.blob) })));
+      } catch (e) { console.log("portal: phone-link media", e); }
+      return json({ followers, updates, links, thanks, givers, switches, media });
     };
     let b: Record<string, any> = {};
     if (req.method !== "GET") { try { b = await req.json(); } catch { /* empty */ } }
     const slugOk = (v: unknown) => /^[a-z0-9-]{1,80}$/.test(String(v || ""));
     if (parts[0] === "followers") {
       if (req.method === "GET" && !parts[1]) return all();
+      // A video from the phone link: public page, the sponsor's page only, or left out (SURESH 26 Dec 2026).
+      if (req.method === "POST" && parts[1] === "media") {
+        const to = ["public", "sponsor", "hidden", "new"].includes(String(b.to)) ? String(b.to) : "";
+        const [it] = (await db.sql`SELECT id, slug, kind, mime, size, name, blob, caption, status FROM event_materials WHERE id = ${Number(b.id) || 0} AND store = 'daymedia'`) as Record<string, any>[];
+        if (!it || !to) return json({ error: "Not found" }, 404);
+        if (it.kind === "document" && (to === "public" || to === "sponsor")) return json({ error: "Documents stay with the team." }, 400);
+        const prod = context.deploy?.context === "production";
+        if (it.kind === "video") await linkVideo(it.slug, prod, it.blob, String(it.caption || "").split(": ")[0] || "From the day", it.mime, Number(it.size) || 0, to === "sponsor");
+        await db.sql`UPDATE event_materials SET status = ${to}, decided_by = ${me.name || me.email}, decided_at = NOW() WHERE id = ${it.id}`;
+        await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'day-media.set', ${String(it.slug)}, ${JSON.stringify({ id: it.id, to })}::jsonb)`;
+        return all();
+      }
       // The project's two notice switches (SURESH 26 Dec 2026): email me / tell the sponsor and followers.
       if (req.method === "POST" && parts[1] === "switches") {
         if (!slugOk(b.slug)) return json({ error: "Pick a project" }, 400);

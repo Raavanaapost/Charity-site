@@ -2772,8 +2772,8 @@
   // The name people call them: "K. Piratheep" / "Kanagasuntharam Piratheep" -> "Piratheep" (Tamil names put the father's name first).
   const callName = n => { const w = String(n || "").trim().split(/\s+/).filter(x => x && !/^[A-Za-z]\.?$/.test(x)); return w.length ? w[w.length - 1] : ""; };
   // Short and friendly, like a WhatsApp from SURESH (26 Dec 2026). Promise only what the page takes.
-  const dayMsg = (p, l) => [`Hi${callName(l.label) ? " " + callName(l.label) : ""}, this is your private link for the trip. Add your photos here, as many as you like, any time:`, "", `${HERE}/day/${l.token}`, "",
-    "You can forward it to anyone who wants to share their photos."].join("\n");
+  const dayMsg = (p, l) => [`Hi${callName(l.label) ? " " + callName(l.label) : ""}, this is your private link for the trip. Add your photos, videos and documents here, as many as you like, any time:`, "", `${HERE}/day/${l.token}`, "",
+    "You can forward it to anyone who wants to share their photos or videos."].join("\n");
   const thanksMsg = (p, t) => { const first = String(t.to || "").trim().split(/\s+/)[0];
     return [`Dear ${first || "friend"},`, "", `The children and teachers have a thank-you for you, from "${p.title}". It was made just for you:`, "", `${HERE}/thanks/${t.token}`, "", "With love,", "Raavanaa"].join("\n"); };
   const SRC = { give: "Gave", page: "Project page", team: "Added by team" };
@@ -2910,6 +2910,19 @@
       <p class="pt-sub">People who follow a project get each update. They follow from the project page (WhatsApp or email, no sign-in) or with the Follow tick when they give. Post the news here: it shows on the project page at once. Then send it to each follower with one tap and it ticks itself off. Numbers and emails stay private.</p></div></header>
       <section class="pt-card"><label class="pt-field">Project<select data-folproj><option value="all" ${ALLV ? "selected" : ""}>Everyone, all projects · ${live.length} following</option>${list.map(x => `<option value="${esc(x.slug)}" ${x.slug === slug ? "selected" : ""}>${esc(x.title)} · ${count(x.slug)} following</option>`).join("")}</select></label>
         <p class="pt-sub"><a href="/projects/${esc(slug)}" target="_blank" rel="noopener">Open the project page</a> · <b>${fl.length}</b> ${fl.length === 1 ? "follower" : "followers"}</p></section>
+      ${(() => { // Videos and documents from the phone link (SURESH 26 Dec 2026). Videos wait: public page, the sponsor's page only, or left out.
+        const md = (FOL.media || []).filter(x => x.slug === slug); if (!md.length) return "";
+        const gv = (FOL.givers || []).filter(g => g.slug === slug), sp = gv.length === 1 && gv[0].name ? String(gv[0].name).trim().split(/\s+/)[0] + "'s page only" : "Sponsor's page only";
+        const vids = md.filter(x => x.kind === "video"), docs = md.filter(x => x.kind !== "video"), mb = n => n ? ` · ${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB` : "";
+        const cap = x => esc(String(x.caption || x.name || "").split(": ")[0] || x.name);
+        const btn = (x, to, label) => `<button type="button" class="pt-btn${x.status === to ? "" : " ghost"} sm" data-mto="${x.id}" data-to="${to}"${x.status === to ? " aria-pressed=\"true\"" : ""}>${x.status === to ? "✓ " : ""}${label}</button>`;
+        const waitingN = vids.filter(x => x.status === "new").length;
+        return `<section class="pt-card" data-folmedia><h2>Videos and documents from the phone link ${waitingN ? `<span class="pt-count">${waitingN} waiting</span>` : ""}</h2>
+        ${vids.length ? `<div class="pt-mgrid">${vids.map(x => `<div class="pt-mvid"><video src="${esc(x.url)}#t=0.5" controls playsinline preload="metadata"></video>
+          <small class="pt-sub">${cap(x)} · ${esc(x.by || "phone link")} · ${ago(x.at)}${mb(x.size)}${x.status === "new" ? " · <b>waiting</b>" : ""}</small>
+          <p class="pt-golive-btns">${btn(x, "public", "Public page")} ${btn(x, "sponsor", esc(sp))} ${x.status === "new" ? `<button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="hidden">Leave out</button>` : `<button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="new">Take off</button>`}</p></div>`).join("")}</div>` : ""}
+        ${docs.length ? `<h3 style="margin:14px 0 4px">Documents <small class="pt-sub">only the team sees these</small></h3><ul class="pt-notes">${docs.map(x => `<li><div>📄 <a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.name || "Document")}</b></a> <small>${esc(x.by || "phone link")} · ${ago(x.at)}${mb(x.size)}</small>${x.caption ? `<p class="pt-desc" style="margin:4px 0">${esc(x.caption)}</p>` : ""}
+          <p class="pt-golive-btns"><a class="pt-btn ghost sm" href="${esc(x.url)}&dl=1">Download</a> <button type="button" class="pt-btn ghost sm" data-mto="${x.id}" data-to="hidden">Remove</button></p></div></li>`).join("")}</ul>` : ""}</section>`; })()}
       ${(() => { // Photos from the phone link wait for the team: check them all here, untick any to leave out, show the rest in one tap.
         const w = ups.filter(x => x.waiting && x.hidden && x.image); if (!w.length) return "";
         return `<section class="pt-card" data-folwait><h2>Photos waiting <span class="pt-count">${w.length}</span></h2>
@@ -2992,6 +3005,9 @@
       if (show) folUpd[slug] = +b.dataset.folhide;
       await save(`/api/portal/updates/${b.dataset.folhide}`, { method: "PATCH", body: JSON.stringify({ hidden: !show }) }, show ? (sw.tell_people ? "On the page. The sponsor and email followers get it by email; WhatsApp followers: tap Send below." : "On the page. Send it to followers below.") : "Hidden");
       if (show) { const c = app.querySelector("[data-folupd]"); if (c) c.closest(".pt-card").scrollIntoView({ block: "start" }); } });
+    app.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const to = b.dataset.to;
+      if (to === "hidden" && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again"; return; }
+      save("/api/portal/followers/media", { method: "POST", body: JSON.stringify({ id: +b.dataset.mto, to }) }, to === "public" ? "On the public page" : to === "sponsor" ? "On the sponsor's page only" : to === "new" ? "Taken off the pages" : "Left out"); });
     const fw = app.querySelector("[data-folwait]");
     if (fw) { const go = fw.querySelector("[data-folwaitgo]"), boxes = [...fw.querySelectorAll("input[type=checkbox]")];
       const say = () => { const n = boxes.filter(c => c.checked).length; go.textContent = n ? `Show the ${n} ticked on the page` : "Tick the photos to show"; go.disabled = !n; };
