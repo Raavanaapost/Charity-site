@@ -63,9 +63,13 @@ const notFound = () => html("Link not found", `<section class="card"><h1>This li
 // The organiser's phone page.
 function phonePage(token: string, p: P | undefined, slug: string, label: string) {
   const steps = stepsFor(p);
-  return html(`Post from the day`, `
+  // The link is forwarded on WhatsApp: a simple preview (the trip drawing, "Add your trip photos"), never a child's photo.
+  const pic = String((p as any)?.day_preview || (p as any)?.cover || "/img/og-share.jpg");
+  const og = `<meta property="og:title" content="Add your trip photos"><meta property="og:description" content="${esc(p?.title || slug)}">
+<meta property="og:image" content="https://raavanaa.org${esc(pic.startsWith("/") ? pic : "/" + pic)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
+  return html(`Add your trip photos`, `
 <section class="card"><p class="soft" style="margin:0">Posting to</p><h1>${esc(p?.title || slug)}</h1>
-<p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}What you post shows on the project page at once, with the time. The sponsors see it as it happens.</p></section>
+<p class="soft" style="margin:0">${label ? `Link for ${esc(label)}. ` : ""}Add photos any time, as many as you like. The team checks each one before it goes on the project page. You can forward this link to others who took photos.</p></section>
 <form class="card" id="f">
   <div class="seg"><button type="button" class="on" data-k="live">Photo and news</button><button type="button" data-k="receipt">A receipt</button></div>
   <div data-live>
@@ -152,7 +156,7 @@ function phonePage(token: string, p: P | undefined, slug: string, label: string)
   };
   load();
 })();
-</script>`);
+</script>`, og);
 }
 
 const ytId = (u: string) => (/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/.exec(u) || [])[1] || "";
@@ -219,6 +223,9 @@ export default async (req: Request, context: Context) => {
   if (req.method === "POST" && !id) {
     let b: Record<string, unknown>;
     try { b = await req.json(); } catch { return json({ ok: false, error: "Could not read that." }, 400); }
+    // The link is forwarded, so keep a ceiling against floods: 120 posts an hour and 600 a day per link.
+    const [{ h, d }] = (await db.sql`SELECT COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '1 hour')::int AS h, COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '1 day')::int AS d FROM project_updates WHERE posted_by = ${by}`) as Record<string, any>[];
+    if (h >= 120 || d >= 600) return json({ ok: false, error: "That is a lot of photos for one link. Please wait a little and try again, or ask the team." }, 429);
     const kind = b.kind === "receipt" ? "receipt" : "live";
     const image = await savePhoto(context, link.slug, b.image);
     if (image === null) return json({ ok: false, error: "That photo could not be saved. Please try another one." }, 400);
