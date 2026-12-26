@@ -2483,7 +2483,7 @@
           <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Your private Raavanaa album for this event: ${u}\nOnly for the school and the organisers. Please do not forward it.`)}">Send on WhatsApp</a>
           <a class="pt-btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Thank you for the trip! Please ask each child to draw and write about the day. The letter: ${location.origin}/letter?p=${slug}&a=${a.token}\nWhen the pages are ready, send the photos straight to Raavanaa here: ${u}\n\nநன்றி! தமிழில்: ${location.origin}/letter?p=${slug}&lang=ta&a=${a.token}`)}">Send the teacher letter</a>
           <button type="button" class="pt-btn ghost sm" data-matstop="${esc(a.token)}">Stop</button></p>`; }).join("")}
-        <form data-matalbum class="mt-row"><input name="label" maxlength="80" placeholder="Who it is for, e.g. the principal"><button class="pt-btn sm" type="submit">Make an album link</button></form></section>`;
+        ${(() => { const ppl = dayPeople(P.find(x => x.slug === slug), slug); return `<form data-matalbum class="mt-row pt-addline">${ppl && ppl.length ? `<select name="who" aria-label="Who it is for">${ppl.map((x, i) => `<option value="${i}" data-name="${esc(x.name)}">${esc(x.name)} · ${esc(x.role)}</option>`).join("")}<option value="other">Someone else…</option></select><input name="label" maxlength="80" placeholder="Their name" hidden>` : `<input name="label" maxlength="80" placeholder="Who it is for, e.g. the principal">`}<button class="pt-btn sm" type="submit">Make an album link</button></form>`; })()}</section>`;
     const pub = best.length || rest.length ? `<form data-matpub><label class="pt-field">Title for the project page<input name="title" maxlength="120" placeholder="For example: At the Temple of the Tooth"></label>
         <label class="pt-field">A line or two (optional)<textarea name="body" rows="2" maxlength="1200"></textarea></label>
         ${photos.some(m => m.ai.child_face && m.status === "new") ? `<label class="pt-fol-tick"><input type="checkbox" name="permission"> The parents agreed to the ticked photos that show a child's face</label>` : ""}
@@ -2529,7 +2529,9 @@
     app.querySelectorAll("[data-matcopy]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.matcopy).then(() => toast("Copied"), () => toast(b.dataset.matcopy)); });
     app.querySelectorAll("[data-matstop]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to stop"; return; } call(`/api/materials/albums/${b.dataset.matstop}`, { method: "DELETE" }, "Link stopped"); });
     const al = app.querySelector("[data-matalbum]");
-    if (al) al.onsubmit = e => { e.preventDefault(); call("/api/materials/albums", { method: "POST", body: JSON.stringify({ slug, label: al.elements.label.value }) }, "Album link made. Send it with the button."); };
+    if (al) { al.onsubmit = e => { e.preventDefault(); const w = al.elements.who, o = w && w.value !== "other" ? w.selectedOptions[0] : null; const label = o ? o.dataset.name : al.elements.label.value.trim();
+      call("/api/materials/albums", { method: "POST", body: JSON.stringify({ slug, label }) }, "Album link made. Send it with the button."); };
+      if (al.elements.who) al.elements.who.onchange = () => { const other = al.elements.who.value === "other"; al.elements.label.hidden = !other; if (other) al.elements.label.focus(); }; }
     const pub = app.querySelector("[data-matpub]");
     if (pub) pub.onsubmit = e => { e.preventDefault();
       const ids = [...app.querySelectorAll("[data-matpick]:checked")].map(x => +x.dataset.matpick);
