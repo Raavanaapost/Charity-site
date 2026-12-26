@@ -15,6 +15,8 @@
 //   POST  /api/portal/requesters/reply           admin only: reply to a sender by email (sent) or WhatsApp (noted)
 //   /api/portal/books                             Money books: costs, hand-overs, bank fees, closing (see below)
 // Access: see ../lib/team-access.mts (Identity role admin/team, PORTAL_ADMINS, or added in the portal).
+import { allSwitches, setSwitches } from "../lib/project-switches.mts";
+import { photoShown } from "../lib/photo-notice.mts";
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { getStore } from "@netlify/blobs";
@@ -647,13 +649,21 @@ export default async (req: Request, context: Context) => {
         .map((t) => ({ token: t.token, slug: t.slug, ref: t.give_ref, to: t.to_name, message: t.message, from: t.from_line, image: photoUrl(t.image), letter: photoUrl(t.letter), video: t.video, at: t.created_at, opened: t.opened_at, hidden: t.hidden }));
       const givers = ((await db.sql`SELECT ref, name, contact, amount_value, project_slug, tribute, listing FROM give_requests WHERE status <> 'closed' AND project_slug <> '' ORDER BY received_at`) as Record<string, any>[])
         .map((g) => ({ ref: g.ref, name: g.name, contact: g.contact, amount: Number(g.amount_value) || 0, slug: g.project_slug, tribute: g.tribute || null, listing: g.listing || "both" }));
-      return json({ followers, updates, links, thanks, givers });
+      const switches = await allSwitches(context.deploy?.context === "production");
+      return json({ followers, updates, links, thanks, givers, switches });
     };
     let b: Record<string, any> = {};
     if (req.method !== "GET") { try { b = await req.json(); } catch { /* empty */ } }
     const slugOk = (v: unknown) => /^[a-z0-9-]{1,80}$/.test(String(v || ""));
     if (parts[0] === "followers") {
       if (req.method === "GET" && !parts[1]) return all();
+      // The project's two notice switches (SURESH 26 Dec 2026): email me / tell the sponsor and followers.
+      if (req.method === "POST" && parts[1] === "switches") {
+        if (!slugOk(b.slug)) return json({ error: "Pick a project" }, 400);
+        const v = await setSwitches(String(b.slug), context.deploy?.context === "production", { alert_me: typeof b.alert_me === "boolean" ? b.alert_me : undefined, tell_people: typeof b.tell_people === "boolean" ? b.tell_people : undefined });
+        await db.sql`INSERT INTO audit_log (actor, action, target, details) VALUES (${me.email}, 'switches.set', ${String(b.slug)}, ${JSON.stringify(v)}::jsonb)`;
+        return all();
+      }
       if (req.method === "POST" && !parts[1]) {
         if (!slugOk(b.slug)) return json({ error: "Pick a project" }, 400);
         if (!(await addFollower(db, String(b.slug), clip(b.name, 80), clip(b.contact, 120), "team"))) return json({ error: "Add a WhatsApp number or an email" }, 400);
@@ -686,7 +696,10 @@ export default async (req: Request, context: Context) => {
       }
       const id = Number(parts[1]) || 0;
       if (req.method === "PATCH" && id && !parts[2]) {
+        const [before] = b.hidden === false ? (await db.sql`SELECT slug, hidden, image, kind FROM project_updates WHERE id = ${id}`) as Record<string, any>[] : [];
         if (b.hidden !== undefined) await db.sql`UPDATE project_updates SET hidden = ${b.hidden === true}, waiting = FALSE WHERE id = ${id}`;
+        // A photo of the day just shown: tell the sponsor and followers if the project's switch is on (grouped, best effort).
+        if (before && before.hidden && before.image && before.kind !== "receipt") await photoShown(db, context, before.slug, id);
         if (typeof b.title === "string" && clip(b.title, 140)) await db.sql`UPDATE project_updates SET title = ${clip(b.title, 140)}, body = ${lines(b.body, 3000)} WHERE id = ${id}`;
         return all();
       }

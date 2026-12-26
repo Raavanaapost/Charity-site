@@ -7,10 +7,12 @@
 import type { Config, Context } from "@netlify/functions";
 import { getDatabase } from "@netlify/database";
 import { flushDayAlerts } from "../lib/day-alert.mts";
+import { flushPhotoNotices } from "../lib/photo-notice.mts";
 
 export default async (_req: Request, context: Context) => {
   // The organiser's updates that waited for the 10-minute gap go out by email (SURESH 26 Dec 2026).
   await flushDayAlerts(getDatabase(), context);
+  await flushPhotoNotices(getDatabase(), context);
   if (!Netlify.env.get("GEMINI_API_KEY")) return;
   const site = Netlify.env.get("URL") || "https://raavanaa.org";
   const db = getDatabase();
