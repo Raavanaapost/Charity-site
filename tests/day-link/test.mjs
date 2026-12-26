@@ -22,7 +22,7 @@ ok(/^https:\/\/raavanaa\.org\/img\/projects\/maha-arivagam\/day-link-preview\.jp
 ok(!/api\/day\/photo/.test(img), 'never a photo from the day in the preview');
 ok(/type="file" accept="image\/\*,video\/\*" multiple/.test(html), 'the page lets them choose many photos and videos');
 ok(/src="\/vendor\/tus\.min\.js"/.test(html), 'it loads the resumable sender');
-const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+const si = html.lastIndexOf('<script>'), js = html.slice(si + 8, html.indexOf('</script>', si));
 let parses = true; try { new Function(js); } catch (e) { parses = false; }
 ok(parses, 'the phone page script has no syntax error');
 
